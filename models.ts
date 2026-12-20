@@ -313,59 +313,144 @@ export class Model {
       p(x, top + 1.04, z, 0.105, 0.105, 0.105, coral, 12);
     }
   }
-  crane(x: number, z: number) {
+  crane(x: number, z: number, automated = false, hdMode = true) {
     const p = this.part.bind(this);
+    if (!hdMode) {
+      for (const u of [-1, 1])
+        for (const v of [-1, 1]) {
+          p(x + u * 0.43, 0.85, z + v * 0.35, 0.15, 1.85, 0.15, coral, 0, 0, 0, u * 0.24);
+          p(x + u * 0.61, 0.15, z + v * 0.35, 0.3, 0.27, 0.34, ink);
+        }
+      p(x, 1.68, z, 1.45, 0.21, 1.12, coral);
+      p(x, 2.2, z - 0.26, 0.2, 1.2, 0.23, coral);
+      p(x, 2, z + 1.08, 0.23, 0.16, 4.05, amber);
+      for (let i = 0; i < 9; i++)
+        p(x, 2.13, z - 0.76 + i * 0.43, 0.075, 0.43, 0.065, coral, 0, i % 2 ? 1.09 : -1.09);
+      p(x, 2.25, z + 1.08, 0.11, 0.08, 4.05, coral);
+      p(x, 2.51, z + 0.96, 0.036, 2.55, 0.035, ink, 0, 1.81);
+      p(x, 2.48, z - 0.88, 0.036, 1.38, 0.035, ink, 0, -1.12);
+      p(x, 2.02, z - 1.24, 0.72, 0.34, 0.42, ink, 1);
+      p(x, 2.02, z - 1.46, 0.68, 0.09, 0.03, amber);
+      for (const v of [-1, 1]) {
+        p(x, 0.96, z + v * 0.35, 0.055, 1.26, 0.055, coral, 0, 0, 0, 0.68);
+        p(x, 0.96, z + v * 0.35, 0.055, 1.26, 0.055, coral, 0, 0, 0, -0.68);
+      }
+      for (let q = 0; q < 7; q++)
+        p(x - 0.56 + q * 0.03, 0.42 + q * 0.18, z - 0.45, 0.14, 0.022, 0.022, ink);
+      p(x, 2.86, z - 0.26, 0.11, 0.11, 0.11, coral, 12);
+      p(x + 0.37, 1.98, z + 0.3, 0.41, 0.45, 0.49, cream, 1);
+      p(x + 0.58, 2, z + 0.3, 0.025, 0.22, 0.4, glass);
+      return;
+    }
+
+    // HD Gantry Crane: steel rails, bogie wheels, outbound staging bolsters, open Warren truss boom,
+    // pulley sheaves, and hollowed 3-sided glass cab (manned operator + warm light vs empty cab + cyan beacons).
+    const steel = 0x5c6b75;
+    const beaconHex = automated ? 0x74ceca : 0xffcf78;
+    // Steel gantry rails along quay X-axis beneath both portal leg rows
+    for (const v of [-1, 1]) {
+      p(x, 0.068, z + v * 0.35, 1.62, 0.036, 0.075, steel);
+      p(x, 0.090, z + v * 0.35, 1.62, 0.018, 0.045, 0x8ea0ab);
+    }
+    // Steel outbound staging bolsters at lot-local z = 0.57 (world z = 4.57, top at y = 0.185) so container never floats!
+    for (const dx of [-0.24, 0.24]) {
+      p(x + dx, 0.115, 0.57, 0.095, 0.14, 0.52, steel, 1);
+      p(x + dx, 0.180, 0.57, 0.115, 0.02, 0.54, amber);
+      for (const dz of [-0.23, 0.23]) {
+        p(x + dx, 0.205, 0.57 + dz, 0.045, 0.04, 0.045, ink);
+      }
+    }
     for (const u of [-1, 1])
       for (const v of [-1, 1]) {
-        p(
-          x + u * 0.43,
-          0.85,
-          z + v * 0.35,
-          0.15,
-          1.85,
-          0.15,
-          coral,
-          0,
-          0,
-          0,
-          u * 0.24,
-        );
-        p(x + u * 0.61, 0.15, z + v * 0.35, 0.3, 0.27, 0.34, ink);
+        // Portal leg
+        p(x + u * 0.43, 0.88, z + v * 0.35, 0.15, 1.76, 0.15, coral, 0, 0, 0, u * 0.24);
+        // Bogie wheel carriage housing + twin cylindrical steel wheels
+        p(x + u * 0.61, 0.195, z + v * 0.35, 0.34, 0.14, 0.24, ink, 1);
+        for (const wx of [-0.10, 0.10]) {
+          p(x + u * 0.61 + wx, 0.125, z + v * 0.35, 0.105, 0.085, 0.105, 0x8a9aa4, 2, Math.PI / 2);
+          p(x + u * 0.61 + wx, 0.125, z + v * 0.35, 0.045, 0.11, 0.045, amber, 2, Math.PI / 2);
+        }
+        // Automated mode pale-cyan positioning beacon on each lower leg corner
+        if (automated) {
+          p(x + u * 0.61, 0.285, z + v * 0.46, 0.08, 0.045, 0.04, 0x74ceca, 10);
+        }
       }
-    p(x, 1.68, z, 1.45, 0.21, 1.12, coral);
-    p(x, 2.2, z - 0.26, 0.2, 1.2, 0.23, coral);
-    p(x, 2, z + 1.08, 0.23, 0.16, 4.05, amber);
-    for (let i = 0; i < 9; i++)
-      p(
-        x,
-        2.13,
-        z - 0.76 + i * 0.43,
-        0.075,
-        0.43,
-        0.065,
-        coral,
-        0,
-        i % 2 ? 1.09 : -1.09,
-      );
-    p(x, 2.25, z + 1.08, 0.11, 0.08, 4.05, coral);
-    // Forward & rear tension stay cables from apex tower.
-    p(x, 2.51, z + 0.96, 0.036, 2.55, 0.035, ink, 0, 1.81);
-    p(x, 2.48, z - 0.88, 0.036, 1.38, 0.035, ink, 0, -1.12);
-    // Rear ballast counterweight block with hazard stripe.
-    p(x, 2.02, z - 1.24, 0.72, 0.34, 0.42, ink, 1);
-    p(x, 2.02, z - 1.46, 0.68, 0.09, 0.03, amber);
-    // Cross X-bracing between portal legs & aviation beacon on top.
+    // Cross deck beam & apex A-frame tower
+    p(x, 1.68, z, 1.48, 0.20, 1.12, coral, 1);
+    p(x, 1.79, z, 1.50, 0.03, 1.14, steel);
+    p(x, 2.22, z - 0.26, 0.20, 1.24, 0.23, coral, 1);
+    // Twin open Warren truss boom chords (lower + upper)
+    for (const bx of [-0.105, 0.105]) {
+      p(x + bx, 2.00, z + 1.08, 0.055, 0.12, 4.08, amber);
+      p(x + bx, 2.28, z + 1.08, 0.052, 0.065, 4.08, coral);
+    }
+    for (let i = 0; i < 9; i++) {
+      const bz = z - 0.76 + i * 0.43;
+      const tilt = i % 2 ? 1.06 : -1.06;
+      for (const bx of [-0.105, 0.105]) {
+        p(x + bx, 2.14, bz, 0.038, 0.44, 0.038, coral, 0, tilt);
+      }
+      p(x, 2.28, bz, 0.24, 0.036, 0.036, steel);
+    }
+    // Boom tip & rear pulley sheaves (cylindrical drums)
+    for (const sz of [z + 3.04, z - 0.26, z - 0.90]) {
+      p(x, 2.14, sz, 0.14, 0.16, 0.14, 0x8ea0ab, 2, 0, 0, Math.PI / 2);
+      p(x, 2.14, sz, 0.16, 0.045, 0.16, ink, 2, 0, 0, Math.PI / 2);
+    }
+    // Tension stay cables from apex tower
+    for (const bx of [-0.075, 0.075]) {
+      p(x + bx, 2.51, z + 0.96, 0.026, 2.55, 0.026, ink, 0, 1.81);
+      p(x + bx, 2.48, z - 0.88, 0.026, 1.38, 0.026, ink, 0, -1.12);
+    }
+    // Rear ballast counterweight block with hazard stripe
+    p(x, 2.02, z - 1.24, 0.74, 0.34, 0.42, ink, 1);
+    p(x, 2.02, z - 1.46, 0.70, 0.09, 0.03, amber);
+    // Cross X-bracing & service ladder
     for (const v of [-1, 1]) {
       p(x, 0.96, z + v * 0.35, 0.055, 1.26, 0.055, coral, 0, 0, 0, 0.68);
       p(x, 0.96, z + v * 0.35, 0.055, 1.26, 0.055, coral, 0, 0, 0, -0.68);
     }
-    // Service ladder along rear left leg.
     for (let q = 0; q < 7; q++)
       p(x - 0.56 + q * 0.03, 0.42 + q * 0.18, z - 0.45, 0.14, 0.022, 0.022, ink);
-    p(x, 2.86, z - 0.26, 0.11, 0.11, 0.11, coral, 12);
+    // Aviation / status beacon on top of apex tower
+    p(x, 2.88, z - 0.26, 0.11, 0.11, 0.11, automated ? 0x74ceca : coral, 12);
 
-    p(x + 0.37, 1.98, z + 0.3, 0.41, 0.45, 0.49, cream, 1);
-    p(x + 0.58, 2, z + 0.3, 0.025, 0.22, 0.4, glass);
+    // Hollowed 3-sided glass operator cab (floor, roof, rear wall, corner mullions, clear glazing)
+    const cx = x + 0.38, cy = 2.00, cz = z + 0.30;
+    const cw = 0.44, ch = 0.46, cd = 0.50;
+    // Floor slab & roof cap
+    p(cx, cy - ch * 0.5 + 0.025, cz, cw, 0.05, cd, cream, 1);
+    p(cx, cy + ch * 0.5 - 0.025, cz, cw + 0.04, 0.05, cd + 0.04, cream, 1);
+    // Rear solid bulkhead (-X side facing inner crane)
+    p(cx - cw * 0.5 + 0.025, cy, cz, 0.05, ch, cd, cream, 1);
+    // Corner mullions framing 3 transparent sides (+X, +Z, -Z)
+    for (const mz of [-1, 1]) {
+      p(cx + cw * 0.5 - 0.02, cy, cz + mz * (cd * 0.5 - 0.02), 0.038, ch, 0.038, ink);
+      p(cx - cw * 0.5 + 0.02, cy, cz + mz * (cd * 0.5 - 0.02), 0.038, ch, 0.038, ink);
+    }
+    // Lower waist sill (glass panes are attached separately as translucent meshes in district())
+    p(cx + cw * 0.5 - 0.02, cy - ch * 0.36, cz, 0.028, 0.09, cd - 0.04, cream);
+    p(cx, cy - ch * 0.36, cz + cd * 0.5 - 0.02, cw - 0.04, 0.09, 0.028, cream);
+    p(cx, cy - ch * 0.36, cz - cd * 0.5 + 0.02, cw - 0.04, 0.09, 0.028, cream);
+
+    // Interior cab work light / cyan beacon underneath cab floor & ceiling
+    p(cx + 0.02, cy + ch * 0.5 - 0.06, cz, 0.22, 0.024, 0.26, beaconHex, 10);
+    p(cx, cy - ch * 0.5 - 0.015, cz + 0.18, 0.28, 0.024, 0.06, beaconHex, 10);
+
+    if (!automated) {
+      // Manned mode: clearly visible seated crane operator in harbor-navy jacket + safety-yellow helmet + console
+      p(cx + 0.12, cy - 0.10, cz, 0.10, 0.09, 0.24, ink); // control console
+      p(cx + 0.02, cy - 0.04, cz, 0.15, 0.19, 0.17, 0x284f75, 1); // navy torso
+      p(cx + 0.04, cy + 0.09, cz, 0.125, 0.125, 0.125, 0xe5ae82, 3); // head
+      p(cx + 0.04, cy + 0.145, cz, 0.155, 0.085, 0.155, 0xffdc36, 3); // yellow helmet dome
+      p(cx + 0.04, cy + 0.125, cz, 0.175, 0.018, 0.175, 0xffdc36, 2); // yellow helmet brim
+      // Warm amber side-glow strip on operator window sill so cab reads warm vs cold automated cyan
+      p(cx + 0.04, cy - 0.13, cz + cd * 0.5 - 0.025, 0.24, 0.024, 0.024, 0xffcf78, 10);
+    } else {
+      // Automated mode (04.png errata): STRICTLY EMPTY cab (zero human figures!), cyan lidar bar on roof
+      p(cx + 0.06, cy + ch * 0.5 + 0.025, cz, 0.14, 0.04, 0.14, ink, 2);
+      p(cx + 0.06, cy + ch * 0.5 + 0.055, cz, 0.08, 0.025, 0.08, 0x74ceca, 12);
+    }
   }
   market(s: number, area = -1, skipHero = false) {
     if (skipHero) return;
@@ -680,14 +765,16 @@ export function district(
       p(a, 0.34, 1.38, 0.68, 0.115, 0.04, 0xd79a5b);
     }
     for (let v = 0; v < 14; v++) {
-      const x = -1.45 + m.rand() * 0.43,
-        z = 1.07 + m.rand() * 0.43;
+      // Keep SW park flower cluster clear of the ±1.677 perimeter sidewalk & crosswalk corner
+      const x = -1.22 + m.rand() * 0.36,
+        z = 0.94 + m.rand() * 0.32;
       p(x, 0.14, z, 0.16, 0.17, 0.17, leaves[v % 5], 3);
       p(x, 0.24, z, 0.087, 0.067, 0.086, v % 2 ? 0xffb241 : 0xff8879, 3);
     }
     for (let a = 0; a < 9; a++) {
-      const x = a < 5 ? -1.3 + m.rand() * 0.43 : -0.5 + m.rand() * 1.87,
-        z = a < 5 ? -1.4 + a * 0.57 : -1.2 + m.rand() * 0.32;
+      // Inset west-edge trees/bushes clear of crosswalk sightlines (exact same m.rand() count!)
+      const x = a < 5 ? -1.04 + m.rand() * 0.38 : -0.5 + m.rand() * 1.87,
+        z = a < 5 ? -1.16 + a * 0.52 : -1.2 + m.rand() * 0.32;
       const height = 0.62 + m.rand() * 0.84;
       if (i === 6 && a < 6)
         m.part(x, 0.164, z, 0.36, 0.241, 0.36, leaves[a % 5], 3);
@@ -773,8 +860,10 @@ export function district(
     return out;
   }
   else if (i === port) {
-    m.crane(-0.68, 0.46);
-    if (s.sites[2] >= 0) m.crane(0.64, 0.46);
+    const portAutomated = read(s).lost;
+    const hdPort = isAhTangShopReady();
+    m.crane(-0.68, 0.46, portAutomated, hdPort);
+    if (s.sites[2] >= 0) m.crane(0.64, 0.46, portAutomated, hdPort);
     for (let a = 0; a < 3; a++)
       for (let b = 0; b < 3; b++) {
         const x = -1.03 + a * 1.02,
@@ -806,6 +895,32 @@ export function district(
     p(-1.28, 0.095, 1.05, 0.42, 0.05, 0.36, 0xb8844c);
     p(-1.28, 0.175, 1.05, 0.34, 0.12, 0.28, 0xd49d5e, 1);
     p(-1.28, 0.295, 1.05, 0.22, 0.12, 0.2, coral, 1);
+    if (hdPort) {
+      const out = m.finish();
+      const paneMat = new T.MeshStandardMaterial({
+        color: portAutomated ? 0x8cdcd8 : 0xbbe2eb,
+        transparent: true,
+        opacity: 0.24,
+        roughness: 0.08,
+        metalness: 0.12,
+        depthWrite: false,
+        side: T.DoubleSide,
+      });
+      const xs = s.sites[2] >= 0 ? [-0.68, 0.64] : [-0.68];
+      for (const gx of xs) {
+        const cx = gx + 0.38, cy = 2.04, cz = 0.76;
+        const cw = 0.44, cd = 0.50, ph = 0.26;
+        const front = new T.Mesh(new T.PlaneGeometry(cd - 0.06, ph), paneMat);
+        front.position.set(cx + cw * 0.5 - 0.015, cy, cz);
+        front.rotation.y = Math.PI / 2;
+        const sea = new T.Mesh(new T.PlaneGeometry(cw - 0.06, ph), paneMat);
+        sea.position.set(cx, cy, cz + cd * 0.5 - 0.015);
+        const yard = new T.Mesh(new T.PlaneGeometry(cw - 0.06, ph), paneMat);
+        yard.position.set(cx, cy, cz - cd * 0.5 + 0.015);
+        out.add(front, sea, yard);
+      }
+      return out;
+    }
   } else if (i === power) {
     // Unified concrete foundation apron under cooling towers & solar bays.
     p(0, 0.085, 0.05, 3.04, 0.09, 2.86, 0xcbd0cc, 1);

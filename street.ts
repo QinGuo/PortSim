@@ -3,6 +3,8 @@ import * as T from "three";
 import { circuit, cycle, ease, traffic } from "./motion.ts";
 import { cream, ink, coral, amber, mint } from "./models";
 import { commutePose, type streetLife } from "./life";
+import { isCharacterRigReady } from "./characters";
+import { isAhTangShopReady } from "./shop";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
 type QueueStats = {
@@ -168,6 +170,7 @@ export function street(scene: T.Scene) {
     rain = 0,
     kit = -1,
     role: "" | "dock_lead" | "dock" | "basket" | "child" | "group" | "resident" = "",
+    headYaw = 0,
   ) {
     const gait = (dist * 2 * Math.PI) / stride,
       swing = Math.cos(gait) * energy;
@@ -191,10 +194,22 @@ export function street(scene: T.Scene) {
     const hair = [0x342633, 0x76452e, 0x272e3a, 0x563e33][i % 4],
       face = skin[(i * 7 + Math.floor(i / 7)) % 4];
     part(3, 0.004, hip + 0.061, 0, 0.081, 0.134, 0.109, shirt, -0.065 * energy);
-    part(1, 0.012, head, 0, 0.103, 0.11, 0.103, face);
-    part(1, 0.003, head + 0.031, 0, 0.117, 0.068, 0.111, hair);
+    part(1, 0.012, head, 0, 0.103, 0.11, 0.103, face, 0, 0, headYaw);
+    part(1, 0.003, head + 0.031, 0, 0.117, 0.068, 0.111, hair, 0, 0, headYaw);
     for (const side of [-1, 1])
-      part(0, 0.058, head + 0.007, side * 0.021, 0.011, 0.012, 0.009, 0x412826);
+      part(
+        0,
+        0.012 + Math.cos(headYaw) * 0.046 + Math.sin(headYaw) * side * 0.021,
+        head + 0.007,
+        -Math.sin(headYaw) * 0.046 + Math.cos(headYaw) * side * 0.021,
+        0.011,
+        0.012,
+        0.009,
+        0x412826,
+        0,
+        0,
+        headYaw,
+      );
     if (kit >= 0) {
       const helmet = kit === 0 || kit === 2 || kit === 4;
       if (helmet) {
@@ -371,8 +386,22 @@ export function street(scene: T.Scene) {
       }
     }
   }
-  function vehicle(t: number, i: number, night: number) {
-    const { x, z, angle, turn, distance, braking } = traffic(t, i);
+  function vehicle(
+    t: number,
+    i: number,
+    night: number,
+    lead?: { x: number; z: number },
+  ) {
+    const tr = traffic(t, i);
+    const { x, z, angle, turn, distance } = tr;
+    let braking = tr.braking;
+    if (lead) {
+      const fx = Math.cos(angle), fz = Math.sin(angle);
+      const dx = lead.x - x, dz = lead.z - z;
+      const ahead = dx * fx + dz * fz;
+      const lat = Math.abs(-dx * fz + dz * fx);
+      if (ahead > 0.15 && ahead < 0.98 && lat < 0.48) braking = true;
+    }
     const bus = i === 1 || i === 9,
       van = i === 3 || i === 6 || i === 10,
       taxi = i === 0 || i === 8;
@@ -476,12 +505,38 @@ export function street(scene: T.Scene) {
           axle * len * 0.312,
           0.074,
           side * (width * 0.46 + 0.034),
-          0.07,
-          0.015,
+          0.074,
+          0.014,
           0.01,
           ink,
           -distance / 0.074,
           0,
+          steer,
+        );
+        part(
+          0,
+          axle * len * 0.312,
+          0.074,
+          side * (width * 0.46 + 0.034),
+          0.074,
+          0.014,
+          0.01,
+          ink,
+          -distance / 0.074 + Math.PI / 2,
+          0,
+          steer,
+        );
+        part(
+          2,
+          axle * len * 0.312,
+          0.074,
+          side * (width * 0.46 + 0.036),
+          0.024,
+          0.012,
+          0.024,
+          amber,
+          0,
+          Math.PI / 2,
           steer,
         );
       }
@@ -579,7 +634,9 @@ export function street(scene: T.Scene) {
     const ratio = 1.12;
     place(a.x, 0.067, a.z, a.angle, ratio);
     const energy = a.moving ? 1 : 0;
-    walker(101 + w.who * 2, a.dist, 0.242 * ratio, energy, t, false, 0, w.kit);
+    if (!isCharacterRigReady()) {
+      walker(101 + w.who * 2, a.dist, 0.242 * ratio, energy, t, false, 0, w.kit);
+    }
     if (moving) {
       part(0, 0.127, 0.214, 0, 0.166, 0.143, 0.17, 0xcf8b53);
       part(0, 0.128, 0.222, 0, 0.171, 0.136, 0.035, 0xffdb98);
@@ -693,7 +750,7 @@ export function street(scene: T.Scene) {
       Math.abs(x - lead.x) > (cast[0].mode === "strike" ? 2.2 : 0.38);
     // Alternate inner and waterfront traffic, keeping a bus and cargo route at night.
     const lanes = [1, 6, 8, 3, 10, 5, 0, 9, 2, 4, 7, 11];
-    for (let i = 0; i < life.cars; i++) vehicle(t, lanes[i], night);
+    for (let i = 0; i < life.cars; i++) vehicle(t, lanes[i], night, lead);
     for (let i = 0; i < life.commute; i++) {
       const a = commutePose(t, i, life.evening > life.morning);
       if (a.scale < 0.02 || !clear(a.x, a.z)) continue;
@@ -757,6 +814,7 @@ export function street(scene: T.Scene) {
         side * 2 + (a - 0.5) * 0.97,
         Math.PI / 2 + Math.PI * (ease(u, 4, 5) - ease(u, 18, 19)),
       );
+      const headYaw = speed < 0.08 ? 0.42 * Math.sin(t * 2.6 + side) : 0;
       walker(
         side + 64,
         (u > 13 ? 1 - a : a) * 0.97,
@@ -765,6 +823,9 @@ export function street(scene: T.Scene) {
         t,
         false,
         rain,
+        -1,
+        "",
+        headYaw,
       );
     }
     // Strict closed-shop queue routing (closed shop j >= life.stores ALWAYS gets 0 customers)
@@ -775,6 +836,10 @@ export function street(scene: T.Scene) {
     const shopQueues: [number, number, number, number] = [0, 0, 0, 0];
     let workerCountInQueue = 0;
     let basketResidentCountInQueue = 0;
+
+    const hdCounterActive = isCharacterRigReady() && isAhTangShopReady() && life.stores >= 3;
+    let hdLeadSkipped = false;
+    let hdExtra2Idx = 0;
 
     for (let i = 0; i < streetCust; i++) {
       const step = cycle(t / 5.4 + i * 0.017, 1);
@@ -841,6 +906,16 @@ export function street(scene: T.Scene) {
       }
 
       shopQueues[targetShop]++;
+      if (hdCounterActive && targetShop === 2) {
+        if (!hdLeadSkipped) {
+          // Lead j=2 customer is rendered by shared-skeleton characters.ts (handover pair)
+          hdLeadSkipped = true;
+          continue;
+        }
+        // Shift additional j=2 queue customers cleanly left beside the handover customer
+        x = -3.00 - hdExtra2Idx * 0.25 + 0.02 * shuffle;
+        hdExtra2Idx++;
+      }
       place(x, 0.073, z, heading, scale);
       walker(i + 51, shuffle * 0.06, 0.23, moving ? 0.3 : 0, t, false, rain, -1, role);
     }

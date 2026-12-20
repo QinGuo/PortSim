@@ -1,56 +1,51 @@
 # 《潮汐：临湾港》（PortSim）当前进度
 
 > 最后更新：`2026-12-19`  
-> 当前版本：`1.8.0-x1.3`（基线标签 `v1.8.0-handover`，已完成阶段三任务 A + 任务 B）  
+> 当前版本：`1.8.0-x1.4`（基线标签 `v1.8.0-handover`，已完成阶段三任务 A + B + C）  
 > 工作主机：X1 Lite（`AMD Ryzen 7 255` / `AMD Radeon 780M` / Fedora 45 / Node `24.22.3` / Blender `5.3.0`）
 
 ---
 
-## 1. 本轮完成状态（阶段三任务 B：同一条街的三个早晨）
+## 1. 本轮完成状态（阶段三任务 C：共用骨骼角色、递兔子包、斑马线净空与有人/无人港口同光对照）
 
-- [x] **统一共享 `1024×1024` 图集与 5 原型 GLB**：升级 `art/source/build_ah_tang_shop.py` 生成全部 4 间铺（`海风粥铺`、`潮音豆浆`、`阿棠早点`、`临湾云吞`）+ `BoardwalkStall`（`临湾早市` 三色木轮车），使用 `NotoSansCJK-VF.ttc` Bold 字重渲染 5 块加粗中文字牌与加粗朱红「今日店休」牌；精简次要倒角后 `art/runtime/ah_tang_shop.glb` 为 **`471,312 B`**（gzip `195,660 B`，低于 `480 KB` 预算），验证 55 个必选节点。
-- [x] **整街运行时管线与单点光源约束**：更新 `shop.ts`、`models.ts` 与 `harbor.ts`，保持 2×2 地块排布、4 铺独立卷帘门/雨棚/道具/自发光/灯笼光晕对齐（`j=0` 西向、`j=1` 东向、`j=2,3` 南向）与单个共享 `PointLight`（维持 `NUM_POINT_LIGHTS === 1`）；`精模店面 / 原版方块` 开关同时覆盖地块 1 四铺与地块 8 木栈道早市车。
-- [x] **实时经营客群区分与停业零队列路由**：更新 `life.ts`（输出 `marketOn`/`groupBuyOn`/`homeHubOn`/`crowdKind`）与 `street.ts`，严禁停业铺出现排队，溢出客流导向地块 8 木栈道摊位；清晰区分藏蓝反光工装 + 明黄安全帽工人（排头夹帽提纸袋）、草帽竹篮住户（含小孩）及浅青团购袋居民。
-- [x] **四态、读档、回放与全套自动化验收**：通过 `npm test` (43/43)、`shop-check.mjs`（含第 06 节四态、读档一致性、六日平行回放切换、3 座木栈道摊位、四区切换、`?shop=fail` 回退）及全部 7 套 Radeon 780M E2E 脚本。
-- [x] **盲测准备与仓库卫生**：忽略 `*.blend1` 并移除已追踪备份；生成随机排序无界面 3 联刺激图组（`three-mornings-blind-sheet.png`）供 5 名真实新玩家现场判读（未伪造真人结果）。
+- [x] **共用 17 骨骨架角色合集（零纹理显存）**：新建 `art/source/build_characters.py` → `art/source/harbor_characters.blend` 与 `art/runtime/harbor_characters.glb`（`1` skin `HarborHuman_Rig`、`17` joints、`4` NLA 动作 `Idle`/`Walk`/`ServeBag`/`ReceiveBag`、`0` images 纯线性 `COLOR_0`）；通过 Meshopt + 无损 `float32` 冗余通道裁剪（`204 → 36` 条运动通道）压缩至 **`111,404 B`（`108.8 KiB`）**。输出设定图 `art/docs/harbor_characters_sheet.png` 与文档 `art/docs/harbor_characters_rig.md`。
+- [x] **阿棠窗口递兔子包与标准局锁步跟随**：新建 `characters.ts`（`vite.config.js` 内联 `virtual:harbor-characters.glb`），`j=2` 营业且有客流时联动 `ServeBag`/`ReceiveBag` 与 `Prop_BunnyBag` 连续转移（`!lost` 为老周夹安全帽、`lost` 为草帽提篮住户，`handGap = 0.0326`，实时 `maxStep = 0.0490`）；标准局 `跟随` 启用 `((a.dist / (0.242 * 1.12)) % 1)` 锁步防滑。同步修复 `harbor.ts` 在 `onAhTangShopReady` / `onCharactersReady` 中未清空 `stateKey` 的初始化竞态缺陷。
+- [x] **斑马线净空、行人张望、车辆让行与交叉轮辐**：`models.ts` 在严格保留 `m.rand()` 调用次数下内缩公园西南花圃与西侧树丛；`street.ts` 增加等灯行人左右张望转头、被跟随主角前方车辆刹车让行、十字交叉铝合金轮辐与轮毂螺母，以及窗口队列避让对齐。
+- [x] **龙门吊精模、托架落地与有人/无人同光港口（`04.png` 勘误）**：`models.ts` 升级 `Model.crane`（钢轨、转向架轮组、世界 `z = 4.57` 钢制暂存托架消除浮空、开敞华伦桁架、滑轮组、**三面真透明玻璃驾驶室**）；`waterfront.ts` 区分有人模式（暖灯+坐姿操作员+珊瑚集卡平板车）与无人模式（**零驾驶室人影** + 浅青 `0x74ceca` 定位灯/激光雷达 + 双无人 AGV 与引导灯带）；`760` 采样校验完整 `38 s` 周期零瞬移（`maxHandoverStep = 0.0736`）。
+- [x] **阴影减负与性能不降反升**：`shop.ts` 对 `Frame`/`Shutter` 次要构件关闭 `castShadow`，配合角色零贴图顶点色，早餐街高画质 GPU P50 降至 **`20.6 ms`（B: `20.9 ms`）**，码头雨夜降至 **`17.9 ms`（B: `18.9 ms`）**，DRM ΔVRAM 分别降低 `-5.6 MB`。
 
 ---
 
-## 2. 自动化测试验收结果（`1.8.0-x1.3`）
+## 2. 自动化测试验收结果（`1.8.0-x1.4`）
 
-| 测试项 | 运行环境 | 结果 | 耗时 | 覆盖内容 |
+| 测试项 | 运行环境 | 结果 | 耗时 / 指标 | 覆盖内容 |
 | --- | --- | :---: | ---: | --- |
 | `npm test` | Node `24.22.3` | **PASS (43/43)** | 0.19 s | 挑战/标准局经济、地形、气象、家庭、听证、行程、光照插值、平行回放 |
-| `npm run build` | Node `24.22.3` | **PASS** | ~0.98 s (Vite) | TypeScript 严格检查、内联 GLB 单文件打包（`1,479.47 kB` / gzip `498.68 kB`）、ZIP 生成 |
-| `node shop-check.mjs` | Radeon 780M (`DISPLAY=:0`) | **PASS** | ~8 s | 4 店+摊位 55 节点、LOD `2→1→0`、UI 切换不改存档、第 06 节四态、读档、六日回放、3 摊位、四区、`?shop=fail` |
-| `node smoke.mjs` | Radeon 780M (`DISPLAY=:0`) | **PASS** | 12.79 s | 两条通关路线（`86/4`、`103/3`）、战报下载、回放、旧存档兼容、窄屏 |
-| `CHECK_SHARE=1 node smoke.mjs` | Radeon 780M (`DISPLAY=:0`) | **PASS** | 13.61 s | 网页挑战分享链接（`#port=86-4` / `103-3`）与好友独立进度隔离 |
-| `node standard.mjs` | Radeon 780M (`DISPLAY=:0`) | **PASS** | 10.06 s | 二十天标准局、4 科技、5 危机、分区共存公投、读档、沙盒 |
-| `node lighting.mjs` | Radeon 780M (`DISPLAY=:0`) | **PASS** | 7.37 s | 定格、三档画质、四时段、延时、72s 电影漫游、减少动态效果 |
-| `node stills.mjs` | Radeon 780M (`DISPLAY=:0`) | **PASS** | 3.95 s | 斑马线、早餐街、码头、海湾四近景 |
-| `node views.mjs` | Radeon 780M (`DISPLAY=:0`) | **PASS** | 9.23 s | 缩放、拖拽、旋转、回全景、观景退出（临时 6 PNG 已清理） |
-| `node districts.mjs` | Radeon 780M (`DISPLAY=:0`) | **PASS** | 11.12 s | 四港区、四山海视角、夜晚、早餐街三态、早晚高峰、住宅演化、`320px` |
-| `sxs.sh compare --preset full` | Headless Chrome + Pillow `12.3` | **PASS** | — | 9 机位对照：码头/海湾 `0.0%`、全景 `2.24–2.35%`、竖屏 `0.89%`、斑马线 `16.65%`、早餐街 `27.01%` |
-| `tools/visual/bench.mjs --mode gpu` | Radeon 780M (`DISPLAY=:0`) | **PASS** | — | 均衡全景 `11.9→11.5 ms`、早餐街 `18.6→20.9 ms`（DRM ΔVRAM 持平 `+455.1 MB`）、手机 `11.6 ms` |
+| `npm run build` | Node `24.22.3` | **PASS** | 997 ms | TS 严格检查、双 GLB 内联单文件打包（`1,656,066 B` / gzip `554.59 kB`） |
+| `node taskc-check.mjs` | Radeon 780M (`DISPLAY=:0`) | **PASS** | — | 1 skin/17 骨/4 动作/111 KB、`handGap=0.0326`、实时递袋、锁步跟随、38s 零瞬移、有人(`cabOps=1`,truck)/无人(`cabOps=0`,agv)、Toggle、`?chars=fail` |
+| `node shop-check.mjs` | Radeon 780M (`DISPLAY=:0`) | **PASS** | — | 4 店+摊位 55 节点、LOD `2→1→0`、UI 切换不改存档、第 06 节四态、读档、六日回放、3 摊位、四区、`?shop=fail` |
+| 7 套 E2E (`smoke`/`standard`/`lighting`/`stills`/`views`/`districts`/`CHECK_SHARE`) | Radeon 780M (`DISPLAY=:0`) | **PASS (7/7)** | — | 全模式回归全绿（`views.mjs` 临时 6 PNG 已清理） |
+| `sxs.sh compare --preset full` | Headless Chrome + Pillow `12.3` | **PASS** | — | 9 机位对照（相对初始基线）：竖屏 `3.94%`、全景 `7.31–9.65%`、海湾 `9.46%`、码头 `17.48%`、斑马线 `39.20%`、早餐街 `45.29%` |
+| `tools/visual/bench.mjs --mode gpu` | Radeon 780M (`DISPLAY=:0`) | **PASS** | — | 早餐街 P50 `20.6 ms`（`-0.3 ms`）、码头雨夜 `17.9 ms`（`-1.0 ms`）、均衡全景 `12.3 ms`、手机 `11.7 ms` |
 
 ---
 
 ## 3. 已解决问题与尚未解决的问题
 
 ### 本轮已解决
-- **早餐街四店新旧混搭与外侧摊位低模方块**：4 店与 3 座木栈道早市车已统一为共享 `1024×1024` PBR 精模。
-- **「今日店休」铭牌字重过细**：已切换 `NotoSansCJK-VF.ttc` Bold 字重并加深朱红配色，远景清晰可读。
-- **停业铺队列残留与工人/住户外观混淆**：停业铺严格零队列，工人安全帽工装与草帽竹篮住户即时可辨。
-- **Blender `.blend1` 备份入库**：已加入 `.gitignore` 并清理追踪记录。
+- **低模方块人物与无递袋交互**：老周、阿棠与提篮住户已统一为共用 17 骨 Meshopt GLB，窗口实时递出兔子包并支持跟随锁步防滑。
+- **斑马线转角绿植穿模与出口货箱浮空**：已内缩公园花圃/树丛（保留 PRNG 序列），为码头暂存箱补齐钢制托架。
+- **无人码头驾驶室仍有人影的逻辑风险（`04.png` 勘误）**：无人模式驾驶室已严格清空人影并切换为浅青 `0x74ceca` 定位灯与双 AGV。
+- **`reducedMotion` 启动双 GLB 并行解码漏挂接竞态**：`harbor.ts` 回调已补充 `stateKey = ""` 确保立即重绘挂接。
 
 ### 尚未解决
-1. **真人五人无界面盲测待执行**：刺激图组（`three-mornings-blind-sheet.png`）已备妥，待 5 名首次接触游戏的真实玩家现场判读记录。
-2. **硬限帧量化掉帧与高分辨率后处理带宽**：`main.ts:454` 仍锁定 `~17–25 FPS`；早餐街 `2433×1520` 全绘 GPU P50 为 `20.9 ms`（受 `+42.2 DC` 与 14 采样 `grade` 影响）。
-3. **贴图显存放大（待阶段 D 启用 KTX2）**：`1024×1024` WebP 图集在 GPU 解压后占用 `+16 MB` RGBA8+mipmap。
-4. **实机细节瑕疵**：斑马线转角行人轻微穿模灌木（任务 C）、夜晚车灯与灯笼 Bloom 过曝泛白（阶段 D）。
+1. **真人五人无界面盲测待执行**：`three-mornings-blind-sheet.png` 已备妥，待 5 名真实新玩家现场判读记录。
+2. **硬限帧量化掉帧与高分辨率后处理带宽**：`main.ts:454` 仍锁定 `~17–25 FPS`；早餐街 `2433×1520` 全绘 GPU P50 为 `20.6 ms`（受 `grade` 14 采样影响）。
+3. **夜晚车灯/灯笼 Bloom 过曝泛白与 KTX2 评估**：待阶段 D 统一校准 Bloom 阈值、优化阴影/倒影频率并视贴图体量引入 KTX2。
+4. **全城其余建筑与自然海岸精模推广**：住宅退台、电站、算力站、灯塔、近岸礁石群与船尾流尚为程序化几何，待阶段 D 推进。
 
 ---
 
 ## 4. 下一轮准备就绪
 
-**推荐启动：第三阶段任务 C（共用骨骼角色、老周/阿棠递兔子包动画、斑马线净空与有人/无人同光港口装卸对照）**。
+**推荐启动：第三阶段任务 D（光照/Bloom 优化、解锁帧率与全城核心地标精模推广）**。

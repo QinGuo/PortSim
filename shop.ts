@@ -253,7 +253,8 @@ function ensureLoaded() {
             const isGlass = obj.name.includes("Glass");
             const isGlow = obj.name.includes("Glow");
             const isProp = obj.name.includes("Props_");
-            obj.castShadow = !isGlass && !isGlow && !isProp;
+            const isMinor = obj.name.includes("Frame") || obj.name.includes("Shutter");
+            obj.castShadow = !isGlass && !isGlow && !isProp && !isMinor;
             obj.receiveShadow = !isGlow;
             const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
             mats.forEach((m) => {

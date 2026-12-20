@@ -1,8 +1,116 @@
 import * as T from "three";
 import { read, type State } from "./game";
-import { Model, vessel, ink, amber, cream, mint, coral } from "./models";
+import { Model, vessel, ink, amber, cream, mint, coral, glass } from "./models";
 import { weather } from "./finishes";
+import { getShopAssetMode } from "./shop";
 import { ease, lift, shipMotion } from "./motion.ts";
+
+export type PortStats = {
+  mode: "hd" | "legacy";
+  automated: boolean;
+  carrierKind: "truck" | "agv" | "shuttle";
+  cabOperators: number;
+  cranesInstalled: number;
+  shipPhase: number;
+  shipX: number;
+  containers: {
+    id: string;
+    x: number;
+    y: number;
+    z: number;
+    visible: boolean;
+  }[];
+};
+
+declare global {
+  interface Window {
+    __PORTSIM_PORT_STATS__?: PortStats;
+  }
+}
+
+const portStats: PortStats = {
+  mode: "hd",
+  automated: false,
+  carrierKind: "truck",
+  cabOperators: 1,
+  cranesInstalled: 1,
+  shipPhase: 0,
+  shipX: 0,
+  containers: [],
+};
+if (typeof window !== "undefined") window.__PORTSIM_PORT_STATS__ = portStats;
+
+function makeCarrierTruck(): { group: T.Group; wheels: T.Mesh[] } {
+  const m = new Model();
+  // Low-bed trailer frame & bolsters
+  m.part(0, 0.142, 0, 0.72, 0.048, 0.48, ink);
+  for (const dx of [-0.28, 0.28])
+    m.part(dx, 0.168, 0, 0.068, 0.045, 0.50, amber);
+  // Forward tractor cab (+Z facing sea / quay) with windshield, roof amber beacon & bumper
+  m.part(0, 0.245, 0.34, 0.34, 0.18, 0.19, coral, 1);
+  m.part(0, 0.282, 0.435, 0.28, 0.095, 0.025, glass);
+  m.part(0, 0.352, 0.33, 0.07, 0.048, 0.07, 0xffcf78, 12);
+  m.part(0, 0.145, 0.44, 0.35, 0.04, 0.03, cream);
+  // Tiny seated driver silhouette behind windshield
+  m.part(0.06, 0.265, 0.38, 0.06, 0.06, 0.05, 0xffdc36, 3);
+  const group = m.finish();
+
+  const wheelGeo = new T.CylinderGeometry(0.055, 0.055, 0.045, 10);
+  wheelGeo.rotateZ(Math.PI / 2);
+  const wheelMat = new T.MeshStandardMaterial({ color: 0x222838, roughness: 0.75 });
+  const rimGeo = new T.BoxGeometry(0.052, 0.072, 0.016);
+  const rimMat = new T.MeshStandardMaterial({ color: 0xc8d2cf, roughness: 0.35 });
+  const wheels: T.Mesh[] = [];
+  for (const sx of [-0.21, 0.21]) {
+    for (const sz of [-0.18, 0.04, 0.32]) {
+      const w = new T.Mesh(wheelGeo, wheelMat);
+      w.position.set(sx, 0.105, sz);
+      w.castShadow = true;
+      const spoke = new T.Mesh(rimGeo, rimMat);
+      w.add(spoke);
+      group.add(w);
+      wheels.push(w);
+    }
+  }
+  return { group, wheels };
+}
+
+function makeCarrierAGV(): { group: T.Group; wheels: T.Mesh[] } {
+  const m = new Model();
+  // Sleek low-profile autonomous flatbed AGV (zero cab, zero human!)
+  m.part(0, 0.142, 0, 0.70, 0.062, 0.54, 0x2a3946, 1);
+  m.part(0, 0.168, 0, 0.62, 0.025, 0.48, 0x455866);
+  for (const dx of [-0.26, 0.26])
+    m.part(dx, 0.172, 0, 0.065, 0.036, 0.50, 0x74ceca);
+  // Dual pale-cyan LED guidance bars + corner lidar domes
+  for (const sz of [-0.275, 0.275]) {
+    m.part(0, 0.135, sz, 0.54, 0.022, 0.018, 0x74ceca, 10);
+    for (const sx of [-0.27, 0.27]) {
+      m.part(sx, 0.185, sz * 0.88, 0.062, 0.045, 0.062, ink, 2);
+      m.part(sx, 0.212, sz * 0.88, 0.042, 0.02, 0.042, 0x74ceca, 12);
+    }
+  }
+  const group = m.finish();
+
+  const wheelGeo = new T.CylinderGeometry(0.048, 0.048, 0.042, 10);
+  wheelGeo.rotateZ(Math.PI / 2);
+  const wheelMat = new T.MeshStandardMaterial({ color: 0x1e2530, roughness: 0.7 });
+  const rimGeo = new T.BoxGeometry(0.048, 0.064, 0.014);
+  const rimMat = new T.MeshStandardMaterial({ color: 0x74ceca, roughness: 0.35 });
+  const wheels: T.Mesh[] = [];
+  for (const sx of [-0.24, 0.24]) {
+    for (const sz of [-0.18, 0.18]) {
+      const w = new T.Mesh(wheelGeo, wheelMat);
+      w.position.set(sx, 0.098, sz);
+      w.castShadow = true;
+      const spoke = new T.Mesh(rimGeo, rimMat);
+      w.add(spoke);
+      group.add(w);
+      wheels.push(w);
+    }
+  }
+  return { group, wheels };
+}
 
 function container(c: number) {
   const m = new Model();
@@ -23,10 +131,15 @@ function gantry(scene: T.Scene, index: number) {
     trolley = new Model();
   trolley.part(0, 0, 0, 0.43, 0.17, 0.31, ink);
   trolley.part(0, -0.072, 0, 0.45, 0.055, 0.33, amber);
+  for (const sx of [-0.16, 0.16])
+    trolley.part(sx, 0.095, 0, 0.08, 0.06, 0.12, 0x8ea0ab, 2, 0, 0, Math.PI / 2);
   spreader.part(0, 0.044, 0, 0.6, 0.083, 0.423, amber);
   for (const side of [-1, 1]) {
     spreader.part(side * 0.272, 0.017, 0, 0.052, 0.08, 0.468, ink);
     spreader.part(side * 0.212, 0.093, 0, 0.049, 0.058, 0.34, cream);
+    // Corner twist-lock flippers
+    for (const sz of [-0.20, 0.20])
+      spreader.part(side * 0.272, -0.025, sz, 0.038, 0.035, 0.038, ink);
   }
   const hoist = spreader.finish(),
     cart = trolley.finish(),
@@ -41,6 +154,8 @@ function gantry(scene: T.Scene, index: number) {
   for (const dx of [-0.28, 0.28])
     carrier.part(dx, 0.16, 0, 0.083, 0.066, 0.52, amber);
   const shuttle = carrier.finish();
+  const mannedCarrier = makeCarrierTruck();
+  const agvCarrier = makeCarrierAGV();
   const rollers = new Model();
   for (let j = 0; j < 12; j++)
     rollers.part(
@@ -57,23 +172,42 @@ function gantry(scene: T.Scene, index: number) {
       Math.PI / 2,
     );
   const track = rollers.finish();
-  scene.add(track);
+  const agvTrackM = new Model();
+  for (const dx of [-0.30, 0.30])
+    agvTrackM.part(x + dx, 0.070, 4.89, 0.032, 0.014, 1.18, 0x74ceca, 10);
+  for (let j = 0; j < 6; j++)
+    agvTrackM.part(x, 0.068, 4.44 + j * 0.18, 0.38, 0.010, 0.045, 0x74ceca, 10);
+  const agvGuide = agvTrackM.finish();
+  scene.add(track, agvGuide);
   const lines = cable.finish();
-  scene.add(shuttle);
+  scene.add(shuttle, mannedCarrier.group, agvCarrier.group);
   scene.add(hoist, cart, lines, inbound, outbound);
   return (
     ship: ReturnType<typeof shipMotion>,
     installed: boolean,
     running: boolean,
     odd: boolean,
+    automated: boolean,
+    hdMode: boolean,
   ) => {
     const arriving = odd ? outbound : inbound,
       departing = odd ? inbound : outbound;
     const p = ship.phase;
     const transfer = 5.21 - 0.64 * ease(p, 26, 31);
-    track.visible = running;
-    shuttle.visible = running;
-    shuttle.position.set(x, 0, p < 26 ? 4.57 + 0.64 * ease(p, 1, 7) : transfer);
+    const shuttleZ = p < 26 ? 4.57 + 0.64 * ease(p, 1, 7) : transfer;
+    const useAgv = hdMode && automated;
+    const useTruck = hdMode && !automated;
+    track.visible = running && !useAgv;
+    agvGuide.visible = running && useAgv;
+    shuttle.visible = running && !hdMode;
+    mannedCarrier.group.visible = running && useTruck;
+    agvCarrier.group.visible = running && useAgv;
+    shuttle.position.set(x, 0, shuttleZ);
+    mannedCarrier.group.position.set(x, 0, shuttleZ);
+    agvCarrier.group.position.set(x, 0, shuttleZ);
+    const wheelAngle = (shuttleZ - 4.57) / 0.055;
+    for (const w of mannedCarrier.wheels) w.rotation.x = wheelAngle;
+    for (const w of agvCarrier.wheels) w.rotation.x = wheelAngle * 1.15;
     const job = lift(p, ship.y);
     for (const obj of [hoist, cart, lines]) obj.visible = installed;
     const z = running ? job.z : 4.98,
@@ -88,7 +222,10 @@ function gantry(scene: T.Scene, index: number) {
     departing.position.set(x, 0.185, 4.57);
     if (!running) {
       departing.visible = false;
-      return;
+      return [
+        { id: `c${index}_arr`, x: arriving.position.x, y: arriving.position.y, z: arriving.position.z, visible: arriving.visible },
+        { id: `c${index}_dep`, x: departing.position.x, y: departing.position.y, z: departing.position.z, visible: false },
+      ];
     }
     departing.visible = true;
     if (job.load || job.landed) arriving.position.set(x, 0.185, transfer);
@@ -96,6 +233,10 @@ function gantry(scene: T.Scene, index: number) {
       departing.position.set(deckX, ship.y + 0.93, ship.z - 0.255);
     if (job.attached)
       (job.load ? departing : arriving).position.set(x, job.bottom, job.z);
+    return [
+      { id: `c${index}_arr`, x: Number(arriving.position.x.toFixed(3)), y: Number(arriving.position.y.toFixed(3)), z: Number(arriving.position.z.toFixed(3)), visible: arriving.visible },
+      { id: `c${index}_dep`, x: Number(departing.position.x.toFixed(3)), y: Number(departing.position.y.toFixed(3)), z: Number(departing.position.z.toFixed(3)), visible: departing.visible },
+    ];
   };
 }
 
@@ -287,8 +428,20 @@ export function waterfront(scene: T.Scene) {
     wakeMat.uniforms.speed.value = Math.min(1, motion.speed);
     wake.position.set(motion.x - 4.05, -0.618, motion.z);
     const odd = Math.floor(t / 38) % 2 === 1;
-    cranes[0](motion, true, true, odd);
-    cranes[1](motion, s.sites[2] >= 0, s.sites[2] >= 0 && !s.off[2], odd);
+    const automated = read(s).lost;
+    const hdMode = getShopAssetMode() === "hd";
+    const crane2 = s.sites[2] >= 0;
+    const c0 = cranes[0](motion, true, true, odd, automated, hdMode);
+    const c1 = cranes[1](motion, crane2, crane2 && !s.off[2], odd, automated, hdMode);
+    const cranesInstalled = crane2 ? 2 : 1;
+    portStats.mode = hdMode ? "hd" : "legacy";
+    portStats.automated = automated;
+    portStats.carrierKind = hdMode ? (automated ? "agv" : "truck") : "shuttle";
+    portStats.cabOperators = hdMode && !automated ? cranesInstalled : 0;
+    portStats.cranesInstalled = cranesInstalled;
+    portStats.shipPhase = Number(motion.phase.toFixed(3));
+    portStats.shipX = Number(motion.x.toFixed(3));
+    portStats.containers = [...c0, ...c1];
     birds(t, motion.x);
     puffs(t, read(s).stores,volume);
   };

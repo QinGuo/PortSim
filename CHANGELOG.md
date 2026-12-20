@@ -1,5 +1,25 @@
 # 版本记录（CHANGELOG）
 
+## [未发布 / 1.8.0-x1.4] - 2026-12-19
+
+### 新增与升级（阶段三任务 C · 共用骨骼角色、递兔子包、斑马线净空与有人/无人同光港口）
+- 新增 Blender `5.3.0` 脚本 `art/source/build_characters.py` → `art/source/harbor_characters.blend`、`art/runtime/harbor_characters.glb`（`111,404 B` / `108.8 KiB`，`1` skin `HarborHuman_Rig`、`17` joints、`4` NLA 动作 `Idle`/`Walk`/`ServeBag`/`ReceiveBag`、`0` images 纯线性 `COLOR_0` 零额外纹理显存）、设定图 `art/docs/harbor_characters_sheet.png` 与规范文档 `art/docs/harbor_characters_rig.md`。实现无损 `float32` 冗余动画通道裁剪（`204 → 36` 条运动通道）。
+- 新增 `characters.ts` 并在 `vite.config.js` / `art/runtime/glb.d.ts` 内联 `virtual:harbor-characters.glb`：实现阿棠窗口递兔子包交互（`!lost` 为老周夹头盔、`lost` 为草帽提篮住户、`Prop_BunnyBag` 连续转移、`stores=2` 自动隐藏），标准局 `跟随` 启用锁步防滑 `Walk`，支持 `?chars=fail` 与 `精模店面 / 原版方块` 同步回退。
+- 修复 `models.ts` 公园西南花圃与西侧树丛侵占斑马线转角人行道的问题（严格保留 `m.rand()` 调用次数）；`street.ts` 增加等灯行人左右张望转头、被跟随主角前方车辆刹车让行、十字交叉铝合金轮辐与轮毂螺母，以及窗口队列避让对齐。
+- 升级 `models.ts` `Model.crane`（钢轨、转向架轮组、世界 `z = 4.57` 钢制暂存托架修复货箱浮空、开敞华伦桁架、滑轮组及**三面真透明玻璃驾驶室**）与 `waterfront.ts`（有人模式暖灯坐姿操作员+珊瑚集卡平板车 vs 无人模式**严格零驾驶室人影**+浅青 `0x74ceca` 定位灯/激光雷达+双低矮 AGV 与引导灯带，发布 `window.__PORTSIM_PORT_STATS__`）。
+- 优化 `shop.ts`：对 `Frame`/`Shutter` 次要构件关闭 `castShadow`；修复 `harbor.ts` 在 `onAhTangShopReady` / `onCharactersReady` 中未重置 `stateKey` 导致减少动态效果下双 GLB 并行解码后漏挂接的竞态缺陷。
+- 新增 `taskc-check.mjs` 与 `tools/visual/capture-taskc.mjs` 覆盖 8 机位改前改后抓取、同光港口对照、递袋连续性与 38 s 航运周期零瞬移校验。
+
+### 验收与性能
+- `npm test` **43/43 PASS**（0.19 s）；`npm run build` PASS（`dist/index.html` `1,656,066 B` / gzip `554.59 kB`）。
+- `taskc-check.mjs`、`shop-check.mjs` 及全部 7 套 Radeon 780M E2E 脚本全部 **PASS**（`handGap = 0.0326`，实时递袋 `maxStep = 0.0490`，760 采样 38 s 周期 `maxHandoverStep = 0.0736`）。
+- Radeon 780M GPU 基准（`.sxs/bench-task-c.json`）：早餐街高画质 GPU P50 **`20.9 → 20.6 ms`（`-0.3 ms`）**、码头雨夜 **`18.9 → 17.9 ms`（`-1.0 ms`）**、DRM ΔVRAM **`-5.6 MB`**（`+449.5 MB` / `+450.5 MB`）、手机竖屏 `11.7 ms`。
+
+### 变更范围说明
+- 本轮 **未改动任何游戏规则（`game.ts` / `society.ts`）、经济数值与 `portsim-v1` / `portsim-city-1-*` 存档格式**。
+
+---
+
 ## [未发布 / 1.8.0-x1.3] - 2026-12-19
 
 ### 新增与升级（阶段三任务 B · 同一条街的三个早晨）

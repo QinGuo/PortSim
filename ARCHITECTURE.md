@@ -24,7 +24,7 @@
 
 ---
 
-## 2. 代码结构与模块分工（29 个 TypeScript 模块）
+## 2. 代码结构与模块分工（30 个 TypeScript 模块）
 
 项目采用零后端、纯前端 TypeScript + Three.js + WebGL 2 + Vite 单文件架构，支持离线 `file://` 直接打开运行，保留二维 Canvas 降级模式。
 
@@ -33,9 +33,9 @@
 | **六天挑战规则与界面** | `game.ts`、`main.ts`、`replay.ts`、`challenge.ts`、`stories.ts` | 核心规则（`read`/`build`/`advance`/`parallel`）、本地存档、1080×1440 战报、分享链接 `#port=`、角色短句。存档键：`portsim-v1` |
 | **标准局、专题与沙盒** | `society.ts`、`governor.ts`、`hazards.ts`、`sites.ts` | 四区 48 格经济/算力/电力/科研/危机/公投（`economy`/`settle`/`tally`/`surface`）、地形加成、气象预警、四城战役与自由沙盒。存档键：`portsim-city-1-0..4` |
 | **市民家庭、听证与跟随** | `families.ts`、`family-view.ts`、`council.ts`、`council-view.ts`、`walks.ts`、`follow.ts` | 三户人家账本、三份请愿与罢工/罢市/停研、人物日间/跨日行程与镜头跟随 |
-| **三维场景与程序化建模** | `harbor.ts`、`models.ts`、`shop.ts`、`architecture.ts`、`structures.ts`、`coast.ts`、`relief.ts`、`map.ts` | 正交微缩镜头、12 格地块渲染与合批（`Model` + `InstancedMesh`）、**早餐街四店 + 木栈道早市摊位混合 GLB 管线（`shop.ts`，单共享 `PointLight` 维持 `NUM_POINT_LIGHTS === 1`）**、四区天际线与海岸高度场、二维兼容模式（WebGL 2 不可用时降级） |
-| **城市动态与音效** | `life.ts`、`street.ts`、`waterfront.ts`、`motion.ts`、`audio.ts` | 分时客流曲线（`life.ts` 输出实时 `marketOn`/`groupBuyOn`/`homeHubOn`/`crowdKind`）、**按营业店精准路由排队并区分工装工人 / 草帽提篮住户 / 团购居民（`street.ts`）**、货轮与双吊机装卸、蒸汽/海鸟/汽笛音效 |
-| **材质、光照与后处理** | `finishes.ts`、`daylight.ts`、`optics.ts`、`bounce.ts`、`controls.ts` | 程序化 PBR 材质注入（`onBeforeCompile`）、24 小时光照与离线 HDR PMREM 环境图、平面水面倒影、Kawase Bloom、景深/接触 AO/高度雾/AgX；`bounce.ts` 已扩展支持普通 `T.Mesh` 世界 AABB 近地反弹光烘焙。画质偏好键：`portsim-quality`；模型偏好键：`portsim-assets` |
+| **三维场景与程序化建模** | `harbor.ts`、`models.ts`、`shop.ts`、`characters.ts`、`architecture.ts`、`structures.ts`、`coast.ts`、`relief.ts`、`map.ts` | 正交微缩镜头、12 格地块渲染与合批（`Model` + `InstancedMesh`）、**早餐街四店 + 木栈道早市摊位 GLB（`shop.ts`，单共享 `PointLight`，次要框门免投影）**、**共用 17 骨骨骼角色与递兔子包（`characters.ts`，零纹理 `COLOR_0`）**、四区天际线与海岸高度场、二维兼容模式 |
+| **城市动态与音效** | `life.ts`、`street.ts`、`waterfront.ts`、`motion.ts`、`audio.ts` | 分时客流曲线、队列路由与行人避让/张望/交叉轮辐（`street.ts`）、**货轮与双华伦桁架龙门吊/真透明驾驶室/有人集卡 vs 无人 AGV（`waterfront.ts`）**、蒸汽/海鸟/汽笛音效 |
+| **材质、光照与后处理** | `finishes.ts`、`daylight.ts`、`optics.ts`、`bounce.ts`、`controls.ts` | 程序化 PBR 材质注入（`onBeforeCompile`）、24 小时光照与离线 HDR PMREM 环境图、平面水面倒影、Kawase Bloom、景深/接触 AO/高度雾/AgX；`bounce.ts` 支持普通 `T.Mesh` 世界 AABB 近地反弹光烘焙。画质偏好键：`portsim-quality`；模型偏好键：`portsim-assets` |
 
 ### 构建与发布管线
 
@@ -43,9 +43,10 @@
 tsc --noEmit --strict main.ts  ->  vite build (portsim-inline-glb + vite-plugin-singlefile)  ->  dist/index.html  ->  PortSim-1.8.0.zip
 ```
 
-- **`v1.8.0-handover` 基线产物**：`dist/index.html` `723,255 B`（gzip `221.01 kB`），`PortSim-1.8.0.zip` `215 KB`（与交接包 SHA-256 `0008c938dfd54f0380b4615ed3d6ba2204399707327553eb247eecfda06d451e` 逐字节一致）。
-- **`1.8.0-x1.2`（阶段三任务 A）产物**：`art/runtime/ah_tang_shop.glb`（`241,328 B`，单铺 `768×768` 图集），`dist/index.html` 为 `1,166,689 B`（gzip `396,931 B`）。
-- **`1.8.0-x1.3`（阶段三任务 B）产物**：`vite.config.js` 通过 `portsim-inline-glb` 内联统一 4 店 + 3 色木栈道早市摊位 GLB（`471,312 B` / gzip `195,660 B`，共享单一 `1024×1024` WebP q=72 + Meshopt 图集，55 必选节点）。`dist/index.html` 为 **`1,479,469 B`**（gzip **`498.68 kB`**），`PortSim-1.8.0.zip` 为 **`496,508 B`（约 `485 KB`）**；构建耗时 `~975 ms`（Vite）。
+- **`v1.8.0-handover` 基线产物**：`dist/index.html` `723,255 B`（gzip `221.01 kB`），`PortSim-1.8.0.zip` `215 KB`。
+- **`1.8.0-x1.2`（任务 A）产物**：`ah_tang_shop.glb`（`241,328 B`），`dist/index.html` `1,166,689 B`（gzip `396,931 B`）。
+- **`1.8.0-x1.3`（任务 B）产物**：`ah_tang_shop.glb`（`471,312 B` / gzip `195,660 B`），`dist/index.html` `1,479,469 B`（gzip `498.68 kB`）。
+- **`1.8.0-x1.4`（任务 C）产物**：`vite.config.js` 同步内联 `ah_tang_shop.glb`（`471,312 B`）与 **`harbor_characters.glb`（`111,404 B` / `108.8 KiB`，1 skin / 17 joints / 4 clips / 0 images）**；`dist/index.html` 为 **`1,656,066 B`**（gzip **`554.59 kB`**），构建耗时 `997 ms`。
 
 ---
 

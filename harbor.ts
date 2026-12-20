@@ -9,6 +9,7 @@ import { street } from "./street";
 import { waterfront } from "./waterfront";
 import { optics } from "./optics";
 import { clearActiveAhTangShop, clearActiveBoardwalkStalls, getShopAssetMode, isAhTangShopReady, onAhTangShopReady, syncAhTangShop } from "./shop";
+import { onCharactersReady, syncCharacters } from "./characters";
 import * as T from "three";
 import {
   Model,
@@ -424,6 +425,7 @@ export function harbor(canvas: HTMLCanvasElement) {
     const life=streetLife(s,panel.state.hour)
     harborLife(t,s,life.steam)
     traffic(t,illumination.value,weather.rain.value,life,s.city?.walkers,panel.state.hour,walkPhase)
+    syncCharacters(scene,t,life,s.city?.walkers,panel.state.hour,walkPhase)
   }
   const panel = lightingPanel(parent, () => {
     rainMix = panel.state.rain || lastState?.city?.rain ? 1 : 0;
@@ -435,8 +437,14 @@ export function harbor(canvas: HTMLCanvasElement) {
     film.draw(true);
   });
   onAhTangShopReady(() => {
+    stateKey = "";
     lots[shops].key = "";
     lots[home].key = "";
+    lots[port].key = "";
+    if (lastState) paint(lastState, -1, 4, lastTime, 1);
+  });
+  onCharactersReady(() => {
+    stateKey = "";
     if (lastState) paint(lastState, -1, 4, lastTime, 1);
   });
   const path = new T.CatmullRomCurve3(
@@ -812,7 +820,11 @@ export function harbor(canvas: HTMLCanvasElement) {
           i === shops || i===home ? stores : 0,
           i===home?s.city?.growth:0,
           slot,
-          i === shops || i === home ? getShopAssetMode() : "",
+          i === shops || i === home
+            ? getShopAssetMode()
+            : i === port
+              ? `${read(s).lost}:${s.sites[2]}:${getShopAssetMode()}`
+              : "",
         ].join(":");
         const pinLabel=()=>{
           if(!s.city)return

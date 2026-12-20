@@ -42,7 +42,7 @@ async function waitShopStatus(page, target = null) {
   return page.evaluate(async (expected) => {
     for (let i = 0; i < 60; i++) {
       const st = window.__PORTSIM_SHOP_STATS__;
-      if (st && (expected ? st.status === expected : st.status !== "loading")) return st;
+      if (st && (expected ? (st.status === expected && (expected !== "ready" || st.instances === 4)) : st.status !== "loading")) return st;
       await new Promise((r) => setTimeout(r, 25));
     }
     return window.__PORTSIM_SHOP_STATS__;
