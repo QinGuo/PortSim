@@ -1,5 +1,25 @@
 # 版本记录（CHANGELOG）
 
+## [未发布 / 1.8.0-x1.21] - 2026-12-20
+
+### 新增与升级（口述故事背景、实时分句字幕与低文字新手引导）
+- **百炼 `cosyvoice-v3-flash` 故事背景口述（`tools/visual/gen_voices.py` / `voices.ts`）**：
+  - 修复 `welcome_harbor` 文本变更时旧缓存不失效问题（新增 `welcome_harbor_raw.txt` 校验），重新合成 `28.7 s` 完整背景口述（`longanli_v3`、`maxDb=-4.1 dB`、`24 kHz 16 kbps` 单声道 MP3、`57,408 B` / Base64 `76,567` 字符），涵盖清晨老周与阿棠、无人码头与外城算力浪潮、第 20 天 AI 托管公投与执政官双底线。
+  - 新增 `ORAL_STORY_CUES`、`oralStoryCueAt` 与零闪烁 `syncOralStoryDom`，并将欢迎按钮文案更新为 `🔊 听林岚口述故事背景` / `⏹ 停止背景口述`。
+- **音频进度钩子（`audio.ts`）**：新增 `voiceProgress()` 与 `ontimeupdate` 回调，停播/结束/异常时自动清理。
+- **全入口去长文 & 一键听背景（`tutorial.ts` / `home.ts` / `main.ts` / `governor.ts` / `style.css`）**：
+  - 首页移除 4 行长段落，替换为林岚头像 + `data-home-act="storyVoice"` 一键口述条、实时字幕/进度条与单行双底线提示条；开听后点击「📖 图解指南」可无缝接力播放。
+  - 图解指南弹窗与标准局首日 `intro` 移除多段长文，改为「一、三句话看懂背景与底线」视觉条与折叠 `<details class="oral-transcript">` 文字稿兜底（保留展开态）；精简四大指标/每日三步/三户简介；`mode === 0` 移除重复 `recap`/`portraitQuote`。
+  - 局内引导条内置独立 `coachStory` 按钮（不碰撞 `playWelcome`）与实时字幕。
+- 同步更新 `RELEASE_NOTES.md`、`docs/PLAYTEST_KIT.md` 校验值与 `welcome_harbor` 元数据。
+
+### 验收与性能
+- `npm test` **84/84 PASS**（`0.28 s`）；`npm run build` **PASS**（`dist/index.html` **`2,880,163 B`** / gzip **`1,207,375 B`**，较 `1.8.0-x1.20` **`+49,563 B` / `+48.40 KiB`**；`PortSim-1.8.0.zip` **`1,207,516 B`**，SHA-256 `a1a062ddbdb508ad8efd33fa55330354aab136210b1d1d1ef26284a12e6ac68b`）。
+- Radeon 780M 实机回归：`tutorial-check` / `home-check` / `smoke` / `standard` / `finale-check` / `forensic-voice-check` **6/6 全绿**；`390×844` 画布 `391/420 px`、`320×640` 画布 `200/242 px`，三视口 6 标题全单行零溢出。
+- 9 机位 SxS 对照：**全部 8 个三维机位 `changed_pct: 0.0`、`luma_diff: 0.0`**；仅 `ui-portrait`（`25.19%`）体现新版轻文字首页。
+
+---
+
 ## [1.0.0-rc1 / 1.8.0-x1.20] - 2026-12-20
 
 ### 发布候选整备（零源码改动）

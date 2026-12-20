@@ -1599,6 +1599,7 @@ main.home .homeBrand small {
   align-items: center;
   justify-content: space-between;
   gap: 6px;
+  flex-wrap: wrap;
   margin-bottom: 3px;
 }
 .tutorial-badge {
@@ -1950,5 +1951,182 @@ dialog:has(.world-guide) {
   }
   .voice-chip-sm {
     width: 100%;
+  }
+}
+
+/* 1.8.0-x1.21: Spoken Story Background Player, Live Subtitles & Low-Text Chips */
+.home-oral-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.oral-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #e7b55f;
+  background: #f3e4c3;
+  flex-shrink: 0;
+}
+.home-oral-btn {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  text-align: left;
+  padding: 7px 11px;
+  border-radius: 12px;
+  border: 1px solid #d5c199;
+  background: linear-gradient(145deg, #fffdf7, #f4e6c7);
+  color: #164454;
+  box-shadow: 0 2px 6px #18424d14;
+}
+.home-oral-btn b {
+  font-size: 12.5px;
+  line-height: 1.25;
+  color: #134050;
+}
+.home-oral-btn small {
+  font-size: 10.5px;
+  line-height: 1.25;
+  letter-spacing: 0;
+  color: #6b6149;
+  overflow-wrap: anywhere;
+}
+.home-oral-btn.dark {
+  background: linear-gradient(145deg, #164a5b, #1c6273);
+  border-color: #134150;
+  color: #fff9ee;
+}
+.home-oral-btn.dark b {
+  color: #ffe39a;
+}
+.home-oral-btn.dark small {
+  color: #cde8e4;
+}
+.home-mandate-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #24505c;
+  background: #fffdf6;
+  border: 1px solid #e7dac0;
+  border-radius: 9px;
+  padding: 5px 8px;
+}
+.home-mandate-line b {
+  color: #c27821;
+}
+.oral-story-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 6px 0 8px;
+}
+.oral-story-card .voice-chip {
+  margin: 0;
+}
+.oral-live {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.oral-bar {
+  height: 4px;
+  border-radius: 999px;
+  background: #e9dcc0;
+  overflow: hidden;
+}
+.oral-bar > i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #e79b2f, #1a7c77);
+  transition: width 0.25s linear;
+}
+.oral-story-sub {
+  margin: 0;
+  padding: 7px 10px;
+  border-radius: 0 9px 9px 0;
+  border-left: 3px solid #e79b2f;
+  background: #fff9ec;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #183d4a;
+  overflow-wrap: anywhere;
+}
+.oral-transcript {
+  border: 1px dashed #d8c69f;
+  border-radius: 9px;
+  padding: 5px 9px;
+  background: #faf4e6;
+}
+.oral-transcript summary {
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 600;
+  color: #6f5832;
+}
+.oral-transcript p {
+  margin: 5px 0 2px;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: #3f555d;
+}
+.guide-tldr {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 6px 0 12px;
+}
+.guide-tldr > div {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  background: #f6f0e1;
+  border: 1px solid #e5d8bc;
+  border-radius: 10px;
+  padding: 7px 9px;
+  font-size: 12px;
+  line-height: 1.38;
+  color: #324f59;
+  min-width: 0;
+}
+.guide-tldr b {
+  white-space: nowrap;
+  flex-shrink: 0;
+  font-size: 11.5px;
+  color: #154454;
+}
+.guide-tldr span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.tutorial-coach-btns .coach-voice-on {
+  background: #175568;
+  color: #ffe39a;
+  border-color: #134150;
+}
+.coach-oral-sub {
+  margin-top: 6px;
+  padding: 5px 8px;
+  font-size: 11.5px;
+  line-height: 1.38;
+}
+@media (max-width: 360px) {
+  .guide-tldr > div {
+    flex-direction: column;
+    gap: 2px;
+  }
+  .home-oral-btn b {
+    font-size: 12px;
   }
 }

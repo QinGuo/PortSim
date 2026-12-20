@@ -1880,9 +1880,15 @@ test("首页世界观速览与新手带教入口不碰撞 data-home-mode，tutor
   const brief = renderHomeBriefing("?shop=fail", "/dist/index.html");
   assert.match(brief, /你的身份 · 临湾市执政官/);
   assert.match(brief, /data-home-act="guide"/);
+  assert.match(brief, /data-home-act="storyVoice"/);
   assert.match(brief, /data-home-tutorial="1"/);
   assert.match(brief, /留住至少 3 家亮灯的早餐铺/);
+  assert.doesNotMatch(brief, /class="home-brief-copy"/);
   assert.doesNotMatch(brief, /data-home-mode=/);
+  const briefPlaying = renderHomeBriefing("?shop=fail", "/dist/index.html", WELCOME_VOICE_ID, 0.5);
+  assert.match(briefPlaying, /data-oral-sub/);
+  assert.match(briefPlaying, /data-oral-bar/);
+  assert.match(briefPlaying, /无人码头与外城算力/);
   assert.equal(
     tutorialHref(-1, "?shop=fail", "/dist/index.html"),
     "?shop=fail&mode=-1&guide=1",
@@ -1953,8 +1959,13 @@ test("二十日标准局执政引导与跳过偏好完全独立于游戏存档",
   assert.equal(s1?.badge, "执政引导 1/4");
   assert.equal(s1?.tile, 6);
   const card = renderCoachCard(s1, "cmd");
+  assert.match(card, /data-cmd="coachStory"/);
+  assert.doesNotMatch(card, /data-cmd="playWelcome"/);
   assert.match(card, /data-cmd="worldGuide"/);
   assert.match(card, /data-cmd="skipTutorial"/);
+  const cardIdPlaying = renderCoachCard(s1, "id", WELCOME_VOICE_ID, 0.9);
+  assert.match(cardIdPlaying, /data-id="coachStory"/);
+  assert.match(cardIdPlaying, /data-oral-sub/);
 
   c1.used = 6;
   const s2 = computeStandardCoachStep(c1, 0, -1, false, false);
@@ -1991,27 +2002,48 @@ test("世界观图文指南与标准局就任简报正确嵌入横幅与三户�
 import {
   CAST_VOICE_BASE_ID,
   CAST_VOICE_CLIPS,
+  ORAL_STORY_CUES,
   WELCOME_VOICE_CLIP,
   WELCOME_VOICE_ID,
+  oralStoryCueAt,
   renderCastVoiceButton,
   renderWelcomeVoiceButton,
 } from "./voices.ts";
 
-test("百炼 cosyvoice-v3-flash 开场欢迎导语体积可控、按钮联动且不改变 6 段取证原声数组", () => {
+test("百炼 cosyvoice-v3-flash 背景口述导语体积可控、字幕分句准确且不改变 6 段取证原声数组", () => {
   assert.equal(VOICE_CLIPS.length, 6);
   assert.equal(WELCOME_VOICE_CLIP.id, "welcome_harbor");
   assert.equal(WELCOME_VOICE_CLIP.index, WELCOME_VOICE_ID);
   assert.equal(WELCOME_VOICE_CLIP.model, "cosyvoice-v3-flash");
   assert.ok(WELCOME_VOICE_CLIP.dataUri.startsWith("data:audio/mpeg;base64,"));
-  assert.ok(WELCOME_VOICE_CLIP.durationSec >= 6);
-  assert.ok(WELCOME_VOICE_CLIP.dataUri.length <= 35500);
+  assert.ok(
+    WELCOME_VOICE_CLIP.durationSec >= 18 && WELCOME_VOICE_CLIP.durationSec <= 32,
+    `Unexpected durationSec: ${WELCOME_VOICE_CLIP.durationSec}`,
+  );
+  assert.ok(
+    WELCOME_VOICE_CLIP.dataUri.length <= 80000,
+    `Unexpected dataUri length: ${WELCOME_VOICE_CLIP.dataUri.length}`,
+  );
+  assert.equal(ORAL_STORY_CUES.length, 3);
+  assert.match(oralStoryCueAt(0), /清晨五点半/);
+  assert.match(oralStoryCueAt(0.5), /《?摇篮协议|AI 托管/);
+  assert.match(oralStoryCueAt(0.95), /临湾港交给你了/);
   assert.match(renderWelcomeVoiceButton("id", -1), /data-id="playWelcome"/);
-  assert.match(renderWelcomeVoiceButton("id", -1), /▶ 听林岚介绍临湾港/);
+  assert.match(renderWelcomeVoiceButton("id", -1), /🔊 听林岚口述故事背景/);
   assert.match(renderWelcomeVoiceButton("cmd", WELCOME_VOICE_ID), /data-cmd="playWelcome"/);
-  assert.match(renderWelcomeVoiceButton("cmd", WELCOME_VOICE_ID), /⏹ 停止欢迎导语/);
-  assert.match(renderWorldGuideModal("home"), /data-id="playWelcome"/);
-  assert.match(renderWorldGuideModal("standard"), /data-cmd="playWelcome"/);
-  assert.match(renderStandardIntroBriefing(), /data-cmd="playWelcome"/);
+  assert.match(renderWelcomeVoiceButton("cmd", WELCOME_VOICE_ID), /⏹ 停止背景口述/);
+  const homeGuide = renderWorldGuideModal("home");
+  assert.match(homeGuide, /data-id="playWelcome"/);
+  assert.match(homeGuide, /class="guide-tldr"/);
+  assert.match(homeGuide, /<details class="oral-transcript">/);
+  const stdGuide = renderWorldGuideModal("standard", undefined, WELCOME_VOICE_ID, 0.5);
+  assert.match(stdGuide, /data-cmd="playWelcome"/);
+  assert.match(stdGuide, /data-oral-sub/);
+  const stdIntro = renderStandardIntroBriefing(WELCOME_VOICE_ID, 0.9);
+  assert.match(stdIntro, /data-cmd="playWelcome"/);
+  assert.match(stdIntro, /<details class="oral-transcript">/);
+  assert.match(stdIntro, /data-oral-sub/);
+  assert.doesNotMatch(stdIntro, /class="intro-lore"/);
 });
 
 test("standard.mjs 固定种子 seed=42 全程 20 天稳定达成委托与分区共存", () => {

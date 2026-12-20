@@ -14,6 +14,7 @@ import {
   VOICE_CLIPS,
   WELCOME_VOICE_CLIP,
   WELCOME_VOICE_ID,
+  syncOralStoryDom,
 } from "./voices.ts";
 import { modeHref, recordLastMode, renderModeMenu } from "./home.ts";
 import {
@@ -298,7 +299,14 @@ export function governor(
     const cCls = (id: string, base = "") =>
       coach?.targetId === id ? (base ? base + " coach-pulse" : "coach-pulse") : base;
     get("footer").innerHTML =
-      (coach ? renderCoachCard(coach, "cmd") : "") +
+      (coach
+        ? renderCoachCard(
+            coach,
+            "cmd",
+            audio.activeVoiceId(),
+            audio.voiceProgress(),
+          )
+        : "") +
       '<div class="wards">' +
       areas
         .map((a, i) => button("area" + i, a, i === area ? "dark" : ""))
@@ -518,7 +526,12 @@ export function governor(
               ? "出任临湾市执政官 · 主线简报"
               : "你的第一座算力站",
         ) +
-        (mode === 0 ? renderStandardIntroBriefing(audio.activeVoiceId()) : "") +
+        (mode === 0
+          ? renderStandardIntroBriefing(
+              audio.activeVoiceId(),
+              audio.voiceProgress(),
+            )
+          : "") +
         (mode === 3
           ? line(
               "本章起点",
@@ -535,12 +548,14 @@ export function governor(
                 "已签公共云合约。第 5 天前在医院旁建算力站，或取得离线模型。",
               )
             : "") +
-        recap +
-        portraitQuote(
-          "林岚 · 值班工程师",
-          "点码头旁的 ＋ 建算力站，每天能多运三批。换到住宅旁，街坊就能接单。第 4 天供电减少 12。",
-        ) +
-        `<p>每天可建设一次。四个港区共享资金、电力和算力，各自计算邻接。调度里可以分配算力或委托 AI。点击上方模式名切换存档。</p>` +
+        (mode !== 0
+          ? recap +
+            portraitQuote(
+              "林岚 · 值班工程师",
+              "点码头旁的 ＋ 建算力站，每天能多运三批。换到住宅旁，街坊就能接单。第 4 天供电减少 12。",
+            ) +
+            `<p>每天可建设一次。四个港区共享资金、电力和算力，各自计算邻接。调度里可以分配算力或委托 AI。点击上方模式名切换存档。</p>`
+          : "") +
         (mode === 0 ? renderIntroLegacySection(c, loadArchivedLegacy()) : "") +
         button("worldGuide", "📖 查看详细规则与四大指标图解") +
         button(
@@ -551,7 +566,12 @@ export function governor(
       back = false;
     }
     if (page === "worldGuide")
-      html = renderWorldGuideModal("standard", undefined, audio.activeVoiceId());
+      html = renderWorldGuideModal(
+        "standard",
+        undefined,
+        audio.activeVoiceId(),
+        audio.voiceProgress(),
+      );
     if (page === "modes") html = modeMenu();
     if (page === "pause")
       html =
@@ -1104,10 +1124,17 @@ export function governor(
     const modesOpen =
       modal.dataset.page === page &&
       !!modal.querySelector<HTMLDetailsElement>(".guide-modes")?.open;
+    const transOpen =
+      modal.dataset.page === page &&
+      !!modal.querySelector<HTMLDetailsElement>(".oral-transcript")?.open;
     modal.innerHTML = html;
     if (modesOpen)
       modal
         .querySelector<HTMLDetailsElement>(".guide-modes")
+        ?.setAttribute("open", "");
+    if (transOpen)
+      modal
+        .querySelector<HTMLDetailsElement>(".oral-transcript")
         ?.setAttribute("open", "");
     if (html && !modal.open) modal.showModal();
     if (!html) modal.close();
@@ -1143,7 +1170,12 @@ export function governor(
       cmd = key.replace(/\d+$/, "");
     const idx = selected + area * 12;
     audio.unlock();
-    if (cmd !== "playVoice" && cmd !== "playWelcome" && cmd !== "playCast")
+    if (
+      cmd !== "playVoice" &&
+      cmd !== "playWelcome" &&
+      cmd !== "coachStory" &&
+      cmd !== "playCast"
+    )
       audio.play("click");
     if (
       [
@@ -1173,9 +1205,12 @@ export function governor(
     ) {
       audio.stopVoice();
     }
-    if (cmd === "playWelcome") {
-      audio.playVoice(WELCOME_VOICE_ID, WELCOME_VOICE_CLIP.dataUri, () =>
-        render(),
+    if (cmd === "playWelcome" || cmd === "coachStory") {
+      audio.playVoice(
+        WELCOME_VOICE_ID,
+        WELCOME_VOICE_CLIP.dataUri,
+        () => render(),
+        (r) => syncOralStoryDom(r),
       );
     } else if (cmd === "playCast") {
       const clip = CAST_VOICE_CLIPS[id];

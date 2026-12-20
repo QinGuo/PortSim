@@ -1,9 +1,15 @@
 import { BANNERS } from "./banners.ts";
 import { home, near, port, read, type State } from "./game.ts";
 import { modeHref } from "./home.ts";
-import { householdAvatarPair } from "./portraits.ts";
+import { PORTRAITS, householdAvatarPair } from "./portraits.ts";
 import type { City } from "./society.ts";
-import { renderCastVoiceButton, renderWelcomeVoiceButton } from "./voices.ts";
+import {
+  WELCOME_VOICE_CLIP,
+  WELCOME_VOICE_ID,
+  oralStoryCueAt,
+  renderCastVoiceButton,
+  renderWelcomeVoiceButton,
+} from "./voices.ts";
 
 export const TUTORIAL_STORAGE_KEY = "portsim-tutorial-v1";
 
@@ -74,17 +80,43 @@ export function tutorialHref(
   return leaf || "./";
 }
 
+function renderOralLiveStrip(
+  active: boolean,
+  voiceProgress: number,
+  includeTranscriptDetails: boolean,
+): string {
+  const pct = Math.round(Math.max(4, Math.min(100, voiceProgress * 100)));
+  const liveHtml = active
+    ? `<div class="oral-live"><div class="oral-bar"><i data-oral-bar style="width:${pct}%"></i></div><p class="oral-story-sub" data-oral-sub>${oralStoryCueAt(voiceProgress)}</p></div>`
+    : "";
+  const transcriptHtml = includeTranscriptDetails
+    ? `<details class="oral-transcript"><summary>📄 静音或不方便听？展开口述文字稿</summary><p>${WELCOME_VOICE_CLIP.transcript}</p></details>`
+    : "";
+  return liveHtml + transcriptHtml;
+}
+
 export function renderHomeBriefing(
   search: string = typeof location !== "undefined" ? location.search : "",
   pathname: string = typeof location !== "undefined" ? location.pathname : "",
+  activeVoiceId = -1,
+  voiceProgress = 0,
 ): string {
+  const active = activeVoiceId === WELCOME_VOICE_ID;
   return (
     `<div class="home-brief">` +
     `<div class="home-brief-head">` +
     `<span class="home-role-pill">你的身份 · 临湾市执政官</span>` +
-    `<button type="button" class="home-guide-btn" data-home-act="guide">📖 背景与玩法图解</button>` +
+    `<button type="button" class="home-guide-btn" data-home-act="guide">📖 图解指南</button>` +
     `</div>` +
-    `<p class="home-brief-copy">算力与无人化浪潮正涌入东亚海港<b>临湾市</b>——机器能让货运翻倍，也会撤掉老周的夜班、冷落阿棠的早餐街。你要在达成<b>海运装运指标</b>的同时，<b>留住至少 3 家亮灯的早餐铺</b>。</p>` +
+    `<div class="home-oral-row">` +
+    `<img class="oral-avatar" src="${PORTRAITS.lin}" alt="林岚" decoding="async">` +
+    `<button type="button" class="home-oral-btn${active ? " dark" : ""}" data-home-act="storyVoice">` +
+    `<b>${active ? "⏹ 停止背景口述" : "🔊 听林岚口述故事背景"}（${WELCOME_VOICE_CLIP.durationSec.toFixed(0)}s）</b>` +
+    `<small>${active ? "正在口述临湾港背景 · 再点一下停止" : "不用读长文 · 点一下边看海港边听故事"}</small>` +
+    `</button>` +
+    `</div>` +
+    renderOralLiveStrip(active, voiceProgress, false) +
+    `<div class="home-mandate-line"><span>📦 达成海运装运指标</span><b>＋</b><span>🏮 留住至少 3 家亮灯的早餐铺</span></div>` +
     `<div class="home-steps">` +
     `<span><b>① 选地</b>点 ＋ 空地日建 1 次</span>` +
     `<span><b>② 调配</b>保余电与算力够用</span>` +
@@ -98,14 +130,20 @@ export function renderHomeBriefing(
   );
 }
 
-export function renderStandardIntroBriefing(activeVoiceId = -1): string {
+export function renderStandardIntroBriefing(
+  activeVoiceId = -1,
+  voiceProgress = 0,
+): string {
+  const active = activeVoiceId === WELCOME_VOICE_ID;
   return (
     `<img class="story-banner" src="${BANNERS.event0_ferry}" alt="临湾港清晨渡口与码头" decoding="async">` +
+    `<div class="oral-story-card">` +
     renderWelcomeVoiceButton("cmd", activeVoiceId) +
-    `<p class="intro-lore">海湾算力与自动化浪潮正改变临湾市。你出任<b>临湾市执政官</b>，统筹旧港、学园湾、南岸、东堤四个港区。效率翻倍并不难，难的是决定省下来的时间、电力和钱归谁——以及在<b>第 20 天《摇篮协议》公投</b>中，市民是否还会把城市交给自己。</p>` +
+    renderOralLiveStrip(active, voiceProgress, true) +
+    `</div>` +
     `<div class="intro-mandate">` +
     `<div><b>📦 二十日委托</b><span>累计装运 ≥ 320 批，且期末保住 ≥ 3 家早餐铺</span></div>` +
-    `<div><b>⚡ 每日三步</b><span>点空地「＋」日建 1 次 → 调配电算与法典 → 结束今天</span></div>` +
+    `<div><b>⚡ 四区日建</b><span>四区共享资金电算、同区算邻接 · 点空地「＋」日建 1 次</span></div>` +
     `<div><b>🗳 终局考验</b><span>第 20 天六类市民按历日意愿票决《摇篮协议》</span></div>` +
     `</div>`
   );
@@ -142,6 +180,7 @@ export function renderWorldGuideModal(
   context: "home" | "prologue" | "standard",
   storage: Storage | null | undefined = defaultStorage(),
   activeVoiceId = -1,
+  voiceProgress = 0,
 ): string {
   const skipped =
     context === "prologue"
@@ -150,11 +189,12 @@ export function renderWorldGuideModal(
         ? isTutorialSkipped("standard", storage)
         : false;
   const attr: "id" | "cmd" = context === "standard" ? "cmd" : "id";
+  const welcomeActive = activeVoiceId === WELCOME_VOICE_ID;
 
   const cast = [
-    ["老周与女儿小满", "旧港 · 码头工人", "三十年夜班港工。无人码头首次运转会撤掉夜班，决定他能否转岗维修。"],
-    ["阿棠与母亲唐姨", "南岸 · 早餐铺老板", "靠清晨工人与住户客流撑起小店。留住 3 家亮灯的早餐铺是你的底线。"],
-    ["林岚与父亲林伯", "东堤 · 电力工程师", "守着电网与医疗备份，在第 8–17 天带你核查云端停机与代理授权真相。"],
+    ["老周与女儿小满", "旧港 · 码头工人", "无人码头会撤掉夜班，决定他能否转岗维修。"],
+    ["阿棠与母亲唐姨", "南岸 · 早餐铺老板", "靠早班与住户客流撑起小店，守住 3 家灯火。"],
+    ["林岚与父亲林伯", "东堤 · 电力工程师", "守着电网与医疗备份，带你核查云端停机真相。"],
   ];
 
   const ctaHtml =
@@ -172,25 +212,30 @@ export function renderWorldGuideModal(
     `<small>潮汐：临湾港　/　世界观与新手指南</small>` +
     `<h2 class="guide-title" tabindex="-1" autofocus>临湾港：故事背景与执政指南</h2>` +
     `<img class="story-banner" src="${BANNERS.event0_ferry}" alt="临湾港清晨渡口与码头" decoding="async">` +
+    `<div class="oral-story-card">` +
     renderWelcomeVoiceButton(attr, activeVoiceId) +
-    `<h3>一、故事背景 · 算力抵达海港</h3>` +
-    `<p>近未来的东亚海港城市<b>临湾市</b>，货船、住宅、边缘算力站和早餐铺挤在同一片岸边。无人码头和外城云端能让吞吐翻倍，却也会撤掉夜班工人、冷落清晨早餐街、把医院与电网绑进同一根黑箱调度线。二十日主线的最后，全城将通过<b>《摇篮协议》公投</b>决定：是否交出 98% 的能源，换取永久的 AI 托管生活。</p>` +
-    `<h3>二、执政职责与双重过关底线</h3>` +
-    `<p>你是<b>临湾市执政官</b>，手握土地建设、电力与算力调度、市政法典和危机拍板权。过关必须<b>同时</b>满足两项指标：<b>📦 装运达标</b>（六天序章 ≥ 82 批；二十日标准局 ≥ 320 批）<b>＋</b> <b>🏮 留住烟火</b>（终局仍有 ≥ 3 家早餐铺营业）。</p>` +
-    `<h3>三、顶栏四大指标一眼看懂</h3>` +
-    `<div class="guide-metrics">` +
-    `<div><b>● 资金</b><small>建设施与执行政策，每日日结入账。结算前点「撤销」全额退款。</small></div>` +
-    `<div><b>ϟ 余电</b><small>所有设施耗电；热浪/台风会减电。<b>余电 &lt; 0 无法结束当天</b>，需升级电站或暂停设施。</small></div>` +
-    `<div><b>▣ 算力</b><small>建「边缘算力站」产出，供无人码头（8 点）、技术突破或标准局各部门配额使用。</small></div>` +
-    `<div><b>♥ 民意与早餐铺</b><small>邻住宅建算力站或集市可 +1 家店；无人码头首次开机日结会永久撤掉夜班、序章 −2 家店。</small></div>` +
+    renderOralLiveStrip(welcomeActive, voiceProgress, true) +
     `</div>` +
-    `<h3>四、每日三步循环怎么玩？</h3>` +
+    `<h3>一、三句话看懂背景与底线</h3>` +
+    `<div class="guide-tldr">` +
+    `<div><b>🌊 算力浪潮</b><span>无人码头让货运翻倍，也会撤夜班、冷落早餐街</span></div>` +
+    `<div><b>🎯 过关底线</b><span>装运达标（序章 ≥82 / 主线 ≥320 批）＋ 留住 ≥3 家店</span></div>` +
+    `<div><b>🗳 终局公投</b><span>第 20 天《摇篮协议》公投：是否交出能源由 AI 托管</span></div>` +
+    `</div>` +
+    `<h3>二、顶栏四大指标一眼看懂</h3>` +
+    `<div class="guide-metrics">` +
+    `<div><b>● 资金</b><small>建设与政策支出；日结前撤销全退。</small></div>` +
+    `<div><b>ϟ 余电</b><small>设施耗电；负值无法日结，先暂停或升级。</small></div>` +
+    `<div><b>▣ 算力</b><small>算力站产出，供无人码头、科技与配额。</small></div>` +
+    `<div><b>♥ 民意与早餐铺</b><small>邻住宅 +1 店；无人码头首开 −2 店。</small></div>` +
+    `</div>` +
+    `<h3>三、每日三步循环怎么玩？</h3>` +
     `<ol class="guide-loop">` +
-    `<li><b>选地建设</b>：每天最多建 1 座（也可空过攒钱）。点地图 <b>＋</b> 空地查看<b>上下左右共边邻接</b>加成（对角不算），点「确认建设」。</li>` +
-    `<li><b>调度供给与政策</b>：保证余电与算力不为负。标准局还可点「调度 / 法典 / 外交 / 市民 / 预警」分配算力、调整分红培训、查看灾害损失。</li>` +
-    `<li><b>结束今天</b>：点右下角黄色「结束今天」，货轮出港结算运量与收支，看看清晨街道和居民生活的变化。</li>` +
+    `<li><b>选地建设</b>：每天最多 1 座，点 <b>＋</b> 看同区上下左右加成。</li>` +
+    `<li><b>调配供给</b>：保证余电与算力不为负，按需调整法典。</li>` +
+    `<li><b>结束今天</b>：货轮出港落账，观察清晨街坊与店面变化。</li>` +
     `</ol>` +
-    `<h3>五、三户街坊与原声自我介绍</h3>` +
+    `<h3>四、三户街坊与原声自述</h3>` +
     `<div class="guide-cast">` +
     cast
       .map(
@@ -400,18 +445,28 @@ export function computeStandardCoachStep(
   };
 }
 
-export function renderCoachCard(step: CoachStep, attr: "id" | "cmd"): string {
+export function renderCoachCard(
+  step: CoachStep,
+  attr: "id" | "cmd",
+  activeVoiceId = -1,
+  voiceProgress = 0,
+): string {
+  const active = activeVoiceId === WELCOME_VOICE_ID;
   return (
     `<div class="tutorial-coach" role="region" aria-label="新手教学引导">` +
     `<div class="tutorial-coach-top">` +
     `<span class="tutorial-badge">${step.badge}</span>` +
     `<div class="tutorial-coach-btns">` +
+    `<button type="button" data-${attr}="coachStory" class="${active ? "coach-voice-on" : ""}">${active ? "⏹ 停止" : "🔊 听背景"}</button>` +
     `<button type="button" data-${attr}="worldGuide">？指南</button>` +
     `<button type="button" data-${attr}="skipTutorial" aria-label="收起教学引导">收起 ×</button>` +
     `</div>` +
     `</div>` +
     `<strong>${step.title}</strong>` +
     `<p>${step.body}</p>` +
+    (active
+      ? `<p class="oral-story-sub coach-oral-sub" data-oral-sub>${oralStoryCueAt(voiceProgress)}</p>`
+      : "") +
     `</div>`
   );
 }

@@ -40,6 +40,7 @@ import {
   CAST_VOICE_CLIPS,
   WELCOME_VOICE_CLIP,
   WELCOME_VOICE_ID,
+  syncOralStoryDom,
 } from "./voices.ts";
 const canvas = document.querySelector("canvas")!,
   modal = document.querySelector("dialog")!;
@@ -114,25 +115,43 @@ function render() {
   if (isHome) {
     delete el("main").dataset.coachTile;
     el("main").classList.add("home");
-    el("#homeScreen").hidden = false;
+    const homeEl = el("#homeScreen");
+    const homeScroll = homeEl.scrollTop;
+    homeEl.hidden = false;
     el("header").innerHTML = renderHomeHeader(mute);
-    el("#homeScreen").innerHTML = renderHomeScreen();
+    homeEl.innerHTML = renderHomeScreen(
+      undefined,
+      sound.activeVoiceId(),
+      sound.voiceProgress(),
+    );
+    homeEl.scrollTop = homeScroll;
     const html =
       menu === "modes"
         ? modeMenu() + close()
         : menu === "worldGuide"
-          ? renderWorldGuideModal("home", undefined, sound.activeVoiceId()) +
-            btn("close", "返回首页", "dark")
+          ? renderWorldGuideModal(
+              "home",
+              undefined,
+              sound.activeVoiceId(),
+              sound.voiceProgress(),
+            ) + btn("close", "返回首页", "dark")
           : "";
     const wasOpen = modal.open && menu === "worldGuide";
     const prevScroll = modal.scrollTop;
     const modesOpen =
       wasOpen &&
       !!modal.querySelector<HTMLDetailsElement>(".guide-modes")?.open;
+    const transOpen =
+      wasOpen &&
+      !!modal.querySelector<HTMLDetailsElement>(".oral-transcript")?.open;
     modal.innerHTML = html;
     if (modesOpen)
       modal
         .querySelector<HTMLDetailsElement>(".guide-modes")
+        ?.setAttribute("open", "");
+    if (transOpen)
+      modal
+        .querySelector<HTMLDetailsElement>(".oral-transcript")
         ?.setAttribute("open", "");
     if (html && !modal.open) modal.showModal();
     if (!html) modal.close();
@@ -239,15 +258,19 @@ function render() {
   const cCls = (id: string, base = "") =>
     coach?.targetId === id ? (base ? base + " coach-pulse" : "coach-pulse") : base;
   el("footer").innerHTML =
-    `${coach ? renderCoachCard(coach, "id") : ""}<div class="row"><h2>${first ? "港务委托" : used ? "今日建设完成" : sel >= 0 ? names[kind] : "建设计划"}</h2>${btn("manage", bad ? "⚠ 处理超载" : "运行调度 ›", cCls("manage", "link"))}</div><p>${note}</p><div class="cards">${names.map((n, k) => btn("k" + k, n + "<em>" + (s.sites[k] >= 0 ? "已建成" : "● " + cost(k, sel)) + "</em>", cCls("k" + k, kind === k ? "selected" : ""), used || s.sites[k] >= 0)).join("")}</div><div class="actions">${used ? btn("undo", "撤销") : sel >= 0 ? btn("cancel", "取消") : first ? btn("suggest", "试选港边", cCls("suggest")) : btn("log", "日报")}${sel >= 0 && !used ? btn("build", "确认建设 · " + cost(kind, sel), cCls("build", "primary"), !preview) : btn("next", bad ? "调度供给" : "结束今天　+" + r.cargo + " 批", cCls("next", "primary"))}</div>`;
+    `${coach ? renderCoachCard(coach, "id", sound.activeVoiceId(), sound.voiceProgress()) : ""}<div class="row"><h2>${first ? "港务委托" : used ? "今日建设完成" : sel >= 0 ? names[kind] : "建设计划"}</h2>${btn("manage", bad ? "⚠ 处理超载" : "运行调度 ›", cCls("manage", "link"))}</div><p>${note}</p><div class="cards">${names.map((n, k) => btn("k" + k, n + "<em>" + (s.sites[k] >= 0 ? "已建成" : "● " + cost(k, sel)) + "</em>", cCls("k" + k, kind === k ? "selected" : ""), used || s.sites[k] >= 0)).join("")}</div><div class="actions">${used ? btn("undo", "撤销") : sel >= 0 ? btn("cancel", "取消") : first ? btn("suggest", "试选港边", cCls("suggest")) : btn("log", "日报")}${sel >= 0 && !used ? btn("build", "确认建设 · " + cost(kind, sel), cCls("build", "primary"), !preview) : btn("next", bad ? "调度供给" : "结束今天　+" + r.cargo + " 批", cCls("next", "primary"))}</div>`;
   if (done && menu !== "modes" && menu !== "card") menu = "result";
   else if (s.day === 3 && s.tech < 0) menu = "tech";
   let html = "";
   if (menu === "modes") html = modeMenu() + close();
   if (menu === "worldGuide")
     html =
-      renderWorldGuideModal("prologue", undefined, sound.activeVoiceId()) +
-      close();
+      renderWorldGuideModal(
+        "prologue",
+        undefined,
+        sound.activeVoiceId(),
+        sound.voiceProgress(),
+      ) + close();
   if (menu === "tech")
     html =
       "<h2>第 3 天 · 技术突破</h2><p>昨日装运 " +
@@ -353,15 +376,32 @@ function render() {
   const modesOpen =
     wasOpen &&
     !!modal.querySelector<HTMLDetailsElement>(".guide-modes")?.open;
+  const transOpen =
+    wasOpen &&
+    !!modal.querySelector<HTMLDetailsElement>(".oral-transcript")?.open;
   modal.innerHTML = html;
   if (modesOpen)
     modal
       .querySelector<HTMLDetailsElement>(".guide-modes")
       ?.setAttribute("open", "");
+  if (transOpen)
+    modal
+      .querySelector<HTMLDetailsElement>(".oral-transcript")
+      ?.setAttribute("open", "");
   if (html && !modal.open) modal.showModal();
   if (!html) modal.close();
   modal.scrollTop = wasOpen ? prevScroll : 0;
   draw();
+}
+function playWelcomeNarration() {
+  sound.unlock();
+  sound.playVoice(
+    WELCOME_VOICE_ID,
+    WELCOME_VOICE_CLIP.dataUri,
+    () => render(),
+    (r) => syncOralStoryDom(r),
+  );
+  render();
 }
 function choose(k: number) {
   kind = k;
@@ -378,6 +418,10 @@ document.onclick = (e) => {
     "[data-home-act]",
   )?.dataset.homeAct;
   if (homeAct) {
+    if (homeAct === "storyVoice") {
+      playWelcomeNarration();
+      return;
+    }
     sound.unlock();
     beep("click");
     if (homeAct !== "guide") sound.stopVoice();
@@ -438,10 +482,8 @@ document.onclick = (e) => {
     });
     return;
   }
-  if (id === "playWelcome") {
-    sound.unlock();
-    sound.playVoice(WELCOME_VOICE_ID, WELCOME_VOICE_CLIP.dataUri, () => render());
-    render();
+  if (id === "playWelcome" || id === "coachStory") {
+    playWelcomeNarration();
     return;
   }
   if (id.startsWith("playCast")) {

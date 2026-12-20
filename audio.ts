@@ -18,17 +18,20 @@ export function createAudio() {
   let gullTimer: number | undefined;
   let voiceEl: HTMLAudioElement | null = null;
   let currentVoice = -1;
+  let currentRatio = 0;
 
   function stopVoice() {
     if (voiceEl) {
       voiceEl.onended = null;
       voiceEl.onerror = null;
+      voiceEl.ontimeupdate = null;
       try {
         voiceEl.pause();
         voiceEl.currentTime = 0;
       } catch {}
     }
     currentVoice = -1;
+    currentRatio = 0;
   }
 
   function ensure() {
@@ -146,7 +149,15 @@ export function createAudio() {
     activeVoiceId() {
       return currentVoice;
     },
-    playVoice(index: number, src: string, onEnded?: () => void): boolean {
+    voiceProgress(): number {
+      return currentVoice >= 0 ? currentRatio : 0;
+    },
+    playVoice(
+      index: number,
+      src: string,
+      onEnded?: () => void,
+      onProgress?: (ratio: number, currentTime: number) => void,
+    ): boolean {
       if (currentVoice === index && voiceEl && !voiceEl.paused) {
         stopVoice();
         return false;
@@ -157,27 +168,42 @@ export function createAudio() {
         voiceEl = new Audio(src);
         voiceEl.volume = 0.9;
         currentVoice = index;
+        currentRatio = 0;
+        voiceEl.ontimeupdate = () => {
+          if (currentVoice === index && voiceEl) {
+            const d = voiceEl.duration;
+            currentRatio =
+              d > 0 && Number.isFinite(d)
+                ? Math.min(1, voiceEl.currentTime / d)
+                : 0;
+            onProgress?.(currentRatio, voiceEl.currentTime);
+          }
+        };
         voiceEl.onended = () => {
           if (currentVoice === index) {
             currentVoice = -1;
+            currentRatio = 0;
             onEnded?.();
           }
         };
         voiceEl.onerror = () => {
           if (currentVoice === index) {
             currentVoice = -1;
+            currentRatio = 0;
             onEnded?.();
           }
         };
         voiceEl.play().catch(() => {
           if (currentVoice === index) {
             currentVoice = -1;
+            currentRatio = 0;
             onEnded?.();
           }
         });
         return true;
       } catch {
         currentVoice = -1;
+        currentRatio = 0;
         return false;
       }
     },

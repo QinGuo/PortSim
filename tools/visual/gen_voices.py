@@ -78,12 +78,27 @@ WELCOME_CLIP = {
     "index": 100,
     "id": "welcome_harbor",
     "speaker": "林岚 · 临湾港值班工程师",
-    "label": "临湾港执政欢迎导语",
+    "label": "临湾港故事背景口述",
     "voice": "longanli_v3",
     "fallback": ("longxiaochun_v3", 1.0),
     "rate": 1.0,
-    "text": "欢迎来到临湾港，新任执政官。你每天可以选空地建设、调配电力与算力——既要装满出港的货轮，也要守住清晨亮灯的早餐街。",
+    "text": "这里是临湾港。清晨五点半，下夜班的码头工人老周，正排在阿棠亮灯的早餐铺前。可无人码头与外城算力来了——机器能让货运翻倍，也会撤掉夜班、冷落老街，二十天后全城还要公投：是否把生活交给 AI 托管。执政官，既要装满出港的货轮，也要留住至少三家亮灯的早餐铺——临湾港交给你了。",
 }
+
+ORAL_CUES = [
+    {
+        "untilRatio": 0.29,
+        "text": "这里是临湾港。清晨五点半，下夜班的码头工人老周，正排在阿棠亮灯的早餐铺前。",
+    },
+    {
+        "untilRatio": 0.73,
+        "text": "可无人码头与外城算力来了——机器能让货运翻倍，也会撤掉夜班、冷落老街，二十天后全城还要公投：是否把生活交给 AI 托管。",
+    },
+    {
+        "untilRatio": 1.01,
+        "text": "执政官，既要装满出港的货轮，也要留住至少三家亮灯的早餐铺——临湾港交给你了。",
+    },
+]
 
 CAST_CLIPS = [
     {
@@ -254,11 +269,20 @@ def main() -> None:
             break
 
     w_raw = RAW_DIR / f"{WELCOME_CLIP['id']}_raw.mp3"
-    if w_raw.is_file() and w_raw.stat().st_size > 1000:
+    w_txt = RAW_DIR / f"{WELCOME_CLIP['id']}_raw.txt"
+    w_text_clean = WELCOME_CLIP["text"].strip()
+    w_cache_valid = (
+        w_raw.is_file()
+        and w_raw.stat().st_size > 1000
+        and w_txt.is_file()
+        and w_txt.read_text(encoding="utf-8").strip() == w_text_clean
+    )
+    if w_cache_valid:
         print(f"[CACHE] {WELCOME_CLIP['id']} raw={w_raw.stat().st_size} B")
         w_voice = WELCOME_CLIP["voice"]
     else:
         w_voice = synthesize(WELCOME_CLIP, w_raw)
+        w_txt.write_text(w_text_clean, encoding="utf-8")
 
     w_out = RAW_DIR / f"{WELCOME_CLIP['id']}.mp3"
     w_result = None
@@ -281,7 +305,7 @@ def main() -> None:
             "bitrate": w_br,
             "dataUri": w_uri,
         }
-        if len(w_uri) <= 35000:
+        if len(w_uri) <= 80000:
             break
 
     cast_results = []
@@ -371,12 +395,44 @@ def main() -> None:
             f"  dataUri: {json.dumps(w_result['dataUri'])},",
             "};",
             "",
+            "export interface OralStoryCue {",
+            "  untilRatio: number;",
+            "  text: string;",
+            "}",
+            "",
+            "export const ORAL_STORY_CUES: readonly OralStoryCue[] = [",
+            *[
+                f"  {{ untilRatio: {cue['untilRatio']}, text: {json.dumps(cue['text'], ensure_ascii=False)} }},"
+                for cue in ORAL_CUES
+            ],
+            "];",
+            "",
+            "export function oralStoryCueAt(ratio = 0): string {",
+            "  const r = Math.max(0, Math.min(1, ratio));",
+            "  for (const cue of ORAL_STORY_CUES) {",
+            "    if (r <= cue.untilRatio) return cue.text;",
+            "  }",
+            '  return ORAL_STORY_CUES[ORAL_STORY_CUES.length - 1]?.text ?? "";',
+            "}",
+            "",
+            "export function syncOralStoryDom(ratio = 0): void {",
+            '  if (typeof document === "undefined") return;',
+            "  const cue = oralStoryCueAt(ratio);",
+            '  const pct = Math.round(Math.max(4, Math.min(100, ratio * 100))) + "%";',
+            '  for (const el of document.querySelectorAll<HTMLElement>("[data-oral-sub]")) {',
+            "    if (el.textContent !== cue) el.textContent = cue;",
+            "  }",
+            '  for (const bar of document.querySelectorAll<HTMLElement>("[data-oral-bar]")) {',
+            "    bar.style.width = pct;",
+            "  }",
+            "}",
+            "",
             'export function renderWelcomeVoiceButton(',
             '  attr: "id" | "cmd" = "cmd",',
             "  activeVoiceId = -1,",
             "): string {",
             "  const active = activeVoiceId === WELCOME_VOICE_ID;",
-            '  const stateText = active ? "⏹ 停止欢迎导语" : "▶ 听林岚介绍临湾港";',
+            '  const stateText = active ? "⏹ 停止背景口述" : "🔊 听林岚口述故事背景";',
             '  return `<button type="button" data-${attr}="playWelcome" class="voice-chip${active ? " dark" : ""}">${stateText}（${WELCOME_VOICE_CLIP.durationSec.toFixed(1)}s）</button>`;',
             "}",
             "",

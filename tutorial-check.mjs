@@ -129,8 +129,18 @@ async function main() {
     assert.equal(await p.locator('[data-home-mode="-1"]').count(), 1);
     assert.equal(await p.locator('[data-home-mode="0"]').count(), 1);
     assert.equal(await p.locator('[data-home-tutorial="1"]').count(), 1);
+    assert.equal(await p.locator('[data-home-act="storyVoice"]').count(), 1);
+    // Test one-tap oral story narration directly on Home Screen + live subtitle
+    await p.locator('[data-home-act="storyVoice"]').click();
+    await settleFrames(p, 160);
+    assert.match(await p.locator('[data-home-act="storyVoice"]').innerText(), /⏹ 停止背景口述/);
+    assert.match(await p.locator("#homeScreen [data-oral-sub]").innerText(), /清晨五点半/);
     await p.screenshot({ path: path.join(OUT, "p1-home-brief.png") });
-    console.log("[Home Briefing] PASS: role, 3-step loop & tutorial CTA unique");
+    await p.locator('[data-home-act="storyVoice"]').click();
+    await settleFrames(p, 120);
+    assert.match(await p.locator('[data-home-act="storyVoice"]').innerText(), /🔊 听林岚口述故事背景/);
+    assert.equal(await p.locator("#homeScreen [data-oral-sub]").count(), 0);
+    console.log("[Home Briefing + Oral Story] PASS: role, one-tap narration, live subtitle & tutorial CTA unique");
 
     // Open Worldbuilding & Illustrated Guide Modal
     await p.locator('[data-home-act="guide"]').click();
@@ -186,20 +196,26 @@ async function main() {
       assert.ok(s.dur >= 5.0 && s.peak > 0.15, `Audio QA failed: ${JSON.stringify(s)}`);
     }
 
-    // Check zero wrapped headings at 1280x800
+    // Check zero wrapped headings at 1280x800 & transcript folded by default
     const deskHeadings = await checkGuideHeadingsSingleLine(p, "1280x800 guide");
-    // Screenshot Panel 2 showing the idle ▶ 听林岚介绍临湾港 button at scrollTop=0
+    assert.equal(await p.locator(".oral-transcript").evaluate((el) => el.open), false);
+    // Screenshot Panel 2 showing the idle 🔊 听林岚口述故事背景 button at scrollTop=0
     await p.screenshot({ path: path.join(OUT, "p2-world-guide.png") });
     await p.screenshot({ path: path.join(OUT, "g1-desk-top.png") });
 
-    // Verify play -> toggle active -> close cutoff on Home World Guide
+    // Verify play -> live subtitle -> transcript open-state preserved -> toggle active -> close cutoff
+    await p.locator(".oral-transcript summary").click();
+    await settleFrames(p, 80);
+    assert.equal(await p.locator(".oral-transcript").evaluate((el) => el.open), true);
     await p.locator('[data-id="playWelcome"]').click();
-    await settleFrames(p, 140);
-    assert.match(await p.locator('[data-id="playWelcome"]').innerText(), /⏹ 停止欢迎导语/);
+    await settleFrames(p, 160);
+    assert.match(await p.locator('[data-id="playWelcome"]').innerText(), /⏹ 停止背景口述/);
     assert.ok(await p.locator('[data-id="playWelcome"].dark').count());
+    assert.match(await p.locator("dialog [data-oral-sub]").innerText(), /清晨五点半/);
+    assert.equal(await p.locator(".oral-transcript").evaluate((el) => el.open), true);
     await p.locator('[data-id="playWelcome"]').click();
     await settleFrames(p, 120);
-    assert.match(await p.locator('[data-id="playWelcome"]').innerText(), /▶ 听林岚介绍临湾港/);
+    assert.match(await p.locator('[data-id="playWelcome"]').innerText(), /🔊 听林岚口述故事背景/);
 
     // Expand 6-voyage table & verify 3 household voice auditions preserve open state + mutual exclusion
     await p.locator(".guide-modes-summary").click();
@@ -227,7 +243,7 @@ async function main() {
     await p.locator('[data-home-act="guide"]').click();
     await p.locator("dialog[open]").waitFor({ state: "visible" });
     await settleFrames(p, 120);
-    assert.match(await p.locator('[data-id="playWelcome"]').innerText(), /▶ 听林岚介绍临湾港/);
+    assert.match(await p.locator('[data-id="playWelcome"]').innerText(), /🔊 听林岚口述故事背景/);
     assert.match(await p.locator('[data-id="playCast2"]').innerText(), /▶ 听林岚自述/);
     console.log(`[World Guide Modal + 4 Voices + Modes] PASS: ${guideImg.length} images, ${deskHeadings} 1-line headings, scrollTop=0, audio=${JSON.stringify(audioStats)}`);
 
@@ -238,7 +254,15 @@ async function main() {
     assert.equal(await p.locator("main").getAttribute("data-coach-tile"), "6");
     assert.match(await p.locator(".tutorial-coach").innerText(), /新手引导 1\/5/);
     assert.ok(await p.locator('[data-id="suggest"].coach-pulse').count());
+    // Toggle oral story inside coach card + live subtitle
+    await p.locator('[data-id="coachStory"]').click();
+    await settleFrames(p, 140);
+    assert.match(await p.locator('[data-id="coachStory"]').innerText(), /⏹ 停止/);
+    assert.match(await p.locator(".coach-oral-sub").innerText(), /清晨五点半/);
     await p.screenshot({ path: path.join(OUT, "p3-prologue-coach.png") });
+    await p.locator('[data-id="coachStory"]').click();
+    await settleFrames(p, 100);
+    assert.match(await p.locator('[data-id="coachStory"]').innerText(), /🔊 听背景/);
 
     // Step 1 -> Step 2 (preview lot 6)
     await p.locator('[data-id="suggest"]').click();
@@ -285,14 +309,15 @@ async function main() {
     // Verify Standard Game intro welcome voice play -> close cutoff -> mute cutoff
     await p.locator('[data-cmd="playWelcome"]').click();
     await settleFrames(p, 120);
-    assert.match(await p.locator('[data-cmd="playWelcome"]').innerText(), /⏹ 停止欢迎导语/);
+    assert.match(await p.locator('[data-cmd="playWelcome"]').innerText(), /⏹ 停止背景口述/);
+    assert.match(await p.locator("dialog [data-oral-sub]").innerText(), /清晨五点半/);
     await p.locator('[data-cmd="close"]').last().click();
     await p.locator(".tutorial-coach").waitFor({ state: "visible" });
     await settleFrames(p, 200);
     await p.locator('[data-cmd="pause"]').click();
     await p.locator('[data-cmd="intro"]').click();
     await settleFrames(p, 120);
-    assert.match(await p.locator('[data-cmd="playWelcome"]').innerText(), /▶ 听林岚介绍临湾港/);
+    assert.match(await p.locator('[data-cmd="playWelcome"]').innerText(), /🔊 听林岚口述故事背景/);
     await p.locator('[data-cmd="playWelcome"]').click();
     await settleFrames(p, 100);
     await p.locator('[data-cmd="close"]').last().click();
@@ -301,14 +326,14 @@ async function main() {
     await p.locator('dialog [data-cmd="worldGuide"]').click();
     await p.locator('[data-cmd="playWelcome"]').click();
     await settleFrames(p, 100);
-    assert.match(await p.locator('[data-cmd="playWelcome"]').innerText(), /⏹ 停止欢迎导语/);
+    assert.match(await p.locator('[data-cmd="playWelcome"]').innerText(), /⏹ 停止背景口述/);
     await p.locator('[data-cmd="close"]').last().click();
     await p.locator('[data-cmd="pause"]').click();
     await p.locator('[data-cmd="audio"]').click();
     await p.locator('dialog [data-cmd="worldGuide"]').click();
     await p.locator('[data-cmd="playWelcome"]').click();
     await settleFrames(p, 100);
-    assert.match(await p.locator('[data-cmd="playWelcome"]').innerText(), /▶ 听林岚介绍临湾港/);
+    assert.match(await p.locator('[data-cmd="playWelcome"]').innerText(), /🔊 听林岚口述故事背景/);
     await p.locator('[data-cmd="close"]').last().click();
     await p.locator('[data-cmd="pause"]').click();
     await p.locator('[data-cmd="audio"]').click();
@@ -419,14 +444,14 @@ W = pad * 2 + cw * 2 + gap
 H = hdr_h + pad + (lbl_h + ch + gap) * 2
 im = Image.new("RGB", (W, H), (14, 24, 32))
 dr = ImageDraw.Draw(im)
-dr.text((pad, 18), "《潮汐：临湾港》1.8.0-x1.17 · 世界观背景介绍与交互式教学引导验收图", fill=(243, 235, 221), font=fnt(27, True))
-dr.text((pad, 56), "首页执政官速览 · 图文世界观与四大指标指南 · 六天序章 1/5–5/5 高亮带教 · 二十日标准局首日执政引导", fill=(158, 198, 206), font=fnt(17))
+dr.text((pad, 18), "《潮汐：临湾港》1.8.0-x1.21 · 口述故事背景、实时字幕与低文字新手引导", fill=(243, 235, 221), font=fnt(27, True))
+dr.text((pad, 56), "首页一键听背景+字幕 · 图解指南三句看懂+文字稿折叠 · 序章引导条内置口述 · 标准局简洁执政简报", fill=(158, 198, 206), font=fnt(17))
 
 panels = [
-    ("p1-home-brief.png", "1. 首页航程大厅 · 执政官身份、每日三步与 5 分钟带教入口"),
-    ("p2-world-guide.png", "2. 世界观与新手图解弹窗 · 横幅、四大指标与三户街坊介绍"),
-    ("p3-prologue-coach.png", "3. 六天序章 · 交互式步骤引导（1/5 高亮「试选港边」与 6 号地）"),
-    ("p4-standard-coach.png", "4. 二十日标准局 · 左栏非遮挡执政引导（1/4 全部 12 针零遮挡）"),
+    ("p1-home-brief.png", "1. 首页航程大厅 · 一键口述故事背景与实时分句字幕"),
+    ("p2-world-guide.png", "2. 图解指南弹窗 · 口述播放器、三句看懂与折起文字稿"),
+    ("p3-prologue-coach.png", "3. 六天序章 · 引导条内置「听背景」与实时字幕"),
+    ("p4-standard-coach.png", "4. 二十日标准局 · 左栏非遮挡执政引导（全部 12 针零遮挡）"),
 ]
 for idx, (fn, title) in enumerate(panels):
     r, c = idx // 2, idx % 2
@@ -465,7 +490,7 @@ W = pad * 2 + cw * 2 + gap
 H = hdr_h + pad + (lbl_h + ch + gap) * 2
 im = Image.new("RGB", (W, H), (14, 24, 32))
 dr = ImageDraw.Draw(im)
-dr.text((pad, 18), "《潮汐：临湾港》1.8.0-x1.19 · 图文指南排版打磨、六模式表与三户原声验收图", fill=(243, 235, 221), font=fnt(25, True))
+dr.text((pad, 18), "《潮汐：临湾港》1.8.0-x1.21 · 图解指南轻文字排版、六模式表与三户原声", fill=(243, 235, 221), font=fnt(25, True))
 dr.text((pad, 56), "1280×800 / 390×844 / 320×640 零标题孤行零溢出 · 可折叠六航程对比表 · 老周/阿棠/林岚原声自述试听", fill=(158, 198, 206), font=fnt(16))
 
 panels = [

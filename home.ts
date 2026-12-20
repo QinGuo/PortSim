@@ -232,6 +232,8 @@ export function renderHomeHeader(muted: boolean): string {
 export function renderHomeScreen(
   storage: Storage | null | undefined =
     typeof localStorage !== "undefined" ? localStorage : null,
+  activeVoiceId = -1,
+  voiceProgress = 0,
 ): string {
   const { items, continueVoyage } = inspectVoyages(storage);
   const byMode = (m: number) => items.find((v) => v.mode === m)!;
@@ -266,9 +268,9 @@ export function renderHomeScreen(
     `<div class="home-hero">` +
     `<small class="home-eyebrow">PORTSIM　·　实时微缩海港</small>` +
     `<h2>把城市交给机器之前，先去街上看一眼</h2>` +
-    `<p>各航程拥有独立浏览器存档，互不覆盖。右侧海港可随时拖动、缩放或巡礼。</p>` +
+    `<p>各航程独立存档，右侧实时海港可随时拖动与巡礼。</p>` +
     `</div>` +
-    renderHomeBriefing() +
+    renderHomeBriefing(undefined, undefined, activeVoiceId, voiceProgress) +
     `<div class="home-cta">` +
     continueHtml +
     `<div class="home-featured">` +
