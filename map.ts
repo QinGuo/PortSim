@@ -412,12 +412,41 @@ export function paint(
     c.fillStyle = "white";
     c.fillText(label, x, y + 21);
   }
-  if(s.city) s.city.grid.forEach((k,i)=>{
-    if(k<0&&!s.city!.marks[i])return;
-    const {x,y}=tiles[i];
-    c.fillStyle=ink;
-    c.fillRect(x-24,y-18,48,16);
-    c.fillStyle=white;
-    c.fillText(s.city!.marks[i]||((s.city!.paused[i]?"Ⅱ":"")+blocks[k]),x,y-6)
-  })
+  if (s.city)
+    s.city.grid.forEach((k, i) => {
+      if (k < 0 && !s.city!.marks[i]) return;
+      const { x, y } = tiles[i];
+      c.fillStyle = ink;
+      c.fillRect(x - 24, y - 18, 48, 16);
+      c.fillStyle = white;
+      c.fillText(
+        s.city!.marks[i] || (s.city!.paused[i] ? "Ⅱ" : "") + blocks[k],
+        x,
+        y - 6,
+      );
+    });
+  if (s.pinHints) {
+    const toneBg = {
+      good: "#0d6b6e",
+      warm: "#9f5516",
+      dual: "#274c5b",
+      cost: "#8a361d",
+    } as const;
+    Object.entries(s.pinHints).forEach(([idxStr, hint]) => {
+      const i = Number(idxStr);
+      if (!tiles[i] || !hint?.badge) return;
+      const occupied = s.city ? s.city.grid[i] >= 0 : s.sites.includes(i);
+      if (occupied || [home, port, power, shops].includes(i)) return;
+      const { x, y } = tiles[i];
+      c.font = "bold 9px sans-serif";
+      const tw = Math.max(30, c.measureText(hint.badge).width + 10);
+      c.fillStyle = toneBg[hint.tone];
+      c.beginPath();
+      c.roundRect(x - tw / 2, y - 22, tw, 15, 7);
+      c.fill();
+      c.textAlign = "center";
+      c.fillStyle = "#fff9ec";
+      c.fillText(hint.badge, x, y - 11);
+    });
+  }
 }

@@ -1,5 +1,26 @@
 # 版本记录（CHANGELOG）
 
+## [未发布 / 1.8.0-x1.23] - 2026-12-20
+
+### 新增与升级（专项 B ·「一眼爽快」地图选址直觉角标与正交邻接连线）
+- **规则精确的纯函数选址评估器（`placement.ts` / `game.ts`）**：
+  - `State` 类型扩展仅视图层可选字段（`pinHints`、`hintLinks`、`hoverLinks`），完全不修改 `start()` 返回对象与 `portsim-v1` / `portsim-city-1-*` 存档 JSON。
+  - 实现六天序章 `evaluateProloguePlacement` / `attachPrologueHints`（`+3批+1店`、`+3批`、`+1店`、`+5批`、`+12电`）及标准局 `evaluateStandardLotOption` / `evaluateStandardPlacement`（港运 `+3批` 不双算、三连集群 `+3/+9算` 对齐 `economy()`、河岸 `省2/3电`、沙湾 `+4民/+6消`、第 10 天 `防洪`、山坡 `坡-20/免坡`、桥头 `+2批`、工厂 `+24产`、创意社区与医院 `可离线`）。
+- **零重烘 3D 悬停弧线与统一角标（`harbor.ts` / `map.ts`）**：
+  - 新增委托式 `pointerover`/`pointerout` 悬停监听，仅调用 `rebuildLinks` 与 `film.draw(true)`（不修改 `lot.key`、不触发几何重建或 AO 烘焙），并按 `${source}-${tIdx}` 对 3D 贝塞尔连线去重。
+  - `pinLabel()` 统一兼容标准局（`layer === 0 && !mark`，保留 `dataMark`/`layer6`/`layer7`）与六天序章；同步补齐 `map.ts` 二维降级角标胶囊。
+- **跨区保留「试放」条、一键预览与 `✦` 实效标签（`main.ts` / `governor.ts` / `style.css`）**：
+  - 标准局新增单行 `.build-lens-bar`（`算力站 / 集市 / 公园 / 住宅 / 研究院 / 清除`），切换 `area0..3` 保留试放，在建造/换日/看街/切图层/重开时自动归位；激活试放点击可建空地一键直达 `施工预览` 并点亮 3D `hintLinks`。
+  - 未试放打开地块菜单时在选项按钮内显示 `✦` 实效标签；修复 `320×640` 下 `8:住宅` 与 `9:+3批+4薪` 的 5×9 px 角部重叠（`@media (max-width: 440px)` 紧凑角标上移 `margin-top: -7px`、`height: 15px`、`font-size: 8.5px`）。
+- `tests.mjs` 新增 2 项单测（合计 **`89/89`**）；新增 Radeon 780M 实机验证与 2×2 拼图脚本 `placement-check.mjs`（使用 `NotoSansCJK-VF.ttc` 渲染清晰中文图注）。
+
+### 验收与性能
+- `npm test` **89/89 PASS**（`0.29 s`）；`npm run build` **PASS**（`dist/index.html` **`2,926,519 B`** / gzip **`1,229,027 B`**，较上版 **`+10,299 B` / `+10.06 KiB`**；`PortSim-1.8.0.zip` **`1,229,168 B`**，SHA-256 `a81e2ca7d32bb8411fa7b21aea3150a8d7b3f5dbe9f281332e30c9c0306f4053`）。
+- Radeon 780M 实机回归：`placement-check` / `theatre-check` / `tutorial-check` / `home-check` / `standard` / `smoke` / `shutdown-check` / `forensic-voice-check` / `foundry-treaty-check` / `finale-check` / `districts` **11/11 全绿**；`390×844`（`392px`）与 `320×640`（`214px`）12 图钉零重叠、零页面溢出。
+- 9 机位 SxS 对照：**全部 8 个三维机位 `changed_pct: 0.0`、`luma_diff: 0.0`**（仅 `ui-portrait` `25.19%` 体现 `x1.21` 轻文字首页）。
+
+---
+
 ## [未发布 / 1.8.0-x1.22] - 2026-12-20
 
 ### 新增与升级（专项 A ·「看得见的命运」剧场化叙事包）

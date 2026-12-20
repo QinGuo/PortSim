@@ -2222,3 +2222,90 @@ test("公投托管风向追踪只读计算准确且随法典/AI委托实时变�
   assert.match(lawsHtml, /退出法典 ✓/);
   assert.equal(JSON.stringify(base), snap);
 });
+
+import {
+  attachPrologueHints,
+  evaluateProloguePlacement,
+  evaluateStandardLotOption,
+  evaluateStandardPlacement,
+} from "./placement.ts";
+
+test("六天序章选址提示准确且零侵入原存档状态", () => {
+  const s = start();
+  const snap = JSON.stringify(s);
+  const ov0 = evaluateProloguePlacement(s, 0);
+  // Tile 9 is adjacent to port (10) AND home (8) in 4x3 grid
+  assert.equal(ov0.hints[9]?.badge, "+3批+1店");
+  assert.equal(ov0.hints[9]?.tone, "dual");
+  assert.equal(ov0.hoverLinks[9]?.length, 2);
+  // Tile 6 is adjacent to port (10) only
+  assert.equal(ov0.hints[6]?.badge, "+3批");
+  assert.equal(ov0.hints[6]?.tone, "good");
+  // Tile 4 is adjacent to home (8) only
+  assert.equal(ov0.hints[4]?.badge, "+1店");
+  assert.equal(ov0.hints[4]?.tone, "warm");
+
+  // Market (kind=1) only highlights residential-adjacent tiles
+  const ov1 = evaluateProloguePlacement(s, 1);
+  assert.equal(ov1.hints[9]?.badge, "+1店");
+  assert.equal(ov1.hints[6], undefined);
+
+  // Unmanned port (kind=2) requires cpu >= 8
+  assert.equal(evaluateProloguePlacement(s, 2).hints[10], undefined);
+  const withCpu = { ...s, sites: [6, -1, -1, -1] };
+  assert.equal(evaluateProloguePlacement(withCpu, 2).hints[10]?.badge, "+5批");
+
+  // Power upgrade (kind=3) highlights tile 3
+  assert.equal(evaluateProloguePlacement(s, 3).hints[3]?.badge, "+12电");
+
+  // attachPrologueHints returns shallow clone without mutating s or running on home/replay
+  const view = attachPrologueHints(s, 0, false, false);
+  assert.ok(view.pinHints?.[9]);
+  assert.equal("pinHints" in s, false);
+  assert.equal(attachPrologueHints(s, 0, true, false), s);
+  assert.equal(attachPrologueHints(s, 0, false, true), s);
+  assert.equal(JSON.stringify(s), snap);
+});
+
+test("标准局选址角标严格对齐 economy/sites/hazards 规则且不双算", () => {
+  // 1. Old Harbor: station port link +3批 must NOT double-count once a station already touches port (10)
+  const c = newCity(0, 42);
+  const hPortFirst = evaluateStandardLotOption(c, 6, 0).hint;
+  assert.ok(hPortFirst?.badge.includes("+3批"));
+  c.grid[6] = 0;
+  const hPortSecond = evaluateStandardLotOption(c, 11, 0).hint;
+  assert.equal(Boolean(hPortSecond?.badge.includes("+3批")), false);
+
+  // 2. 3-station cluster bonus matches economy(c) capacity delta
+  c.grid[7] = 0;
+  const capBefore = economy(c).capacity;
+  const clusterHint = evaluateStandardLotOption(c, 11, 0).hint;
+  assert.match(clusterHint?.badge ?? "", /集群\+9算/);
+  c.grid[11] = 0;
+  assert.equal(economy(c).capacity - capBefore, 12 + 9);
+
+  // 3. Old Harbor slope lot (loc 0): workshop pays 坡-20, park gets 免坡
+  assert.match(evaluateStandardLotOption(c, 0, 6).hint?.badge ?? "", /坡-20/);
+  assert.match(evaluateStandardLotOption(c, 0, 7).hint?.badge ?? "", /免坡/);
+
+  // 4. Academy Bay (area 1) riverbank lot (loc 12): station saves 2W normal, 3W on heat day
+  const cBay = newCity(0, 42);
+  assert.match(evaluateStandardLotOption(cBay, 12, 0).hint?.badge ?? "", /省2电/);
+  cBay.day = 4;
+  assert.match(evaluateStandardLotOption(cBay, 12, 0).hint?.badge ?? "", /省3电/);
+
+  // 5. Academy Bay Day-10 flood protection: park next to riverbank lot 12 (local 1) shows 防洪
+  const cFlood = newCity(0, 42);
+  cFlood.day = 9;
+  assert.match(evaluateStandardLotOption(cFlood, 13, 7).hint?.badge ?? "", /防洪/);
+
+  // 6. South Bay (area 2) sandbar lot (loc 24+7=31): housing gives +4民
+  assert.match(evaluateStandardLotOption(cBay, 31, 8).hint?.badge ?? "", /\+4民/);
+
+  // 7. East Embankment (area 3) bridgehead lot (loc 36+7=43): workshop gives +2批
+  assert.match(evaluateStandardLotOption(cBay, 43, 6).hint?.badge ?? "", /\+2批/);
+
+  // 8. evaluateStandardPlacement returns empty when day already built
+  const usedCity = { ...newCity(0, 42), used: 6 };
+  assert.deepEqual(evaluateStandardPlacement(usedCity, 0, 0).hints, {});
+});

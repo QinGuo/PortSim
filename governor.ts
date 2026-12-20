@@ -79,6 +79,11 @@ import { familyCards, accountPage } from "./family-view.ts";
 import { calendar, forecast, upcoming } from "./hazards.ts";
 import { site, terrainGuide, benefit, slopeCost } from "./sites.ts";
 import {
+  evaluateStandardLotOption,
+  evaluateStandardPlacement,
+  renderBuildLensBar,
+} from "./placement.ts";
+import {
   areas,
   decide,
   ratify,
@@ -155,6 +160,7 @@ export function governor(
     treatyFocus = 0,
     treatyLens = -1,
     lookCity = -1,
+    buildLens = -1,
     walkReturn: "family" | "report" = "family",
     muted = false,
     saved = true,
@@ -286,7 +292,11 @@ export function governor(
           ? "协定网络透视 · " +
             cities[treatyLens] +
             "（标出受益地块与相邻网络差异）"
-          : protests.length
+          : buildLens >= 0 && c.used === -1 && layer === 0
+            ? "试放 · " +
+              blocks[buildLens] +
+              " · 点带角标地块一键预览（切区保留）"
+            : protests.length
             ? protests[0]
             : cases
               ? "点「请愿」参加听证"
@@ -361,6 +371,9 @@ export function governor(
             "网络透视 · " + cities[treatyLens],
             button("mapTreaty" + treatyLens, "关闭透视", "dark"),
           )
+        : "") +
+      (c.used === -1 && !done && !visiting && !trail && layer === 0
+        ? renderBuildLensBar(buildLens)
         : "") +
       '<div class="actions">' +
       (undo
@@ -677,19 +690,24 @@ export function governor(
       if (c.used !== -1) html += "<p>今日已施工，可以先撤销建设。</p>";
       else
         html += options
-          .map((i) =>
-            button(
+          .map((i) => {
+            const optHint = evaluateStandardLotOption(c, location, i).hint;
+            const hintTag = optHint
+              ? `<span class="lot-opt-tag tone-${optHint.tone}">✦ ${optHint.detail}</span>`
+              : "";
+            return button(
               "preview" + i,
               blocks[i] +
                 "　● " +
                 buildPrice(c, location, i) +
+                hintTag +
                 "<small>" +
                 descriptions[i] +
                 "</small>",
               "",
               buildPrice(c, location, i) > c.cash,
-            ),
-          )
+            );
+          })
           .join("");
     }
     if (page === "preview") {
@@ -1171,6 +1189,28 @@ export function governor(
         surfaceView.day = [4, 13].includes(trail.day) ? 4 : 1;
       }
     }
+    if (!trail && surfaceView.city) {
+      if (page === "preview" && selected >= 0 && preview >= 0) {
+        const previewLinks = evaluateStandardLotOption(
+          c,
+          area * 12 + selected,
+          preview,
+        ).links;
+        if (previewLinks.length) surfaceView.hintLinks = previewLinks;
+      } else if (
+        buildLens >= 0 &&
+        c.used === -1 &&
+        layer === 0 &&
+        !done &&
+        !visiting
+      ) {
+        const overlay = evaluateStandardPlacement(c, area, buildLens);
+        if (Object.keys(overlay.hints).length)
+          surfaceView.pinHints = overlay.hints;
+        if (Object.keys(overlay.hoverLinks).length)
+          surfaceView.hoverLinks = overlay.hoverLinks;
+      }
+    }
     display(surfaceView, trail ? -1 : selected);
   }
   function act(key: string) {
@@ -1234,6 +1274,7 @@ export function governor(
       const clip = VOICE_CLIPS[id];
       if (clip) audio.playVoice(id, clip.dataUri, () => render());
     } else if ((cmd === "walk" || cmd === "relocate") && mode === 0) {
+      buildLens = -1;
       walkReturn = "family";
       page = cmd;
     } else if (
@@ -1242,6 +1283,7 @@ export function governor(
         cmd === "witnessToday") &&
       mode === 0
     ) {
+      buildLens = -1;
       member = Math.max(0, Math.min(2, id));
       recordDay = cmd === "witnessToday" ? 0 : (c.log.at(-1)?.day ?? 0);
       walkReturn = "report";
@@ -1273,15 +1315,25 @@ export function governor(
       area = id;
       lookCity = -1;
     } else if (cmd === "visit") {
+      buildLens = -1;
       layer = 0;
       lookCity = -1;
       page = "visit";
       selected = -1;
     } else if (cmd === "layer") {
+      if (id > 0) buildLens = -1;
       layer = id;
       lookCity = -1;
       page = "";
       selected = -1;
+    } else if (cmd === "lens") {
+      buildLens = buildLens === id ? -1 : id;
+      layer = 0;
+      lookCity = -1;
+      page = "";
+      selected = -1;
+    } else if (cmd === "lensOff") {
+      buildLens = -1;
     } else if (cmd === "area") {
       area = id;
       lookCity = -1;
@@ -1315,6 +1367,7 @@ export function governor(
       treatyFocus = 0;
       treatyLens = -1;
       lookCity = -1;
+      buildLens = -1;
       walkReturn = "family";
       page = "intro";
     } else if (cmd === "preview") {
@@ -1333,6 +1386,7 @@ export function governor(
       if (next) {
         undo = structuredClone(c);
         c = next;
+        buildLens = -1;
         page = "";
         selected = -1;
         audio.play("build");
@@ -1527,6 +1581,7 @@ export function governor(
         if (proposed && !blocker(proposed)) c = proposed;
         c = settle(c);
         undo = null;
+        buildLens = -1;
         selected = -1;
         audio.play("day");
         page = c.day > duration(c) ? "vote" : "report";
@@ -1555,7 +1610,19 @@ export function governor(
     if (i < 0 || page === "walk" || page === "relocate" || c.day > duration(c))
       return;
     selected = i;
-    page = layer === 5 && [10, 1, 3].includes(i) ? "resident" : "lot";
+    const loc = area * 12 + i;
+    if (
+      buildLens >= 0 &&
+      c.used === -1 &&
+      layer === 0 &&
+      choices(c, loc).includes(buildLens) &&
+      buildPrice(c, loc, buildLens) <= c.cash
+    ) {
+      preview = buildLens;
+      page = "preview";
+    } else {
+      page = layer === 5 && [10, 1, 3].includes(i) ? "resident" : "lot";
+    }
     render();
   };
 }

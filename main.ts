@@ -36,6 +36,7 @@ import { replay, quotation } from "./replay";
 import { harbor } from "./harbor";
 import { createAudio } from "./audio";
 import { paint } from "./map.ts";
+import { attachPrologueHints } from "./placement.ts";
 import {
   CAST_VOICE_CLIPS,
   WELCOME_VOICE_CLIP,
@@ -614,7 +615,7 @@ function selectTile(i: number) {
 }
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 function draw() {
-  const active = snapshot ?? s;
+  const active = attachPrologueHints(snapshot ?? s, kind, isHome, !!snapshot);
   if (view) {
     sound.setRain(view.isRaining() ? 1 : 0);
     return view.paint(

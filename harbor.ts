@@ -909,7 +909,7 @@ export function harbor(canvas: HTMLCanvasElement) {
     phase: number;
   }[] = [];
   const pulseGeo = new T.SphereGeometry(0.11, 10, 8);
-  function rebuildLinks(sel: number, kind: number, city?:State["city"]) {
+  function rebuildLinks(sel: number, kind: number, s: State) {
     linkGroup.traverse((o) => {
       if (o instanceof T.Mesh) {
         if (o.geometry !== pulseGeo) o.geometry.dispose();
@@ -918,13 +918,25 @@ export function harbor(canvas: HTMLCanvasElement) {
     });
     linkGroup.clear();
     linkItems.length = 0;
-    const targets:[number,number,number][]=city?[...city.links]:[];
-    if(!city&&sel>=0&&!labels[sel]&&kind<=1){
-      if(near(sel,home))targets.push([sel,home,0xffb347]);
-      if(kind===0&&near(sel,port))targets.push([sel,port,0x45e0d4]);
+    const city = s.city;
+    const rawTargets: [number, number, number][] = city ? [...city.links] : [];
+    if (s.hintLinks?.length) rawTargets.push(...s.hintLinks);
+    const focusTile = hoverTile >= 0 ? hoverTile : sel;
+    if (focusTile >= 0 && s.hoverLinks?.[focusTile]?.length) {
+      rawTargets.push(...s.hoverLinks[focusTile]);
+    } else if (!city && sel >= 0 && !labels[sel] && kind <= 1) {
+      if (near(sel, home)) rawTargets.push([sel, home, 0xffb347]);
+      if (kind === 0 && near(sel, port)) rawTargets.push([sel, port, 0x45e0d4]);
     }
-    targets.forEach(([source,tIdx,hex],idx)=>{
-      const from=lots[source].point;
+    const seen = new Set<string>();
+    const targets = rawTargets.filter(([source, tIdx]) => {
+      const k = `${source}-${tIdx}`;
+      if (seen.has(k) || !lots[source] || !lots[tIdx]) return false;
+      seen.add(k);
+      return true;
+    });
+    targets.forEach(([source, tIdx, hex], idx) => {
+      const from = lots[source].point;
       const to = lots[tIdx].point;
       const mid = from
         .clone()
@@ -955,6 +967,29 @@ export function harbor(canvas: HTMLCanvasElement) {
       linkItems.push({ curve, dot, phase: idx * 0.4 });
     });
   }
+  let hoverTile = -1,
+    lastSel = -1,
+    lastKind = 0;
+  parent.addEventListener("pointerover", (e) => {
+    const pin = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-tile]");
+    if (!pin || !lastState) return;
+    const idx = Number(pin.dataset.tile);
+    if (idx === hoverTile) return;
+    hoverTile = idx;
+    rebuildLinks(lastSel, lastKind, lastState);
+    film.draw(true);
+  });
+  parent.addEventListener("pointerout", (e) => {
+    if (!lastState || hoverTile < 0) return;
+    const fromPin = (e.target as HTMLElement).closest?.("[data-tile]");
+    if (!fromPin) return;
+    const nextPin = (e.relatedTarget as HTMLElement | null)?.closest?.("[data-tile]");
+    if (nextPin === fromPin) return;
+    if (nextPin) return;
+    hoverTile = -1;
+    rebuildLinks(lastSel, lastKind, lastState);
+    film.draw(true);
+  });
   let zoom = 1,
     yaw = Math.PI / 4,
     focus = new T.Vector3(0, 0.48, 0),
@@ -1375,9 +1410,18 @@ export function harbor(canvas: HTMLCanvasElement) {
       s.day,
       sel,
       kind,
+      s.pinHints
+        ? Object.entries(s.pinHints)
+            .map(([k, v]) => `${k}=${v.badge}`)
+            .join(",")
+        : "",
+      s.hintLinks?.length ?? 0,
+      s.hoverLinks ? Object.keys(s.hoverLinks).length : 0,
       getShopAssetMode(),
       isLandmarksReady(),
     ].join(":");
+    lastSel = sel;
+    lastKind = kind;
     const changed = stateKey !== newKey;
     if (changed) {
       stateKey = newKey;
@@ -1418,14 +1462,57 @@ export function harbor(canvas: HTMLCanvasElement) {
                   ? `${getShopAssetMode()}:${isLandmarksReady()}`
                   : "",
         ].join(":");
-        const pinLabel=()=>{
-          if(!s.city)return
-          const mark=s.city.marks[i]
-          btn.className="pin"+(mark||labels[i]||slot>=0?" named":"")+(chosen?" active":"")+(mark?" dataMark layer"+s.city.layer:"")
-          btn.textContent=mark||((s.city.paused[i]?"Ⅱ ":"")+(slot>=0?blocks[slot]:labels[i]??"+"))
-          btn.setAttribute("aria-label","地块 "+(i+1)+" "+btn.textContent)
-          btn.hidden=false
-        }
+        const pinLabel = () => {
+          if (s.city) {
+            const mark = s.city.marks[i];
+            const hint =
+              s.city.layer === 0 && !mark && slot < 0 && !labels[i]
+                ? s.pinHints?.[i]
+                : undefined;
+            if (hint) {
+              btn.className =
+                "pin hintBadge hint-" + hint.tone + (chosen ? " active" : "");
+              btn.textContent = hint.badge;
+              btn.setAttribute("aria-label", "地块 " + (i + 1) + " " + hint.badge);
+            } else {
+              btn.className =
+                "pin" +
+                (mark || labels[i] || slot >= 0 ? " named" : "") +
+                (chosen ? " active" : "") +
+                (mark ? " dataMark layer" + s.city.layer : "");
+              btn.textContent =
+                mark ||
+                (s.city.paused[i] ? "Ⅱ " : "") +
+                  (slot >= 0 ? blocks[slot] : (labels[i] ?? "+"));
+              btn.setAttribute("aria-label", "地块 " + (i + 1) + " " + btn.textContent);
+            }
+            btn.hidden = false;
+            return;
+          }
+          const hint = !chosen && slot < 0 ? s.pinHints?.[i] : undefined;
+          if (hint && !labels[i]) {
+            btn.className = "pin hintBadge hint-" + hint.tone;
+            btn.textContent = hint.badge;
+          } else {
+            btn.className =
+              "pin" +
+              (labels[i] || slot >= 0 ? " named" : "") +
+              (chosen ? " active" : "");
+            btn.textContent =
+              (labels[i] ? labels[i] + (hint ? " " + hint.badge : "") : undefined) ??
+              (slot === 0 ? "算力站" : slot === 1 ? "集市" : chosen ? "✓" : "+");
+          }
+          btn.hidden =
+            !labels[i] &&
+            slot < 0 &&
+            (s.action >= 0 || (s.sites[0] >= 0 && s.sites[1] >= 0));
+          btn.setAttribute(
+            "aria-label",
+            labels[i]
+              ? labels[i] + (hint ? " " + hint.badge : "")
+              : "地块 " + (i + 1) + " " + btn.textContent,
+          );
+        };
         if(lot.key===key){pinLabel();return}
         geometryChanged=true;
         lot.key = key;
@@ -1459,25 +1546,10 @@ export function harbor(canvas: HTMLCanvasElement) {
             root.add(basin);
           }
         }
-        btn.className =
-          "pin" +
-          (labels[i] || slot >= 0 ? " named" : "") +
-          (chosen ? " active" : "");
-        btn.textContent =
-          labels[i] ??
-          (slot === 0 ? "算力站" : slot === 1 ? "集市" : chosen ? "✓" : "+");
-        btn.hidden =
-          !labels[i] &&
-          slot < 0 &&
-          (s.action >= 0 || (s.sites[0] >= 0 && s.sites[1] >= 0));
         pinLabel();
-        btn.setAttribute(
-          "aria-label",
-          s.city ? "地块 "+(i+1)+" "+btn.textContent : labels[i] ?? "地块 " + (i + 1) + " " + btn.textContent,
-        );
       });
       if(geometryChanged)bake([skyline, ...lots.map((l) => l.root)]);
-      rebuildLinks(sel,kind,s.city);
+      rebuildLinks(sel, kind, s);
       const hdStreet = isAhTangShopReady();
       for (let j = 0; j < 4; j++) {
         const sx = -2 + ((j % 2) - 0.5) * 1.45,

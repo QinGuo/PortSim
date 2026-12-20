@@ -55,7 +55,11 @@ export function start() {
     action: -1,
   };
 }
-export type State = ReturnType<typeof start>;
+export type State = ReturnType<typeof start> & {
+  pinHints?: Record<number, import("./placement.ts").TilePlacementHint>;
+  hintLinks?: [number, number, number][];
+  hoverLinks?: Record<number, [number, number, number][]>;
+};
 export function read(s: State) {
   const on = (k: number) => s.sites[k] >= 0 && !s.off[k];
   const supply = 20 + (s.sites[3] >= 0 ? 12 : 0) - (s.day === 4 ? 12 : 0);
