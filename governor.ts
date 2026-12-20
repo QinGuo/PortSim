@@ -1,4 +1,11 @@
 import { itinerary } from "./walks.ts";
+import {
+  defaultDossier,
+  renderDay8IssuePanel,
+  renderDay14IssuePanel,
+  renderDossierModal,
+  renderFollowupCard,
+} from "./shutdown.ts";
 import { voices, petitions, respond } from "./council.ts";
 import { hearing } from "./council-view.ts";
 import { projectFamilies, households, net } from "./families.ts";
@@ -256,7 +263,8 @@ export function governor(
         "</div>" +
         row(
           "留在实体城市 " + dawn.stays + "% · 供能 " + dawn.service + "%",
-          button("result", "返回结局", "dark"),
+          (mode === 0 ? button("dossier", "停机卷宗") : "") +
+            button("result", "返回结局", "dark"),
         );
     }
     const policy = (k: number) =>
@@ -335,6 +343,9 @@ export function governor(
           ? button("council", "前往听证会", "primary")
           : "") +
         (families ? button("family" + who, "查看家庭手记", "primary") : "") +
+        (mode === 0 && who === 2 && c.day >= 8
+          ? button("dossier", "《谁能停机》调查卷宗")
+          : "") +
         button("lot", "查看所在街区");
     }
     if (page === "intro") {
@@ -449,6 +460,8 @@ export function governor(
           button("toggle", c.off[location] ? "恢复运行" : "暂停运行", "dark");
       if ([1, 8, 10, 3].includes(selected))
         html += button("people", "走访街坊");
+      if (mode === 0 && selected === 3 && c.day >= 8)
+        html += button("dossier", "《谁能停机》调查卷宗", "dark");
       if (c.used !== -1) html += "<p>今日已施工，可以先撤销建设。</p>";
       else
         html += options
@@ -709,6 +722,9 @@ export function governor(
       html =
         title("城市年鉴") +
         (families ? button("people", "回看三户人家", "primary") : "") +
+        (mode === 0 && c.day >= 8
+          ? button("dossier", "《谁能停机》调查卷宗")
+          : "") +
         recap +
         "<p>科技 · " +
         (c.tech.map((i) => technologies[i][0]).join("、") || "第 3 天解锁") +
@@ -740,20 +756,26 @@ export function governor(
             ),
           )
           .join("");
+    if (page === "dossier" && mode === 0)
+      html = renderDossierModal(c, area);
     if (page === "issue" && ask) {
       html =
         title(ask.lines[0]) +
         "<p>" +
         ask.lines[1] +
         "</p>" +
-        (ask.e === 3
-          ? c.investigated
-            ? line(
-                "调度日志",
-                "电表比通知晚十一分钟降载。手动接管需要独立电网与审计或人工演练。",
-              )
-            : button("check", "比对调度日志与电表", "dark")
-          : "") +
+        (mode === 0 && ask.e === 1
+          ? renderDay8IssuePanel(c)
+          : mode === 0 && ask.e === 3
+            ? renderDay14IssuePanel(c)
+            : ask.e === 3
+              ? c.investigated
+                ? line(
+                    "调度日志",
+                    "电表比通知晚十一分钟降载。手动接管需要独立电网与审计或人工演练。",
+                  )
+                : button("check", "比对调度日志与电表", "dark")
+              : "") +
         ask.lines
           .slice(2)
           .map((n, i) =>
@@ -772,6 +794,9 @@ export function governor(
         title("昨日 · " + last.action) +
         `<p>装运 ${last.cargo} 批 · 营业 ${last.stores} 家 · 收入 ${last.income}</p>` +
         (news ? line("市民来信", news) : "") +
+        (mode === 0 && (c.day === 9 || c.day === 15)
+          ? renderFollowupCard(c) + button("dossier", "查看《谁能停机》卷宗")
+          : "") +
         (cases || protests.length ? button("council", "前往听证会") : "") +
         (last.weather ? line("昨日灾情", last.weather) : "") +
         (alert && alert.day - c.day <= 2
@@ -802,6 +827,7 @@ export function governor(
         factions.map((n, i) => row(n, "<b>" + t.votes[i] + "%</b>")).join("") +
         line("老周", "我替这座城上了三十年夜班。现在我想休息，你为什么不许？") +
         line("渡轮乘客", "我投了反对票。明天早上，渡轮还开吗？") +
+        (mode === 0 ? button("dossier", "《谁能停机》调查卷宗", "dark") : "") +
         finalOptions
           .map((a, i) =>
             button(
@@ -846,6 +872,7 @@ export function governor(
             ) + button("again", "从第一章重新远航")
           : "") +
         button("visit", "重返街头 · 公投次日", "primary") +
+        (mode === 0 ? button("dossier", "《谁能停机》调查卷宗") : "") +
         (families ? button("people", "三户人家 · 二十天手记") : "") +
         button("log", "回看年鉴") +
         button("reset", "重玩本局", "dark") +
@@ -983,8 +1010,36 @@ export function governor(
       c.tech.push(id);
       page = "";
       audio.play("tech");
-    } else if (cmd === "check") c.investigated = true;
-    else if (cmd === "resolve") {
+    } else if (cmd === "check") {
+      c.investigated = true;
+      if (mode === 0) {
+        c.dossier ??= defaultDossier();
+        c.dossier.day14MeterChecked = true;
+      }
+    } else if (cmd === "roster" && mode === 0) {
+      c.dossier ??= defaultDossier();
+      c.dossier.day8RosterChecked = true;
+    } else if (cmd === "keeper" && mode === 0) {
+      c.dossier ??= defaultDossier();
+      c.dossier.day14KeeperAsked = true;
+    } else if (cmd === "protocol" && mode === 0) {
+      c.dossier ??= defaultDossier();
+      c.dossier.protocol = id === 2 ? "override" : "cosign";
+    } else if (cmd === "dossier" && mode === 0) {
+      if (c.day === 9) {
+        c.dossier ??= defaultDossier();
+        c.dossier.day9Visited = true;
+      }
+      if (c.day >= 15) {
+        c.dossier ??= defaultDossier();
+        c.dossier.day15Visited = true;
+      }
+      page = "dossier";
+    } else if (cmd === "inspectGrid" && mode === 0) {
+      layer = 3;
+      selected = 3;
+      page = "";
+    } else if (cmd === "resolve") {
       c = decide(c, id);
       page = "";
       undo = null;

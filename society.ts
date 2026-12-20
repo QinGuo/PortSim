@@ -1,4 +1,11 @@
 import { itinerary } from "./walks.ts";
+import {
+  captureDayEvidence,
+  computeShutdownVisual,
+  defaultDossier,
+  type DayEvidence,
+  type ShutdownDossier,
+} from "./shutdown.ts";
 import { review, voices, trustVote, type Voice } from "./council.ts";
 import { projectFamilies, type Account } from "./families.ts";
 import { forecast, upcoming } from "./hazards.ts";
@@ -148,6 +155,7 @@ type Entry = {
   sharing?: boolean;
   families?: Account[];
   weather?: string;
+  evidence?: DayEvidence;
   decision: string;
   day: number;
   cargo: number;
@@ -190,6 +198,7 @@ export function newCity(mode = 0, seed = 1, chapter = 0) {
     final: -1,
     capital: 0,
     investigated: false,
+    dossier: (mode === 0 ? defaultDossier() : undefined) as ShutdownDossier | undefined,
   };
 }
 export type City = ReturnType<typeof newCity>;
@@ -620,6 +629,7 @@ export function settle(c: City) {
     weather: r.hazard.event
       ? r.hazard.event.name + " · " + r.hazard.summary
       : "",
+    evidence: captureDayEvidence(c),
     day: c.day,
     cargo,
     output,
@@ -856,6 +866,7 @@ export function surface(c: City, area: number, layer = 0): State {
     stores: after?.stores ?? r.stores,
     area,
     active: r.active[base + port] && c.final !== 0,
+    shutdown: computeShutdownVisual(c, area),
   };
   return view;
 }

@@ -349,6 +349,97 @@ export function harbor(canvas: HTMLCanvasElement) {
   skiff.position.set(-0.25, -0.61, 10.45);
   skiff.rotation.y = 0.52;
   scene.add(skiff);
+  // 3D Substation Meter & Breaker Inspection Kiosk on Lot 3 (power) SW corner for 谁能停机 (mode === 0).
+  const kiosk = new T.Group();
+  kiosk.name = "SubstationInspectionKiosk";
+  kiosk.position.set(4.58, 0.062, -2.38);
+  kiosk.visible = false;
+  const kSlate = new T.MeshStandardMaterial({ color: ink, roughness: 0.48, metalness: 0.35 });
+  const kCream = new T.MeshStandardMaterial({ color: cream, roughness: 0.55, metalness: 0.05 });
+  const kGlass = new T.MeshStandardMaterial({ color: 0x3b6978, roughness: 0.14, metalness: 0.25, transparent: true, opacity: 0.62 });
+  const kTeal = new T.MeshStandardMaterial({ color: 0x2f9e95, roughness: 0.32, metalness: 0.2 });
+  const kOrange = new T.MeshStandardMaterial({ color: 0xe66a3c, roughness: 0.42, metalness: 0.2 });
+  const kBrass = new T.MeshStandardMaterial({ color: amber, roughness: 0.28, metalness: 0.65 });
+  const kLampMat = new T.MeshBasicMaterial({ color: 0x74ceca });
+  const kBase = new T.Mesh(new T.BoxGeometry(0.66, 0.08, 0.46), kSlate);
+  kBase.position.y = 0.04;
+  kBase.castShadow = kBase.receiveShadow = true;
+  const kBody = new T.Mesh(new T.BoxGeometry(0.56, 0.62, 0.34), kSlate);
+  kBody.position.y = 0.39;
+  kBody.castShadow = kBody.receiveShadow = true;
+  const kCap = new T.Mesh(new T.BoxGeometry(0.62, 0.06, 0.40), kCream);
+  kCap.position.y = 0.72;
+  kCap.castShadow = true;
+  // Dual feeder conduits connecting toward the substation yard (+X / -Z).
+  const kPipe1 = new T.Mesh(new T.CylinderGeometry(0.032, 0.032, 0.52, 8), kOrange);
+  kPipe1.rotation.z = Math.PI / 2;
+  kPipe1.position.set(0.42, 0.22, -0.06);
+  const kPipe2 = new T.Mesh(new T.CylinderGeometry(0.032, 0.032, 0.52, 8), kTeal);
+  kPipe2.rotation.z = Math.PI / 2;
+  kPipe2.position.set(0.42, 0.22, 0.08);
+  // Meter window & spinning disc inside.
+  const kMeterFrame = new T.Mesh(new T.BoxGeometry(0.24, 0.20, 0.04), kCream);
+  kMeterFrame.position.set(-0.11, 0.49, 0.175);
+  const kMeterGlass = new T.Mesh(new T.BoxGeometry(0.20, 0.16, 0.02), kGlass);
+  kMeterGlass.position.set(-0.11, 0.49, 0.195);
+  const meterSpinner = new T.Group();
+  meterSpinner.position.set(-0.11, 0.49, 0.188);
+  const discBar = new T.Mesh(new T.BoxGeometry(0.14, 0.025, 0.015), kOrange);
+  const discHub = new T.Mesh(new T.CylinderGeometry(0.022, 0.022, 0.02, 8), kBrass);
+  discHub.rotation.x = Math.PI / 2;
+  meterSpinner.add(discBar, discHub);
+  // Top status beacon lamp (blinks red/amber on desync_alert, calm green on isolated_safe).
+  const kBeacon = new T.Mesh(new T.CylinderGeometry(0.055, 0.065, 0.10, 10), kLampMat);
+  kBeacon.position.set(0.16, 0.79, 0);
+  // Exhibit 1: Posted Duty Roster clipboard on the west side of the cabinet.
+  const rosterBoard = new T.Group();
+  const rBack = new T.Mesh(new T.BoxGeometry(0.03, 0.30, 0.22), new T.MeshStandardMaterial({ color: 0x8b5d3b, roughness: 0.7 }));
+  const rSheet = new T.Mesh(new T.BoxGeometry(0.02, 0.24, 0.18), kCream);
+  rSheet.position.x = -0.018;
+  const rHeader = new T.Mesh(new T.BoxGeometry(0.016, 0.04, 0.14), kOrange);
+  rHeader.position.set(-0.024, 0.08, 0);
+  rosterBoard.position.set(-0.30, 0.42, 0);
+  rosterBoard.add(rBack, rSheet, rHeader);
+  // Exhibit 2: Physical manual knife-switch lever (up/open = isolated_safe, down = closed/running).
+  const knifePivot = new T.Group();
+  knifePivot.position.set(0.14, 0.36, 0.19);
+  const leverArm = new T.Mesh(new T.BoxGeometry(0.035, 0.22, 0.035), kOrange);
+  leverArm.position.y = 0.10;
+  const leverGrip = new T.Mesh(new T.CylinderGeometry(0.03, 0.03, 0.10, 8), kCream);
+  leverGrip.rotation.z = Math.PI / 2;
+  leverGrip.position.y = 0.21;
+  knifePivot.add(leverArm, leverGrip);
+  // Exhibit 3: Official Audit Seal plaque on cabinet door (独立审计).
+  const auditSealPlaque = new T.Group();
+  const sealBase = new T.Mesh(new T.BoxGeometry(0.16, 0.12, 0.026), kTeal);
+  const sealStrip = new T.Mesh(new T.BoxGeometry(0.12, 0.04, 0.030), kCream);
+  auditSealPlaque.position.set(-0.11, 0.25, 0.182);
+  auditSealPlaque.add(sealBase, sealStrip);
+  // Exhibit 4: Insulated Manual Reset T-Wrench rack (人工演练).
+  const manualWrenchRack = new T.Group();
+  const wShaft = new T.Mesh(new T.CylinderGeometry(0.018, 0.018, 0.26, 8), kBrass);
+  const wCross = new T.Mesh(new T.BoxGeometry(0.14, 0.032, 0.032), kOrange);
+  wCross.position.y = 0.12;
+  const wTag = new T.Mesh(new T.BoxGeometry(0.07, 0.09, 0.014), kCream);
+  wTag.position.set(0.05, 0.02, 0.018);
+  manualWrenchRack.position.set(0.30, 0.38, 0.08);
+  manualWrenchRack.add(wShaft, wCross, wTag);
+  kiosk.add(
+    kBase,
+    kBody,
+    kCap,
+    kPipe1,
+    kPipe2,
+    kMeterFrame,
+    kMeterGlass,
+    meterSpinner,
+    kBeacon,
+    rosterBoard,
+    knifePivot,
+    auditSealPlaque,
+    manualWrenchRack,
+  );
+  scene.add(kiosk);
   const parent = canvas.parentElement!;
   const lots = Array.from({ length: 12 }, (_, i) => {
     const btn = document.createElement("button");
@@ -986,6 +1077,37 @@ export function harbor(canvas: HTMLCanvasElement) {
     sailboat.rotation.x = Math.cos(t * 0.9) * 0.03;
     skiff.position.y = -0.61 + Math.sin(t * 1.65 + 1.9) * 0.03;
     skiff.rotation.z = Math.cos(t * 1.4) * 0.06;
+    const sd = s.city?.shutdown;
+    kiosk.visible = !!sd;
+    if (sd) {
+      rosterBoard.visible = sd.rosterPosted;
+      auditSealPlaque.visible = sd.sealKind === "audit" || sd.sealKind === "dual";
+      manualWrenchRack.visible = sd.sealKind === "drill" || sd.sealKind === "dual";
+      if (sd.stage === "desync_alert") {
+        meterSpinner.rotation.z = -t * 5.2;
+        knifePivot.rotation.x = 0.15;
+        kLampMat.color.setHex(Math.sin(t * 6.5) > 0 ? 0xff4632 : 0xffb84a);
+      } else if (sd.stage === "isolated_safe") {
+        meterSpinner.rotation.z = 0;
+        knifePivot.rotation.x = 1.15;
+        kLampMat.color.setHex(0x52e0a4);
+      } else if (sd.stage === "blank_roster") {
+        meterSpinner.rotation.z = -t * 1.8;
+        knifePivot.rotation.x = 0.15;
+        kLampMat.color.setHex(0xffbe4f);
+      } else {
+        meterSpinner.rotation.z = -t * 1.2;
+        knifePivot.rotation.x = 0.25;
+        kLampMat.color.setHex(sd.sharedWarning ? 0xff9a3e : 0x74ceca);
+      }
+    }
+    (window as Window & { __PORTSIM_SHUTDOWN_3D__?: object }).__PORTSIM_SHUTDOWN_3D__ = {
+      visible: !!sd,
+      stage: sd?.stage ?? "hidden",
+      sealKind: sd?.sealKind ?? "none",
+      rosterPosted: sd?.rosterPosted ?? false,
+      sharedWarning: sd?.sharedWarning ?? false,
+    };
     film.draw(changed || rise < 1 || (!!shot && !dt));
     const nowWall = performance.now();
     if (!panel.state.locked && !reducedMotion.matches && nowWall >= guardCooldownUntil) {

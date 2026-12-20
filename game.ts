@@ -39,6 +39,7 @@ export function start() {
           layer: number;
           links: [number, number, number][];
           marks: string[];
+          shutdown?: import("./shutdown.ts").ShutdownVisualState;
         },
     day: 1,
     cash: 320,

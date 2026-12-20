@@ -107,6 +107,28 @@ export function projectFamilies(c: City, r: Economy): Account[] {
         extra += 5;
         note += " 云端中断，父亲转诊多花 5。";
       }
+      if (c.mode === 0 && c.day === 9) {
+        const e8 = c.log.find((row) => row.day === 8)?.evidence;
+        if (e8 && e8.kind === "roster") {
+          note += e8.checked
+            ? e8.blankReclose
+              ? " 她把复电时间空白的值班表贴在了变电站门上。"
+              : " 她把独立电网的应急切换窗口留进了值班表。"
+            : " 昨晚停云后的值班表还没来得及核对。";
+        }
+      } else if (c.mode === 0 && c.day === 15) {
+        const e14 = c.log.find((row) => row.day === 14)?.evidence;
+        if (e14 && e14.kind === "meter") {
+          if (e14.takeoverBasis === "dual")
+            note += " 配电室门上同时挂着审计封条与人工复位扳手。";
+          else if (e14.takeoverBasis === "audit_only")
+            note += " 配电室贴了审计封条，仍缺现场演练扳手。";
+          else if (e14.takeoverBasis === "drill_only")
+            note += " 刀闸旁挂着演练扳手，账面尚无审计封条。";
+          else if (e14.choice === 1)
+            note += " 配电室仍维持并网运行。";
+        }
+      }
     }
     if (c.log.at(-1)?.voices?.[i].strike) {
       note = [

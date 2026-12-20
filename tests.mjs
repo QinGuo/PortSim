@@ -699,3 +699,151 @@ test("预览失业、转岗、罢工与搬家不覆盖同日手记",()=>{
   const saved=JSON.parse(JSON.stringify(settle(action)));
   assert.deepEqual(itinerary(saved,saved.log[2].families[0],0),route(action));
 });
+
+import {
+  defaultDossier,
+  inspectDay8Roster,
+  inspectDay14Meter,
+  renderFollowupCard,
+  renderDossierModal,
+  computeShutdownVisual,
+} from "./shutdown.ts";
+test("相同委托等级下，不同接管条件留下不同的值班表、电表与三维封条证据，且不改经济计票", () => {
+  const makeAt14 = (ai, audit, drill, island, contracts = [0, 0, 0]) => {
+    const c = newCity(0, 11);
+    c.day = 14;
+    c.ai = ai;
+    c.laws[7] = audit;
+    if (drill) c.tech.push(11);
+    if (island) c.grid[3] = 3;
+    c.contracts = [...contracts];
+    c.dossier = {
+      ...defaultDossier(),
+      day8RosterChecked: true,
+      day14MeterChecked: true,
+    };
+    c.investigated = true;
+    return c;
+  };
+  const a = makeAt14(3, true, false, true);
+  const b = makeAt14(3, false, true, true);
+  const d = makeAt14(3, true, true, true);
+  const lowForced = makeAt14(1, false, false, false, [0, 1, 0]);
+  assert.equal(inspectDay14Meter(a).takeoverBasis, "audit_only");
+  assert.equal(inspectDay14Meter(b).takeoverBasis, "drill_only");
+  assert.equal(inspectDay14Meter(d).takeoverBasis, "dual");
+  assert.equal(lowForced.ai, 1);
+  assert.equal(inspectDay14Meter(lowForced).forcedLoad, true);
+  assert.equal(inspectDay14Meter(lowForced).takeoverBasis, "blocked");
+  // Same AI level, distinct 3D seal evidence after settling safe shutdown
+  const sa = settle(decide(a, 2));
+  const sb = settle(decide(b, 2));
+  const sd = settle(decide(d, 2));
+  assert.equal(computeShutdownVisual(sa, 0).sealKind, "audit");
+  assert.equal(computeShutdownVisual(sb, 0).sealKind, "drill");
+  assert.equal(computeShutdownVisual(sd, 0).sealKind, "dual");
+  assert.equal(computeShutdownVisual(sa, 0).stage, "isolated_safe");
+  // Day 8 roster blank-reclose contrast
+  const r8Blank = newCity(0, 11);
+  r8Blank.day = 8;
+  r8Blank.grid[5] = 5;
+  assert.equal(inspectDay8Roster(r8Blank).blankReclose, true);
+  r8Blank.grid[3] = 3;
+  assert.equal(inspectDay8Roster(r8Blank).blankReclose, false);
+  // Economic & vote fields unchanged by dossier investigation toggle
+  const raw = makeAt14(3, true, false, true);
+  const unchecked = structuredClone(raw);
+  unchecked.dossier = defaultDossier();
+  unchecked.investigated = false;
+  assert.deepEqual(economy(raw).votes, economy(unchecked).votes);
+  assert.equal(economy(raw).budget, economy(unchecked).budget);
+});
+test("完整调查、仅问守站人与全程跳过均可通过 20 天；未查电表绝不剧透十一分钟", () => {
+  const skip = finishCity(newCity(0, 21), () => {});
+  assert.equal(skip.log.length, 20);
+  const d15Skip = structuredClone(skip);
+  d15Skip.day = 15;
+  assert.doesNotMatch(renderFollowupCard(d15Skip), /十一分钟/);
+  assert.doesNotMatch(renderDossierModal(skip, 0), /十一分钟/);
+  assert.match(renderDossierModal(skip, 0), /待核实/);
+
+  const partial = finishCity(newCity(0, 21), (c) => {
+    if (c.day === 14) {
+      c.dossier = { ...defaultDossier(), day14KeeperAsked: true, protocol: "cosign" };
+    }
+  });
+  assert.equal(partial.log.length, 20);
+  assert.doesNotMatch(renderDossierModal(partial, 0), /十一分钟/);
+  assert.match(renderDossierModal(partial, 0), /维持三院会签/);
+
+  const full = finishCity(newCity(0, 21), (c) => {
+    if (c.day === 8) c.dossier = { ...defaultDossier(), day8RosterChecked: true };
+    if (c.day === 14) {
+      c.grid[3] = 3;
+      c.laws[7] = true;
+      c.investigated = true;
+      c.dossier = {
+        ...(c.dossier ?? defaultDossier()),
+        day14MeterChecked: true,
+        day14KeeperAsked: true,
+        protocol: "override",
+      };
+    }
+  });
+  assert.equal(full.log.length, 20);
+  assert.match(renderDossierModal(full, 0), /十一分钟/);
+  assert.match(renderDossierModal(full, 0), /值班工程师可单方拉闸/);
+});
+test("停机条款区分接诊方与赔付方；旧档缺失记录标注待核实且预览不写回", () => {
+  const c1 = newCity(0, 33);
+  c1.day = 14;
+  c1.grid[3] = 3;
+  c1.laws[7] = true;
+  c1.investigated = true;
+  c1.dossier = { ...defaultDossier(), day14MeterChecked: true, day14KeeperAsked: true, protocol: "cosign" };
+  const mCosign = inspectDay14Meter(decide(c1, 2));
+  assert.match(mCosign.receiver, /三家联网医院/);
+  assert.match(mCosign.payer, /市政公共预算/);
+
+  const c2 = structuredClone(c1);
+  c2.dossier.protocol = "override";
+  const mOverride = inspectDay14Meter(decide(c2, 2));
+  assert.match(mOverride.receiver, /单方拉闸/);
+  assert.match(mOverride.payer, /独立审计专项赔付/);
+
+  const old = settle(newCity(0, 33));
+  old.day = 15;
+  delete old.dossier;
+  old.log[0].day = 8;
+  delete old.log[0].evidence;
+  const before = JSON.stringify(old);
+  const html = renderDossierModal(old, 0);
+  assert.match(html, /待核实/);
+  assert.equal(JSON.stringify(old), before);
+});
+test("调查线严格隔离于标准局 mode=0，其他模式与 3D 状态机准确切换", () => {
+  for (const mode of [1, 2, 3, 4]) {
+    const cm = newCity(mode, 7);
+    assert.equal(cm.dossier, undefined);
+    assert.equal(surface(cm, 0).city.shutdown, undefined);
+    const settled = settle(cm);
+    assert.equal(settled.log[0].evidence, undefined);
+  }
+  assert.equal(start().city, undefined);
+  const c = newCity(0, 7);
+  assert.equal(computeShutdownVisual(c, 0).stage, "idle");
+  c.day = 8;
+  c.dossier = { ...defaultDossier(), day8RosterChecked: true };
+  assert.equal(computeShutdownVisual(c, 0).stage, "blank_roster");
+  assert.equal(computeShutdownVisual(c, 0).rosterPosted, true);
+  c.grid[3] = 3;
+  assert.equal(computeShutdownVisual(c, 0).stage, "local_roster");
+  c.day = 14;
+  assert.equal(computeShutdownVisual(c, 0).stage, "desync_alert");
+  c.laws[7] = true;
+  c.investigated = true;
+  c.dossier.day14MeterChecked = true;
+  const after = settle(decide(c, 2));
+  assert.equal(computeShutdownVisual(after, 0).stage, "isolated_safe");
+  assert.equal(computeShutdownVisual(after, 0).sealKind, "audit");
+});

@@ -51,7 +51,23 @@ export function itinerary(
         ? "早餐街"
         : job === "应急抢修"
           ? "抢修现场"
-          : "变电站";
+          : (() => {
+              if (c.mode === 0 && a.day === 9) {
+                const e8 = c.log.find((row) => row.day === 8)?.evidence;
+                if (e8 && e8.kind === "roster" && e8.checked)
+                  return "变电站 · 复核值班表";
+              }
+              if (c.mode === 0 && a.day === 15) {
+                const e14 = c.log.find((row) => row.day === 14)?.evidence;
+                if (
+                  e14 &&
+                  e14.kind === "meter" &&
+                  (e14.meterChecked || e14.choice === 2)
+                )
+                  return "配电室 · 停机封条巡检";
+              }
+              return "变电站";
+            })();
   let points: Point[] = [home];
   let start = night ? 21 : who === 1 ? 5.5 : 7.5,
     end = night ? 30 : who === 1 ? (job.includes("半日") ? 11 : 15) : 18;
