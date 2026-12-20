@@ -24,7 +24,7 @@
 
 ---
 
-## 2. 代码结构与模块分工（30 个 TypeScript 模块）
+## 2. 代码结构与模块分工（31 个 TypeScript 模块）
 
 项目采用零后端、纯前端 TypeScript + Three.js + WebGL 2 + Vite 单文件架构，支持离线 `file://` 直接打开运行，保留二维 Canvas 降级模式。
 
@@ -33,7 +33,7 @@
 | **六天挑战规则与界面** | `game.ts`、`main.ts`、`replay.ts`、`challenge.ts`、`stories.ts` | 核心规则（`read`/`build`/`advance`/`parallel`）、本地存档、1080×1440 战报、分享链接 `#port=`、角色短句。存档键：`portsim-v1` |
 | **标准局、专题与沙盒** | `society.ts`、`governor.ts`、`hazards.ts`、`sites.ts` | 四区 48 格经济/算力/电力/科研/危机/公投（`economy`/`settle`/`tally`/`surface`）、地形加成、气象预警、四城战役与自由沙盒。存档键：`portsim-city-1-0..4` |
 | **市民家庭、听证与跟随** | `families.ts`、`family-view.ts`、`council.ts`、`council-view.ts`、`walks.ts`、`follow.ts` | 三户人家账本、三份请愿与罢工/罢市/停研、人物日间/跨日行程与镜头跟随 |
-| **三维场景与程序化建模** | `harbor.ts`、`models.ts`、`shop.ts`、`characters.ts`、`architecture.ts`、`structures.ts`、`coast.ts`、`relief.ts`、`map.ts` | 正交微缩镜头、12 格地块渲染与合批（`Model` + `InstancedMesh`）、**早餐街四店 + 木栈道早市摊位 GLB（`shop.ts`，单共享 `PointLight`，次要框门免投影）**、**共用 17 骨骨骼角色与递兔子包（`characters.ts`，零纹理 `COLOR_0`）**、四区天际线与海岸高度场、二维兼容模式 |
+| **三维场景与程序化建模** | `harbor.ts`、`models.ts`、`shop.ts`、`characters.ts`、`landmarks.ts`、`architecture.ts`、`structures.ts`、`coast.ts`、`relief.ts`、`map.ts` | 正交微缩镜头、12 格地块渲染与合批（`Model` + `InstancedMesh`）、**早餐街四店 + 木栈道早市摊位 GLB（`shop.ts`）**、**共用 17 骨骨骼角色与递兔子包（`characters.ts`，零纹理 `COLOR_0`）**、**四大核心地标精模（`landmarks.ts`，零纹理 `COLOR_0`）**、四区天际线与海岸分层礁石高度场（`props.seed = 4099`）、二维兼容模式 |
 | **城市动态与音效** | `life.ts`、`street.ts`、`waterfront.ts`、`motion.ts`、`audio.ts` | 分时客流曲线、队列路由与行人避让/张望/交叉轮辐（`street.ts`）、**货轮与双华伦桁架龙门吊/真透明驾驶室/有人集卡 vs 无人 AGV（`waterfront.ts`）**、蒸汽/海鸟/汽笛音效 |
 | **材质、光照与后处理** | `finishes.ts`、`daylight.ts`、`optics.ts`、`bounce.ts`、`controls.ts` | 程序化 PBR 材质注入（`onBeforeCompile`）、24 小时光照与离线 HDR PMREM 环境图、平面水面倒影、Kawase Bloom、景深/接触 AO/高度雾/AgX；`bounce.ts` 支持普通 `T.Mesh` 世界 AABB 近地反弹光烘焙。画质偏好键：`portsim-quality`；模型偏好键：`portsim-assets` |
 
@@ -47,6 +47,7 @@ tsc --noEmit --strict main.ts  ->  vite build (portsim-inline-glb + vite-plugin-
 - **`1.8.0-x1.2`（任务 A）产物**：`ah_tang_shop.glb`（`241,328 B`），`dist/index.html` `1,166,689 B`（gzip `396,931 B`）。
 - **`1.8.0-x1.3`（任务 B）产物**：`ah_tang_shop.glb`（`471,312 B` / gzip `195,660 B`），`dist/index.html` `1,479,469 B`（gzip `498.68 kB`）。
 - **`1.8.0-x1.4`（任务 C）产物**：`vite.config.js` 同步内联 `ah_tang_shop.glb`（`471,312 B`）与 **`harbor_characters.glb`（`111,404 B` / `108.8 KiB`，1 skin / 17 joints / 4 clips / 0 images）**；`dist/index.html` 为 **`1,656,066 B`**（gzip **`554.59 kB`**），构建耗时 `997 ms`。
+- **`1.8.0-x1.5`（任务 D）产物**：新增内联 **`harbor_landmarks.glb`（`157,460 B` / `153.8 KiB`，20 节点 / 0 images）**，三份运行 GLB 合计 **`740,176 B`（`723 KB`）**；`dist/index.html` 为 **`1,875,487 B`**（gzip **`600.57 kB`**），构建耗时 `~1.05 s`。
 
 ---
 
@@ -55,11 +56,11 @@ tsc --noEmit --strict main.ts  ->  vite build (portsim-inline-glb + vite-plugin-
 当前每一帧在 `optics.ts` + `harbor.ts` 中依次执行以下渲染通道：
 
 1. **静态近地遮蔽与反弹光烘焙（`bounce.ts`）**：仅在建筑布局变化时执行一次，生成 `224×224` `harborBounce` 数据贴图，注入 `finishes.ts` 模拟近地 AO 和暖色反弹光。
-2. **阴影贴图 Pass（PCFShadowMap）**：`768` / `1536` / `2048`，随水面反射周期刷新（`interval = 0.2s / 0.085s / 0.045s`），并非每帧重绘。
+2. **阴影贴图 Pass（PCFShadowMap）**：`768` / `1536` / `2048`，随水面反射周期刷新（`interval = 0.22s / 0.10s / 0.065s`），并非每帧重绘。
 3. **平面水面倒影 Pass**：渲染镜像正交相机至 `reflected` RT（比例 `0.23` / `0.38` / `0.58`），同步触发阴影刷新。
 4. **主场景 HDR Pass**：开启 `EXT_color_buffer_float` 时渲染至 `HalfFloatType` RT（附带 `DepthTexture`）；不支持时退回 `UnsignedByteType` + `samples: 2`。
-5. **多级 Dual-Filter Kawase Bloom**：按画质档位执行 `2 / 3 / 4` 级降采样与升采样。
-6. **全屏合成 `grade` Pass**：热浪折射、**5 / 10 / 14 采样 Bokeh 景深 + 双尺度深度接触 AO**、线性 HDR Bloom 叠加、世界空间高度雾、雨丝、暗角、AgX 色调映射、色彩分级与抖动。
+5. **多级 Dual-Filter Kawase Bloom**：按画质档位执行 `2 / 3 / 4` 级降采样与升采样；`prefilterMat` 钳制 `vec3(3.6)`、`knee = 0.38`、阈值 `0.88 - 0.20 * min(1, night*0.85 + gold*0.45)`。
+6. **全屏合成 `grade` Pass**：热浪折射、**紧凑黄金角 Vogel 圆盘 `4 / 6 / 8` 采样 Bokeh 景深 + 双尺度深度接触 AO**（任务 D 自 `5 / 10 / 14` 优化）、线性 HDR Bloom 叠加（`.19 + .17*night + .11*gold + .11*rain`）、世界空间高度雾、雨丝、暗角、AgX 色调映射、色彩分级与抖动。
 
 ---
 
@@ -126,7 +127,23 @@ tsc --noEmit --strict main.ts  ->  vite build (portsim-inline-glb + vite-plugin-
 | 桌面高画质 · 码头雨夜 GPU P50 / DRM ΔVRAM | `17.8 ms / +440.3 MB` | `18.2 ms / +456.1 MB` | `18.9 ms / +456.1 MB` | `+3.8%` / 持平 |
 | 手机 `390×844` · 均衡 · 竖屏 FPS / GPU P50 | `24.3 / 10.9 ms` | `24.6 / 11.0 ms` | `24.7 / 11.6 ms` | `+0.1 / +5.5%` |
 
-> **关键发现**：全街 4 店共享单一 `1024×1024` 图集后，AMD DRM 显存增量与 Task A 完全持平（`+455.1 MB`），三角面全线下降；早餐街 GPU P50 上涨 `+2.3 ms` 主要来自 `+42.2` 个 submesh Draw Call，待阶段 D 解锁硬限帧与合批/关停次要阴影后可轻松压回 `16 ms` 内。
+> **关键发现**：全街 4 店共享单一 `1024×1024` 图集后，AMD DRM 显存增量与 Task A 完全持平（`+455.1 MB`），三角面全线下降；早餐街 GPU P50 上涨 `+2.3 ms` 主要来自 `+42.2` 个 submesh Draw Call，已于任务 D（`1.8.0-x1.5`）通过解锁硬限帧与 Vogel 圆盘优化压回 `17.0 ms`。
+
+### 4.5 阶段 D 解锁 60 FPS 与四大核心地标性能对照（`.sxs/bench-task-d.json`）
+
+采样环境同为 X1 Lite `AMD Radeon 780M`（`DISPLAY=:0`，`--frames 36`）：
+
+| 场景 | Task C 实机 FPS | **Task D 实机 FPS** | Task C GPU P50 | **Task D GPU P50** | 平均三角面 | DRM ΔVRAM |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 桌面 `1280×800` · 节能 · 全景清晨 | ~17 | **24.7** *(24.4)* | ~10.0 ms | **10.4 ms** | `1,203,729` | `+189.5 MB` |
+| 桌面 `1280×800` · 均衡 · 全景清晨 | ~25 | **49.4** *(51.2)* | ~11.5 ms | **12.1 ms** | `1,198,288` | `+223.6 MB` |
+| 桌面 `1280×800` · 高画质 · 全景清晨 | ~24 | **51.8** *(58.7)* | ~15.7 ms | **16.0 ms** | `1,360,477` | `+270.2 MB` |
+| 桌面 `1280×800` · 高画质 · 早餐街 (`2433×1520`) | `24.7` | **53.3 (`+116%`)** | `20.6 ms` | **17.0 ms (`-3.6 ms`)** | `1,306,315` | `+470.9 MB` |
+| 桌面 `1280×800` · 高画质 · 码头雨夜 (`2433×1520`) | `25.4` | **53.5 (`+111%`)** | `17.9 ms` | **17.6 ms (`-0.3 ms`)** | `1,244,812` | `+470.9 MB` |
+| 手机 `390×844` · 均衡 · 竖屏 | `24.7` | **48.6 (`+97%`)** | `11.7 ms` | **11.8 ms** | `1,248,622` | `+196.6 MB` |
+
+- **冷启动耗时**：`wallToInteractiveMs = 1,557 ms`（`firstWebglDrawMs = 101 ms`，`DOMContentLoaded = 707 ms`）。
+- 括号内斜体为 `taskd-check.mjs` 独立实时 `bindFramebuffer(null)` 交付帧率采样。
 
 ---
 
@@ -172,7 +189,7 @@ tsc --noEmit --strict main.ts  ->  vite build (portsim-inline-glb + vite-plugin-
 | **PBR + 自定义着色注入** | **立即采用** | 保留 `MeshStandardMaterial`（albedo/normal/ORM），通过 `onBeforeCompile` 接入既有 `harborBounce`、`weather`、`lamps` 与 AgX 管线，避免与旧程序化资产光照割裂 |
 | **3 档 LOD (`L0/L1/L2`)** | **立即采用** | 按相机 `zoom` 与距离切换：近景 `L0`（室内细节/倒角/铜管），中景 `L1`（门窗/雨棚），全景 `L2`（剪影/色块，保障阴影与倒影 pass 轻量化） |
 | **Meshopt (`meshoptimizer`)** | **阶段 A 引入** | 几何压缩比极高（通常 60%–80%），解码器 JS/WASM 极小且无系统依赖，非常适合单文件包与移动端 |
-| **KTX2 (`KHR_texture_basisu`)** | **阶段 D 再启用** | BasisU WASM 转码器 + Worker 会给当前 `723 KB` 单文件包额外增加约 `250 KB+`（+35%）。阶段 A 单间早餐铺优先采用 **程序化细节 + 紧凑 WebP 图集**；待阶段 D 全城高精度贴图超过 `4 MB` 时再统一启用 KTX2（ETC1S / UASTC / BC7） |
+| **KTX2 (`KHR_texture_basisu`)** | **实测暂缓启用** | 阶段 D 评估结论：当前三份运行 GLB 总计 `740,176 B`（`723 KB`），角色与四大核心地标全部采用零贴图 `COLOR_0`（**`+0.00 MB` 纹理显存**），仅 `ah_tang_shop.glb` 含 3 张共享 `1024×1024` WebP（`+16 MB` VRAM）；未达 `4 MB` 高精度贴图阈值。待未来推广多区高精度 PBR 图集时再统一启用 KTX2（UASTC/BC7/ETC1S） |
 
 ### 7.3 离线 `file://` 兼容与回退策略
 

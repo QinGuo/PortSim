@@ -10,6 +10,7 @@ import { waterfront } from "./waterfront";
 import { optics } from "./optics";
 import { clearActiveAhTangShop, clearActiveBoardwalkStalls, getShopAssetMode, isAhTangShopReady, onAhTangShopReady, syncAhTangShop } from "./shop";
 import { onCharactersReady, syncCharacters } from "./characters";
+import { clearLotLandmarks, isLandmarksReady, onLandmarksReady, syncLandmarks } from "./landmarks";
 import * as T from "three";
 import {
   Model,
@@ -438,13 +439,21 @@ export function harbor(canvas: HTMLCanvasElement) {
   });
   onAhTangShopReady(() => {
     stateKey = "";
+    skylineArea = -2;
     lots[shops].key = "";
     lots[home].key = "";
     lots[port].key = "";
+    lots[power].key = "";
     if (lastState) paint(lastState, -1, 4, lastTime, 1);
   });
   onCharactersReady(() => {
     stateKey = "";
+    if (lastState) paint(lastState, -1, 4, lastTime, 1);
+  });
+  onLandmarksReady(() => {
+    stateKey = "";
+    skylineArea = -2;
+    lots.forEach((l) => (l.key = ""));
     if (lastState) paint(lastState, -1, 4, lastTime, 1);
   });
   const path = new T.CatmullRomCurve3(
@@ -553,6 +562,13 @@ export function harbor(canvas: HTMLCanvasElement) {
       zoom,
       panel.state.level,
     );
+    syncLandmarks(
+      film.night.value,
+      film.gold.value,
+      weather.occupancy.value,
+      zoom,
+      panel.state.level,
+    );
   }
   function pick(x: number, y: number) {
     const p = world(x, y),
@@ -612,6 +628,7 @@ export function harbor(canvas: HTMLCanvasElement) {
     weather.occupancy.value = lit;
     illumination.value = Math.min(1, night * 1.32 + gold * 0.29);
     syncAhTangShop(panel.state.hour, night, gold, lit, zoom, panel.state.level);
+    syncLandmarks(night, gold, lit, zoom, panel.state.level);
   }
   light();
   const toolbar = document.createElement("aside");
@@ -789,6 +806,7 @@ export function harbor(canvas: HTMLCanvasElement) {
       sel,
       kind,
       getShopAssetMode(),
+      isLandmarksReady(),
     ].join(":");
     const changed = stateKey !== newKey;
     if (changed) {
@@ -821,10 +839,14 @@ export function harbor(canvas: HTMLCanvasElement) {
           i===home?s.city?.growth:0,
           slot,
           i === shops || i === home
-            ? getShopAssetMode()
-            : i === port
-              ? `${read(s).lost}:${s.sites[2]}:${getShopAssetMode()}`
-              : "",
+            ? `${getShopAssetMode()}:${isLandmarksReady()}`
+            : i === power
+              ? `${s.sites[3] >= 0}:${getShopAssetMode()}:${isLandmarksReady()}`
+              : i === port
+                ? `${read(s).lost}:${s.sites[2]}:${getShopAssetMode()}`
+                : k === 0
+                  ? `${getShopAssetMode()}:${isLandmarksReady()}`
+                  : "",
         ].join(":");
         const pinLabel=()=>{
           if(!s.city)return
@@ -838,7 +860,12 @@ export function harbor(canvas: HTMLCanvasElement) {
         geometryChanged=true;
         lot.key = key;
         if (i === shops) clearActiveAhTangShop();
-        if (i === home) clearActiveBoardwalkStalls();
+        if (i === home) {
+          clearActiveBoardwalkStalls();
+          clearLotLandmarks("home");
+        }
+        if (i === power) clearLotLandmarks("power");
+        clearLotLandmarks("compute", i);
         root.traverse((o) => {
           if (o instanceof T.InstancedMesh && !o.userData.sharedAsset) o.dispose();
         });
@@ -885,7 +912,7 @@ export function harbor(canvas: HTMLCanvasElement) {
         const sx = -2 + ((j % 2) - 0.5) * 1.45,
           sz = -4 + (Math.floor(j / 2) - 0.5) * 1.52;
         const open = j < stores;
-        const scale = open ? 0.48 + Math.max(0, stores - 4) * 0.055 : 0;
+        const scale = open ? (hdStreet ? 0.34 : 0.48) + Math.max(0, stores - 4) * 0.055 : 0;
         for (const [dxIdx, dx] of [-0.48, 0.48].entries()) {
           const idx = cafeStart + j * 2 + dxIdx;
           if (hdStreet && j === 0) {

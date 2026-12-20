@@ -10,8 +10,8 @@ const keys = [
   [5.5, 0x989eee, 0.89, 0xffafaa, 0.58, 0x897d9f, 0.6, 0.09, 0.68, 0.88, 0.14],
   [6.25, 0xf0c6be, 1.04, 0xff9d57, 2.98, 0xf2b898, 0.26, 0.78, 0.14, 1, 0.27],
   [
-    7.5, 0xc6e2ff, 1.22, 0xffdda2, 3.64, 0xfff4dd, 0.045, 0.24, 0.02, 0.53,
-    0.36,
+    7.5, 0xbadcff, 1.24, 0xffd794, 3.68, 0xfff2d6, 0.045, 0.28, 0.02, 0.42,
+    0.37,
   ],
   [10, 0xc5e4ff, 1.42, 0xffedcf, 3.12, 0xedfffe, 0, 0.04, 0, 0.16, 0.43],
   [13, 0xc3e4ff, 1.58, 0xfff6e2, 3.29, 0xd5fcff, 0, 0, 0, 0.09, 0.48],
@@ -44,8 +44,8 @@ export const quality = [
     pixels: 880000,
     mirror: 0.23,
     shadow: 768,
-    interval: 0.2,
-    ms: 49,
+    interval: 0.22,
+    ms: 28,
   },
   {
     name: "均衡",
@@ -53,8 +53,8 @@ export const quality = [
     pixels: 2050000,
     mirror: 0.38,
     shadow: 1536,
-    interval: 0.085,
-    ms: 32,
+    interval: 0.1,
+    ms: 14,
   },
   {
     name: "高画质",
@@ -62,8 +62,8 @@ export const quality = [
     pixels: 3700000,
     mirror: 0.58,
     shadow: 2048,
-    interval: 0.045,
-    ms: 32,
+    interval: 0.065,
+    ms: 0,
   },
 ];
 export const clockLabel = (hour: number) => {

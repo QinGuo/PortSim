@@ -1,0 +1,383 @@
+/// <reference path="./art/runtime/glb.d.ts" />
+import * as T from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+import landmarksGlbBase64 from "virtual:harbor-landmarks.glb";
+import { illumination, weather } from "./finishes";
+import { getShopAssetMode, type ShopAssetMode } from "./shop";
+
+export type LandmarkStats = {
+  status: "loading" | "ready" | "fallback" | "legacy";
+  mode: ShopAssetMode;
+  bytes: number;
+  decodeMs: number;
+  lighthouseMounted: boolean;
+  homeMounted: boolean;
+  powerMounted: boolean;
+  powerUpgraded: boolean;
+  computeInstances: number;
+  computeActiveCount: number;
+  detailVisible: boolean;
+};
+
+declare global {
+  interface Window {
+    __PORTSIM_LANDMARK_STATS__?: LandmarkStats;
+  }
+}
+
+const SCALE = 1 / 4.5;
+const params = new URLSearchParams(location.search);
+const forcedFail = params.get("landmarks") === "fail" || params.get("shop") === "fail";
+
+let protoRoot: T.Group | null = null;
+let loadState: LandmarkStats["status"] =
+  getShopAssetMode() === "legacy" ? "legacy" : forcedFail ? "fallback" : "loading";
+let glbBytes = 0;
+let decodeMs = 0;
+let loadingStarted = false;
+const listeners = new Set<() => void>();
+
+let detailNodes: T.Object3D[] = [];
+let lensGlowMats: T.MeshStandardMaterial[] = [];
+let cottageGlowMats: T.MeshStandardMaterial[] = [];
+let homeGlowMats: T.MeshStandardMaterial[] = [];
+let powerGlowMats: T.MeshStandardMaterial[] = [];
+let computeHandles: { lot: number; active: boolean; mat: T.MeshStandardMaterial }[] = [];
+
+const stats: LandmarkStats = {
+  status: loadState,
+  mode: getShopAssetMode(),
+  bytes: 0,
+  decodeMs: 0,
+  lighthouseMounted: false,
+  homeMounted: false,
+  powerMounted: false,
+  powerUpgraded: false,
+  computeInstances: 0,
+  computeActiveCount: 0,
+  detailVisible: true,
+};
+if (typeof window !== "undefined") window.__PORTSIM_LANDMARK_STATS__ = stats;
+
+let lastSync = { night: 0, gold: 0, occupancy: 0.05, zoom: 1, qualityLevel: 1 };
+
+function base64ToArrayBuffer(b64: string): ArrayBuffer {
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes.buffer;
+}
+
+function hookLandmarkLighting(mat: T.MeshStandardMaterial, key: string) {
+  mat.vertexColors = true;
+  mat.envMapIntensity = 0.85;
+  mat.roughness = 0.68;
+  mat.metalness = 0.06;
+  mat.customProgramCacheKey = () => "landmark-" + key;
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.lamps = illumination;
+    Object.assign(shader.uniforms, weather);
+    shader.vertexShader =
+      "varying vec3 vLmWorld;\n" +
+      shader.vertexShader.replace(
+        "#include <project_vertex>",
+        `vLmWorld=(modelMatrix*vec4(transformed,1.)).xyz;\n#include <project_vertex>`,
+      );
+    shader.fragmentShader =
+      "uniform float lamps,breeze,dusk,gold,rain,cool; uniform sampler2D harborBounce; varying vec3 vLmWorld;\n" +
+      shader.fragmentShader
+        .replace(
+          "#include <color_fragment>",
+          `#include <color_fragment>
+ if(vLmWorld.y<.14&&rain>.01){diffuseColor.rgb*=1.-.13*rain;}`,
+        )
+        .replace(
+          "#include <roughnessmap_fragment>",
+          `#include <roughnessmap_fragment>
+ if(vLmWorld.y<.14&&rain>.01){roughnessFactor=mix(roughnessFactor,.26,rain*.65);}`,
+        )
+        .replace(
+          "#include <opaque_fragment>",
+          `vec4 lmSpill=texture2D(harborBounce,vLmWorld.xz/32.+.5);
+ float lmGnd=exp(-.75*max(vLmWorld.y,0.));
+ outgoingLight*=mix(1.,lmSpill.a,lmGnd*.62);
+ outgoingLight+=lmSpill.rgb*diffuseColor.rgb*lmGnd*(.16-.11*dusk);
+ float lmCloud=sin(vLmWorld.x*.39+vLmWorld.z*.12-breeze*.18)+sin(vLmWorld.z*.47-breeze*.12)+.39*sin(vLmWorld.x*.76+vLmWorld.z*.9+breeze*.15);
+ outgoingLight*=1.-.20*smoothstep(.3,1.9,lmCloud)*(1.-dusk);
+ outgoingLight+=mix(vec3(1.,.46,.12),vec3(.6,.86,1.),cool*.47)*lamps*.12*exp(-1.1*abs(vLmWorld.y))*(diffuseColor.rgb+.12);
+ #include <opaque_fragment>`,
+        );
+  };
+}
+
+function ensureLoaded() {
+  if (loadingStarted || protoRoot || loadState === "fallback") return;
+  loadingStarted = true;
+  if (forcedFail) {
+    console.warn("[PortSim landmarks] Simulated GLB load failure (?landmarks=fail); using procedural landmarks.");
+    loadState = "fallback";
+    stats.status = "fallback";
+    listeners.forEach((fn) => fn());
+    return;
+  }
+  const t0 = performance.now();
+  try {
+    const buffer = base64ToArrayBuffer(landmarksGlbBase64);
+    glbBytes = buffer.byteLength;
+    const loader = new GLTFLoader();
+    loader.setMeshoptDecoder(MeshoptDecoder);
+    loader.parse(
+      buffer,
+      "",
+      (gltf) => {
+        const root = gltf.scene;
+        root.traverse((obj) => {
+          if (obj instanceof T.Mesh) {
+            obj.geometry.userData.sharedAsset = true;
+            const isDetail = obj.name.includes("_Detail");
+            const isGlow = obj.name.includes("_Glow");
+            const isGlass = obj.name.includes("_Glass");
+            obj.castShadow = !isDetail && !isGlow && !isGlass;
+            obj.receiveShadow = !isGlow;
+            const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+            mats.forEach((m) => {
+              if (m instanceof T.MeshStandardMaterial) {
+                m.userData.sharedAsset = true;
+                if (m.name === "Mat_Landmark_Solid") {
+                  hookLandmarkLighting(m, "solid");
+                } else if (m.name === "Mat_Landmark_Glass") {
+                  m.transparent = true;
+                  m.opacity = 0.28;
+                  m.roughness = 0.08;
+                  m.metalness = 0.16;
+                  m.depthWrite = false;
+                  m.side = T.DoubleSide;
+                }
+              }
+            });
+          }
+        });
+        protoRoot = root;
+        decodeMs = Number((performance.now() - t0).toFixed(2));
+        loadState = "ready";
+        stats.status = "ready";
+        stats.bytes = glbBytes;
+        stats.decodeMs = decodeMs;
+        listeners.forEach((fn) => fn());
+      },
+      (err) => {
+        console.warn("[PortSim landmarks] GLB parse failed; falling back to procedural landmarks:", err);
+        loadState = "fallback";
+        stats.status = "fallback";
+        listeners.forEach((fn) => fn());
+      },
+    );
+  } catch (err) {
+    console.warn("[PortSim landmarks] GLB decode error; falling back to procedural landmarks:", err);
+    loadState = "fallback";
+    stats.status = "fallback";
+    listeners.forEach((fn) => fn());
+  }
+}
+
+ensureLoaded();
+
+export function onLandmarksReady(fn: () => void) {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}
+
+export function isLandmarksReady(): boolean {
+  return (
+    getShopAssetMode() === "hd" &&
+    !forcedFail &&
+    loadState === "ready" &&
+    protoRoot !== null
+  );
+}
+
+function registerDetails(root: T.Object3D) {
+  root.traverse((o) => {
+    if (o.name.includes("_Detail")) detailNodes.push(o);
+  });
+}
+
+function cloneGlowMat(root: T.Object3D, meshName: string, colorHex: number): T.MeshStandardMaterial | null {
+  const obj = root.getObjectByName(meshName);
+  if (!(obj instanceof T.Mesh) || !(obj.material instanceof T.MeshStandardMaterial)) return null;
+  const mat = obj.material.clone();
+  mat.color.setHex(colorHex);
+  mat.emissive.setHex(colorHex);
+  obj.material = mat;
+  return mat;
+}
+
+export function clearLighthouseLandmark() {
+  lensGlowMats.forEach((m) => m.dispose());
+  cottageGlowMats.forEach((m) => m.dispose());
+  lensGlowMats = [];
+  cottageGlowMats = [];
+  detailNodes = detailNodes.filter((n) => n.parent !== null);
+  stats.lighthouseMounted = false;
+}
+
+export function clearLotLandmarks(kind: "home" | "power" | "compute", lotIndex = -1) {
+  if (kind === "home") {
+    homeGlowMats.forEach((m) => m.dispose());
+    homeGlowMats = [];
+    stats.homeMounted = false;
+  } else if (kind === "power") {
+    powerGlowMats.forEach((m) => m.dispose());
+    powerGlowMats = [];
+    stats.powerMounted = false;
+    stats.powerUpgraded = false;
+  } else {
+    computeHandles = computeHandles.filter((h) => {
+      if (lotIndex < 0 || h.lot === lotIndex) {
+        h.mat.dispose();
+        return false;
+      }
+      return true;
+    });
+    stats.computeInstances = computeHandles.length;
+    stats.computeActiveCount = computeHandles.filter((h) => h.active).length;
+  }
+  detailNodes = detailNodes.filter((n) => n.parent !== null);
+}
+
+function applySync() {
+  const { night, gold, occupancy, zoom, qualityLevel } = lastSync;
+  const showDetail = qualityLevel >= 1 || zoom >= 1.25;
+  detailNodes = detailNodes.filter((n) => {
+    if (!n.parent) return false;
+    n.visible = showDetail;
+    return true;
+  });
+  stats.detailVisible = showDetail;
+
+  const lensI = 0.35 + 1.15 * Math.min(1, night + gold * 0.45);
+  lensGlowMats.forEach((m) => (m.emissiveIntensity = lensI));
+
+  const cotI = 0.08 + 0.92 * Math.max(occupancy, night * 0.72);
+  cottageGlowMats.forEach((m) => (m.emissiveIntensity = cotI));
+
+  const homeI = 0.04 + 0.98 * occupancy;
+  homeGlowMats.forEach((m) => (m.emissiveIntensity = homeI));
+
+  const pwrI = 0.55 + 0.45 * night;
+  powerGlowMats.forEach((m) => (m.emissiveIntensity = pwrI));
+
+  computeHandles.forEach((h) => {
+    if (h.active) {
+      h.mat.color.setHex(0x68fff3);
+      h.mat.emissive.setHex(0x68fff3);
+      h.mat.emissiveIntensity = 0.78 + 0.36 * night;
+    } else {
+      h.mat.color.setHex(0x3a4f5e);
+      h.mat.emissive.setHex(0x000000);
+      h.mat.emissiveIntensity = 0.0;
+    }
+  });
+}
+
+export function createLighthouseLandmark(): T.Group | null {
+  if (!isLandmarksReady() || !protoRoot) return null;
+  const src = protoRoot.getObjectByName("Landmark_Lighthouse");
+  if (!src) return null;
+  clearLighthouseLandmark();
+  const clone = src.clone(true);
+  clone.position.set(-2.6, 0, 10.65);
+  clone.scale.setScalar(SCALE);
+  registerDetails(clone);
+  const lm = cloneGlowMat(clone, "Lighthouse_Lens_Glow", 0xffcf70);
+  if (lm) lensGlowMats.push(lm);
+  const cm = cloneGlowMat(clone, "Lighthouse_Cottage_Glow", 0xffd580);
+  if (cm) cottageGlowMats.push(cm);
+  stats.lighthouseMounted = true;
+  applySync();
+  const g = new T.Group();
+  g.add(clone);
+  return g;
+}
+
+export function createHomeLandmark(): T.Group | null {
+  if (!isLandmarksReady() || !protoRoot) return null;
+  const src = protoRoot.getObjectByName("Landmark_Home");
+  if (!src) return null;
+  clearLotLandmarks("home");
+  const clone = src.clone(true);
+  clone.position.set(0, 0.062, 0);
+  clone.scale.setScalar(SCALE);
+  registerDetails(clone);
+  const hm = cloneGlowMat(clone, "Home_Windows_Glow", 0xffd580);
+  if (hm) {
+    hm.side = T.DoubleSide;
+    homeGlowMats.push(hm);
+  }
+  stats.homeMounted = true;
+  applySync();
+  const g = new T.Group();
+  g.add(clone);
+  return g;
+}
+
+export function createPowerLandmark(upgraded: boolean): T.Group | null {
+  if (!isLandmarksReady() || !protoRoot) return null;
+  const src = protoRoot.getObjectByName("Landmark_Power");
+  if (!src) return null;
+  clearLotLandmarks("power");
+  const clone = src.clone(true);
+  clone.position.set(0, 0.062, 0);
+  clone.scale.setScalar(SCALE);
+  const towers = clone.getObjectByName("Power_Towers");
+  if (towers) {
+    towers.scale.set(1, upgraded ? 1.0 : 0.68, 1);
+  }
+  registerDetails(clone);
+  const pm = cloneGlowMat(clone, "Power_Tower_Glow", 0x68fff3);
+  if (pm) powerGlowMats.push(pm);
+  stats.powerMounted = true;
+  stats.powerUpgraded = upgraded;
+  applySync();
+  const g = new T.Group();
+  g.add(clone);
+  return g;
+}
+
+export function createComputeLandmark(lotIndex: number, active: boolean): T.Group | null {
+  if (!isLandmarksReady() || !protoRoot) return null;
+  const src = protoRoot.getObjectByName("Landmark_Compute");
+  if (!src) return null;
+  clearLotLandmarks("compute", lotIndex);
+  const clone = src.clone(true);
+  clone.position.set(0, 0.062, 0);
+  clone.scale.setScalar(SCALE);
+  registerDetails(clone);
+  const cm = cloneGlowMat(clone, "Compute_Status_Glow", active ? 0x68fff3 : 0x3a4f5e);
+  if (cm) {
+    computeHandles.push({ lot: lotIndex, active, mat: cm });
+  }
+  stats.computeInstances = computeHandles.length;
+  stats.computeActiveCount = computeHandles.filter((h) => h.active).length;
+  applySync();
+  const g = new T.Group();
+  g.add(clone);
+  return g;
+}
+
+export function syncLandmarks(
+  night: number,
+  gold: number,
+  occupancy: number,
+  zoom: number,
+  qualityLevel: number,
+) {
+  const mode = getShopAssetMode();
+  stats.mode = mode;
+  stats.status = mode === "legacy" ? "legacy" : loadState;
+  stats.bytes = glbBytes;
+  stats.decodeMs = decodeMs;
+  lastSync = { night, gold, occupancy, zoom, qualityLevel };
+  applySync();
+}

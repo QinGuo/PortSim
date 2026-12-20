@@ -3,6 +3,13 @@ import {skylineBlock,waterfrontHomes,accents,commons} from "./architecture"
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { home, port, shops, power, read, type State } from "./game.ts";
 import { createBoardwalkStalls, createBreakfastStreet, isAhTangShopReady } from "./shop";
+import {
+  createComputeLandmark,
+  createHomeLandmark,
+  createLighthouseLandmark,
+  createPowerLandmark,
+  isLandmarksReady,
+} from "./landmarks";
 
 function softCrown() {
   const geo = new T.IcosahedronGeometry(0.5, 2);
@@ -844,6 +851,17 @@ export function district(
     for(const z of [.12,.73,1.34])m.tree(-1.4,z,.63);
   }else if(i===home&&s.city){waterfrontHomes(m,s.city.area,s.city.growth)
   } else if (i === home) {
+    if (isLandmarksReady()) {
+      const lm = createHomeLandmark();
+      if (lm) {
+        const overflow = Math.max(0, read(s).stores - 4);
+        const hdStalls = isAhTangShopReady() ? createBoardwalkStalls(overflow) : null;
+        const out = m.finish();
+        out.add(lm);
+        if (hdStalls) out.add(hdStalls);
+        return out;
+      }
+    }
     m.tower(-0.64, -0.56, 1.45, 1.55, 7+(s.city?.area??0), [coral,mint,amber,glass][s.city?.area??0]);
     m.tower(0.82, -0.31, 1.14, 1.4, 5, amber);
     m.tower(0.28, 1, 1.44, 0.83, 2, coral);
@@ -922,6 +940,15 @@ export function district(
       return out;
     }
   } else if (i === power) {
+    if (isLandmarksReady()) {
+      const upgraded = s.city ? s.city.grid[i] === 3 : s.sites[3] >= 0;
+      const lm = createPowerLandmark(upgraded);
+      if (lm) {
+        const out = m.finish();
+        out.add(lm);
+        return out;
+      }
+    }
     // Unified concrete foundation apron under cooling towers & solar bays.
     p(0, 0.085, 0.05, 3.04, 0.09, 2.86, 0xcbd0cc, 1);
     for (const x of [-0.75, 0.65]) {
@@ -993,6 +1020,15 @@ export function district(
       p(-1.08 + i * 0.71, 0.568, 0.984, 0.02, 0.02, 1.09, cream, 0, 0.39);
     }
   } else if (k === 0) {
+    if (isLandmarksReady()) {
+      const active = !(s.city?.paused[i] ?? s.off[0]);
+      const lm = createComputeLandmark(i, active);
+      if (lm) {
+        const out = m.finish();
+        out.add(lm);
+        return out;
+      }
+    }
     // Sculpted modular Edge Compute Station: stepped plinth, twin server wings,
     // glass skybridge gallery, cylindrical chillers & exposed cooling manifold.
     const active = !(s.city?.paused[i] ?? s.off[0]);
@@ -1207,6 +1243,14 @@ export function city(area=-1) {
   for (const x of [9.6, 12.4, 15.2]) {
     p(x, 1.32, -3.95, 0.13, 4.12, 0.13, cream, 2);
     p(x, -0.41, -3.95, 0.48, 0.68, 0.48, amber, 2);
+  }
+  if (isLandmarksReady()) {
+    const lm = createLighthouseLandmark();
+    if (lm) {
+      const out = m.finish();
+      out.add(lm);
+      return out;
+    }
   }
   const x = -2.6,
     z = 10.65;

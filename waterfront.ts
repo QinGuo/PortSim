@@ -403,21 +403,32 @@ export function waterfront(scene: T.Scene) {
  float h(vec2 p){vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
  float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
  void main(){
+ // Plane length = 8.8, width = 3.2; u=0 at bulbous bow (motion.x + 2.2), stern ≈ u=0.50.
  float u=1.-v.x;
  float y=(v.y-.5)*2.;
- float spread=.17+u*.58;
- float arm=exp(-pow((abs(y)-spread)/(.075+.11*u),2.));
- float wash=exp(-pow(y/(.14+.17*u),2.))*(1.-smoothstep(.05,.92,u));
- float tex=n(vec2(u*14.-clock*2.2,y*9.5))*.65+n(vec2(u*28.-clock*3.1,y*19.))*.35;
- float fade=smoothstep(0.,.09,u)*(1.-smoothstep(.28,1.,u));
- float alpha=clamp((arm*.72+wash*.48)*fade*smoothstep(.2,.82,tex)*speed*1.15,0.,.62);
- vec3 dayCol=vec3(.88,.98,1.);
+ float ay=abs(y);
+ // Kelvin bow V-wake diverging at ~19.5° + secondary echelon ripples.
+ float bowU=max(0.,u-.02);
+ float spread=.07+bowU*.78;
+ float outerArm=exp(-pow((ay-spread)/(.045+.095*bowU),2.))*smoothstep(.0,.06,u);
+ float innerRipple=exp(-pow((ay-spread*.74)/(.04+.07*bowU),2.))*(.5+.5*sin(bowU*46.-ay*14.-clock*4.2))*smoothstep(.08,.22,u);
+ // Soft bow moustache crest hugging the V-bow outside the deck silhouette.
+ float bowCrest=exp(-pow((u-.038)/.034,2.))*exp(-pow((ay-.13)/.13,2.))*1.25;
+ // Frothy twin-propeller stern wash starting behind the transom (u ≈ 0.45..0.54).
+ float sternMask=smoothstep(.45,.54,u);
+ float sternWash=exp(-pow(y/(.15+.24*max(0.,u-.48)),2.))*sternMask*(1.-smoothstep(.62,1.,u));
+ float tex=n(vec2(u*18.-clock*2.5,y*11.))*.6+n(vec2(u*36.-clock*3.6,y*22.))*.4;
+ float env=1.-smoothstep(.52,1.,u);
+ float bowMask=smoothstep(.01,.05,u);
+ float armVal=(outerArm*.88+innerRipple*.34)*env*bowMask+bowCrest*.72;
+ float alpha=clamp((armVal+sternWash*.84)*smoothstep(.16,.84,tex+.08)*pow(speed,.75)*1.22,0.,.70);
+ vec3 dayCol=vec3(.90,.98,1.);
  vec3 sunsetCol=vec3(1.,.86,.72);
- vec3 nightCol=vec3(.52,.72,.92);
- vec3 col=mix(mix(dayCol,sunsetCol,gold*.72),nightCol,dusk*.76);
+ vec3 nightCol=vec3(.46,.66,.86);
+ vec3 col=mix(mix(dayCol,sunsetCol,gold*.72),nightCol,dusk*.78);
  gl_FragColor=vec4(col,alpha);}`,
   });
-  const wake = new T.Mesh(new T.PlaneGeometry(4.4, 2.2), wakeMat);
+  const wake = new T.Mesh(new T.PlaneGeometry(8.8, 3.2), wakeMat);
   wake.rotation.x = -Math.PI / 2;
   scene.add(ship, wake);
   return (t: number, s: State,volume:number) => {
@@ -426,7 +437,7 @@ export function waterfront(scene: T.Scene) {
     wake.visible = motion.speed > 0.03;
     wakeMat.uniforms.clock.value = t;
     wakeMat.uniforms.speed.value = Math.min(1, motion.speed);
-    wake.position.set(motion.x - 4.05, -0.618, motion.z);
+    wake.position.set(motion.x - 2.2, -0.616, motion.z);
     const odd = Math.floor(t / 38) % 2 === 1;
     const automated = read(s).lost;
     const hdMode = getShopAssetMode() === "hd";

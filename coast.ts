@@ -158,6 +158,67 @@ export function shoreline(area = -1) {
   mask.magFilter = mask.minFilter = T.LinearFilter;
   mask.needsUpdate = true;
   const tick = coastalStructures(area, props, land);
+  // Layered coastal basalt & tidal reef clusters around headlands (isolated PRNG seed).
+  props.seed = 4099;
+  const reefCols = [0x3c484e, 0x4b575b, 0x5c6662, 0x4a5f53];
+  const reefClusters: [number, number, number, number][] = [
+    [-4.35, 10.2, 1.35, 7],
+    [-3.6, 11.95, 1.45, 9],
+    [-1.4, 12.15, 1.25, 7],
+    [-0.45, 10.85, 0.95, 5],
+    [-5.85, 8.95, 1.15, 6],
+    [9.45, 6.2, 1.45, 7],
+    [11.3, 6.85, 1.55, 8],
+    [12.85, 7.65, 1.35, 7],
+    [10.2, 8.45, 1.15, 5],
+    [5.8, 10.25, 1.3, 6],
+    [-9.15, 5.4, 1.35, 6],
+    [-8.4, 7.25, 1.1, 5],
+  ];
+  for (const [cx, cz, radius, count] of reefClusters) {
+    for (let r = 0; r < count; r++) {
+      const ang = (r / count) * Math.PI * 2 + (props.rand() - 0.5) * 0.55;
+      const dist = (0.18 + props.rand() * 0.85) * radius;
+      const rx = cx + Math.cos(ang) * dist;
+      const rz = cz + Math.sin(ang) * dist;
+      // Avoid encroaching on the main cargo shipping lane around z ≈ 8.2–9.4 inside x ∈ [-6, 6].
+      if (rz > 7.75 && rz < 9.55 && rx > -5.5 && rx < 5.5) continue;
+      // Keep the moored wooden skiff at (-0.25, 10.45) clear of reef boulders.
+      if (Math.hypot(rx + 0.25, rz - 10.45) < 0.85) continue;
+      const w = 0.28 + props.rand() * 0.62;
+      const d = w * (0.62 + props.rand() * 0.58);
+      const tall = 0.14 + props.rand() * 0.24;
+      const yBase = -0.68 + props.rand() * 0.26;
+      const col = reefCols[Math.floor(props.rand() * reefCols.length)];
+      props.part(
+        rx,
+        yBase,
+        rz,
+        w,
+        tall,
+        d,
+        col,
+        3,
+        (props.rand() - 0.5) * 0.18,
+        props.rand() * Math.PI,
+        (props.rand() - 0.5) * 0.18,
+      );
+      if (r % 3 === 0) {
+        props.part(
+          rx + (props.rand() - 0.5) * 0.12,
+          yBase + tall * 0.36,
+          rz + (props.rand() - 0.5) * 0.12,
+          w * 0.58,
+          tall * 0.45,
+          d * 0.58,
+          0x63736a,
+          3,
+          0,
+          props.rand() * Math.PI,
+        );
+      }
+    }
+  }
   land.add(props.finish());
   function dispose() {
     land.traverse((o) => {

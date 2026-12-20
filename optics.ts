@@ -91,22 +91,28 @@ export function optics(
  float coast=length(max(abs(pos.xz)-vec2(8.22,6.21),0.));
  float depth=1.5-texture2D(shore,pos.xz/44.+.5).r*2.;
  float shelf=1.-smoothstep(.01,1.48,depth);
+ float reefN=noise(pos.xz*.58+vec2(2.4,-1.7))*.6+noise(pos.xz*1.45-vec2(4.1,3.2))*.4;
+ float headland=exp(-dot(pos.xz-vec2(-2.6,10.65),pos.xz-vec2(-2.6,10.65))/12.5)+exp(-dot(pos.xz-vec2(10.8,6.8),pos.xz-vec2(10.8,6.8))/16.);
+ float reefMask=smoothstep(.46,.76,reefN+headland*.26)*smoothstep(.04,.22,depth)*(1.-smoothstep(.45,1.25,depth));
  float foamNoise=noise(pos.xz*2.6+time*vec2(.19,-.14))*.6+noise(pos.xz*5.8-time*.22)*.4;
  float waveFront1=1.-smoothstep(.005,.07,abs(depth-.045-.052*sin(2.1*time+swell*8.5)+.044*(foamNoise-.5)));
  float waveFront2=(1.-smoothstep(.004,.058,abs(depth-.18-.04*sin(1.7*time+swell*7.+1.8)+.036*(foamNoise-.5))))*.42;
- float foam=(waveFront1+waveFront2)*smoothstep(.22,.82,foamNoise+.12);
+ float reefSurf=smoothstep(.58,.80,reefN+headland*.24)*(1.-smoothstep(.03,.12,abs(depth-.28-.045*sin(1.85*time+reefN*9.))))*smoothstep(.24,.82,foamNoise+.12)*.46;
+ float foam=(waveFront1+waveFront2)*smoothstep(.22,.82,foamNoise+.12)+reefSurf;
  float wash=exp(-coast*2.9);
  float beach=step(1.5,area)*step(area,2.5)*smoothstep(8.,9.,pos.x);
  float river=step(.5,area)*step(area,1.5)*smoothstep(8.,9.,-pos.x);
  foam+=beach*.66*(1.-smoothstep(.0,.058,abs(depth-.27-.055*sin(time*1.3+pos.z*1.7))))*foamNoise;
- // Shallow-water jewel turquoise absorption with ripple shading & seabed caustics.
+ // Shallow-water jewel turquoise absorption with underwater reef ledges & seabed caustics.
  vec3 deep=vec3(.005,.095,.18);
  vec3 mid=vec3(.032,.40,.39);
  vec3 sandTint=vec3(.17,.62,.50);
+ vec3 reefCol=mix(vec3(.04,.12,.14),vec3(.11,.22,.16),smoothstep(.52,.84,reefN));
  vec3 waterCol=mix(deep,mid,.10+.36*swell+.42*shelf+.14*ripple);
  waterCol=mix(waterCol,sandTint,shelf*shelf*.88);
- float caus=caustics(pos.xz-L.xz*max(depth,0.)*.55,time)*shelf*shelf*shelf*(.4+.6*micro)*(1.-night*.9);
- waterCol+=vec3(.45,.9,.76)*caus*.26;
+ waterCol=mix(waterCol,reefCol,reefMask*.68);
+ float caus=caustics(pos.xz-L.xz*max(depth,0.)*.55,time)*(shelf*shelf*shelf+reefMask*.48)*(.4+.6*micro)*(1.-night*.9);
+ waterCol+=vec3(.45,.9,.76)*caus*.28;
  waterCol+=.14*wash;
  // Coherent anisotropic wave-normal reflection distortion + subtle Fresnel sky sheen.
  vec2 offset=vec2(N.x*.022+.004*(ripple-.5),N.z*.046+.018*(n-.5)+.012*(ripple-.5));
@@ -188,9 +194,9 @@ export function optics(
     vertexShader: `varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}`,
     fragmentShader: `varying vec2 v;uniform sampler2D source;uniform vec2 pixel;uniform float threshold;
  vec3 pick(vec2 uv){
- vec3 c=clamp(texture2D(source,clamp(uv,vec2(.001),vec2(.999))).rgb,vec3(0.),vec3(6.));
+ vec3 c=clamp(texture2D(source,clamp(uv,vec2(.001),vec2(.999))).rgb,vec3(0.),vec3(3.6));
  float br=max(c.r,max(c.g,c.b));
- float knee=.34;
+ float knee=.38;
  float soft=clamp(br-threshold+knee,0.,2.*knee);
  soft=soft*soft/(4.*knee+.0001);
  float w=max(soft,br-threshold)/max(br,.0001);
@@ -285,16 +291,17 @@ export function optics(
  float rawDepth=texture2D(depthMap,uv).x;
  float z=depthNear+rawDepth*depthSpan;
  float blur=smoothstep(6.1,14.,abs(z-focusDepth));
- // Bokeh-weighted DOF + dual-scale contact occlusion (tight crevices + broad grounding).
+ // Bokeh-weighted DOF + dual-scale contact occlusion using compact Vogel disk (4/6/8 taps).
  vec3 soft=vec3(0.);
  float softW=0.,contactNear=0.,contactFar=0.;
- float taps=detail<.5?5.:(detail>1.5?14.:10.);
- for(int i=0;i<14;i++){
+ float taps=detail<.5?4.:(detail>1.5?8.:6.);
+ for(int i=0;i<8;i++){
  if(float(i)>=taps)break;
- float a=float(i)*2.4;
+ float a=float(i)*2.39996;
+ float rad=sqrt((float(i)+.5)/taps);
  vec2 d=vec2(cos(a),sin(a))*pixel;
- float r1=1.+float(i)*3.6/taps;
- float r2=4.+float(i)*9.5/taps;
+ float r1=1.+rad*3.8;
+ float r2=3.6+rad*9.6;
  vec2 sv1=clamp(uv+d*r1,vec2(.001),vec2(.999));
  vec2 sv2=clamp(uv+d*r2,vec2(.001),vec2(.999));
  float dz1=z-(depthNear+texture2D(depthMap,sv1).x*depthSpan);
@@ -310,8 +317,8 @@ export function optics(
  }
  float ao=(contactNear*.56+contactFar*.34)/taps;
  col=mix(col,soft/max(softW,.0001),blur*.81)*(1.-clamp(ao,0.,.42));
- // Multi-level linear HDR Bloom before AgX tone mapping (slightly richer in rain).
- col+=texture2D(bloomTex,uv).rgb*(.24+.32*night+.14*gold+.16*rain);
+ // Calibrated linear HDR Bloom before AgX tone mapping (restrained night halos).
+ col+=texture2D(bloomTex,uv).rgb*(.19+.17*night+.11*gold+.11*rain);
  // Exact world-space height fog hugging low-lying bay, coves and distant valleys.
  vec4 wp=invVP*vec4(uv*2.-1.,rawDepth*2.-1.,1.);
  vec3 worldPos=wp.xyz/wp.w;
@@ -426,7 +433,7 @@ export function optics(
     // Run Dual-Filter Kawase Bloom mip pyramid.
     const levels = detail.value === 0 ? 2 : detail.value === 1 ? 3 : 4;
     prefilterMat.uniforms.threshold.value =
-      0.74 - 0.34 * Math.min(1, night.value + gold.value * 0.55);
+      0.88 - 0.20 * Math.min(1, night.value * 0.85 + gold.value * 0.45);
     prefilterMat.uniforms.pixel.value.set(1 / size.x, 1 / size.y);
     bloomQuad.material = prefilterMat;
     renderer.setRenderTarget(downTargets[0]);

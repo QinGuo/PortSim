@@ -1,5 +1,25 @@
 # 版本记录（CHANGELOG）
 
+## [未发布 / 1.8.0-x1.5] - 2026-12-19
+
+### 新增与升级（阶段三任务 D · 光照/Bloom 校准、解锁 60 FPS 与四大核心地标推广）
+- 新增 Blender `5.3.0` 脚本 `art/source/build_landmarks.py` → `art/source/harbor_landmarks.blend`、`art/runtime/harbor_landmarks.glb`（**`157,460 B` / `153.8 KiB`**，`images: 0` 纯顶点色 `COLOR_0` 零额外纹理显存，20 节点）、设定图 `art/docs/harbor_landmarks_sheet.png` 与规范文档 `art/docs/harbor_landmarks_spec.md`。修复 Blender `5.3` `bmesh BYTE_COLOR` 双重线性化问题（改用 `hex_srgb` 写入顶点色），精确对齐 `models.ts` 柔和海港色板。
+- 新增 `landmarks.ts` 并在 `vite.config.js` / `art/runtime/glb.d.ts` / `models.ts` / `harbor.ts` 内联 `virtual:harbor-landmarks.glb`，挂接四大核心地标：`Landmark_Lighthouse`、`Landmark_Home`、`Landmark_Power`（单一共享 `Power_Towers`，`scale.y = 0.68 / 1.0` 切换常规/升级）与 `Landmark_Compute`（在运青光 / 暂停熄灯联动）。接入 `精模店面 / 原版方块` 全局开关与 `?landmarks=fail` 回退。
+- 解锁 `daylight.ts` 硬限帧（`节能 ms:28 / 均衡 ms:14 / 高画质 ms:0`），优化 `optics.ts` `grade` Bokeh DOF + 双尺度接触 AO 为紧凑 **黄金角 Vogel 圆盘（`4 / 6 / 8` 采样）**。
+- 校准夜间 Bloom 与清晨主光：`optics.ts` `prefilterMat` 钳制 `3.6`、`knee = 0.38`、阈值 `0.88 - 0.20*min(...)`，Bloom 权重 `.19 + .17*night + .11*gold + .11*rain`；`street.ts` 夜间车灯改温润琥珀光锥（`night > 0.24`）；`harbor.ts` 早餐街精模灯笼光晕 `0.48 → 0.34`；微调 `finishes.ts` 与 `daylight.ts` 清晨 `7.5` 主光。
+- 自然海岸与船舶尾流升级：`optics.ts` 新增水下礁台/焦散增强/礁边碎浪泡沫；`coast.ts` 使用独立 `props.seed = 4099` 在岬角与外湾铺设分层玄武岩礁石群（避让航道及 `(-0.25, 10.45)` 停泊小木船）；`waterfront.ts` 升级 `8.8 × 3.2` 开尔文 V 波与船艉双桨泡沫尾迹。
+- 新增 `taskd-check.mjs` 与 `tools/visual/capture-taskd.mjs`，完成 8 机位改前改后对照与 KTX2/显存评估（当前三份 GLB 共 `740,176 B`，暂不强制启用 KTX2）。
+
+### 验收与性能
+- `npm test` **43/43 PASS**（0.20 s）；`npm run build` PASS（`dist/index.html` `1,875,487 B` / gzip `600.57 kB`）。
+- `taskd-check.mjs`、`taskc-check.mjs`、`shop-check.mjs` 及全部 7 套 Radeon 780M E2E 脚本全部 **PASS**；夜间近白过曝：全景 `0.0006% → 0.0005%`、早餐街 `0.0277% → 0.0248%`。
+- Radeon 780M GPU 基准（`.sxs/bench-task-d.json`）：冷启 `1,557 ms`；高画质早餐街 **`24.7 → 53.3 FPS`（`+116%`）**、GPU P50 **`20.6 → 17.0 ms`（`-3.6 ms`）**；码头雨夜 **`25.4 → 53.5 FPS`** / `17.6 ms`；均衡全景 `49.4 FPS`（`51.2` 实时）；高画质全景 `51.8 FPS`（`58.7` 实时）；手机竖屏 **`24.7 → 48.6 FPS`（`+97%`）**。
+
+### 变更范围说明
+- 本轮 **未改动任何游戏规则（`game.ts` / `society.ts`）、经济数值与 `portsim-v1` / `portsim-city-1-*` 存档格式**。
+
+---
+
 ## [未发布 / 1.8.0-x1.4] - 2026-12-19
 
 ### 新增与升级（阶段三任务 C · 共用骨骼角色、递兔子包、斑马线净空与有人/无人同光港口）

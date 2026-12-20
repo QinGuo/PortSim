@@ -144,7 +144,7 @@ export function finish(kind: "stone" | "glass" | "metal" | "leaf") {
  cafe*=.08+.92*step(2.5+step(-2.,world.x),shopCount);
  cafe*=1.+.20*max(0.,shopCount-4.);
  float porch=exp(-2.1*pow(abs(world.x+4.46),2.))*step(abs(world.z-4.),1.59);
- outgoingLight+=mix(vec3(1.,.45,.105),vec3(.6,.86,1.),cool*.47)*lamps*(street*.82+quay*.19+cafe*.72+porch*.53)*exp(-1.22*abs(world.y))*(diffuseColor.rgb+.18);
+ outgoingLight+=mix(vec3(1.,.45,.105),vec3(.6,.86,1.),cool*.47)*lamps*(street*.62+quay*.18+cafe*.44+porch*.46)*exp(-1.22*abs(world.y))*(diffuseColor.rgb+.18);
  #include <opaque_fragment>`,
         );
   };

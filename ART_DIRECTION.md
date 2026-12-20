@@ -13,9 +13,9 @@
 | --- | --- | --- | --- |
 | **1. 建筑精度** | 真实倒角、深色松绿木窗框与分格玻璃、弧形陶瓦屋脊、店内柜台与蒸笼层次、雨棚折边与帆布垂感 | `models.ts` 程序化基础方块/圆角盒堆叠 | **任务 B 已完成整街 4 店 + 3 座木栈道早市车**：`海风粥铺`（平台廊架+高窗匾额）、`潮音豆浆`（赭黄瓦+东棚）、`阿棠早点`（朱红瓦+红白棚+东飘窗）、`临湾云吞`（松绿瓦+绿白棚+复古薄荷摩托）与 `临湾早市` 三色木轮车 |
 | **2. PBR 材质** | 釉面砖反光、拉丝黄铜/铜管、粗糙帆布、温润木台面、带接缝湿润混凝土与潮湿礁石的鲜明质感对比 | 主要依赖 `finishes.ts` 按世界坐标生成的噪声/砖纹程序化着色 | **任务 B 已升级共享 `1024×1024` 图集**：单一 WebP (q=72) `albedo / normal / ORM` + `COLOR_0` 顶点色覆盖全部 4 店与摊位，含加粗 `NotoSansCJK-VF.ttc` 5 块中文字牌与「今日店休」铭牌 |
-| **3. 海岸、浅海与尾流** | 层次分明的珊瑚礁石与浅绿浅滩、随波浪变化的潮线泡沫、货船航行开尔文尾流、港池细碎高光 | 海岸高度场连续但礁石多为低模十二面体；水面已有倒影、焦散与雨滴涟漪，但缺乏真实水下礁石轮廓与船速驱动尾流 | **P2（阶段 D）**：重塑近岸礁石群、潮线湿痕与航道尾流着色器 |
+| **3. 海岸、浅海与尾流** | 层次分明的珊瑚礁石与浅绿浅滩、随波浪变化的潮线泡沫、货船航行开尔文尾流、港池细碎高光 | 海岸高度场连续但礁石多为低模十二面体；水面已有倒影、焦散与雨滴涟漪，但缺乏真实水下礁石轮廓与船速驱动尾流 | **任务 D 已完成（`1.8.0-x1.5`）**：`optics.ts` 新增水下礁台/礁边碎浪泡沫与焦散增强；`coast.ts`（独立 `props.seed = 4099`，避让航道与停泊小木船）铺设分层玄武岩礁石群；`waterfront.ts` 升级 `8.8 × 3.2` 开尔文 V 尾流与船艉双桨泡沫 |
 | **4. 人物、车辆与交通** | 有亲和力的微缩角色比例（松绿/珊瑚围裙与盘发的阿棠、藏蓝反光工装与黄安全帽的老周）、双手递出兔子包纸袋、提篮住户与真实车轮 | 原程序化方块小人无骨骼；斑马线角部绿植轻微穿模；车轮无细腻轮辐 | **任务 C 已完成（`1.8.0-x1.4`）**：共用 17 骨 `harbor_characters.glb`（`111.4 KB` / 零贴图 `COLOR_0`）、阿棠窗口递兔子包（`handGap=0.0326`）、跟随锁步、斑马线净空、等灯转头、车辆让行与交叉合金轮辐 |
-| **5. 光照、阴影与后处理** | 清透温暖的晨光斜射、富有层次的蓝调橱窗、克制的灯笼/车灯暖光晕、自然微缩景深 | 整体色调氛围已成立，但**夜晚视图（`overview-night.png`）车灯与早餐街灯笼 Bloom 泛白过曝**，在地面形成过宽亮带；清晨对比略显粉灰 | **P1（阶段 D）**：校准 Bloom 阈值与车灯/灯笼自发光强度，优化清晨主光方向与阴影层次 |
+| **5. 光照、阴影与后处理** | 清透温暖的晨光斜射、富有层次的蓝调橱窗、克制的灯笼/车灯暖光晕、自然微缩景深 | 整体色调氛围已成立，但**夜晚视图（`overview-night.png`）车灯与早餐街灯笼 Bloom 泛白过曝**，在地面形成过宽亮带；清晨对比略显粉灰 | **任务 D 已完成（`1.8.0-x1.5`）**：`prefilterMat` 钳制 `3.6`、`knee=0.38`、阈值上调至 `0.88 - 0.20*min(...)`，近白过曝像素降至全景 `0.0005%` / 早餐街 `0.0248%`；`grade` 改用 `4/6/8` 黄金角 Vogel 圆盘；清晨 `7.5` 主光与车灯/灯笼晕光完成校准 |
 | **6. 经营状态与 3D 联动** | 同一条街三个早晨：四店开/两店关/三店重开；卷帘门、灯、蒸汽、工人与住户队伍严格一致；无人码头无驾驶室人影 | 原先 `market()` 按序号硬切换；无人码头缺少驾驶室内部与 AGV 视觉区分 | **任务 B+C 已完成**：4 店状态机与客群严格联动；港口升级钢轨、托架、华伦桁架与真透明玻璃驾驶室，**有人（坐姿操作员+暖灯+集卡）vs 无人（零人影+浅青 `0x74ceca`+AGV）** 同光对比已验收 |
 
 ---
@@ -83,3 +83,8 @@
 - **范围**：地块 1（`shops`）全部 4 间铺（保持 2×2 布局：`j=0` 海风粥铺、`j=1` 潮音豆浆、`j=2` 阿棠早点、`j=3` 临湾云吞）及地块 8（`home`）外侧木栈道溢出早市车（`stores = 5..7`）。
 - **源文件与文档**：[build_ah_tang_shop.py](file:///home/x1-lite/agy/PortSim/art/source/build_ah_tang_shop.py)、`art/source/ah_tang_shop.blend`、[ah_tang_shop_materials.md](file:///home/x1-lite/agy/PortSim/art/docs/ah_tang_shop_materials.md)、[breakfast_street_ensemble.png](file:///home/x1-lite/agy/PortSim/art/docs/breakfast_street_ensemble.png)、[ah_tang_shop_dimensions.png](file:///home/x1-lite/agy/PortSim/art/docs/ah_tang_shop_dimensions.png)。
 - **客群视觉语言**：夜班工人为藏蓝反光工装 + 明黄安全帽（排头夹帽提兔子包纸袋）；集市住户为暖色针织 + 宽檐草帽 + 竹编菜篮（3 号位配双丸子头背红书包小孩）；社区团购为浅青保温袋（均无安全帽工装）。停业铺严格零灯、零光晕、零蒸汽、零队伍。
+
+### 任务 D 四大核心地标与顶点色管线规范（`1.8.0-x1.5`）
+- **资产与文档**：[build_landmarks.py](file:///home/x1-lite/agy/PortSim/art/source/build_landmarks.py)、`art/runtime/harbor_landmarks.glb`（`157,460 B`，`0` images，20 节点）、[harbor_landmarks_spec.md](file:///home/x1-lite/agy/PortSim/art/docs/harbor_landmarks_spec.md)、[harbor_landmarks_sheet.png](file:///home/x1-lite/agy/PortSim/art/docs/harbor_landmarks_sheet.png)。
+- **覆盖地标**：`Landmark_Lighthouse`（红白灯塔+守塔人小屋）、`Landmark_Home`（7/5/2 层花园退台公寓）、`Landmark_Power`（共享 `Power_Towers` 双曲线冷却塔，`scale.y = 0.68 / 1.0` + 南向光伏阵）、`Landmark_Compute`（双错层风道机房+百叶+透明连廊，启停严格联动青光熄灭）。
+- **Blender `5.3` `BYTE_COLOR` 重要规范**：`bmesh.loops.layers.color` 写入的是 **sRGB `[0..1]`** 字节色（读取/导出 glTF `COLOR_0` 时自动转线性）。顶点色辅助函数必须使用 **`hex_srgb()`**，`hex_lin()` 仅用于 Principled BSDF 节点插座，防止双重线性化偏暗；统一对齐 `models.ts` 柔和海港色板（`#f3ebdd / #d16d4b / #71b7af / #ecab59 / #344e60 / #416e7e`）。

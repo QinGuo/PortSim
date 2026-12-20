@@ -76,8 +76,8 @@ export function street(scene: T.Scene) {
  float pair=exp(-pow((abs(y)-spread*.48)/(.18+.26*u),2.));
  float body=exp(-pow(y/spread,2.))*.58;
  float along=smoothstep(0.,.07,u)*pow(1.-u,1.45);
- float a=(pair+body)*along*glow*1.25;
- vec3 col=mix(vec3(1.,.92,.68),vec3(1.,.74,.36),u*.5);
+ float a=(pair+body)*along*glow*.44;
+ vec3 col=mix(vec3(1.,.86,.56),vec3(1.,.66,.30),u*.6);
  gl_FragColor=vec4(col*a,1.);}`,
   });
   const brakeMat = new T.ShaderMaterial({
@@ -545,10 +545,10 @@ export function street(scene: T.Scene) {
       part(4, len * 0.502, 0.172, width * 0.421, 0.018, 0.047, 0.047, 0xffb419);
     part(0, len * 0.501, 0.109, 0, 0.009, 0.046, 0.103, ink);
     part(0, -len * 0.501, 0.12, 0, 0.012, 0.035, 0.089, cream);
-    if (night > 0.06) {
-      local.position.set(len * 0.5 + 1.15, 0.022, 0);
+    if (night > 0.24) {
+      local.position.set(len * 0.5 + 0.78, 0.022, 0);
       local.rotation.set(0, 0, 0);
-      local.scale.set(2.35, 1, 1.12);
+      local.scale.set(1.55, 1, 0.82);
       local.updateMatrix();
       headlightMesh.setMatrixAt(
         headlightMesh.count++,
@@ -742,7 +742,7 @@ export function street(scene: T.Scene) {
     headlightMesh.count = 0;
     brakeMesh.count = 0;
     umbrellas.count = 0;
-    beamGlow.value = Math.min(1, Math.max(0, (night - 0.06) * 1.15));
+    beamGlow.value = Math.min(1, Math.max(0, (night - 0.24) * 1.15));
     const lead = phase !== undefined ? walkPose(cast[0], phase) : undefined;
     const clear = (x: number, z: number) =>
       !lead ||
