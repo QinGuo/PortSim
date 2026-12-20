@@ -12,35 +12,50 @@ export function bake(roots: T.Group[]) {
     c = new T.Color(),
     v = new T.Vector3(),
     rot = new T.Quaternion(),
-    sz = new T.Vector3();
+    sz = new T.Vector3(),
+    box = new T.Box3(),
+    bCenter = new T.Vector3(),
+    bSize = new T.Vector3();
+  const stamp = (x: number, y: number, z: number, hx: number, hy: number, hz: number, col: number) => {
+    if (y < 0.15 || hx * hz * 4 < 0.035) return;
+    const j0 = Math.max(0, Math.floor((z + 16 - hz) * 7)),
+      j1 = Math.min(n - 1, Math.floor((z + 16 + hz) * 7)),
+      k0 = Math.max(0, Math.floor((x + 16 - hx) * 7)),
+      k1 = Math.min(n - 1, Math.floor((x + 16 + hx) * 7));
+    for (let j = j0; j <= j1; j++)
+      for (let k = k0; k <= k1; k++) {
+        const p = j * n + k,
+          h = y + hy;
+        if (h > heights[p]) {
+          heights[p] = h;
+          tint[p] = col;
+        }
+      }
+  };
   for (const root of roots) {
+    root.updateMatrixWorld(true);
     root.traverse((obj) => {
-      if (!(obj instanceof T.InstancedMesh) || !obj.castShadow) return;
-      for (let i = 0; i < obj.count; i++) {
-        obj.getMatrixAt(i, transform);
-        transform.decompose(v, rot, sz);
-        if (v.y < 0.15 || sz.x * sz.z < 0.035) continue;
-        obj.getColorAt(i, c);
-        const e = transform.elements;
-        const hx = (Math.abs(e[0]) + Math.abs(e[4]) + Math.abs(e[8])) * 0.5,
-          hy = (Math.abs(e[1]) + Math.abs(e[5]) + Math.abs(e[9])) * 0.5,
-          hz = (Math.abs(e[2]) + Math.abs(e[6]) + Math.abs(e[10])) * 0.5;
-        const col = c.getHex(),
-          x = v.x + root.position.x,
-          z = v.z + root.position.z;
-        const j0 = Math.max(0, Math.floor((z + 16 - hz) * 7)),
-          j1 = Math.min(n - 1, Math.floor((z + 16 + hz) * 7)),
-          k0 = Math.max(0, Math.floor((x + 16 - hx) * 7)),
-          k1 = Math.min(n - 1, Math.floor((x + 16 + hx) * 7));
-        for (let j = j0; j <= j1; j++)
-          for (let k = k0; k <= k1; k++) {
-            const p = j * n + k,
-              h = v.y + hy;
-            if (h > heights[p]) {
-              heights[p] = h;
-              tint[p] = col;
-            }
-          }
+      if (obj instanceof T.InstancedMesh && obj.castShadow) {
+        for (let i = 0; i < obj.count; i++) {
+          obj.getMatrixAt(i, transform);
+          transform.decompose(v, rot, sz);
+          if (v.y < 0.15 || sz.x * sz.z < 0.035) continue;
+          obj.getColorAt(i, c);
+          const e = transform.elements;
+          const hx = (Math.abs(e[0]) + Math.abs(e[4]) + Math.abs(e[8])) * 0.5,
+            hy = (Math.abs(e[1]) + Math.abs(e[5]) + Math.abs(e[9])) * 0.5,
+            hz = (Math.abs(e[2]) + Math.abs(e[6]) + Math.abs(e[10])) * 0.5;
+          stamp(v.x + root.position.x, v.y, v.z + root.position.z, hx, hy, hz, c.getHex());
+        }
+      } else if (obj instanceof T.Mesh && obj.castShadow && obj.visible) {
+        box.setFromObject(obj);
+        if (box.isEmpty()) return;
+        box.getCenter(bCenter);
+        box.getSize(bSize);
+        const mat = Array.isArray(obj.material) ? obj.material[0] : obj.material;
+        const col =
+          mat instanceof T.MeshStandardMaterial ? mat.color.getHex() : 0xd8c8b0;
+        stamp(bCenter.x, bCenter.y, bCenter.z, bSize.x * 0.5, bSize.y * 0.5, bSize.z * 0.5, col);
       }
     });
   }

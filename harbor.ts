@@ -8,6 +8,7 @@ import {streetLife} from "./life";
 import { street } from "./street";
 import { waterfront } from "./waterfront";
 import { optics } from "./optics";
+import { clearActiveAhTangShop, getShopAssetMode, onAhTangShopReady, syncAhTangShop } from "./shop";
 import * as T from "three";
 import {
   Model,
@@ -433,6 +434,10 @@ export function harbor(canvas: HTMLCanvasElement) {
     if(lastState)updateLife(lastState,lastTime)
     film.draw(true);
   });
+  onAhTangShopReady(() => {
+    lots[shops].key = "";
+    if (lastState) paint(lastState, -1, 4, lastTime, 1);
+  });
   const path = new T.CatmullRomCurve3(
     [
       new T.Vector3(0, 0.48, 0),
@@ -531,6 +536,14 @@ export function harbor(canvas: HTMLCanvasElement) {
       btn.style.left = ((v.x + 1) * width) / 2 + "px";
       btn.style.top = ((1 - v.y) * height) / 2 + "px";
     }
+    syncAhTangShop(
+      panel.state.hour,
+      film.night.value,
+      film.gold.value,
+      weather.occupancy.value,
+      zoom,
+      panel.state.level,
+    );
   }
   function pick(x: number, y: number) {
     const p = world(x, y),
@@ -589,6 +602,7 @@ export function harbor(canvas: HTMLCanvasElement) {
     weather.gold.value = gold;
     weather.occupancy.value = lit;
     illumination.value = Math.min(1, night * 1.32 + gold * 0.29);
+    syncAhTangShop(panel.state.hour, night, gold, lit, zoom, panel.state.level);
   }
   light();
   const toolbar = document.createElement("aside");
@@ -765,6 +779,7 @@ export function harbor(canvas: HTMLCanvasElement) {
       s.day,
       sel,
       kind,
+      getShopAssetMode(),
     ].join(":");
     const changed = stateKey !== newKey;
     if (changed) {
@@ -796,6 +811,7 @@ export function harbor(canvas: HTMLCanvasElement) {
           i === shops || i===home ? stores : 0,
           i===home?s.city?.growth:0,
           slot,
+          i === shops ? getShopAssetMode() : "",
         ].join(":");
         const pinLabel=()=>{
           if(!s.city)return
@@ -808,8 +824,9 @@ export function harbor(canvas: HTMLCanvasElement) {
         if(lot.key===key){pinLabel();return}
         geometryChanged=true;
         lot.key = key;
+        if (i === shops) clearActiveAhTangShop();
         root.traverse((o) => {
-          if (o instanceof T.InstancedMesh) o.dispose();
+          if (o instanceof T.InstancedMesh && !o.userData.sharedAsset) o.dispose();
         });
         root.clear();
         root.add(district(i, s, k, chosen, linked));

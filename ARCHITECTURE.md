@@ -24,7 +24,7 @@
 
 ---
 
-## 2. 代码结构与模块分工（28 个 TypeScript 模块）
+## 2. 代码结构与模块分工（29 个 TypeScript 模块）
 
 项目采用零后端、纯前端 TypeScript + Three.js + WebGL 2 + Vite 单文件架构，支持离线 `file://` 直接打开运行，保留二维 Canvas 降级模式。
 
@@ -33,17 +33,18 @@
 | **六天挑战规则与界面** | `game.ts`、`main.ts`、`replay.ts`、`challenge.ts`、`stories.ts` | 核心规则（`read`/`build`/`advance`/`parallel`）、本地存档、1080×1440 战报、分享链接 `#port=`、角色短句。存档键：`portsim-v1` |
 | **标准局、专题与沙盒** | `society.ts`、`governor.ts`、`hazards.ts`、`sites.ts` | 四区 48 格经济/算力/电力/科研/危机/公投（`economy`/`settle`/`tally`/`surface`）、地形加成、气象预警、四城战役与自由沙盒。存档键：`portsim-city-1-0..4` |
 | **市民家庭、听证与跟随** | `families.ts`、`family-view.ts`、`council.ts`、`council-view.ts`、`walks.ts`、`follow.ts` | 三户人家账本、三份请愿与罢工/罢市/停研、人物日间/跨日行程与镜头跟随 |
-| **三维场景与程序化建模** | `harbor.ts`、`models.ts`、`architecture.ts`、`structures.ts`、`coast.ts`、`relief.ts`、`map.ts` | 正交微缩镜头、12 格地块渲染与合批（`Model` + `InstancedMesh`）、四区天际线与海岸高度场、二维兼容模式（WebGL 2 不可用时降级） |
+| **三维场景与程序化建模** | `harbor.ts`、`models.ts`、`shop.ts`、`architecture.ts`、`structures.ts`、`coast.ts`、`relief.ts`、`map.ts` | 正交微缩镜头、12 格地块渲染与合批（`Model` + `InstancedMesh`）、**阿棠早餐铺混合 GLB 样板加载/LOD/回退（`shop.ts`）**、四区天际线与海岸高度场、二维兼容模式（WebGL 2 不可用时降级） |
 | **城市动态与音效** | `life.ts`、`street.ts`、`waterfront.ts`、`motion.ts`、`audio.ts` | 分时客流曲线、行人/车流/信号灯动画、货轮与双吊机装卸、蒸汽/海鸟/汽笛音效 |
-| **材质、光照与后处理** | `finishes.ts`、`daylight.ts`、`optics.ts`、`bounce.ts`、`controls.ts` | 程序化 PBR 材质注入（`onBeforeCompile`）、24 小时光照与离线 HDR PMREM 环境图、平面水面倒影、Kawase Bloom、景深/接触 AO/高度雾/AgX。画质偏好键：`portsim-quality` |
+| **材质、光照与后处理** | `finishes.ts`、`daylight.ts`、`optics.ts`、`bounce.ts`、`controls.ts` | 程序化 PBR 材质注入（`onBeforeCompile`）、24 小时光照与离线 HDR PMREM 环境图、平面水面倒影、Kawase Bloom、景深/接触 AO/高度雾/AgX；`bounce.ts` 已扩展支持普通 `T.Mesh` 世界 AABB 近地反弹光烘焙。画质偏好键：`portsim-quality`；模型偏好键：`portsim-assets` |
 
 ### 构建与发布管线
 
 ```text
-tsc --noEmit --strict main.ts  ->  vite build (vite-plugin-singlefile)  ->  dist/index.html (723,255 B / gzip 221.01 kB)  ->  PortSim-1.8.0.zip (215 KB)
+tsc --noEmit --strict main.ts  ->  vite build (portsim-inline-glb + vite-plugin-singlefile)  ->  dist/index.html  ->  PortSim-1.8.0.zip
 ```
 
-在 X1 Lite 上重新执行 `npm run build` 耗时 `1.96 s`（Vite `806 ms`），产物 `dist/index.html` 的 SHA-256 为 `0008c938dfd54f0380b4615ed3d6ba2204399707327553eb247eecfda06d451e`，与原始交接包**逐字节一致**。
+- **`v1.8.0-handover` 基线产物**：`dist/index.html` `723,255 B`（gzip `221.01 kB`），`PortSim-1.8.0.zip` `215 KB`（与交接包 SHA-256 `0008c938dfd54f0380b4615ed3d6ba2204399707327553eb247eecfda06d451e` 逐字节一致）。
+- **`1.8.0-x1.2`（阶段三任务 A）产物**：`vite.config.js` 通过 `portsim-inline-glb` 虚拟模块将 `art/runtime/ah_tang_shop.glb`（`241,328 B`，Meshopt+WebP）以 Base64 内联打包，保障离线 `file://` 直接打开可用。`dist/index.html` 为 **`1,166,689 B`**（gzip **`396,931 B`**），`PortSim-1.8.0.zip` 为 **`397,072 B`（约 `388 KB`）**；构建耗时 `~957 ms`（Vite）。
 
 ---
 
@@ -86,6 +87,26 @@ tsc --noEmit --strict main.ts  ->  vite build (vite-plugin-singlefile)  ->  dist
 | 桌面 `1280×800` · 节能 (SwiftShader) | `634×549` (0.35) | **2.6** | 283.3 / 449.9 ms | 1.8 ms | 450.5 / 450.5 ms | ~2.2 | 296 / 1.52M | 6.29 MB | — |
 | 桌面 `1280×800` · 均衡 (SwiftShader) | `780×675` (0.53) | **1.5** | 583.3 / 583.3 ms | 2.4 ms | 584.2 / 584.2 ms | ~1.7 | 552 / **2.74M** | 14.99 MB | — |
 
+### 4.3 阶段 A 混合 GLB 管线落地后性能对照（`.sxs/bench-task-a.json`）
+
+采样环境同为 X1 Lite `AMD Radeon 780M`（`DISPLAY=:0`，`--frames 30`）：
+
+| 指标 | `v1.8.0-handover` 基线 | 任务 A（`1.8.0-x1.2`） | 变化说明 |
+| --- | ---: | ---: | --- |
+| 首次交互耗时 `wallToInteractiveMs` | `816 ms` | `1,232 ms` | `+416 ms`（含异步 Meshopt GLB 解码与上传） |
+| 首次 WebGL 绘制 `firstWebglDrawMs` | `107 ms` | `88 ms` | `-19 ms` |
+| 初始缓冲 / 纹理 / JS 堆 | `3.59 MB / 14.99 MB / 35.57 MB` | `3.65 MB / 23.99 MB / 40.15 MB` | 缓冲 `+0.06 MB`、纹理 **`+9.00 MB`**（3 × `768×768` RGBA8+mipmap）、JS 堆 `+4.58 MB` |
+| 桌面高画质 · 早餐街 (`2433×1520`) 实机 FPS | `25.0` | `24.6` | `-0.4`（受硬限帧主导） |
+| 早餐街强制全绘 GPU P50 / P95 | `18.3 / 21.2 ms` | `18.6 / 21.9 ms` | **`+1.6%` / `+3.3%`** |
+| 早餐街平均 DC / 三角面 | `207.0 / 1,740,728` | `231.6 / 1,743,861` | `+24.6 / +3,133` |
+| 早餐街 AMD DRM 显存增量 | `+441.3 MB` | `+455.1 MB` | `+13.8 MB` |
+| 桌面节能 · 全景清晨 GPU P50 / 三角面 | `9.3 ms / 1,343,770` | `10.0 ms / 1,340,354` | 全景启用 `92` 面 `Shop_LOD2`，总三角面略降 |
+| 桌面均衡 · 全景清晨 GPU P50 / 三角面 | `10.8 ms / 1,526,123` | `11.9 ms / 1,522,245` | 同上 |
+| 桌面高画质 · 全景清晨 GPU P50 / 三角面 | `14.4 ms / 1,830,174` | `15.4 ms / 1,828,237` | 同上 |
+| 手机 `390×844` · 均衡 · 竖屏 FPS / GPU P50 | `24.3 / 10.9 ms` | `24.6 / 11.0 ms` | **`+0.3 / +0.9%`** |
+
+> **贴图带宽与显存结论**：GLB 内三张 `768×768` WebP 贴图仅占约 `76.8 KB` 磁盘体积，但在 WebGL 上解压为未压缩 RGBA8 + mipmaps 后占用 **`+9.00 MB`** 显存。单间样板完全可控，但确认了阶段 D 全城高精度贴图推广前应启用 **KTX2（UASTC/BC7/ETC1S）**。
+
 ---
 
 ## 5. 关键性能瓶颈与工程风险
@@ -110,7 +131,7 @@ tsc --noEmit --strict main.ts  ->  vite build (vite-plugin-singlefile)  ->  dist
 | 1 | 帧率目标 | GDD 第 08 节试验预算为 `30 / 45 / 60 FPS` | `daylight.ts` 与 `main.ts:454` 硬限制 `49 / 32 / 32 ms`，实测 `17.3 / 24.6 / 24.2–25.4 FPS` | 在阶段 D（或专项性能优化）中改为可配置帧调度 |
 | 2 | 色彩参考 | 概念图设定建议 `#F3EBDD / #C95732 / #23635A / #21374D / #F5B552 / #74CECA` | `models.ts` 中使用 `coral: 0xd16d4b`、`ink: 0x344e60`、`mint: 0x71b7af`、`amber: 0xecab59` 且经 AgX 曝光偏移 | 阶段 A 制作正式 PBR 材质时以实机 AgX 后画面标定 |
 | 3 | 早餐街排布与状态耦合 | 概念图 `03.png` 为一排四铺；GDD 要求每间店独立映射卷帘门、灯、蒸汽与客群 | `models.ts:369-513` 保持两排两列 `j=0..3`；`open = j < s` 简单按数量开关，烟囱/蒸笼与店面外观尚未拆分为可替换独立资产 | 保留两排两列布局，阶段 A/B 引入独立门店控制器与客群状态映射 |
-| 4 | 单文件离线运行与外部资产 | GDD 第 09 节建议 `art/source/` 与 `art/runtime/` 分离并评估 GLB/Meshopt/KTX2 | 当前 `vite-plugin-singlefile` 将全部代码内联至单一 `dist/index.html`，`file://` 下直接 `fetch("./xxx.glb")` 会被浏览器 CORS 拦截 | 采用混合策略（见第 7 节）：首件样板内联 Meshopt GLB + 保留程序化回退 |
+| 4 | 单文件离线运行与外部资产 | GDD 第 09 节建议 `art/source/` 与 `art/runtime/` 分离并评估 GLB/Meshopt/KTX2 | 当前 `vite-plugin-singlefile` 将全部代码内联至单一 `dist/index.html`，`file://` 下直接 `fetch("./xxx.glb")` 会被浏览器 CORS 拦截 | **任务 A 已落地验证**：通过 `portsim-inline-glb` 内联 Meshopt GLB，保留程序化回退与 `portsim-assets` 开关 |
 | 5 | 历史版本对照脚本 | `README.md` 列出 `walks/council/families/resilience/sites.mjs` | 这些脚本依赖 `.sxs/*/v12..v16.html` 历史离线包，交接包未随附旧版 HTML | 保留脚本不改；相关逻辑已由 `tests.mjs` 43 项单测与 `standard.mjs` / `verify-extra.mjs` 覆盖 |
 
 ---
@@ -136,4 +157,4 @@ tsc --noEmit --strict main.ts  ->  vite build (vite-plugin-singlefile)  ->  dist
 
 - `art/source/` 存放 `.blend` 与高分源贴图（不进运行包）。
 - `art/runtime/` 存放导出并经压缩的 `.glb` 运行资产。
-- **阶段 A（阿棠早餐铺）**：将精简 Meshopt `.glb` 以 Base64/ArrayBuffer 异步解码内联或独立资源包形式加载；提供运行开关（对比旧版程序化 `Model.market()` 与新版 GLB 样板），**载入失败、断网或无 WebGL 2 时无缝回退至程序化店面，绝不阻断开局或影响存档**。
+- **阶段 A（阿棠早餐铺，已落地）**：`art/runtime/ah_tang_shop.glb`（`241,328 B`，Meshopt+WebP）由 `vite.config.js` 的 `portsim-inline-glb` 虚拟模块以 Base64 内联打包，运行时经 `shop.ts` 异步解码；在 `☀` 照明面板提供 `"精模店面"` / `"原版方块"` 切换（独立保存至 `localStorage["portsim-assets"]`，不污染玩法存档）。**载入失败（`?shop=fail`）、断网或无 WebGL 2 时无缝回退至程序化 `Model.market()`，绝不阻断开局或影响存档**。

@@ -1,5 +1,6 @@
 import { clockLabel, quality } from "./daylight";
 import { cycle } from "./motion.ts";
+import { getShopAssetMode, setShopAssetMode } from "./shop";
 
 export function lightingPanel(parent: HTMLElement, refresh: () => void) {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -29,12 +30,13 @@ export function lightingPanel(parent: HTMLElement, refresh: () => void) {
   panel.innerHTML = `<div class="row"><strong>光与时间</strong><output>07:30</output><button aria-label="关闭光照设置">×</button></div>
  <input aria-label="港湾时间" type="range" min="0" max="1439" step="1">
  <div class="moments"></div><div class="rates"></div><div class="weathers"></div>
- <div class="levels"></div><small>时间与天气只影响景色，经营日由你推进。</small>`;
+ <div class="levels"></div><div class="models"></div><small>时间与天气只影响景色，经营日由你推进。</small>`;
   const output = panel.querySelector("output")!,
     slider = panel.querySelector("input")!;
   const rateButtons: HTMLButtonElement[] = [],
     weatherButtons: HTMLButtonElement[] = [],
-    qualityButtons: HTMLButtonElement[] = [];
+    qualityButtons: HTMLButtonElement[] = [],
+    modelButtons: HTMLButtonElement[] = [];
   function sync() {
     output.value = clockLabel(state.hour);
     badge.textContent = output.value;
@@ -47,6 +49,12 @@ export function lightingPanel(parent: HTMLElement, refresh: () => void) {
     );
     qualityButtons.forEach((b, i) =>
       b.setAttribute("aria-pressed", String(state.level === i)),
+    );
+    modelButtons.forEach((b, i) =>
+      b.setAttribute(
+        "aria-pressed",
+        String(getShopAssetMode() === (i === 0 ? "hd" : "legacy")),
+      ),
     );
   }
   function manual(hour: number) {
@@ -85,6 +93,15 @@ export function lightingPanel(parent: HTMLElement, refresh: () => void) {
         try {
           localStorage.setItem("portsim-quality", String(i));
         } catch {}
+        sync();
+        refresh();
+      }),
+    ),
+  );
+  ["精模店面", "原版方块"].forEach((label, i) =>
+    modelButtons.push(
+      add("models", label, () => {
+        setShopAssetMode(i === 0 ? "hd" : "legacy");
         sync();
         refresh();
       }),

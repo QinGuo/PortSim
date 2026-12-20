@@ -2,6 +2,7 @@ import * as T from "three";
 import {skylineBlock,waterfrontHomes,accents,commons} from "./architecture"
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { home, port, shops, power, read, type State } from "./game.ts";
+import { createAhTangShop, isAhTangShopReady } from "./shop";
 
 function softCrown() {
   const geo = new T.IcosahedronGeometry(0.5, 2);
@@ -366,9 +367,10 @@ export class Model {
     p(x + 0.37, 1.98, z + 0.3, 0.41, 0.45, 0.49, cream, 1);
     p(x + 0.58, 2, z + 0.3, 0.025, 0.22, 0.4, glass);
   }
-  market(s: number,area=-1) {
+  market(s: number, area = -1, skipHero = false) {
     const p=this.part.bind(this);
     for (let j = 0; j < 4; j++) {
+      if (skipHero && j === 2) continue;
       const x = ((j % 2) - 0.5) * 1.45,
         z = (Math.floor(j / 2) - 0.5) * 1.52,
         open = j < s;
@@ -759,8 +761,17 @@ export function district(
     m.tower(0.82, -0.31, 1.14, 1.4, 5, amber);
     m.tower(0.28, 1, 1.44, 0.83, 2, coral);
     for (let j = 0; j < 4; j++) m.tree(-1.24 + j * 0.18, 0.24 + j * 0.38, 0.8);
-  } else if (i === shops || k === 1)
-    m.market(i===shops? read(s).stores : (s.city?.paused[i] ?? s.off[1]) ? 0 : 4,s.city?.area);
+  } else if (i === shops || k === 1) {
+    const stores = i === shops ? read(s).stores : (s.city?.paused[i] ?? s.off[1]) ? 0 : 4;
+    const useHero = i === shops && isAhTangShopReady();
+    m.market(stores, s.city?.area, useHero);
+    const out = m.finish();
+    if (useHero) {
+      const hero = createAhTangShop(stores > 2);
+      if (hero) out.add(hero);
+    }
+    return out;
+  }
   else if (i === port) {
     m.crane(-0.68, 0.46);
     if (s.sites[2] >= 0) m.crane(0.64, 0.46);

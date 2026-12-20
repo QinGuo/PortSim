@@ -434,11 +434,14 @@ aside button:last-child {
   height: 28px;
   font-size: 17px;
 }
-.lighting :is(.levels, .rates, .moments, .weathers) {
+.lighting :is(.levels, .rates, .moments, .weathers, .models) {
   display: grid;
   gap: 4px;
   grid-template-columns: repeat(3, 1fr);
   margin-bottom: 8px;
+}
+.lighting .models {
+  grid-template-columns: repeat(2, 1fr);
 }
 .lighting .weathers {
   grid-template-columns: repeat(2, 1fr);
