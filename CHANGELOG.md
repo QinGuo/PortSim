@@ -1,5 +1,25 @@
 # 版本记录（CHANGELOG）
 
+## [未发布 / 1.8.0-x1.15] - 2026-12-20
+
+### 新增与升级（微距材质精准掩码 + 全 6 篇街头尾声百炼插画）
+- **微距材质精准掩码（`finishes.ts`）**：
+  - 缓存键升级至 `ultra-v4-*`，在 `vShade / freckle / tile` 扰动前锁存未扰动线性基色 `vec3 baseCol = diffuseColor.rgb;`。
+  - `brick` 掩码精确锁定 `0xb7583d` 红砖砌体（`smoothstep(.024,.036)`），彻底消除龙门吊支腿、集装箱（`0xd16d4b`）、木长椅（`0xbf7d47`）与树干上的误伤灰缝，同时 100% 保留旧港红砖仓库与对岸天际线砖缝。
+  - `concreteMask` 增设低饱和保护 `step(baseCol.r * 0.62, baseCol.b)`，避免高饱和工业构件误带拉结孔压痕。
+  - 零额外采样复用 `mTap.b` 为 `coral`（`0xd16d4b`）与跨海桥红（`0xd75638`）赋予柔和缎面烤漆粗糙度（`0.36–0.68`）。
+- **全 6 篇《街头尾声》百炼 16:9 微缩黏土插画（`banners.ts` / `epilogues.ts` / `bailian-game-art` skill）**：
+  - 使用 `qwen-image-3.0` 生成并经人工审阅重绘 `costly_freedom`（消除挂牌文字/数字杂字）后定稿全部 6 篇（《昂贵的自由》《美丽新动物园》《玻璃全景监狱》《赛博九龙城寨》《玻璃棺里的食莲人》《数字附庸》），原图存 `.gitignore` 的 `art/source/banners/epilogues/`，压缩为 `480×270` WebP `q=70`（原始合计 **`65,674 B` / `64.1 KiB`**）。
+  - 独立导出 `EPILOGUE_BANNERS` 与 `epilogueBannerImg`（保持原 `BANNERS` 9 键契约不动），支持 `.pairs` 多地点即时换图与旧档/未触发档干净省略。
+- `tests.mjs` 新增 2 项单测（合计 **`72/72`**）；新增 `material-epilogue-check.mjs` 实机验收与对照图脚本。
+
+### 验收与性能
+- `npm test` **72/72 PASS**（0.26 s）；`npm run build` PASS（`dist/index.html` **`2,538,672 B`** / gzip **`983.20 kB`**，较上版 **`+88,459 B` / `+86.4 KiB`**，低于 `130 KiB` 预算）。
+- 9 机位 SxS 对照（vs `.sxs/before` `x1.14`）：变更精准锁定龙门吊/集装箱/长椅（`harbor-dock` `5.11%` / `+0.2`），其余 8 机位 `luma_diff: 0.0`。
+- `material-epilogue-check.mjs` + 其余 **16 套** Radeon 780M GPU 套件（合计 **17/17**）**顺序全绿**；`apex-check` 实测节能 **`25.0`** / 均衡 **`48.7`** / 高画质 **`50.6`** / 极致 **`47.5 FPS`**，Bloom 近白过曝 **`0.0003% / 0.0076%`** 零反弹；`320×640` 竖屏 **`doc: 0, dlg: 0`** 零溢出。
+
+---
+
 ## [未发布 / 1.8.0-x1.14] - 2026-12-20
 
 ### 新增与升级（远期五《下一代带走什么》+ 9 张百炼故事横幅 + 远景隔海三城 3D 天际线）

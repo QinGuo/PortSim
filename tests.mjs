@@ -1535,7 +1535,13 @@ import {
   renderResultLegacySection,
   saveArchivedLegacy,
 } from "./legacy.ts";
-import { BANNERS, eventBannerImg, voteBannerImg } from "./banners.ts";
+import {
+  BANNERS,
+  EPILOGUE_BANNERS,
+  epilogueBannerImg,
+  eventBannerImg,
+  voteBannerImg,
+} from "./banners.ts";
 import { DISTANT_CITY_POSES } from "./distant-poses.ts";
 
 test("远期五空白新档保持绝对零增量，且严格隔离于 mode=0", () => {
@@ -1662,4 +1668,51 @@ test("跨季传承在标准局中与远期二/三兼容，不破坏既有公投�
   assert.match(tradeHtml, /lookCity0/);
   assert.match(tradeHtml, /lookCity1/);
   assert.match(tradeHtml, /lookCity2/);
+});
+
+test("百炼生成六篇街头尾声插画均为紧凑 WebP data URI 且保持总量可控", () => {
+  const expected = [
+    "costly_freedom",
+    "brave_new_zoo",
+    "glass_panopticon",
+    "cyber_kowloon",
+    "lotus_in_glass",
+    "digital_vassal",
+  ];
+  assert.deepEqual(Object.keys(EPILOGUE_BANNERS).sort(), [...expected].sort());
+  let totalChars = 0;
+  for (const id of expected) {
+    const uri = EPILOGUE_BANNERS[id];
+    assert.ok(uri.startsWith("data:image/webp;base64,"), `${id} missing webp prefix`);
+    totalChars += uri.length;
+    const html = epilogueBannerImg(id);
+    assert.match(html, /class="story-banner epilogue-banner"/);
+    assert.match(html, /aria-hidden="true"/);
+    assert.match(html, /width="480" height="270"/);
+  }
+  assert.ok(totalChars <= 124000, `epilogue banners payload too large: ${totalChars}`);
+  assert.equal(epilogueBannerImg("unknown_id"), "");
+});
+
+test("街头尾声弹窗仅在触发具体尾声时渲染对应插画，旧档与未触发档干净省略", () => {
+  const raw = finishCity(newCity(0, 17), (c) => {
+    if (c.day === 1) {
+      c.cash = 600;
+      c.grid[3] = 3;
+      c.laws[8] = true;
+      c.laws[7] = true;
+    }
+  });
+  const done = ratify(raw, 2);
+  const ev = evaluateEpilogues(done, 1);
+  assert.ok(ev.active);
+  const modalHtml = renderEpilogueModal(done, ev);
+  assert.match(modalHtml, /class="story-banner epilogue-banner"/);
+  assert.ok(modalHtml.includes(EPILOGUE_BANNERS[ev.active.id].slice(0, 64)));
+
+  const legacy = structuredClone(done);
+  for (const row of legacy.log) delete row.families;
+  const legacyEval = evaluateEpilogues(legacy, 1);
+  assert.equal(legacyEval.isLegacySave, true);
+  assert.doesNotMatch(renderEpilogueModal(legacy, legacyEval), /epilogue-banner/);
 });

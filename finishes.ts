@@ -189,7 +189,7 @@ export function finish(kind: "stone" | "glass" | "metal" | "leaf") {
     roughness: { stone: 0.85, glass: 0.16, metal: 0.34, leaf: 0.90 }[kind],
     metalness: kind === "metal" ? 0.48 : kind === "glass" ? 0.20 : 0,
   });
-  mat.customProgramCacheKey = () => "ultra-v3-" + kind;
+  mat.customProgramCacheKey = () => "ultra-v4-" + kind;
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.lamps = illumination;
     Object.assign(shader.uniforms, weather);
@@ -258,6 +258,7 @@ export function finish(kind: "stone" | "glass" | "metal" | "leaf") {
         .replace(
           "#include <color_fragment>",
           `#include <color_fragment>
+ vec3 baseCol = diffuseColor.rgb;
  float pxSize=max(fwidth(world.x),fwidth(world.z));
  float microFade=1.-smoothstep(.016,.082,pxSize);
  float tileFade=1.-smoothstep(.10,.40,pxSize);
@@ -277,8 +278,9 @@ export function finish(kind: "stone" | "glass" | "metal" | "leaf") {
      ? `
  float tile=grain(floor(world*vec3(2.,2.,2.)));
  diffuseColor.rgb*=1.+(tile-.5)*.085*tileFade;
- // Brick facades (red terracotta brick buildings)
- float brick=step(.21,diffuseColor.r)*step(diffuseColor.g,diffuseColor.r*.51)*step(diffuseColor.b,diffuseColor.r*.32);
+ // Brick facades: strictly match red-brick masonry (0xb7583d -> linear 0.4735, 0.0976, 0.0467),
+ // excluding painted coral containers/cranes (0xd16d4b), timber benches, and tree trunks.
+ float brick=1.-smoothstep(.024,.036,distance(baseCol,vec3(.4735,.0976,.0467)));
  vec2 course=vec2((world.x+world.z)/.245,world.y/.107);
  course.x+=.5*mod(floor(course.y),2.);
  vec2 joint=abs(fract(course)-.5);
@@ -318,8 +320,8 @@ export function finish(kind: "stone" | "glass" | "metal" | "leaf") {
  // Deep wet coastal band on seawalls/pilings
  wetness = (1. - smoothstep(-0.56, -0.14, world.y)) * step(-0.90, world.y);
  diffuseColor.rgb *= mix(1., 0.68, wetness);
- // Board-formed concrete joints & form-tie dimples on tall vertical ivory walls
- float concreteMask = wall * smoothstep(0.18, 0.55, world.y) * step(0.45, diffuseColor.r) * (1. - brick) * microFade;
+ // Board-formed concrete joints & form-tie dimples on tall vertical low-saturation ivory/gray walls
+ float concreteMask = wall * smoothstep(0.18, 0.55, world.y) * step(0.45, baseCol.r) * step(baseCol.r * 0.62, baseCol.b) * (1. - brick) * microFade;
  vec4 trimConc = sampleTrim(2., (world.x + world.z) * 0.55, world.y * 0.55);
  diffuseColor.rgb *= mix(1., 0.88 + 0.24 * trimConc.a, concreteMask * 0.55);
  microGroove += (trimConc.a - 0.85) * concreteMask * 0.42;
@@ -360,6 +362,8 @@ export function finish(kind: "stone" | "glass" | "metal" | "leaf") {
    kind === "stone"
      ? `
  roughnessFactor=mix(roughnessFactor,clamp(.64+.28*mTap.a,0.,1.),.56*rFade);
+ float paintedEnamel = 1. - smoothstep(0.028, 0.052, min(distance(baseCol, vec3(0.6376, 0.1529, 0.0704)), distance(baseCol, vec3(0.6795, 0.0931, 0.0395))));
+ roughnessFactor = mix(roughnessFactor, clamp(0.42 + 0.16 * mTap.b, 0.36, 0.68), paintedEnamel * 0.68 * rFade);
  if(world.y>-.12&&world.y<.0&&abs(world.x)<8.35&&abs(world.z)<6.35&&diffuseColor.b>=diffuseColor.r){
    float pM=smoothstep(0.56,0.74,puddleNoise)*(0.22+0.78*rain);
    roughnessFactor=mix(roughnessFactor,.44+.20*mTap.a,.58*(.55+.45*dusk));
