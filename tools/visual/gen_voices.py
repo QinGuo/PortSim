@@ -1,0 +1,259 @@
+#!/usr/bin/env python3
+"""Generate 6 offline forensic voice clips via Alibaba Cloud Bailian cosyvoice-v3-flash.
+
+Never reads or prints ~/.bailian/config.json. Normalizes MP3 via ffmpeg for
+universal Safari/Chrome playback and writes zero-dependency voices.ts.
+"""
+import base64
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parents[2]
+RAW_DIR = ROOT / "art" / "source" / "voices"
+OUT_TS = ROOT / "voices.ts"
+BAILIAN = "/home/x1-lite/.local/bin/bailian"
+MODEL = "cosyvoice-v3-flash"
+
+CLIPS = [
+    {
+        "id": "day8_linlan",
+        "speaker": "林岚 · 值班工程师",
+        "label": "林岚值班录音",
+        "voice": "longanli_v3",
+        "fallback": ("longxiaochun_v3", 1.0),
+        "rate": 1.0,
+        "text": "外城医疗云静默了四十分钟。我在值班表末尾留了空——没有本地独立电网，没人填得出确切的复电时刻。",
+    },
+    {
+        "id": "day11_elder_auth",
+        "speaker": "林伯 · 甲街三号楼住户",
+        "label": "林伯授权原声",
+        "voice": "longlaobo_v3",
+        "fallback": ("longtian_v3", 0.88),
+        "rate": 0.94,
+        "text": "我眼神不好，是请社区语音助手代录的。一楼电梯修妥了，师傅签了单，这条结案是我本人点头的。",
+    },
+    {
+        "id": "day11_bot_withdraw",
+        "speaker": "机房语音坐席 #0419",
+        "label": "乙街撤单坐席录音",
+        "voice": "longyingjing_v3",
+        "fallback": ("longyumi_v3", 1.1),
+        "rate": 1.12,
+        "text": "工单编号乙街零四一九：经系统评估已完成满意度归档，现代住户撤回全部待办申诉，无需人工回访。",
+    },
+    {
+        "id": "day14_keeper",
+        "speaker": "老守站人 · 备用站值班室",
+        "label": "守站人会签证词",
+        "voice": "longtian_v3",
+        "fallback": ("longanyun_v3", 0.92),
+        "rate": 0.92,
+        "text": "暂停通知早到了，可电表足足晚了十一分钟才降载。三家医院没会签完，值班室谁也不敢先拉这把刀闸。",
+    },
+    {
+        "id": "day17_apprentice",
+        "speaker": "年轻学徒 · 港湾实训班",
+        "label": "学徒实操反馈",
+        "voice": "longyingxun_v3",
+        "fallback": ("longanyang", 1.0),
+        "rate": 1.0,
+        "text": "昨晚观影双倍积分正好撞上手动复位课，教室空了一半。真遇到陌生故障跳闸，我还没单独接过线。",
+    },
+    {
+        "id": "day18_oldzhou",
+        "speaker": "老周 · 维修栈桥带班师傅",
+        "label": "老周栈桥回访",
+        "voice": "longanyun_v3",
+        "fallback": ("longtian_v3", 0.95),
+        "rate": 0.95,
+        "text": "图纸和屏幕教不会手感。只要给后生留出不撞补贴的实操班，再难的刀闸，栈桥上也有人接得住。",
+    },
+]
+
+
+def synthesize(clip: dict, raw_path: Path) -> str:
+    attempts = [(clip["voice"], clip["rate"]), clip["fallback"]]
+    last_err = ""
+    for voice, rate in attempts:
+        cmd = [
+            BAILIAN,
+            "speech",
+            "synthesize",
+            "--model",
+            MODEL,
+            "--voice",
+            voice,
+            "--rate",
+            str(rate),
+            "--format",
+            "mp3",
+            "--sample-rate",
+            "24000",
+            "--text",
+            clip["text"],
+            "--out",
+            str(raw_path),
+            "--quiet",
+        ]
+        res = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+        if res.returncode == 0 and raw_path.is_file() and raw_path.stat().st_size > 1000:
+            print(f"[TTS OK] {clip['id']} voice={voice} rate={rate} raw={raw_path.stat().st_size} B")
+            return voice
+        last_err = (res.stderr or res.stdout or "")[-400:]
+        print(f"[TTS RETRY] {clip['id']} voice={voice} failed: {last_err.strip()}", file=sys.stderr)
+    raise RuntimeError(f"TTS failed for {clip['id']}: {last_err}")
+
+
+def normalize(raw_path: Path, out_path: Path, bitrate: str) -> tuple[float, float]:
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-y",
+            "-loglevel",
+            "error",
+            "-i",
+            str(raw_path),
+            "-af",
+            "silenceremove=start_periods=1:start_threshold=-42dB:stop_periods=-1:stop_duration=0.35:stop_threshold=-42dB",
+            "-ac",
+            "1",
+            "-ar",
+            "24000",
+            "-codec:a",
+            "libmp3lame",
+            "-b:a",
+            bitrate,
+            "-write_xing",
+            "0",
+            "-id3v2_version",
+            "0",
+            str(out_path),
+        ],
+        check=True,
+    )
+    dur_s = float(
+        subprocess.check_output(
+            [
+                "ffprobe",
+                "-v",
+                "error",
+                "-show_entries",
+                "format=duration",
+                "-of",
+                "default=noprint_wrappers=1:nokey=1",
+                str(out_path),
+            ],
+            text=True,
+        ).strip()
+    )
+    vol_res = subprocess.run(
+        ["ffmpeg", "-i", str(out_path), "-af", "volumedetect", "-f", "null", "-"],
+        capture_output=True,
+        text=True,
+    )
+    m = re.search(r"max_volume:\s*([-\d.]+)\s*dB", vol_res.stderr or "")
+    max_db = float(m.group(1)) if m else -99.0
+    if dur_s < 2.5 or max_db <= -18.0:
+        raise RuntimeError(f"Audio QA failed for {out_path.name}: dur={dur_s:.2f}s, max_db={max_db}")
+    return dur_s, max_db
+
+
+def main() -> None:
+    RAW_DIR.mkdir(parents=True, exist_ok=True)
+    used_voices = []
+    for clip in CLIPS:
+        raw_path = RAW_DIR / f"{clip['id']}_raw.mp3"
+        if raw_path.is_file() and raw_path.stat().st_size > 1000:
+            print(f"[CACHE] {clip['id']} raw={raw_path.stat().st_size} B")
+            used_voices.append(clip["voice"])
+        else:
+            used_voices.append(synthesize(clip, raw_path))
+
+    bitrate = "20k"
+    results = []
+    for br in ("20k",):
+        bitrate = br
+        results = []
+        total_b64 = 0
+        for idx, clip in enumerate(CLIPS):
+            raw_path = RAW_DIR / f"{clip['id']}_raw.mp3"
+            out_path = RAW_DIR / f"{clip['id']}.mp3"
+            dur_s, max_db = normalize(raw_path, out_path, br)
+            raw_bytes = out_path.read_bytes()
+            b64 = base64.b64encode(raw_bytes).decode("ascii")
+            uri = f"data:audio/mpeg;base64,{b64}"
+            total_b64 += len(uri)
+            results.append(
+                {
+                    "index": idx,
+                    "id": clip["id"],
+                    "speaker": clip["speaker"],
+                    "label": clip["label"],
+                    "transcript": clip["text"],
+                    "model": MODEL,
+                    "voice": used_voices[idx],
+                    "durationSec": round(dur_s, 1),
+                    "maxDb": max_db,
+                    "rawBytes": len(raw_bytes),
+                    "dataUri": uri,
+                }
+            )
+        print(f"[NORMALIZE] bitrate={bitrate} total_b64={total_b64} chars")
+        if total_b64 <= 126000:
+            break
+
+    lines = [
+        "export interface VoiceClip {",
+        "  index: number;",
+        "  id: string;",
+        "  speaker: string;",
+        "  label: string;",
+        "  transcript: string;",
+        "  model: string;",
+        "  voice: string;",
+        "  durationSec: number;",
+        "  dataUri: string;",
+        "}",
+        "",
+        "export const VOICE_CLIPS: readonly VoiceClip[] = [",
+    ]
+    for r in results:
+        lines.append("  {")
+        lines.append(f"    index: {r['index']},")
+        lines.append(f"    id: {json.dumps(r['id'], ensure_ascii=False)},")
+        lines.append(f"    speaker: {json.dumps(r['speaker'], ensure_ascii=False)},")
+        lines.append(f"    label: {json.dumps(r['label'], ensure_ascii=False)},")
+        lines.append(f"    transcript: {json.dumps(r['transcript'], ensure_ascii=False)},")
+        lines.append(f"    model: {json.dumps(r['model'], ensure_ascii=False)},")
+        lines.append(f"    voice: {json.dumps(r['voice'], ensure_ascii=False)},")
+        lines.append(f"    durationSec: {r['durationSec']},")
+        lines.append(f"    dataUri: {json.dumps(r['dataUri'])},")
+        lines.append("  },")
+    lines.extend(
+        [
+            "];",
+            "",
+            "export function renderVoiceButton(index: number, activeVoiceId = -1): string {",
+            "  const clip = VOICE_CLIPS[index];",
+            '  if (!clip) return "";',
+            "  const active = activeVoiceId === index;",
+            '  const stateText = active ? "⏹ 停止原声" : "▶ 试听原声";',
+            '  return `<button data-cmd="playVoice${index}" class="voice-chip${active ? " dark" : ""}">${stateText} · ${clip.label}（${clip.durationSec.toFixed(1)}s）</button>`;',
+            "}",
+            "",
+        ]
+    )
+    OUT_TS.write_text("\n".join(lines), encoding="utf-8")
+    summary = [
+        {"id": r["id"], "voice": r["voice"], "dur": r["durationSec"], "maxDb": r["maxDb"], "bytes": r["rawBytes"]}
+        for r in results
+    ]
+    print(json.dumps({"model": MODEL, "bitrate": bitrate, "clips": summary, "tsBytes": OUT_TS.stat().st_size}, ensure_ascii=False, indent=2))
+
+
+if __name__ == "__main__":
+    main()

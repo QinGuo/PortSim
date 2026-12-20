@@ -703,11 +703,18 @@ test("预览失业、转岗、罢工与搬家不覆盖同日手记",()=>{
 import {
   defaultDossier,
   inspectDay8Roster,
+  inspectDay11Opinions,
   inspectDay14Meter,
+  inspectDay17Generation,
+  renderDay11IssuePanel,
+  renderDay17IssuePanel,
   renderFollowupCard,
+  renderPreVoteOpinionsDisclosure,
+  renderPostVoteTrestleNote,
   renderDossierModal,
   computeShutdownVisual,
 } from "./shutdown.ts";
+import { VOICE_CLIPS, renderVoiceButton } from "./voices.ts";
 test("相同委托等级下，不同接管条件留下不同的值班表、电表与三维封条证据，且不改经济计票", () => {
   const makeAt14 = (ai, audit, drill, island, contracts = [0, 0, 0]) => {
     const c = newCity(0, 11);
@@ -1715,4 +1722,143 @@ test("街头尾声弹窗仅在触发具体尾声时渲染对应插画，旧档�
   const legacyEval = evaluateEpilogues(legacy, 1);
   assert.equal(legacyEval.isLegacySave, true);
   assert.doesNotMatch(renderEpilogueModal(legacy, legacyEval), /epilogue-banner/);
+});
+
+test("第 11 天代理抽检与甲乙街电梯反例区分真假清零，未抽检绝不剧透停在一楼", () => {
+  const c11 = newCity(0, 121);
+  c11.day = 11;
+  c11.laws[6] = true;
+  c11.laws[7] = true;
+  c11.decisions[2] = 2; // 独立核验
+
+  // Unchecked must not spoil elevator failure or 0.2 kWh standby
+  const rawPanel = renderDay11IssuePanel(c11);
+  assert.doesNotMatch(rawPanel, /停在一楼|0\.2 kWh/);
+  assert.match(rawPanel, /data-cmd="opinions"/);
+  assert.match(rawPanel, /data-cmd="elevator"/);
+
+  // Checked reveals exact GDD 12.2 contrast & voice chips 1 and 2
+  c11.dossier = {
+    ...defaultDossier(),
+    day11OpinionsChecked: true,
+    day11ElevatorChecked: true,
+    elevatorPolicy: "recheck_window",
+  };
+  const checkedPanel = renderDay11IssuePanel(c11);
+  assert.match(checkedPanel, /18\.4 kWh\/日/);
+  assert.match(checkedPanel, /0\.2 kWh\/日/);
+  assert.match(checkedPanel, /停在一楼/);
+  assert.match(checkedPanel, /playVoice1/);
+  assert.match(checkedPanel, /playVoice2/);
+  assert.match(checkedPanel, /要求本人复核并排人工窗口/);
+
+  const oKeep = inspectDay11Opinions(c11);
+  assert.equal(oKeep.verifiablePct, 94);
+  assert.equal(oKeep.voiceAgentPreserved, true);
+  const oMerge = inspectDay11Opinions({ ...structuredClone(c11), decisions: [-1, -1, 1, -1, -1] });
+  assert.equal(oMerge.verifiablePct, 34);
+  assert.equal(oMerge.voiceAgentPreserved, false);
+
+  const settled12 = settle(c11);
+  assert.match(renderFollowupCard(settled12), /意见复核与电梯窗口/);
+  assert.match(renderPreVoteOpinionsDisclosure(settled12), /94%/);
+
+  const skipped12 = settle({ ...newCity(0, 121), day: 11, decisions: [-1, -1, 1, -1, -1] });
+  assert.match(renderFollowupCard(skipped12), /待核实/);
+  assert.doesNotMatch(renderFollowupCard(skipped12), /停在一楼/);
+  assert.match(renderPreVoteOpinionsDisclosure(skipped12), /待核实/);
+});
+
+test("第 17 天培训复位核查联动观影奖励撞期与公投次日维修栈桥值班", () => {
+  const c17 = newCity(0, 127);
+  c17.day = 17;
+  c17.grid[4] = 4; // 大学
+  c17.grid[6] = 6; // 工坊
+  c17.contracts = [0, 0, 1]; // 晴沙港观影补贴 -> 触发撞期
+  c17.decisions[4] = 2; // 工学轮换
+
+  const rawPanel = renderDay17IssuePanel(c17);
+  assert.doesNotMatch(rawPanel, /19:30–21:00|教室空了半间/);
+  assert.match(rawPanel, /data-cmd="training"/);
+
+  c17.dossier = {
+    ...defaultDossier(),
+    day17TrainingChecked: true,
+    trainingPolicy: "keep_overlap",
+  };
+  const gOverlap = inspectDay17Generation(c17);
+  assert.equal(gOverlap.rewardOverlap, true);
+  assert.equal(gOverlap.canSoloShift, false);
+  assert.match(renderDay17IssuePanel(c17), /playVoice4/);
+
+  const cStagger = {
+    ...structuredClone(c17),
+    dossier: { ...c17.dossier, trainingPolicy: "stagger_subsidy" },
+  };
+  const gStagger = inspectDay17Generation(cStagger);
+  assert.equal(gStagger.canSoloShift, true);
+  assert.ok(gStagger.manualResetPassPct > gOverlap.manualResetPassPct);
+
+  const settled18 = settle(cStagger);
+  assert.match(renderFollowupCard(settled18), /维修栈桥实操/);
+  assert.match(renderFollowupCard(settled18), /playVoice5/);
+
+  const postVote = ratify({ ...settled18, day: 21 }, 1);
+  assert.match(renderPostVoteTrestleNote(postVote), /独立站上了维修栈桥早班/);
+  assert.match(renderDossierModal(postVote, 0), /卷五/);
+});
+
+test("五次危机调查扩展与政策切换对经济/计票零修改，旧档只读且隔离于 mode=0", () => {
+  const base = newCity(0, 131);
+  base.day = 11;
+  base.grid[3] = 3;
+  base.laws[7] = true;
+  const investigated = structuredClone(base);
+  investigated.dossier = {
+    ...defaultDossier(),
+    day8RosterChecked: true,
+    day11OpinionsChecked: true,
+    day11ElevatorChecked: true,
+    elevatorPolicy: "recheck_window",
+    day14MeterChecked: true,
+    day14KeeperAsked: true,
+    protocol: "override",
+    day17TrainingChecked: true,
+    trainingPolicy: "stagger_subsidy",
+  };
+  assert.deepEqual(economy(base).votes, economy(investigated).votes);
+  assert.equal(economy(base).budget, economy(investigated).budget);
+  assert.equal(economy(base).cargo, economy(investigated).cargo);
+  assert.equal(economy(base).rights, economy(investigated).rights);
+
+  // Old save without dossier fields reads cleanly without mutation
+  const old = structuredClone(base);
+  delete old.dossier;
+  const before = JSON.stringify(old);
+  assert.match(renderDossierModal(old, 0), /待核实/);
+  assert.equal(JSON.stringify(old), before);
+
+  // Non-standard modes never emit Day 11/17 evidence
+  for (const mode of [1, 2, 3, 4]) {
+    const cm = newCity(mode, 131);
+    assert.equal(settle(cm).log[0].evidence, undefined);
+  }
+});
+
+test("百炼 cosyvoice-v3-flash 六段离线原声证词格式、音量元数据与总量达标", () => {
+  assert.equal(VOICE_CLIPS.length, 6);
+  let totalChars = 0;
+  for (let i = 0; i < VOICE_CLIPS.length; i++) {
+    const c = VOICE_CLIPS[i];
+    assert.equal(c.index, i);
+    assert.equal(c.model, "cosyvoice-v3-flash");
+    assert.ok(c.dataUri.startsWith("data:audio/mpeg;base64,"), `${c.id} invalid mime`);
+    assert.ok(c.durationSec >= 2.5, `${c.id} too short: ${c.durationSec}`);
+    assert.ok(c.transcript.length >= 20);
+    totalChars += c.dataUri.length;
+    assert.match(renderVoiceButton(i, -1), /▶ 试听原声/);
+    assert.match(renderVoiceButton(i, i), /⏹ 停止原声/);
+  }
+  assert.ok(totalChars <= 165000, `voice payload too large: ${totalChars}`);
+  assert.equal(renderVoiceButton(99), "");
 });

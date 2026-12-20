@@ -16,6 +16,20 @@ export function createAudio() {
   let muted = false;
   let rainTarget = 0;
   let gullTimer: number | undefined;
+  let voiceEl: HTMLAudioElement | null = null;
+  let currentVoice = -1;
+
+  function stopVoice() {
+    if (voiceEl) {
+      voiceEl.onended = null;
+      voiceEl.onerror = null;
+      try {
+        voiceEl.pause();
+        voiceEl.currentTime = 0;
+      } catch {}
+    }
+    currentVoice = -1;
+  }
 
   function ensure() {
     if (ctx || typeof window === "undefined") return;
@@ -125,7 +139,47 @@ export function createAudio() {
   return {
     setMuted(m: boolean) {
       muted = m;
+      if (m) stopVoice();
       if (master && ctx) master.gain.setTargetAtTime(m ? 0 : 1, ctx.currentTime, 0.08);
+    },
+    stopVoice,
+    activeVoiceId() {
+      return currentVoice;
+    },
+    playVoice(index: number, src: string, onEnded?: () => void): boolean {
+      if (currentVoice === index && voiceEl && !voiceEl.paused) {
+        stopVoice();
+        return false;
+      }
+      stopVoice();
+      if (muted || !src || typeof Audio === "undefined") return false;
+      try {
+        voiceEl = new Audio(src);
+        voiceEl.volume = 0.9;
+        currentVoice = index;
+        voiceEl.onended = () => {
+          if (currentVoice === index) {
+            currentVoice = -1;
+            onEnded?.();
+          }
+        };
+        voiceEl.onerror = () => {
+          if (currentVoice === index) {
+            currentVoice = -1;
+            onEnded?.();
+          }
+        };
+        voiceEl.play().catch(() => {
+          if (currentVoice === index) {
+            currentVoice = -1;
+            onEnded?.();
+          }
+        });
+        return true;
+      } catch {
+        currentVoice = -1;
+        return false;
+      }
     },
     setRain(level: number) {
       rainTarget = Math.max(0, Math.min(1, level));
@@ -165,6 +219,7 @@ export function createAudio() {
       }
     },
     dispose() {
+      stopVoice();
       if (gullTimer) clearTimeout(gullTimer);
       ctx?.close().catch(() => {});
     },

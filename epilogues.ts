@@ -12,6 +12,7 @@ import {
 import { households } from "./families.ts";
 import { householdAvatarPair } from "./portraits.ts";
 import { epilogueBannerImg } from "./banners.ts";
+import { renderPostVoteTrestleNote } from "./shutdown.ts";
 
 export type EpilogueId =
   | "costly_freedom"
@@ -761,6 +762,7 @@ export function renderEpiloguePreview(ev: EpilogueEvaluation): string {
 export function renderEpilogueModal(
   c: City,
   ev: EpilogueEvaluation,
+  activeVoiceId = -1,
 ): string {
   const rv = ev.resolutionVisit;
   let html = `<h2>${ev.active ? `街头尾声 · 《${ev.active.title}》` : "公投次日 · 街头回访"}</h2>`;
@@ -799,6 +801,9 @@ export function renderEpilogueModal(
 
   if (rv) {
     html += `<h3>${finalOptions[c.final]} · 次日账目核对</h3>` + renderResolutionVisitCard(rv);
+    if (!ev.isLegacySave) {
+      html += renderPostVoteTrestleNote(c, activeVoiceId);
+    }
   }
   return html;
 }

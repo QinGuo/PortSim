@@ -2,10 +2,14 @@ import { itinerary } from "./walks.ts";
 import {
   defaultDossier,
   renderDay8IssuePanel,
+  renderDay11IssuePanel,
   renderDay14IssuePanel,
+  renderDay17IssuePanel,
   renderDossierModal,
   renderFollowupCard,
+  renderPreVoteOpinionsDisclosure,
 } from "./shutdown.ts";
+import { VOICE_CLIPS } from "./voices.ts";
 import { modeHref, recordLastMode, renderModeMenu } from "./home.ts";
 import {
   evaluateEpilogues,
@@ -883,9 +887,9 @@ export function governor(
           )
           .join("");
     if (page === "dossier" && mode === 0)
-      html = renderDossierModal(c, area);
+      html = renderDossierModal(c, area, audio.activeVoiceId());
     if (page === "epilogue" && mode === 0 && epEval)
-      html = renderEpilogueModal(c, epEval);
+      html = renderEpilogueModal(c, epEval, audio.activeVoiceId());
     if (page === "issue" && ask) {
       html =
         title(ask.lines[0]) +
@@ -894,17 +898,21 @@ export function governor(
         ask.lines[1] +
         "</p>" +
         (mode === 0 && ask.e === 1
-          ? renderDay8IssuePanel(c)
-          : mode === 0 && ask.e === 3
-            ? renderDay14IssuePanel(c)
-            : ask.e === 3
-              ? c.investigated
-                ? line(
-                    "调度日志",
-                    "电表比通知晚十一分钟降载。手动接管需要独立电网与审计或人工演练。",
-                  )
-                : button("check", "比对调度日志与电表", "dark")
-              : "") +
+          ? renderDay8IssuePanel(c, audio.activeVoiceId())
+          : mode === 0 && ask.e === 2
+            ? renderDay11IssuePanel(c, audio.activeVoiceId())
+            : mode === 0 && ask.e === 3
+              ? renderDay14IssuePanel(c, audio.activeVoiceId())
+              : mode === 0 && ask.e === 4
+                ? renderDay17IssuePanel(c, audio.activeVoiceId())
+                : ask.e === 3
+                  ? c.investigated
+                    ? line(
+                        "调度日志",
+                        "电表比通知晚十一分钟降载。手动接管需要独立电网与审计或人工演练。",
+                      )
+                    : button("check", "比对调度日志与电表", "dark")
+                  : "") +
         ask.lines
           .slice(2)
           .map((n, i) =>
@@ -923,8 +931,8 @@ export function governor(
         title("昨日 · " + last.action) +
         `<p>装运 ${last.cargo} 批 · 营业 ${last.stores} 家 · 收入 ${last.income}</p>` +
         (news ? line("市民来信", news) : "") +
-        (mode === 0 && (c.day === 9 || c.day === 15)
-          ? renderFollowupCard(c) + button("dossier", "查看《谁能停机》卷宗")
+        (mode === 0 && [9, 12, 15, 18].includes(c.day)
+          ? renderFollowupCard(c, audio.activeVoiceId()) + button("dossier", "查看《谁能停机》卷宗")
           : "") +
         (mode === 0 ? renderDockyardFollowupCard(c) : "") +
         (mode === 0 && isRenewalWindow(c.day)
@@ -962,6 +970,7 @@ export function governor(
         factions.map((n, i) => row(n, "<b>" + t.votes[i] + "%</b>")).join("") +
         line("老周", "我替这座城上了三十年夜班。现在我想休息，你为什么不许？") +
         line("渡轮乘客", "我投了反对票。明天早上，渡轮还开吗？") +
+        (mode === 0 ? renderPreVoteOpinionsDisclosure(c) : "") +
         (mode === 0 ? renderPreVoteStakeCard(c) : "") +
         (mode === 0 ? button("dossier", "《谁能停机》调查卷宗", "dark") : "") +
         finalOptions
@@ -1064,8 +1073,35 @@ export function governor(
       cmd = key.replace(/\d+$/, "");
     const idx = selected + area * 12;
     audio.unlock();
-    audio.play("click");
-    if ((cmd === "walk" || cmd === "relocate") && mode === 0) page = cmd;
+    if (cmd !== "playVoice") audio.play("click");
+    if (
+      [
+        "close",
+        "resolve",
+        "next",
+        "end",
+        "inspectGrid",
+        "visit",
+        "epilogue",
+        "dossier",
+        "log",
+        "people",
+        "trade",
+        "foundry",
+        "chapter",
+        "again",
+        "same",
+        "fresh",
+        "reset",
+        "modes",
+      ].includes(cmd)
+    ) {
+      audio.stopVoice();
+    }
+    if (cmd === "playVoice") {
+      const clip = VOICE_CLIPS[id];
+      if (clip) audio.playVoice(id, clip.dataUri, () => render());
+    } else if ((cmd === "walk" || cmd === "relocate") && mode === 0) page = cmd;
     else if (cmd === "returnFamily") page = "family";
     else if (cmd === "respond") {
       c = respond(c, id);
@@ -1262,6 +1298,21 @@ export function governor(
     } else if (cmd === "roster" && mode === 0) {
       c.dossier ??= defaultDossier();
       c.dossier.day8RosterChecked = true;
+    } else if (cmd === "opinions" && mode === 0) {
+      c.dossier ??= defaultDossier();
+      c.dossier.day11OpinionsChecked = true;
+    } else if (cmd === "elevator" && mode === 0) {
+      c.dossier ??= defaultDossier();
+      c.dossier.day11ElevatorChecked = true;
+    } else if (cmd === "elevPolicy" && mode === 0) {
+      c.dossier ??= defaultDossier();
+      c.dossier.elevatorPolicy = id === 2 ? "platform_auto" : "recheck_window";
+    } else if (cmd === "training" && mode === 0) {
+      c.dossier ??= defaultDossier();
+      c.dossier.day17TrainingChecked = true;
+    } else if (cmd === "trainPolicy" && mode === 0) {
+      c.dossier ??= defaultDossier();
+      c.dossier.trainingPolicy = id === 2 ? "keep_overlap" : "stagger_subsidy";
     } else if (cmd === "keeper" && mode === 0) {
       c.dossier ??= defaultDossier();
       c.dossier.day14KeeperAsked = true;

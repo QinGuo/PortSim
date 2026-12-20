@@ -1,13 +1,21 @@
 import type { City } from "./society.ts";
+import { renderVoiceButton } from "./voices.ts";
 
 export type ShutdownProtocol = "default" | "cosign" | "override";
+export type ElevatorPolicy = "default" | "recheck_window" | "platform_auto";
+export type TrainingPolicy = "default" | "stagger_subsidy" | "keep_overlap";
 
 export type ShutdownDossier = {
   day8RosterChecked: boolean;
   day9Visited: boolean;
+  day11OpinionsChecked?: boolean;
+  day11ElevatorChecked?: boolean;
+  elevatorPolicy?: ElevatorPolicy;
   day14MeterChecked: boolean;
   day14KeeperAsked: boolean;
   day15Visited: boolean;
+  day17TrainingChecked?: boolean;
+  trainingPolicy?: TrainingPolicy;
   protocol: ShutdownProtocol;
 };
 
@@ -56,7 +64,40 @@ export type MeterEvidence = {
   payer: string;
 };
 
-export type DayEvidence = FerryEvidence | RosterEvidence | MeterEvidence;
+export type OpinionsEvidence = {
+  kind: "opinions";
+  opinionsChecked: boolean;
+  elevatorChecked: boolean;
+  elevatorPolicy: ElevatorPolicy;
+  ai: number;
+  choice: number;
+  batchRoomCount: number;
+  voiceProxyElderCount: number;
+  unverifiedWithdrawalCount: number;
+  verifiablePct: number;
+  voiceAgentPreserved: boolean;
+  jiaStreetMeterKwh: number;
+  yiStreetMeterKwh: number;
+};
+
+export type GenerationEvidence = {
+  kind: "generation";
+  trainingChecked: boolean;
+  trainingPolicy: TrainingPolicy;
+  ai: number;
+  choice: number;
+  coursePassPct: number;
+  manualResetPassPct: number;
+  rewardOverlap: boolean;
+  canSoloShift: boolean;
+};
+
+export type DayEvidence =
+  | FerryEvidence
+  | RosterEvidence
+  | OpinionsEvidence
+  | MeterEvidence
+  | GenerationEvidence;
 
 export type ShutdownVisualState = {
   stage:
@@ -86,15 +127,20 @@ export function defaultDossier(): ShutdownDossier {
   return {
     day8RosterChecked: false,
     day9Visited: false,
+    day11OpinionsChecked: false,
+    day11ElevatorChecked: false,
+    elevatorPolicy: "default",
     day14MeterChecked: false,
     day14KeeperAsked: false,
     day15Visited: false,
+    day17TrainingChecked: false,
+    trainingPolicy: "default",
     protocol: "default",
   };
 }
 
-function getDossier(c: City): ShutdownDossier {
-  return c.dossier ?? defaultDossier();
+function getDossier(c: City): Required<ShutdownDossier> {
+  return { ...defaultDossier(), ...(c.dossier ?? {}) } as Required<ShutdownDossier>;
 }
 
 function liveGrid(c: City): number[] {
@@ -163,6 +209,16 @@ function getRosterEvidence(c: City): RosterEvidence | undefined {
 function getMeterEvidence(c: City): MeterEvidence | undefined {
   const e = c.log.find((row) => row.day === 14)?.evidence;
   return e && e.kind === "meter" ? e : undefined;
+}
+
+function getOpinionsEvidence(c: City): OpinionsEvidence | undefined {
+  const e = c.log.find((row) => row.day === 11)?.evidence;
+  return e && e.kind === "opinions" ? e : undefined;
+}
+
+function getGenerationEvidence(c: City): GenerationEvidence | undefined {
+  const e = c.log.find((row) => row.day === 17)?.evidence;
+  return e && e.kind === "generation" ? e : undefined;
 }
 
 function resolveReceiverAndPayer(
@@ -304,6 +360,69 @@ export function inspectDay14Meter(c: City): MeterEvidence {
   };
 }
 
+export function inspectDay11Opinions(c: City): OpinionsEvidence {
+  const d = getDossier(c);
+  const choice = c.decisions[2];
+  const hasAudit = c.laws[7];
+  const hasData = c.laws[6];
+  const batchRoomCount = 68400 + c.ai * 3200;
+  const voiceProxyElderCount = 19200 + (c.laws[2] ? 2400 : 0);
+  const unverifiedWithdrawalCount =
+    choice === 1 ? 14800 : hasAudit ? 1200 : 6400;
+  const verifiablePct =
+    choice === 1
+      ? 34
+      : hasAudit && hasData
+        ? 94
+        : hasAudit
+          ? 88
+          : 81;
+  return {
+    kind: "opinions",
+    opinionsChecked: d.day11OpinionsChecked,
+    elevatorChecked: d.day11ElevatorChecked,
+    elevatorPolicy: d.elevatorPolicy,
+    ai: c.ai,
+    choice,
+    batchRoomCount,
+    voiceProxyElderCount,
+    unverifiedWithdrawalCount,
+    verifiablePct,
+    voiceAgentPreserved: choice !== 1,
+    jiaStreetMeterKwh: 18.4,
+    yiStreetMeterKwh: 0.2,
+  };
+}
+
+export function inspectDay17Generation(c: City): GenerationEvidence {
+  const d = getDossier(c);
+  const choice = c.decisions[4];
+  const artsActive = c.levels[5] >= 4 || c.ai >= 4;
+  const coursePassPct = 86 + (c.tech.includes(4) ? 6 : 0);
+  const rewardOverlap = c.contracts[2] > 0 || artsActive;
+  const rawManual =
+    24 +
+    (c.tech.includes(11) ? 26 : 0) +
+    (c.laws[9] ? 20 : 0) +
+    (choice === 2 ? 24 : choice === 0 ? 18 : 0) -
+    (rewardOverlap && d.trainingPolicy !== "stagger_subsidy" ? 22 : 0);
+  const manualResetPassPct = Math.min(96, Math.max(14, rawManual));
+  const canSoloShift =
+    (choice === 0 || choice === 2 || c.laws[9] || c.tech.includes(11)) &&
+    (!rewardOverlap || d.trainingPolicy === "stagger_subsidy" || c.tech.includes(11));
+  return {
+    kind: "generation",
+    trainingChecked: d.day17TrainingChecked,
+    trainingPolicy: d.trainingPolicy,
+    ai: c.ai,
+    choice,
+    coursePassPct,
+    manualResetPassPct,
+    rewardOverlap,
+    canSoloShift,
+  };
+}
+
 export function captureDayEvidence(c: City): DayEvidence | undefined {
   if (c.mode !== 0) return undefined;
   if (c.day === 4) {
@@ -322,7 +441,9 @@ export function captureDayEvidence(c: City): DayEvidence | undefined {
     };
   }
   if (c.day === 8) return inspectDay8Roster(c);
+  if (c.day === 11) return inspectDay11Opinions(c);
   if (c.day === 14) return inspectDay14Meter(c);
+  if (c.day === 17) return inspectDay17Generation(c);
   return undefined;
 }
 
@@ -351,7 +472,21 @@ const ferryLine = (s: RosterEvidence["ferryStatus"]) =>
     unverified: "第 4 天渡轮乘客记录缺失（待核实）。",
   })[s];
 
-export function renderDay8IssuePanel(c: City): string {
+const elevatorPolicyLabel = (p: ElevatorPolicy) =>
+  p === "recheck_window"
+    ? "要求本人复核并排人工窗口"
+    : p === "platform_auto"
+      ? "沿用平台自动归档"
+      : "未修订（沿用平台默认撤单）";
+
+const trainingPolicyLabel = (p: TrainingPolicy) =>
+  p === "stagger_subsidy"
+    ? "已错开补贴时段排晚间实操班"
+    : p === "keep_overlap"
+      ? "维持原观影奖励排期"
+      : "未调整（沿用默认课程时段）";
+
+export function renderDay8IssuePanel(c: City, activeVoiceId = -1): string {
   const d = getDossier(c);
   if (!d.day8RosterChecked) {
     return (
@@ -364,18 +499,51 @@ export function renderDay8IssuePanel(c: City): string {
     ? `共用主馈线（无独立电网）：<b>${r.sharedAreas.join("、")}</b>`
     : "各关键港区均已配备独立电网隔离开关。";
   const blankText = r.blankReclose
-    ? "林岚在值班表末尾圈出：<strong>「复电时间」栏仍是空白</strong>——没有独立电网时，本地无法单独合闸。"
+    ? "林岚在值班表末尾圈出：<b>「复电时间」栏仍是空白</b>——没有独立电网时，本地无法单独合闸。"
     : `已建 ${r.islandGrids} 座独立电网，本地值班表已填明应急切换窗口。`;
   return (
     `<blockquote><strong>值班表 · 云端静默夜诊与吊机记录</strong>` +
     `委托等级 L${r.ai} · 诊室预计恢复 <b>${r.clinicMinutes} 分钟</b> · 吊机停顿 <b>${r.craneMinutes} 分钟</b><br>` +
     `${sharedText}<br>` +
     `${ferryLine(r.ferryStatus)}<br>` +
-    `${blankText}</blockquote>`
+    `${blankText}</blockquote>` +
+    renderVoiceButton(0, activeVoiceId)
   );
 }
 
-export function renderDay14IssuePanel(c: City): string {
+export function renderDay11IssuePanel(c: City, activeVoiceId = -1): string {
+  const d = getDossier(c);
+  const o = inspectDay11Opinions(c);
+  let html = "";
+
+  if (!d.day11OpinionsChecked) {
+    html += `<button data-cmd="opinions" class="dark">抽检机房代理、本人授权与撤回记录</button>`;
+  } else {
+    html +=
+      `<blockquote><strong>抽检记录 · 代理提交与语音授权</strong>` +
+      `同一机房批量提交 <b>${o.batchRoomCount.toLocaleString()}</b> 份 · 依赖语音代理表达的长者授权 <b>${o.voiceProxyElderCount.toLocaleString()}</b> 份 · 未经本人确认撤回 <b>${o.unverifiedWithdrawalCount.toLocaleString()}</b> 份<br>` +
+      `当前方案预计可复核比例 <b>${o.verifiablePct}%</b>；${o.voiceAgentPreserved ? "保留依靠语音代理表达的市民通道。" : "按机房合并可能误删真实长者意见。"}</blockquote>` +
+      renderVoiceButton(1, activeVoiceId);
+  }
+
+  if (!d.day11ElevatorChecked) {
+    html += `<button data-cmd="elevator" class="dark">核查甲乙街老旧电梯工单与电表（代办反例）</button>`;
+  } else {
+    html +=
+      `<blockquote><strong>代办维修反例 · 甲乙街两栋楼投诉同样归零</strong>` +
+      `<b>甲街三号楼</b>（投诉 3→0）：林伯授权语音助手预约，维修员已签收、住户验收结案；曳引电表 <b>${o.jiaStreetMeterKwh.toFixed(1)} kWh/日</b>（正常运行）。<br>` +
+      `<b>乙街七号楼</b>（投诉 4→0）：机房坐席 #0419 批量撤单无本人签收；电表连续 72 小时 <b>${o.yiStreetMeterKwh.toFixed(1)} kWh/日</b> 待机，<b>电梯仍停在一楼</b>。<br>` +
+      `当前规程：<b>${elevatorPolicyLabel(d.elevatorPolicy)}</b></blockquote>` +
+      renderVoiceButton(2, activeVoiceId) +
+      `<div class="wards">` +
+      `<button data-cmd="elevPolicy1" class="${d.elevatorPolicy === "recheck_window" ? "dark" : ""}">要求本人复核并排人工窗口<small>保留语音代报修，撤单须本人确认</small></button>` +
+      `<button data-cmd="elevPolicy2" class="${d.elevatorPolicy === "platform_auto" ? "dark" : ""}">沿用平台自动归档<small>清零更快，无审计难拦静默撤单</small></button>` +
+      `</div>`;
+  }
+  return html;
+}
+
+export function renderDay14IssuePanel(c: City, activeVoiceId = -1): string {
   const d = getDossier(c);
   const m = inspectDay14Meter(c);
   const r8 = getRosterEvidence(c);
@@ -420,10 +588,38 @@ export function renderDay14IssuePanel(c: City): string {
       `<button data-cmd="protocol2" class="${d.protocol === "override" ? "dark" : ""}">修订本地停机权<small>值班工程师单方拉闸</small></button>` +
       `</div>`;
   }
+  if (m.meterChecked || d.day14KeeperAsked) {
+    html += renderVoiceButton(3, activeVoiceId);
+  }
   return html;
 }
 
-export function renderFollowupCard(c: City): string {
+export function renderDay17IssuePanel(c: City, activeVoiceId = -1): string {
+  const d = getDossier(c);
+  const g = inspectDay17Generation(c);
+  if (!d.day17TrainingChecked) {
+    return (
+      `<p>可先核查实训班课程通过率与晚间观影奖励时段是否撞期。</p>` +
+      `<button data-cmd="training" class="dark">比对培训通过率、观影奖励时段与现场复位</button>`
+    );
+  }
+  const clashText = g.rewardOverlap
+    ? "<b>撞期提醒：</b><b>19:30–21:00 观影双倍奖励时段</b>恰好撞上晚间手动复位课，教室空了半间。"
+    : "当前晚间未开启高强度观影双倍奖励，实操课出勤基本稳定。";
+  return (
+    `<blockquote><strong>实训台账 · 线上通过率与现场手动复位</strong>` +
+    `线上/模拟课程通过率 <b>${g.coursePassPct}%</b> · 陌生故障现场手动复位通过率 <b>${g.manualResetPassPct}%</b><br>` +
+    `${clashText}<br>` +
+    `当前排期：<b>${trainingPolicyLabel(d.trainingPolicy)}</b></blockquote>` +
+    renderVoiceButton(4, activeVoiceId) +
+    `<div class="wards">` +
+    `<button data-cmd="trainPolicy1" class="${d.trainingPolicy === "stagger_subsidy" ? "dark" : ""}">错开补贴时段排实操班<small>优先保障晚间手动复位出勤</small></button>` +
+    `<button data-cmd="trainPolicy2" class="${d.trainingPolicy === "keep_overlap" ? "dark" : ""}">维持原观影奖励排期<small>保留晚间双倍积分时段</small></button>` +
+    `</div>`
+  );
+}
+
+export function renderFollowupCard(c: City, activeVoiceId = -1): string {
   if (c.mode !== 0) return "";
   if (c.day === 9) {
     const r8 = getRosterEvidence(c);
@@ -434,6 +630,28 @@ export function renderFollowupCard(c: City): string {
         : `今早林岚复核了变电站值班表：${r8.islandGrids} 座独立电网的应急切换窗口已留档。${ferryLine(r8.ferryStatus)}`
       : `昨日未调阅夜诊与吊机值班表，哪些医院与港口共用线路仍<b>待核实</b>。`;
     return `<blockquote><strong>次日回访 · 变电站值班表</strong>${body}</blockquote>`;
+  }
+  if (c.day === 12) {
+    const o11 = getOpinionsEvidence(c);
+    if (!o11) return "";
+    if (!o11.opinionsChecked && !o11.elevatorChecked) {
+      return (
+        `<blockquote><strong>次日回访 · 请愿与维修窗口</strong>` +
+        `昨日未抽检机房代理与甲乙街电梯工单，真实授权率与电梯运行状态<b>待核实</b>。</blockquote>`
+      );
+    }
+    const parts: string[] = [];
+    if (o11.opinionsChecked) {
+      parts.push(
+        `代理抽检：预计可复核 <b>${o11.verifiablePct}%</b>（${o11.voiceAgentPreserved ? "保留语音代理长者通道" : "合并机房可能淹没真实意见"}）。`,
+      );
+    }
+    if (o11.elevatorChecked) {
+      parts.push(
+        `甲乙街电梯回访：甲街正常运行，乙街已按「${elevatorPolicyLabel(o11.elevatorPolicy)}」处置。`,
+      );
+    }
+    return `<blockquote><strong>次日回访 · 意见复核与电梯窗口</strong>${parts.join("<br>")}</blockquote>`;
   }
   if (c.day === 15) {
     const m14 = getMeterEvidence(c);
@@ -462,12 +680,68 @@ export function renderFollowupCard(c: City): string {
       `停机条款：${protocolLabel(m14.protocol)}（接诊：${m14.receiver}）</blockquote>`
     );
   }
+  if (c.day === 18) {
+    const g17 = getGenerationEvidence(c);
+    if (!g17) return "";
+    if (!g17.trainingChecked) {
+      return (
+        `<blockquote><strong>次日回访 · 维修栈桥</strong>` +
+        `昨日未核查实训通过率与观影奖励撞期情况，年轻学徒能否独立复位<b>待核实</b>。</blockquote>`
+      );
+    }
+    const readyText = g17.canSoloShift
+      ? `实操摸底通过率 <b>${g17.manualResetPassPct}%</b>，学徒已能在老周旁独立完成陌生故障手动复位。`
+      : `实操摸底通过率仅 <b>${g17.manualResetPassPct}%</b>，${g17.rewardOverlap ? "晚间观影奖励仍分流了练习时间，" : ""}老周暂时不敢把独班钥匙交出去。`;
+    return (
+      `<blockquote><strong>次日回访 · 维修栈桥实操</strong>${readyText}</blockquote>` +
+      renderVoiceButton(5, activeVoiceId)
+    );
+  }
   return "";
 }
 
-export function renderDossierModal(c: City, currentArea: number): string {
+export function renderPreVoteOpinionsDisclosure(c: City): string {
+  if (c.mode !== 0) return "";
+  const o11 = getOpinionsEvidence(c);
+  if (!o11 || (!o11.opinionsChecked && !o11.elevatorChecked)) {
+    return `<blockquote><strong>公投前核验披露 · 十万份意见</strong>第 11 天未抽检机房代理与本人授权记录，可复核意见占比<b>待核实</b>。</blockquote>`;
+  }
+  return (
+    `<blockquote><strong>公投前核验披露 · 十万份意见</strong>` +
+    (o11.opinionsChecked
+      ? `抽检估算 <b>${o11.verifiablePct}%</b> 意见可追溯复核（${o11.voiceAgentPreserved ? "已保留依靠语音代理表达的长者意见" : "机房合并曾压低部分代理发言权"}）。`
+      : "代理抽检记录：<b>待核实</b>。") +
+    (o11.elevatorChecked
+      ? `<br>甲乙街代办规程：<b>${elevatorPolicyLabel(o11.elevatorPolicy)}</b>。`
+      : "") +
+    `</blockquote>`
+  );
+}
+
+export function renderPostVoteTrestleNote(c: City, activeVoiceId = -1): string {
+  if (c.mode !== 0 || c.final < 0) return "";
+  const g17 = getGenerationEvidence(c);
+  if (!g17 || !g17.trainingChecked) {
+    return `<blockquote><strong>公投次日回访 · 维修栈桥值班</strong>第 17 天未核查培训与奖励撞期，年轻技工能否独立值班<b>待核实</b>。</blockquote>`;
+  }
+  const msg = g17.canSoloShift
+    ? `实训班陌生故障手动复位通过率 <b>${g17.manualResetPassPct}%</b>，公投次日两名年轻技工在老周交接后独立站上了维修栈桥早班。`
+    : `实训班陌生故障手动复位通过率 <b>${g17.manualResetPassPct}%</b>，公投次日维修栈桥仍需退休师傅返岗压阵（排期：${trainingPolicyLabel(g17.trainingPolicy)}）。`;
+  return (
+    `<blockquote><strong>公投次日回访 · 维修栈桥值班</strong>${msg}</blockquote>` +
+    renderVoiceButton(5, activeVoiceId)
+  );
+}
+
+export function renderDossierModal(
+  c: City,
+  currentArea: number,
+  activeVoiceId = -1,
+): string {
   const r8 = getRosterEvidence(c);
+  const o11 = getOpinionsEvidence(c);
   const m14 = getMeterEvidence(c);
+  const g17 = getGenerationEvidence(c);
   const f4 = getFerryEvidence(c);
   const vis = computeShutdownVisual(c, currentArea);
 
@@ -484,7 +758,27 @@ export function renderDossierModal(c: City, currentArea: number): string {
           `委托等级 L${r8.ai} · 诊室恢复 <b>${r8.clinicMinutes} 分钟</b> · 吊机停顿 <b>${r8.craneMinutes} 分钟</b><br>` +
           `共用主线港区：${r8.sharedAreas.join("、") || "无（已隔离）"}<br>` +
           `${r8.blankReclose ? "值班表备注：<b>「复电时间」栏空白</b>。" : `值班表备注：已记录 ${r8.islandGrids} 座独立电网应急切换。`}<br>` +
-          `${ferryLine(r8.ferryStatus)}</blockquote>`;
+          `${ferryLine(r8.ferryStatus)}</blockquote>` +
+          renderVoiceButton(0, activeVoiceId);
+
+  const sec11 =
+    !o11
+      ? c.day <= 11
+        ? `<p>第 11 天「十万份意见」尚未发生，待事件触发后可抽检代理与电梯工单。</p>`
+        : `<p>第 11 天代理与电梯核查记录缺失（旧档或跳过），状态：<b>待核实</b>。</p>`
+      : !o11.opinionsChecked && !o11.elevatorChecked
+        ? `<blockquote><strong>卷二 · 第 11 天代理意见与甲乙街电梯（待核实）</strong>` +
+          `当日未抽检机房代理授权与电梯工单电表，真实可复核比例与撤单情况<b>待核实</b>。</blockquote>`
+        : `<blockquote><strong>卷二 · 第 11 天代理意见与甲乙街电梯</strong>` +
+          (o11.opinionsChecked
+            ? `机房批量提交 ${o11.batchRoomCount.toLocaleString()} · 语音代理长者 ${o11.voiceProxyElderCount.toLocaleString()} · 未确认撤回 ${o11.unverifiedWithdrawalCount.toLocaleString()}（可复核 <b>${o11.verifiablePct}%</b>）。<br>`
+            : `代理意见抽检：<b>待核实</b>。<br>`) +
+          (o11.elevatorChecked
+            ? `甲街电表 <b>${o11.jiaStreetMeterKwh.toFixed(1)} kWh/日</b>（本人验收结案） vs 乙街 <b>${o11.yiStreetMeterKwh.toFixed(1)} kWh/日</b>（平台批量撤单、<b>电梯仍停在一楼</b>）；规程：${elevatorPolicyLabel(o11.elevatorPolicy)}。`
+            : `甲乙街电梯电表对照：<b>待核实</b>。`) +
+          `</blockquote>` +
+          (o11.opinionsChecked ? renderVoiceButton(1, activeVoiceId) : "") +
+          (o11.elevatorChecked ? renderVoiceButton(2, activeVoiceId) : "");
 
   const sec2 =
     !m14
@@ -492,27 +786,44 @@ export function renderDossierModal(c: City, currentArea: number): string {
         ? `<p>第 14 天电表与备用站手册尚未触发，待「虚焊的刹车踏板」事件开放后核验。</p>`
         : `<p>第 14 天电表核验记录缺失（旧档或跳过），状态：<b>待核实</b>。</p>`
       : !m14.meterChecked
-        ? `<blockquote><strong>卷二 · 第 14 天变电站电表与会签手册（待核实）</strong>` +
+        ? `<blockquote><strong>卷三 · 第 14 天变电站电表与会签手册（待核实）</strong>` +
           `当日未比对调度日志与电表，降载延迟情况<b>待核实</b>。<br>` +
           `委托等级 L${m14.ai} · 当日决策：${["人工转接", "继续运行", "安全停机"][m14.choice] ?? "未记录"}<br>` +
           `备用站条款：${m14.keeperAsked ? protocolLabel(m14.protocol) : "未询问守站人（待核实）"}</blockquote>`
-        : `<blockquote><strong>卷二 · 第 14 天变电站电表与会签手册</strong>` +
+        : `<blockquote><strong>卷三 · 第 14 天变电站电表与会签手册</strong>` +
           `核验结论：<b>电表比暂停通知晚十一分钟才开始降载</b>（委托 L${m14.ai}${m14.forcedLoad ? " · 低委托下仍存并网/港口强制负载" : ""}）。<br>` +
           `接管依据：<b>${basisLabel(m14.takeoverBasis)}</b><br>` +
           `停机条款：${m14.keeperAsked ? protocolLabel(m14.protocol) : "未询问守站人（沿用旧规）"}<br>` +
-          `误停接诊方：${m14.receiver}<br>赔付承担方：${m14.payer}</blockquote>`;
+          `误停接诊方：${m14.receiver}<br>赔付承担方：${m14.payer}</blockquote>` +
+          renderVoiceButton(3, activeVoiceId);
+
+  const sec17 =
+    !g17
+      ? c.day <= 17
+        ? `<p>第 17 天「不必上班的一代」尚未触发，待事件开放后核查实训与观影奖励撞期。</p>`
+        : `<p>第 17 天实训与现场复位记录缺失（旧档或跳过），状态：<b>待核实</b>。</p>`
+      : !g17.trainingChecked
+        ? `<blockquote><strong>卷四 · 第 17 天培训复位与维修栈桥（待核实）</strong>` +
+          `当日未比对课程通过率与观影奖励撞期，现场独立复位能力<b>待核实</b>。</blockquote>`
+        : `<blockquote><strong>卷四 · 第 17 天培训复位与维修栈桥</strong>` +
+          `线上通过率 <b>${g17.coursePassPct}%</b> · 陌生故障手动复位 <b>${g17.manualResetPassPct}%</b> · ${g17.rewardOverlap ? "晚间观影奖励与复位课撞期" : "未发生时段撞期"}<br>` +
+          `排期调整：${trainingPolicyLabel(g17.trainingPolicy)} · 结论：${g17.canSoloShift ? "年轻技工可独立值班" : "仍需退休师傅压阵"}</blockquote>` +
+          renderVoiceButton(4, activeVoiceId) +
+          renderVoiceButton(5, activeVoiceId);
 
   const sec3 =
-    `<blockquote><strong>卷三 · 当前配电室三维现场（${AREA_NAMES[currentArea]}）</strong>` +
+    `<blockquote><strong>卷五 · 当前配电室三维现场（${AREA_NAMES[currentArea]}）</strong>` +
     `现场状态：<b>${vis?.label ?? "未激活"}</b><br>` +
-    `本卷宗只作事实留痕与回放核验，不直接更改经济结算或六群体公投计票。</blockquote>` +
+    `本卷宗只作事实留痕、原声核验与回放查证，不直接更改经济结算或六群体公投计票。</blockquote>` +
     `<button data-cmd="inspectGrid" class="primary">查看本区配电室三维现场</button>`;
 
   return (
     `<small>二十日标准局　/　调查卷宗</small><h2>谁能停机</h2>` +
-    `<p>汇总第 4、8、14 天及次日回访的可查证材料。缺失或未核验的记录一律标为「待核实」，不作事后补造。</p>` +
+    `<p>汇总第 4、8、11、14、17 天及次日回访的可查证材料与离线原声证词。缺失或未核验的记录一律标为「待核实」，不作事后补造。</p>` +
     sec1 +
+    sec11 +
     sec2 +
+    sec17 +
     sec3
   );
 }

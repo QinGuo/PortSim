@@ -1,5 +1,25 @@
 # 版本记录（CHANGELOG）
 
+## [未发布 / 1.8.0-x1.16] - 2026-12-20
+
+### 新增与升级（`GDD.md 12.2 / 13.1` 五次危机完整取证链 + 百炼 `cosyvoice-v3-flash` 离线原声证词）
+- **百炼高性价比语音管线（`tools/visual/gen_voices.py` / `voices.ts` / `audio.ts`）**：
+  - 核查实盘 `cn-beijing` 价格后选用 **`cosyvoice-v3-flash`（`1.0 元/万字符`，64 内置系统音色）**，一次合成全 6 段证词（`longanli_v3 / longlaobo_v3 / longyingjing_v3 / longtian_v3 / longyingxun_v3 / longanyun_v3`，约 260 字 / ~`0.026 元`）。
+  - 经 `ffmpeg silenceremove` 去首尾静音压制为通用 `24 kHz 20 kbps` 单声道 MP3（原文件存 `.gitignore` 的 `art/source/voices/`，总时长 `55.7 s`、原始 `111,360 B` / Base64 `148,618` 字符），兼容 Mac mini Safari、iOS/WebView 与 Chrome。
+  - `audio.ts` 新增单通道 `HTMLAudioElement` 播放控制，支持重按停止、静音与关窗/切页瞬时截停。
+- **五次危机完整取证链（`shutdown.ts` / `epilogues.ts` / `governor.ts` / `style.css`）**：
+  - **第 11 天《十万份意见》+ `12.2` 甲乙街电梯代办撤单反例**：抽检机房批量提交 vs 语音代理长者授权，对照甲街三号楼（`18.4 kWh/日` 本人验收）与乙街七号楼（`0.2 kWh/日` 坐席 `#0419` 批量撤单、电梯仍停在一楼），支持切换「要求本人复核并排人工窗口 / 沿用平台自动归档」，联动第 12 天回访与第 20 天公投前可复核意见占比披露。
+  - **第 17 天《不必上班的一代》+ `13.1` 维修栈桥实操回访**：核查线上通过率 vs 陌生故障手动复位及 `19:30–21:00` 观影双倍奖励撞期，支持错峰实操排班，联动第 18 天与公投次日维修栈桥独立值班。
+  - 《谁能停机》调查卷宗扩展为 **卷一至卷五**（统一嵌入 `playVoice0..5`）；修复 `shutdown.ts` 三处正文 `<strong>` 改为 `<b>` 消除块级冒号换行。
+- `tests.mjs` 新增 4 项单测（合计 **`76/76`**）；新增 `forensic-voice-check.mjs` 实机验收脚本。
+
+### 验收与性能
+- `npm test` **76/76 PASS**（0.28 s）；`npm run build` PASS（`dist/index.html` **`2,701,157 B`** / gzip **`1,093.77 kB`**，较上版 **`+162,485 B` / `+158.7 KiB`**，低于 `175 KiB` 预算）。
+- 9 机位 3D SxS 对照（vs `1.8.0-x1.15`）：**全部 9 个视角 `changed_pct: 0.0`、`mean_delta: 0.0`、`luma_diff: 0.0`**。
+- `forensic-voice-check.mjs` + 其余 **17 套** Radeon 780M GPU 套件（合计 **18/18**）**全绿**；`apex-check` 实测节能 **`24.4`** / 均衡 **`50.0`** / 高画质 **`48.7`** / 极致 **`45.0 FPS`**，Bloom 过曝 **`0.0003% / 0.0076%`**；`320×640` 竖屏 **`doc: 0, dlg: 0`** 零溢出。
+
+---
+
 ## [未发布 / 1.8.0-x1.15] - 2026-12-20
 
 ### 新增与升级（微距材质精准掩码 + 全 6 篇街头尾声百炼插画）

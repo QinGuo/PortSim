@@ -1355,6 +1355,33 @@ main.home .homeBrand small {
   gap: 8px;
   margin: 10px 0 12px;
 }
+.voice-chip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 8px 0 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.35;
+  background: #efe4cc;
+  color: #173a47;
+  border: 1px solid #d7c5a0;
+  white-space: normal;
+  word-break: break-word;
+  cursor: pointer;
+}
+.voice-chip:hover {
+  background: #e6d7b8;
+}
+.voice-chip.dark {
+  background: #184757;
+  color: #f7f1e1;
+  border-color: #184757;
+}
 
 /* Mac mini Widescreen Desktop Command Layout for In-Game Modes */
 @media (min-width: 980px) {

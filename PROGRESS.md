@@ -1,35 +1,37 @@
 # 《潮汐：临湾港》（PortSim）当前进度
 
 > 最后更新：`2026-12-20`  
-> 当前版本：`1.8.0-x1.15`（基线标签 `v1.8.0-handover`，已完成阶段三任务 A–D、画质冲顶 `1.8.0-x1.6/x1.7`、**`GDD.md` 第 14 节远期一至五全部 `5/5` 闭环**、**实时三维首页航程大厅**、**百炼 6 头像 + 9 事件/公投横幅 + 6 街头尾声插画**、**远景隔海三城 3D 天际线** 及 **微距红砖/混凝土/工业烤漆精准掩码**）  
+> 当前版本：`1.8.0-x1.16`（基线标签 `v1.8.0-handover`，已完成阶段三任务 A–D、画质冲顶 `1.8.0-x1.6/x1.7`、**`GDD.md` 第 14 节远期一至五全部 `5/5` 闭环**、**`12.2 / 13.1` 五次危机完整取证链与甲乙街电梯反例**、**实时三维首页航程大厅**、**百炼 6 头像 + 9 事件/公投横幅 + 6 街头尾声插画 + 6 段 `cosyvoice-v3-flash` 离线原声证词**、**远景隔海三城 3D 天际线** 及 **微距红砖/混凝土/烤漆精准掩码**）  
 > 工作主机：X1 Lite（`AMD Ryzen 7 255` / `AMD Radeon 780M` / Fedora 45 / Node `24.22.3` / Blender `5.3.0`）
 
 ---
 
-## 1. 本轮完成状态（`1.8.0-x1.15`：微距材质精准掩码 + 6 篇街头尾声百炼插画）
+## 1. 本轮完成状态（`1.8.0-x1.16`：五次危机完整取证链 + 百炼 `cosyvoice-v3-flash` 离线原声证词）
 
-- [x] **微距材质掩码精修（`finishes.ts`）**：缓存键升至 `ultra-v4-*`，锁存未扰动线性基色 `baseCol`；`brick` 掩码精确锁定 `0xb7583d`（旧港红砖仓库/钟楼，`smoothstep(.024,.036)`），彻底清除龙门吊、集装箱、木长椅与树干上的误伤灰缝；`concreteMask` 补低饱和保护排除高饱和 `coral/amber` 构件；为 `coral`（`0xd16d4b`）与跨海桥红（`0xd75638`）零额外采样注入缎面烤漆粗糙度（`0.36–0.68`），Bloom 零反弹。
-- [x] **6 篇街头尾声百炼 16:9 插画（`banners.ts` / `epilogues.ts` / `bailian-game-art` skill）**：使用 `qwen-image-3.0` 生成并经视觉 QA 重绘 `costly_freedom`（消除挂牌文字/数字杂字）后定稿全 6 篇 `GDD.md` `13.3` 尾声微缩黏土插画（`480×270` WebP `q=70`，原始合计 **`65,674 B` / `64.1 KiB`**，单文件总增量 **`+88,459 B` / `+86.4 KiB`**，严格低于 `130 KiB` 预算）；独立导出 `EPILOGUE_BANNERS` 与 `epilogueBannerImg`，保持原 `BANNERS` 9 键契约不动，支持多尾声 `.pairs` 切换即时换图与旧档/未触发档干净省略。
-- [x] **自动化验证 scripts（`material-epilogue-check.mjs` / `tests.mjs`）**：新增 2 项单测（合计 **`72/72`**）与专属实机检查脚本，验证 6 篇唯一 `480×270` 解码、旧港红砖灰缝保留及 `320×640` 竖屏零溢出。
+- [x] **百炼 `cosyvoice-v3-flash` 离线原声管线（`tools/visual/gen_voices.py` / `voices.ts` / `audio.ts`）**：核查实盘 `cn-beijing` 价格后选用性价比最高的 **`cosyvoice-v3-flash`（`1.0 元/万字符`，64 内置系统音色）** 一次合成全部 6 段证词（`longanli_v3 / longlaobo_v3 / longyingjing_v3 / longtian_v3 / longyingxun_v3 / longanyun_v3`）；经 `ffmpeg silenceremove` 压制为通用 `24 kHz 20 kbps` 单声道 MP3（原文件存 `.gitignore` 的 `art/source/voices/`，总时长 `55.7 s`、原始 `111,360 B` / Base64 `148,618` 字符）；`audio.ts` 支持单通道互斥播放、重按停播、静音与关窗/切页瞬时截停。
+- [x] **`GDD.md 12.2 / 13.1` 五次危机完整取证链（`shutdown.ts` / `epilogues.ts` / `governor.ts` / `style.css`）**：
+  - **第 11 天《十万份意见》+ 甲乙街电梯代办撤单反例**：新增代理授权/撤回抽检与甲街（`18.4 kWh/日` 本人验收）vs 乙街（`0.2 kWh/日` 坐席 `#0419` 批量撤单、电梯仍停在一楼）对照抽屉，联动第 12 天回访与第 20 天公投前可复核意见占比披露。
+  - **第 17 天《不必上班的一代》+ 维修栈桥实操回访**：核查线上通过率 vs 陌生故障手动复位及 `19:30–21:00` 观影双倍奖励撞期，支持错峰实操排班，联动第 18 天与公投次日维修栈桥独立值班。
+  - **五卷调查卷宗**：扩展至卷一至卷五（含 `playVoice0..5`），严格 `mode === 0` 隔离、经济/计票零修改、未查/旧档标 **`待核实`** 不剧透；并修复 `shutdown.ts` 三处正文 `<strong>` 改为 `<b>` 避免块级冒号换行。
 
 ---
 
-## 2. 自动化测试验收结果（`1.8.0-x1.15`）
+## 2. 自动化测试验收结果（`1.8.0-x1.16`）
 
 | 测试项 | 运行环境 | 结果 | 耗时 / 指标 | 覆盖内容 |
 | --- | --- | :---: | ---: | --- |
-| `npm test` | Node `24.22.3` | **PASS (72/72)** | 0.26 s | 既有 70 项 + 新增 2 项（6 尾声插画预算上限、`aria-hidden`、旧档干净省略） |
-| `npm run build` | Node `24.22.3` | **PASS** | 1.13 s | TS 严格检查、三 GLB + 6 头像 + 9 横幅 + 6 尾声插画内联单文件（`2,538,672 B` / gzip `983.20 kB`，增量 `+88,459 B`） |
-| `tools/visual/sxs.sh compare` | Radeon 780M (`DISPLAY=:0`) | **PASS** | 9 机位 | vs `.sxs/before`（`x1.14`）：变更精准锁定龙门吊/集装箱/长椅（`harbor-dock` `5.11%`，`+0.2`），其余 8 机位 `luma_diff: 0.0` |
-| `node material-epilogue-check.mjs` | Radeon 780M (`DISPLAY=:0`) | **PASS** | — | 6 篇唯一 `480×270` 解码、`.pairs` 动态换图、旧港红砖灰缝保留、`320×640` 零溢出（`doc: 0, dlg: 0`） |
-| 16 套 GPU E2E 全量顺序回归 | Radeon 780M (`DISPLAY=:0`) | **PASS (16/16)** | — | 合计 **17/17 全绿**；`apex-check`（**`25.0 / 48.7 / 50.6 / 47.5 FPS`**，Bloom `0.0003% / 0.0076%`）、`finale`、`portrait`、`foundry-treaty`、`home`、`epilogue`、`shutdown`、`shop`、`taskc`、`smoke`、`CHECK_SHARE`、`standard`、`lighting`、`stills`、`views`、`districts` |
+| `npm test` | Node `24.22.3` | **PASS (76/76)** | 0.28 s | 既有 72 项 + 新增 4 项（Day 11/12/17/18/20/栈桥联动、不剧透、零经济计票修改、6 段原声格式与音量上限） |
+| `npm run build` | Node `24.22.3` | **PASS** | 1.17 s | TS 严格检查、全资产内联单文件（`2,701,157 B` / gzip `1,093.77 kB`，增量 **`+162,485 B` / `+158.7 KiB`**，低于 `175 KiB` 预算） |
+| `tools/visual/sxs.sh compare` | Radeon 780M (`DISPLAY=:0`) | **PASS** | 9 机位 | vs `1.8.0-x1.15`：**全部 9 个视角 `changed_pct: 0.0`、`mean_delta: 0.0`、`luma_diff: 0.0`** |
+| `node forensic-voice-check.mjs` | Radeon 780M (`DISPLAY=:0`) | **PASS** | — | 6/6 Chromium MP3 解码（`8.3–11.4 s` / 峰值 `0.414–0.682`）、切换/静音/关窗截停、五卷卷宗与 `320×640` 零溢出 |
+| 17 套 GPU E2E 全量顺序回归 | Radeon 780M (`DISPLAY=:0`) | **PASS (17/17)** | — | 合计 **18/18 全绿**；`apex-check`（**`24.4 / 50.0 / 48.7 / 45.0 FPS`**，Bloom `0.0003% / 0.0076%`）；`shutdown-check` 复验全绿 |
 
 ---
 
 ## 3. 尚未解决的问题
 
-1. **可选远期叙事支线细项**：`13.1` 第 11/17 天深度调查明细、`12.2` 甲乙街电梯代办撤单反例、`12.3` 其余 4 项长期现场证据。
-2. **外部真人与多端压测**：`three-mornings-blind-sheet.png` 5 人真人盲测与安卓/iOS/小红书内置浏览器 10 分钟发热采样。
+1. **外部真人与多端压测**：`three-mornings-blind-sheet.png` 5 人真人盲测与安卓/iOS/小红书内置浏览器 10 分钟发热采样。
+2. **正式发行整备**：尚未打包独立 `1.0-rc1` 发布候选说明、操作速查卡与外部试玩记录表。
 
 ---
 
