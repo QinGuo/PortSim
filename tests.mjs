@@ -1989,8 +1989,11 @@ test("世界观图文指南与标准局就任简报正确嵌入横幅与三户�
 });
 
 import {
+  CAST_VOICE_BASE_ID,
+  CAST_VOICE_CLIPS,
   WELCOME_VOICE_CLIP,
   WELCOME_VOICE_ID,
+  renderCastVoiceButton,
   renderWelcomeVoiceButton,
 } from "./voices.ts";
 
@@ -2040,4 +2043,48 @@ test("standard.mjs 固定种子 seed=42 全程 20 天稳定达成委托与分区
   const t = tally(c);
   assert.equal(t.split, true);
   assert.equal(tally(ratify(c, 3)).score, true);
+});
+
+test("百炼 cosyvoice-v3-flash 三户自述语音无剧透、互斥编号独立且不改既有数组", () => {
+  assert.equal(VOICE_CLIPS.length, 6);
+  assert.equal(WELCOME_VOICE_CLIP.index, 100);
+  assert.equal(CAST_VOICE_CLIPS.length, 3);
+  const expectedIds = ["cast_zhou", "cast_tang", "cast_lin"];
+  const expectedNames = ["老周", "阿棠", "林岚"];
+  for (let i = 0; i < 3; i++) {
+    const clip = CAST_VOICE_CLIPS[i];
+    assert.equal(clip.id, expectedIds[i]);
+    assert.equal(clip.index, CAST_VOICE_BASE_ID + i);
+    assert.equal(clip.model, "cosyvoice-v3-flash");
+    assert.ok(clip.dataUri.startsWith("data:audio/mpeg;base64,"));
+    assert.ok(clip.durationSec >= 5 && clip.durationSec <= 14);
+    assert.ok(clip.dataUri.length <= 28000, `${clip.id} too large: ${clip.dataUri.length}`);
+    assert.doesNotMatch(clip.transcript, /十一分钟|摇篮协议|停在一楼/);
+    assert.match(renderCastVoiceButton(i, "id", -1), new RegExp(`data-id="playCast${i}"`));
+    assert.match(renderCastVoiceButton(i, "id", -1), new RegExp(`▶ 听${expectedNames[i]}自述`));
+    assert.match(renderCastVoiceButton(i, "cmd", clip.index), new RegExp(`⏹ 停止${expectedNames[i]}自述`));
+  }
+  assert.equal(renderCastVoiceButton(9), "");
+});
+
+test("图文指南弹窗含精简防孤行标题、六种航程对比折叠表与三户自述按钮", () => {
+  const html = renderWorldGuideModal("home");
+  assert.match(html, /class="world-guide"/);
+  assert.match(html, /临湾港：故事背景与执政指南/);
+  assert.match(html, /<details class="guide-modes">/);
+  for (const modeTitle of [
+    "临湾港的六天",
+    "二十日标准局",
+    "云端断供",
+    "就业转型",
+    "四城战役",
+    "自由沙盒",
+  ]) {
+    assert.ok(html.includes(modeTitle), `Missing mode ${modeTitle} in guide table`);
+  }
+  assert.match(html, /data-id="playCast0"/);
+  assert.match(html, /data-id="playCast1"/);
+  assert.match(html, /data-id="playCast2"/);
+  assert.match(html, /mode=1/);
+  assert.match(html, /mode=4/);
 });

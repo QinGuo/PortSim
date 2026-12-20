@@ -1,5 +1,23 @@
 # 版本记录（CHANGELOG）
 
+## [未发布 / 1.8.0-x1.19] - 2026-12-20
+
+### 新增与升级（图文指南防孤行排版、六航程对比表与三户原声自述）
+- **零孤行自适应排版（`tutorial.ts` / `style.css`）**：
+  - 指南弹窗独立包裹于 `.world-guide`，新增 `dialog:has(.world-guide)` 宽窄屏自适应边距；主标题精简为单行 `临湾港：故事背景与执政指南`，全部 5 个分节 `<h3>` 收敛至单行，配合 `text-wrap: balance/pretty` 消除手机端单字孤行。
+- **可折叠「🧭 六种航程怎么选？」对比表（`tutorial.ts` / `main.ts` / `governor.ts`）**：
+  - 新增 `<details class="guide-modes">` 涵盖全部 6 种航程（定位徽章 + 一句话玩法 + 直达链接），在切换语音触发弹窗重绘时保留展开状态与滚动位置。
+- **三户无剧透原声自述（`tools/visual/gen_voices.py` / `voices.ts`）**：
+  - 复用 `cosyvoice-v3-flash` 合成 `cast_zhou`（`longanyun_v3`，`8.69 s` / `17,376 B`）、`cast_tang`（`longxiaochun_v3`，`8.35 s` / `16,704 B`）、`cast_lin`（`longanli_v3`，`9.84 s` / `19,680 B`），独立导出 `CAST_VOICE_BASE_ID = 101`、`CAST_VOICE_CLIPS` 与 `renderCastVoiceButton`，不改变既有 `VOICE_CLIPS` 6 段取证数组与 `WELCOME_VOICE_CLIP`。
+- `tests.mjs` 新增 2 项单测（合计 **`84/84`**）。
+
+### 验收与性能
+- `npm test` **84/84 PASS**（0.29 s）；`npm run build` PASS（`dist/index.html` **`2,830,600 B`** / gzip **`1,174.02 kB`**，较上版 **`+76,786 B` / `+74.99 KiB`**）。
+- 9 机位 SxS 对照（vs `1.8.0-x1.18`）：**全部 9 个视角 `changed_pct: 0.0`、`luma_diff: 0.0`**。
+- `tutorial-check.mjs`：**4 段开场/人物 MP3 解码与互斥播停**、`1280×800` / `390×844` / `320×640` 三视口 **7 个标题 100% 单行零孤行零溢出**；其余 18 套 Radeon 780M GPU 套件合计 **19/19 全绿**；`apex-check` 实测 `25.0 / 49.3 / 59.4 / 46.2 FPS`。
+
+---
+
 ## [未发布 / 1.8.0-x1.18] - 2026-12-20
 
 ### 新增与升级（百炼 `cosyvoice-v3-flash` 开场欢迎导语 + `standard.mjs` 确定性回归种子）

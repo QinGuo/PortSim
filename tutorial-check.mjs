@@ -9,7 +9,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { WELCOME_VOICE_CLIP } from "./voices.ts";
+import { CAST_VOICE_CLIPS, WELCOME_VOICE_CLIP } from "./voices.ts";
 
 const DIST = path.resolve("dist/index.html");
 const HOME_URL = pathToFileURL(DIST).href;
@@ -26,6 +26,32 @@ async function settleFrames(page, ms = 220) {
       ),
   );
   if (ms > 0) await page.waitForTimeout(ms);
+}
+
+async function checkGuideHeadingsSingleLine(page, label) {
+  const report = await page.evaluate(() => {
+    const els = [
+      ...document.querySelectorAll(".world-guide h2, .world-guide h3, .guide-modes-summary > span"),
+    ];
+    return els.map((el) => {
+      const r = el.getBoundingClientRect();
+      const cs = getComputedStyle(el);
+      const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.35;
+      return {
+        text: el.textContent?.trim(),
+        h: Number(r.height.toFixed(1)),
+        lh: Number(lh.toFixed(1)),
+        ok: r.height <= lh * 1.45,
+      };
+    });
+  });
+  for (const row of report) {
+    assert.ok(
+      row.ok,
+      `${label}: heading wrapped/orphan -> ${JSON.stringify(row)}`,
+    );
+  }
+  return report.length;
 }
 
 async function checkMobileOverflow(page, label) {
@@ -124,34 +150,47 @@ async function main() {
     }
     const dlgText = await p.locator("dialog").innerText();
     assert.match(dlgText, /《摇篮协议》公投/);
-    assert.match(dlgText, /顶栏四大指标速查/);
+    assert.match(dlgText, /顶栏四大指标一眼看懂/);
+    assert.match(dlgText, /六种航程怎么选？/);
     assert.match(dlgText, /老周与女儿小满/);
     const guideScrollTop = await p.evaluate(() => document.querySelector("dialog").scrollTop);
     assert.equal(guideScrollTop, 0, `World Guide modal should open at top, got scrollTop=${guideScrollTop}`);
 
-    // Verify Web Audio MP3 decode of welcome narrator clip
-    const audioStats = await p.evaluate(async (dataUri) => {
-      const res = await fetch(dataUri);
-      const buf = await res.arrayBuffer();
+    // Verify Web Audio MP3 decode of welcome narrator clip + 3 cast greeting clips
+    const audioStats = await p.evaluate(async (uris) => {
       const AC = window.AudioContext || window.webkitAudioContext;
       const ac = new AC();
+      const out = [];
       try {
-        const decoded = await ac.decodeAudioData(buf);
-        const ch = decoded.getChannelData(0);
-        let peak = 0;
-        for (let i = 0; i < ch.length; i++) {
-          const a = Math.abs(ch[i]);
-          if (a > peak) peak = a;
+        for (const [id, dataUri] of uris) {
+          const res = await fetch(dataUri);
+          const buf = await res.arrayBuffer();
+          const decoded = await ac.decodeAudioData(buf);
+          const ch = decoded.getChannelData(0);
+          let peak = 0;
+          for (let i = 0; i < ch.length; i++) {
+            const a = Math.abs(ch[i]);
+            if (a > peak) peak = a;
+          }
+          out.push({ id, dur: Number(decoded.duration.toFixed(2)), peak: Number(peak.toFixed(3)) });
         }
-        return { dur: Number(decoded.duration.toFixed(2)), peak: Number(peak.toFixed(3)) };
+        return out;
       } finally {
         await ac.close();
       }
-    }, WELCOME_VOICE_CLIP.dataUri);
-    assert.ok(audioStats.dur >= 6.0 && audioStats.peak > 0.15, `Welcome audio QA failed: ${JSON.stringify(audioStats)}`);
+    }, [
+      [WELCOME_VOICE_CLIP.id, WELCOME_VOICE_CLIP.dataUri],
+      ...CAST_VOICE_CLIPS.map((c) => [c.id, c.dataUri]),
+    ]);
+    for (const s of audioStats) {
+      assert.ok(s.dur >= 5.0 && s.peak > 0.15, `Audio QA failed: ${JSON.stringify(s)}`);
+    }
 
+    // Check zero wrapped headings at 1280x800
+    const deskHeadings = await checkGuideHeadingsSingleLine(p, "1280x800 guide");
     // Screenshot Panel 2 showing the idle ▶ 听林岚介绍临湾港 button at scrollTop=0
     await p.screenshot({ path: path.join(OUT, "p2-world-guide.png") });
+    await p.screenshot({ path: path.join(OUT, "g1-desk-top.png") });
 
     // Verify play -> toggle active -> close cutoff on Home World Guide
     await p.locator('[data-id="playWelcome"]').click();
@@ -161,14 +200,36 @@ async function main() {
     await p.locator('[data-id="playWelcome"]').click();
     await settleFrames(p, 120);
     assert.match(await p.locator('[data-id="playWelcome"]').innerText(), /▶ 听林岚介绍临湾港/);
-    await p.locator('[data-id="playWelcome"]').click();
+
+    // Expand 6-voyage table & verify 3 household voice auditions preserve open state + mutual exclusion
+    await p.locator(".guide-modes-summary").click();
     await settleFrames(p, 120);
+    assert.equal(await p.locator(".guide-mode-item").count(), 6);
+    assert.equal(await p.locator(".guide-modes").evaluate((el) => el.open), true);
+    await p.locator('[data-id="playCast0"]').scrollIntoViewIfNeeded();
+    await p.locator('[data-id="playCast0"]').click();
+    await settleFrames(p, 100);
+    assert.match(await p.locator('[data-id="playCast0"]').innerText(), /⏹ 停止老周自述/);
+    assert.equal(await p.locator(".guide-modes").evaluate((el) => el.open), true);
+    await p.locator('[data-id="playCast1"]').click();
+    await settleFrames(p, 100);
+    assert.match(await p.locator('[data-id="playCast0"]').innerText(), /▶ 听老周自述/);
+    assert.match(await p.locator('[data-id="playCast1"]').innerText(), /⏹ 停止阿棠自述/);
+    await p.locator('[data-id="playCast2"]').click();
+    await settleFrames(p, 100);
+    assert.match(await p.locator('[data-id="playCast1"]').innerText(), /▶ 听阿棠自述/);
+    assert.match(await p.locator('[data-id="playCast2"]').innerText(), /⏹ 停止林岚自述/);
+    assert.equal(await p.locator(".guide-modes").evaluate((el) => el.open), true);
+    await p.locator(".guide-modes").scrollIntoViewIfNeeded();
+    await p.screenshot({ path: path.join(OUT, "g2-desk-cast-modes.png") });
+
     await p.locator('[data-id="close"]').click();
     await p.locator('[data-home-act="guide"]').click();
     await p.locator("dialog[open]").waitFor({ state: "visible" });
     await settleFrames(p, 120);
     assert.match(await p.locator('[data-id="playWelcome"]').innerText(), /▶ 听林岚介绍临湾港/);
-    console.log(`[World Guide Modal + Welcome Voice] PASS: ${guideImg.length} images, scrollTop=0, audio=${JSON.stringify(audioStats)}`);
+    assert.match(await p.locator('[data-id="playCast2"]').innerText(), /▶ 听林岚自述/);
+    console.log(`[World Guide Modal + 4 Voices + Modes] PASS: ${guideImg.length} images, ${deskHeadings} 1-line headings, scrollTop=0, audio=${JSON.stringify(audioStats)}`);
 
     // Launch Guided 6-Day Prologue directly from guide modal
     await p.locator('[data-guide-start="-1"]').click();
@@ -302,6 +363,15 @@ async function main() {
       await mp.locator("dialog[open]").waitFor({ state: "visible" });
       await settleFrames(mp, 140);
       await checkMobileOverflow(mp, `m${mw} guide-modal`);
+      await checkGuideHeadingsSingleLine(mp, `m${mw} guide-modal`);
+      if (mw === 390) await mp.screenshot({ path: path.join(OUT, "g3-m390-top.png") });
+      await mp.locator(".guide-modes-summary").click();
+      await settleFrames(mp, 120);
+      await checkMobileOverflow(mp, `m${mw} guide-modal-expanded`);
+      if (mw === 320) {
+        await mp.locator(".guide-modes").scrollIntoViewIfNeeded();
+        await mp.screenshot({ path: path.join(OUT, "g4-m320-expanded.png") });
+      }
 
       await mp.locator('[data-guide-start="-1"]').click();
       await mp.locator(".tutorial-coach").waitFor({ state: "visible" });
@@ -375,6 +445,60 @@ print(f"Saved {out_path} ({im.size})")
     fs.copyFileSync(
       path.join(OUT, "onboarding-tutorial-plate.png"),
       path.join(ART_DIR, "onboarding-tutorial-plate.png"),
+    );
+    const py2 = `
+from pathlib import Path
+from PIL import Image, ImageDraw, ImageFont
+
+OUT = Path("${OUT}")
+FONT = "/usr/share/fonts/google-noto-sans-cjk-vf-fonts/NotoSansCJK-VF.ttc"
+def fnt(sz, bold=False):
+    f = ImageFont.truetype(FONT, sz)
+    if bold and hasattr(f, "set_variation_by_name"):
+        try: f.set_variation_by_name("Bold")
+        except Exception: pass
+    return f
+
+cw, ch = 760, 520
+pad, gap, hdr_h, lbl_h = 28, 22, 86, 34
+W = pad * 2 + cw * 2 + gap
+H = hdr_h + pad + (lbl_h + ch + gap) * 2
+im = Image.new("RGB", (W, H), (14, 24, 32))
+dr = ImageDraw.Draw(im)
+dr.text((pad, 18), "《潮汐：临湾港》1.8.0-x1.19 · 图文指南排版打磨、六模式表与三户原声验收图", fill=(243, 235, 221), font=fnt(25, True))
+dr.text((pad, 56), "1280×800 / 390×844 / 320×640 零标题孤行零溢出 · 可折叠六航程对比表 · 老周/阿棠/林岚原声自述试听", fill=(158, 198, 206), font=fnt(16))
+
+panels = [
+    ("g1-desk-top.png", "1. 桌面 1280×800 指南顶部 · 单行主标题与欢迎导语（scrollTop=0）"),
+    ("g2-desk-cast-modes.png", "2. 桌面 · 三户原声自述（互斥播停）与展开态六航程对比表"),
+    ("g3-m390-top.png", "3. 手机 390×844 指南顶部 · 零孤行排版与自适应边距"),
+    ("g4-m320-expanded.png", "4. 极限窄屏 320×640 · 展开六航程表与全宽按钮零溢出"),
+]
+for idx, (fn, title) in enumerate(panels):
+    r, c = idx // 2, idx % 2
+    x = pad + c * (cw + gap)
+    y = hdr_h + r * (lbl_h + ch + gap)
+    dr.text((x, y + 4), title, fill=(116, 206, 202), font=fnt(16, True))
+    src = Image.open(OUT / fn).convert("RGB")
+    if fn.startswith("g3-") or fn.startswith("g4-"):
+        scale = ch / src.height
+        nw = int(src.width * scale)
+        res = src.resize((nw, ch), Image.Resampling.LANCZOS)
+        bg = Image.new("RGB", (cw, ch), (18, 36, 48))
+        bg.paste(res, ((cw - nw) // 2, 0))
+        im.paste(bg, (x, y + lbl_h))
+    else:
+        im.paste(src.resize((cw, ch), Image.Resampling.LANCZOS), (x, y + lbl_h))
+    dr.rectangle([x, y + lbl_h, x + cw, y + lbl_h + ch], outline=(52, 78, 96), width=2)
+
+out2 = OUT / "world-guide-polish-plate.png"
+im.save(out2, optimize=True)
+print(f"Saved {out2} ({im.size})")
+`;
+    execFileSync("python3", ["-c", py2], { stdio: "inherit" });
+    fs.copyFileSync(
+      path.join(OUT, "world-guide-polish-plate.png"),
+      path.join(ART_DIR, "world-guide-polish-plate.png"),
     );
     console.log("\nALL TUTORIAL & ONBOARDING E2E CHECKS PASSED.");
   } finally {

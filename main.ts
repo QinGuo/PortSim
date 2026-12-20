@@ -36,7 +36,11 @@ import { replay, quotation } from "./replay";
 import { harbor } from "./harbor";
 import { createAudio } from "./audio";
 import { paint } from "./map.ts";
-import { WELCOME_VOICE_CLIP, WELCOME_VOICE_ID } from "./voices.ts";
+import {
+  CAST_VOICE_CLIPS,
+  WELCOME_VOICE_CLIP,
+  WELCOME_VOICE_ID,
+} from "./voices.ts";
 const canvas = document.querySelector("canvas")!,
   modal = document.querySelector("dialog")!;
 const el = (q: string) => document.querySelector<HTMLElement>(q)!;
@@ -122,7 +126,14 @@ function render() {
           : "";
     const wasOpen = modal.open && menu === "worldGuide";
     const prevScroll = modal.scrollTop;
+    const modesOpen =
+      wasOpen &&
+      !!modal.querySelector<HTMLDetailsElement>(".guide-modes")?.open;
     modal.innerHTML = html;
+    if (modesOpen)
+      modal
+        .querySelector<HTMLDetailsElement>(".guide-modes")
+        ?.setAttribute("open", "");
     if (html && !modal.open) modal.showModal();
     if (!html) modal.close();
     modal.scrollTop = wasOpen ? prevScroll : 0;
@@ -339,7 +350,14 @@ function render() {
   }
   const wasOpen = modal.open && menu === "worldGuide";
   const prevScroll = modal.scrollTop;
+  const modesOpen =
+    wasOpen &&
+    !!modal.querySelector<HTMLDetailsElement>(".guide-modes")?.open;
   modal.innerHTML = html;
+  if (modesOpen)
+    modal
+      .querySelector<HTMLDetailsElement>(".guide-modes")
+      ?.setAttribute("open", "");
   if (html && !modal.open) modal.showModal();
   if (!html) modal.close();
   modal.scrollTop = wasOpen ? prevScroll : 0;
@@ -424,6 +442,15 @@ document.onclick = (e) => {
     sound.unlock();
     sound.playVoice(WELCOME_VOICE_ID, WELCOME_VOICE_CLIP.dataUri, () => render());
     render();
+    return;
+  }
+  if (id.startsWith("playCast")) {
+    const clip = CAST_VOICE_CLIPS[Number(id.slice(8))];
+    if (clip) {
+      sound.unlock();
+      sound.playVoice(clip.index, clip.dataUri, () => render());
+      render();
+    }
     return;
   }
   if (["card", "pause", "manage", "log", "restart", "modes", "worldGuide"].includes(id)) {

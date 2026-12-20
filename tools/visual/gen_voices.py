@@ -85,6 +85,42 @@ WELCOME_CLIP = {
     "text": "欢迎来到临湾港，新任执政官。你每天可以选空地建设、调配电力与算力——既要装满出港的货轮，也要守住清晨亮灯的早餐街。",
 }
 
+CAST_CLIPS = [
+    {
+        "index": 101,
+        "id": "cast_zhou",
+        "shortName": "老周",
+        "speaker": "老周 · 旧港码头工人",
+        "label": "老周自述",
+        "voice": "longanyun_v3",
+        "fallback": ("longtian_v3", 0.95),
+        "rate": 0.96,
+        "text": "我是老周，在旧港开了半辈子夜班吊机。清晨下班给闺女小满捎只热包子，这一宿的活儿就算踏实了。",
+    },
+    {
+        "index": 102,
+        "id": "cast_tang",
+        "shortName": "阿棠",
+        "speaker": "阿棠 · 南岸早餐铺老板",
+        "label": "阿棠自述",
+        "voice": "longxiaochun_v3",
+        "fallback": ("longyumi_v3", 0.96),
+        "rate": 0.98,
+        "text": "我是早餐铺的阿棠。五点半第一笼兔子包出屉，只要街上还有人赶早班，我铺子里的灯就一直亮着。",
+    },
+    {
+        "index": 103,
+        "id": "cast_lin",
+        "shortName": "林岚",
+        "speaker": "林岚 · 东堤电力工程师",
+        "label": "林岚自述",
+        "voice": "longanli_v3",
+        "fallback": ("longxiaochun_v3", 1.0),
+        "rate": 1.0,
+        "text": "我是电力工程师林岚。算力站、医院和老街连在同一张电网上，每逢热浪台风，我都会替你盯着负荷表。",
+    },
+]
+
 
 def synthesize(clip: dict, raw_path: Path) -> str:
     attempts = [(clip["voice"], clip["rate"]), clip["fallback"]]
@@ -248,6 +284,40 @@ def main() -> None:
         if len(w_uri) <= 35000:
             break
 
+    cast_results = []
+    for c_clip in CAST_CLIPS:
+        c_raw = RAW_DIR / f"{c_clip['id']}_raw.mp3"
+        if c_raw.is_file() and c_raw.stat().st_size > 1000:
+            print(f"[CACHE] {c_clip['id']} raw={c_raw.stat().st_size} B")
+            c_voice = c_clip["voice"]
+        else:
+            c_voice = synthesize(c_clip, c_raw)
+        c_out = RAW_DIR / f"{c_clip['id']}.mp3"
+        c_res = None
+        for c_br in ("20k", "18k"):
+            c_dur, c_db = normalize(c_raw, c_out, c_br)
+            c_bytes = c_out.read_bytes()
+            c_uri = f"data:audio/mpeg;base64,{base64.b64encode(c_bytes).decode('ascii')}"
+            print(f"[NORMALIZE CAST] {c_clip['id']} bitrate={c_br} dur={c_dur:.2f}s uri_len={len(c_uri)} chars")
+            c_res = {
+                "index": c_clip["index"],
+                "id": c_clip["id"],
+                "shortName": c_clip["shortName"],
+                "speaker": c_clip["speaker"],
+                "label": c_clip["label"],
+                "transcript": c_clip["text"],
+                "model": MODEL,
+                "voice": c_voice,
+                "durationSec": round(c_dur, 1),
+                "maxDb": c_db,
+                "rawBytes": len(c_bytes),
+                "bitrate": c_br,
+                "dataUri": c_uri,
+            }
+            if len(c_uri) <= 28000:
+                break
+        cast_results.append(c_res)
+
     lines = [
         "export interface VoiceClip {",
         "  index: number;",
@@ -310,12 +380,52 @@ def main() -> None:
             '  return `<button type="button" data-${attr}="playWelcome" class="voice-chip${active ? " dark" : ""}">${stateText}（${WELCOME_VOICE_CLIP.durationSec.toFixed(1)}s）</button>`;',
             "}",
             "",
+            f"export const CAST_VOICE_BASE_ID = {cast_results[0]['index']};",
+            "",
+            "export const CAST_VOICE_CLIPS: readonly VoiceClip[] = [",
+        ]
+    )
+    for cr in cast_results:
+        lines.append("  {")
+        lines.append(f"    index: {cr['index']},")
+        lines.append(f"    id: {json.dumps(cr['id'], ensure_ascii=False)},")
+        lines.append(f"    speaker: {json.dumps(cr['speaker'], ensure_ascii=False)},")
+        lines.append(f"    label: {json.dumps(cr['label'], ensure_ascii=False)},")
+        lines.append(f"    transcript: {json.dumps(cr['transcript'], ensure_ascii=False)},")
+        lines.append(f"    model: {json.dumps(cr['model'], ensure_ascii=False)},")
+        lines.append(f"    voice: {json.dumps(cr['voice'], ensure_ascii=False)},")
+        lines.append(f"    durationSec: {cr['durationSec']},")
+        lines.append(f"    dataUri: {json.dumps(cr['dataUri'])},")
+        lines.append("  },")
+    lines.extend(
+        [
+            "];",
+            "",
+            'const CAST_SHORT_NAMES = ["老周", "阿棠", "林岚"] as const;',
+            "",
+            "export function renderCastVoiceButton(",
+            "  castIndex: number,",
+            '  attr: "id" | "cmd" = "cmd",',
+            "  activeVoiceId = -1,",
+            "): string {",
+            "  const clip = CAST_VOICE_CLIPS[castIndex];",
+            '  if (!clip) return "";',
+            "  const active = activeVoiceId === clip.index;",
+            "  const who = CAST_SHORT_NAMES[castIndex] ?? clip.label;",
+            "  const stateText = active ? `⏹ 停止${who}自述` : `▶ 听${who}自述`;",
+            '  return `<button type="button" data-${attr}="playCast${castIndex}" class="voice-chip voice-chip-sm${active ? " dark" : ""}">${stateText}（${clip.durationSec.toFixed(1)}s）</button>`;',
+            "}",
+            "",
         ]
     )
     OUT_TS.write_text("\n".join(lines), encoding="utf-8")
     summary = [
         {"id": r["id"], "voice": r["voice"], "dur": r["durationSec"], "maxDb": r["maxDb"], "bytes": r["rawBytes"]}
         for r in results
+    ]
+    cast_summary = [
+        {"id": cr["id"], "voice": cr["voice"], "bitrate": cr["bitrate"], "dur": cr["durationSec"], "maxDb": cr["maxDb"], "bytes": cr["rawBytes"], "uriLen": len(cr["dataUri"])}
+        for cr in cast_results
     ]
     print(
         json.dumps(
@@ -332,6 +442,7 @@ def main() -> None:
                     "bytes": w_result["rawBytes"],
                     "uriLen": len(w_result["dataUri"]),
                 },
+                "cast": cast_summary,
                 "tsBytes": OUT_TS.stat().st_size,
             },
             ensure_ascii=False,

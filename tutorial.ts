@@ -1,8 +1,9 @@
 import { BANNERS } from "./banners.ts";
 import { home, near, port, read, type State } from "./game.ts";
+import { modeHref } from "./home.ts";
 import { householdAvatarPair } from "./portraits.ts";
 import type { City } from "./society.ts";
-import { renderWelcomeVoiceButton } from "./voices.ts";
+import { renderCastVoiceButton, renderWelcomeVoiceButton } from "./voices.ts";
 
 export const TUTORIAL_STORAGE_KEY = "portsim-tutorial-v1";
 
@@ -110,6 +111,33 @@ export function renderStandardIntroBriefing(activeVoiceId = -1): string {
   );
 }
 
+function renderGuideModesDetails(): string {
+  const rows = [
+    ["临湾港的六天", "新手首选 · 5 分钟", "12 格海湾带教，快速体验选址邻接、热浪调度与夜班取舍", tutorialHref(-1)],
+    ["二十日标准局", "完整主线 · 20 天", "四区 48 格建设、法典、灾害预警、三户账本、危机取证与公投", tutorialHref(0)],
+    ["云端断供", "专题挑战 · 8 天", "外城公共云第 5 天中断前，建成医院独立算力或取得离线模型", modeHref(1)],
+    ["就业转型", "专题挑战 · 8 天", "自动化升级浪潮下同时守住居民收入 ≥ 85 与 4 家营业老店", modeHref(2)],
+    ["四城战役", "长线远航 · 4 章", "临湾市 → 北辰城 → 星河洲 → 晴沙港连续四章 × 10 天委托", modeHref(3)],
+    ["自由沙盒", "无限天数 · 造城", "1800 初始资金、可无限补款与开关全部科技，无强制公投", modeHref(4)],
+  ];
+  return (
+    `<details class="guide-modes">` +
+    `<summary class="guide-modes-summary"><span>🧭 六种航程怎么选？</span><small>模式对比</small></summary>` +
+    `<div class="guide-modes-list">` +
+    rows
+      .map(
+        ([name, tag, desc, href]) =>
+          `<a class="guide-mode-item" href="${href}">` +
+          `<div class="guide-mode-top"><b>${name}</b><span>${tag}</span></div>` +
+          `<p>${desc}</p>` +
+          `</a>`,
+      )
+      .join("") +
+    `</div>` +
+    `</details>`
+  );
+}
+
 export function renderWorldGuideModal(
   context: "home" | "prologue" | "standard",
   storage: Storage | null | undefined = defaultStorage(),
@@ -121,6 +149,7 @@ export function renderWorldGuideModal(
       : context === "standard"
         ? isTutorialSkipped("standard", storage)
         : false;
+  const attr: "id" | "cmd" = context === "standard" ? "cmd" : "id";
 
   const cast = [
     ["老周与女儿小满", "旧港 · 码头工人", "三十年夜班港工。无人码头首次运转会撤掉夜班，决定他能否转岗维修。"],
@@ -139,37 +168,40 @@ export function renderWorldGuideModal(
           : "";
 
   return (
+    `<div class="world-guide">` +
     `<small>潮汐：临湾港　/　世界观与新手指南</small>` +
-    `<h2 tabindex="-1" autofocus>这座海港正在发生什么？你要做什么？</h2>` +
+    `<h2 class="guide-title" tabindex="-1" autofocus>临湾港：故事背景与执政指南</h2>` +
     `<img class="story-banner" src="${BANNERS.event0_ferry}" alt="临湾港清晨渡口与码头" decoding="async">` +
-    renderWelcomeVoiceButton(context === "standard" ? "cmd" : "id", activeVoiceId) +
-    `<h3>一、故事背景 · 算力潮水抵达临湾港</h3>` +
+    renderWelcomeVoiceButton(attr, activeVoiceId) +
+    `<h3>一、故事背景 · 算力抵达海港</h3>` +
     `<p>近未来的东亚海港城市<b>临湾市</b>，货船、住宅、边缘算力站和早餐铺挤在同一片岸边。无人码头和外城云端能让吞吐翻倍，却也会撤掉夜班工人、冷落清晨早餐街、把医院与电网绑进同一根黑箱调度线。二十日主线的最后，全城将通过<b>《摇篮协议》公投</b>决定：是否交出 98% 的能源，换取永久的 AI 托管生活。</p>` +
-    `<h3>二、你的职责与双重过关底线</h3>` +
+    `<h3>二、执政职责与双重过关底线</h3>` +
     `<p>你是<b>临湾市执政官</b>，手握土地建设、电力与算力调度、市政法典和危机拍板权。过关必须<b>同时</b>满足两项指标：<b>📦 装运达标</b>（六天序章 ≥ 82 批；二十日标准局 ≥ 320 批）<b>＋</b> <b>🏮 留住烟火</b>（终局仍有 ≥ 3 家早餐铺营业）。</p>` +
-    `<h3>三、顶栏四大指标速查</h3>` +
+    `<h3>三、顶栏四大指标一眼看懂</h3>` +
     `<div class="guide-metrics">` +
     `<div><b>● 资金</b><small>建设施与执行政策，每日日结入账。结算前点「撤销」全额退款。</small></div>` +
     `<div><b>ϟ 余电</b><small>所有设施耗电；热浪/台风会减电。<b>余电 &lt; 0 无法结束当天</b>，需升级电站或暂停设施。</small></div>` +
     `<div><b>▣ 算力</b><small>建「边缘算力站」产出，供无人码头（8 点）、技术突破或标准局各部门配额使用。</small></div>` +
     `<div><b>♥ 民意与早餐铺</b><small>邻住宅建算力站或集市可 +1 家店；无人码头首次开机日结会永久撤掉夜班、序章 −2 家店。</small></div>` +
     `</div>` +
-    `<h3>四、每一天怎么玩？（每日三步循环）</h3>` +
+    `<h3>四、每日三步循环怎么玩？</h3>` +
     `<ol class="guide-loop">` +
     `<li><b>选地建设</b>：每天最多建 1 座（也可空过攒钱）。点地图 <b>＋</b> 空地查看<b>上下左右共边邻接</b>加成（对角不算），点「确认建设」。</li>` +
     `<li><b>调度供给与政策</b>：保证余电与算力不为负。标准局还可点「调度 / 法典 / 外交 / 市民 / 预警」分配算力、调整分红培训、查看灾害损失。</li>` +
     `<li><b>结束今天</b>：点右下角黄色「结束今天」，货轮出港结算运量与收支，看看清晨街道和居民生活的变化。</li>` +
     `</ol>` +
-    `<h3>五、你将改变命运的三户街坊</h3>` +
+    `<h3>五、三户街坊与原声自我介绍</h3>` +
     `<div class="guide-cast">` +
     cast
       .map(
         ([who, job, desc], i) =>
-          `<div class="guide-cast-row">${householdAvatarPair(i)}<div><b>${who}</b><small>${job}</small><p>${desc}</p></div></div>`,
+          `<div class="guide-cast-row">${householdAvatarPair(i)}<div><b>${who}</b><small>${job}</small><p>${desc}</p>${renderCastVoiceButton(i, attr, activeVoiceId)}</div></div>`,
       )
       .join("") +
     `</div>` +
-    ctaHtml
+    renderGuideModesDetails() +
+    ctaHtml +
+    `</div>`
   );
 }
 

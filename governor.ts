@@ -9,7 +9,12 @@ import {
   renderFollowupCard,
   renderPreVoteOpinionsDisclosure,
 } from "./shutdown.ts";
-import { VOICE_CLIPS, WELCOME_VOICE_CLIP, WELCOME_VOICE_ID } from "./voices.ts";
+import {
+  CAST_VOICE_CLIPS,
+  VOICE_CLIPS,
+  WELCOME_VOICE_CLIP,
+  WELCOME_VOICE_ID,
+} from "./voices.ts";
 import { modeHref, recordLastMode, renderModeMenu } from "./home.ts";
 import {
   computeStandardCoachStep,
@@ -1096,7 +1101,14 @@ export function governor(
     if (html && back)
       html += button("close", done ? "返回结局" : "返回港区", "dark");
     const scroll = modal.scrollTop;
+    const modesOpen =
+      modal.dataset.page === page &&
+      !!modal.querySelector<HTMLDetailsElement>(".guide-modes")?.open;
     modal.innerHTML = html;
+    if (modesOpen)
+      modal
+        .querySelector<HTMLDetailsElement>(".guide-modes")
+        ?.setAttribute("open", "");
     if (html && !modal.open) modal.showModal();
     if (!html) modal.close();
     if (html)
@@ -1131,7 +1143,8 @@ export function governor(
       cmd = key.replace(/\d+$/, "");
     const idx = selected + area * 12;
     audio.unlock();
-    if (cmd !== "playVoice" && cmd !== "playWelcome") audio.play("click");
+    if (cmd !== "playVoice" && cmd !== "playWelcome" && cmd !== "playCast")
+      audio.play("click");
     if (
       [
         "close",
@@ -1164,6 +1177,9 @@ export function governor(
       audio.playVoice(WELCOME_VOICE_ID, WELCOME_VOICE_CLIP.dataUri, () =>
         render(),
       );
+    } else if (cmd === "playCast") {
+      const clip = CAST_VOICE_CLIPS[id];
+      if (clip) audio.playVoice(clip.index, clip.dataUri, () => render());
     } else if (cmd === "playVoice") {
       const clip = VOICE_CLIPS[id];
       if (clip) audio.playVoice(id, clip.dataUri, () => render());
