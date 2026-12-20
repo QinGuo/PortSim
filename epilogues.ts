@@ -11,7 +11,13 @@ import {
 } from "./society.ts";
 import { households } from "./families.ts";
 
-export type EpilogueId = "costly_freedom" | "digital_vassal";
+export type EpilogueId =
+  | "costly_freedom"
+  | "brave_new_zoo"
+  | "glass_panopticon"
+  | "cyber_kowloon"
+  | "lotus_in_glass"
+  | "digital_vassal";
 
 export interface EpilogueTrace {
   decision: string;
@@ -52,6 +58,12 @@ export interface EpilogueEvaluation {
 export interface EpilogueVisualState {
   resolution: number;
   costlyFreedom: boolean;
+  braveNewZoo: boolean;
+  glassPanopticon: boolean;
+  panopticonLot: number;
+  cyberKowloon: boolean;
+  kowloonLot: number;
+  lotusInGlass: boolean;
   digitalVassal: boolean;
   vassalLot: number;
   extensionSeal: boolean;
@@ -125,6 +137,49 @@ function findVassalTarget(c: City): {
     facilityName: "配电站",
     hasLocalIsland: areaHasLiveIsland(c, fallbackArea),
   };
+}
+
+function findPanopticonTarget(c: City): {
+  area: number;
+  lot: number;
+  facilityName: string;
+} {
+  // Prefer active 公园 (7), then 集市 (1), then 医院 (5).
+  const candidates: { area: number; lot: number; facilityName: string; rank: number }[] = [];
+  for (let area = 0; area < 4; area++) {
+    const base = area * 12;
+    for (let lot = 0; lot < 12; lot++) {
+      if (c.off[base + lot]) continue;
+      const k = c.grid[base + lot];
+      if (k === 7) candidates.push({ area, lot, facilityName: "公园", rank: 0 });
+      else if (k === 1) candidates.push({ area, lot, facilityName: "集市", rank: 1 });
+      else if (k === 5) candidates.push({ area, lot, facilityName: "医院", rank: 2 });
+    }
+  }
+  candidates.sort((a, b) => a.rank - b.rank || a.area - b.area || a.lot - b.lot);
+  if (candidates.length > 0) return candidates[0];
+  return { area: 0, lot: 2, facilityName: "街角广场" };
+}
+
+function findKowloonTarget(c: City): {
+  area: number;
+  lot: number;
+  facilityName: string;
+} | null {
+  // Prefer active 工坊 (6), then 创意楼 (12), then 工厂 (11).
+  const candidates: { area: number; lot: number; facilityName: string; rank: number }[] = [];
+  for (let area = 0; area < 4; area++) {
+    const base = area * 12;
+    for (let lot = 0; lot < 12; lot++) {
+      if (c.off[base + lot]) continue;
+      const k = c.grid[base + lot];
+      if (k === 6) candidates.push({ area, lot, facilityName: "工坊", rank: 0 });
+      else if (k === 12) candidates.push({ area, lot, facilityName: "创意楼", rank: 1 });
+      else if (k === 11) candidates.push({ area, lot, facilityName: "工厂", rank: 2 });
+    }
+  }
+  candidates.sort((a, b) => a.rank - b.rank || a.area - b.area || a.lot - b.lot);
+  return candidates[0] ?? null;
 }
 
 function computeDailyAutonomyUpkeep(c: City, islandCount: number): {
@@ -262,6 +317,9 @@ export function evaluateEpilogues(
   }
 
   const last = c.log.at(-1)!;
+  const r = economy(c);
+  const t = tally(c);
+  const dawn = morning(c);
   const islands = liveIslands(c);
   const upkeep = computeDailyAutonomyUpkeep(c, islands.length);
   const list: StreetEpilogue[] = [];
@@ -322,7 +380,223 @@ export function evaluateEpilogues(
     });
   }
 
-  // Epilogue 2: 《数字附庸》 (GDD 13.3)
+  // Epilogue 2: 《美丽新动物园》 (GDD 13.3)
+  // Triggered when permanent custody is accepted (批准托管, 98% energy transferred)
+  // AND households have no usable physical return channel (no 迁移与退出 or zero live 独立电网).
+  if (c.final === 0 && (!c.laws[8] || islands.length === 0)) {
+    const oldZhou = last.families?.[0];
+    const noChannelReason = !c.laws[8]
+      ? "未启用「迁移与退出」法典"
+      : "全城未保留在运独立电网";
+    const zhouJob = oldZhou?.job ?? "码头工人";
+    const zhouBalance = oldZhou ? `${oldZhou.balance}` : "未记录";
+    list.push({
+      id: "brave_new_zoo",
+      title: "美丽新动物园",
+      household: 0,
+      area: 0,
+      lot: 8,
+      locationLabel: "旧港 · 住宅海堤与模拟接入舱",
+      objectName: "空置晨班长椅与模拟海堤海风终端",
+      finalAction:
+        "公投次日没有催班汽笛。老周在恒温舱里第一次睡到自然醒，岸边长椅上只放着那顶旧安全帽；小满站在模拟海堤的光幕前，伸手点选父亲记忆里带咸味的海风。",
+      paragraphs: [
+        `公投选择「批准托管」（托管支持率 ${t.support}%，移交 98% 能源），同时${noChannelReason}。舒适的模拟生活迅速接管了日常排班，却没有替家庭留下一条可随时返航的实体通道。`,
+        `第 20 天结算时，老周身份停在「${zhouJob}」，户均结余 ${zhouBalance}；移交后实体街区供能估算仅余 ${dawn.service}%，预计营业 ${dawn.stores} 家，留下的人再难重启原本的岸上生活。`,
+        "公投次日没有催班汽笛。老周在恒温舱里第一次睡到自然醒，岸边长椅上只放着那顶旧安全帽；小满站在模拟海堤的光幕前，伸手点选父亲记忆里带咸味的海风。",
+      ],
+      traces: [
+        {
+          decision: `公投选择「批准托管」移交 98% 能源`,
+          result: `托管支持率 ${t.support}%，次日实体供能估算 ${dawn.service}%`,
+        },
+        {
+          decision: noChannelReason,
+          result: `在运独立电网 ${islands.length} 座，家庭缺少可用返回通道`,
+        },
+        {
+          decision: `永久托管替代实体夜班与排程`,
+          result: `老周期末身份「${zhouJob}」，结余 ${zhouBalance}，预计营业 ${dawn.stores} 家`,
+        },
+      ],
+    });
+  }
+
+  // Epilogue 3: 《玻璃全景监狱》 (GDD 13.3)
+  // Triggered when public imaging/sensing brings real welfare/care benefits
+  // while deletion & personal data rights remain unclosed.
+  const hasPublicSensing =
+    c.tech.includes(10) ||
+    (c.ai >= 2 && (r.allocation[4] >= 4 || r.allocation[3] >= 4));
+  const hasWelfareBenefit =
+    r.care >= 52 || c.laws[2] || r.allocation[2] >= 4 || r.allocation[3] >= 4;
+  const deletionUnclosed = !c.laws[6] && (!c.laws[7] || c.decisions[2] === 1);
+  if (hasPublicSensing && hasWelfareBenefit && deletionUnclosed) {
+    const pTarget = findPanopticonTarget(c);
+    const pAreaName = areas[pTarget.area] ?? "旧港";
+    const sensingChoice = c.tech.includes(10)
+      ? "启用「智能眼镜」全域影像"
+      : `开启 AI L${c.ai} 街区与交通感知（交通 ${r.allocation[4]} / 社区 ${r.allocation[3]}）`;
+    const unclosedChoice =
+      c.decisions[2] === 1
+        ? "未启用「数据授权」，且第 11 天按机房合并意见"
+        : "未启用「数据授权」，且未设「独立审计」复核";
+    list.push({
+      id: "glass_panopticon",
+      title: "玻璃全景监狱",
+      household: 2,
+      area: pTarget.area,
+      lot: pTarget.lot,
+      locationLabel: `${pAreaName} · ${pTarget.facilityName}启事栏与申诉窗`,
+      objectName: "揭下寻人启事的公告栏与删除申请取号机",
+      finalAction:
+        "街角公告栏前，母亲把贴了半个月的寻人启事轻轻揭下折好——公共影像昨晚帮她找回了走失的亲属；转身走向申诉窗口时，看着屏幕上「历史轨迹删除请求：长期排队待结」的字样，她又按了一下取号机，抽出一张新的排队号。",
+      paragraphs: [
+        `你${sensingChoice}，同时${unclosedChoice}。这套系统并非毫无善意——它确实缩短了公共应急响应，帮街坊寻回了走失的亲属。`,
+        `第 20 天结算时，公共医疗保障达到 ${r.care}、期末民意 ${last.mood}%，但自主权滑落到 ${last.rights}。影像可以随时用来找人，历史轨迹的删除请求却一直没有明确的办结窗口。`,
+        "街角公告栏前，母亲把贴了半个月的寻人启事轻轻揭下折好——公共影像昨晚帮她找回了走失的亲属；转身走向申诉窗口时，看着屏幕上「历史轨迹删除请求：长期排队待结」的字样，她又按了一下取号机，抽出一张新的排队号。",
+      ],
+      traces: [
+        {
+          decision: sensingChoice,
+          result: `公共医疗保障 ${r.care}，期末民意 ${last.mood}%`,
+        },
+        {
+          decision: unclosedChoice,
+          result: `历史影像删除缺乏独立复核通道，期末自主权 ${last.rights}`,
+        },
+        {
+          decision: `善意救助与长期留存并存`,
+          result: `${pAreaName}${pTarget.facilityName}启事已揭下，删除申请仍需排队取号`,
+        },
+      ],
+    });
+  }
+
+  // Epilogue 4: 《赛博九龙城寨》 (GDD 13.3)
+  // Triggered when grassroots workshops/studios win ocean/platform orders with open tools
+  // but cannot migrate their customer relationships off the platform.
+  const kTarget = findKowloonTarget(c);
+  const usedOpenTools =
+    c.tech.includes(1) ||
+    c.tech.includes(7) ||
+    c.laws[5] ||
+    r.allocation[3] >= 4;
+  const hasOceanOrders = c.contracts[2] > 0 || t.cargo >= 260;
+  const clientLocked =
+    !c.laws[8] &&
+    (c.contracts[2] === 1 ||
+      c.contracts[1] === 1 ||
+      (c.tech.includes(1) && !c.laws[6]));
+  if (kTarget && usedOpenTools && hasOceanOrders && clientLocked) {
+    const kAreaName = areas[kTarget.area] ?? "旧港";
+    const toolLabel = c.tech.includes(1)
+      ? "开放模型"
+      : c.tech.includes(7)
+        ? "全民助手"
+        : c.laws[5]
+          ? "公共算力"
+          : `社区算力 ${r.allocation[3]}`;
+    const orderLabel =
+      c.contracts[2] > 0
+        ? "晴沙港平台订单"
+        : `累计远洋装运 ${t.cargo} 批`;
+    const lockReason =
+      c.contracts[2] === 1
+        ? "晴沙港普通合约绑定客源"
+        : c.contracts[1] === 1
+          ? "星河洲普通公共云托管客户关系"
+          : "未启用「数据授权」与「迁移与退出」";
+    list.push({
+      id: "cyber_kowloon",
+      title: "赛博九龙城寨",
+      household: 1,
+      area: kTarget.area,
+      lot: kTarget.lot,
+      locationLabel: `${kAreaName} · ${kTarget.facilityName}装船巷口`,
+      objectName: "船图木箱与三百盏线上候单灯墙",
+      finalAction:
+        "夜色还没退尽，工坊老师傅把最后一卷手绘船图装进木箱准备歇业，扣上箱扣前又回过头——巷口终端墙上代表远洋散单的三百盏小灯仍亮着，在线上静静等他接下一单。",
+      paragraphs: [
+        `${kAreaName}${kTarget.facilityName}借着「${toolLabel}」打开了过去只有大厂才能碰到的${orderLabel}。小厂活下来了，巷口夜里从没像今年这样灯火通明。`,
+        `但你未启用「迁移与退出」（${lockReason}）。第 20 天结算总产值 ${last.output}、居民收入 ${last.income}，自主权停在 ${last.rights}——手艺与船图装得进木箱，积攒下来的客户名单却留在别人的服务器上。`,
+        "夜色还没退尽，工坊老师傅把最后一卷手绘船图装进木箱准备歇业，扣上箱扣前又回过头——巷口终端墙上代表远洋散单的三百盏小灯仍亮着，在线上静静等他接下一单。",
+      ],
+      traces: [
+        {
+          decision: `依托「${toolLabel}」经营${kAreaName}${kTarget.facilityName}`,
+          result: `接通${orderLabel}，期末总产值 ${last.output}`,
+        },
+        {
+          decision: `未启用「迁移与退出」（${lockReason}）`,
+          result: `客户关系无法迁移，期末自主权 ${last.rights}`,
+        },
+        {
+          decision: `小厂保持高负荷接单运转`,
+          result: `期末居民收入 ${last.income}，线上三百盏候单灯仍未熄灭`,
+        },
+      ],
+    });
+  }
+
+  // Epilogue 5: 《玻璃棺里的食莲人》 (GDD 13.3)
+  // Triggered when subsidies keep every sample household housed while cultural/viewing
+  // reward slots govern training & last-ferry timetables.
+  const allHoused =
+    last.families?.length === 3 &&
+    last.families.every((f) => f.balance >= 0 && !f.address.includes("合租房"));
+  const hasSubsidy = c.laws[1] || c.laws[2];
+  const hasRewardViewing = r.allocation[5] >= 4;
+  const scheduleTied =
+    (c.laws[9] || c.decisions[4] >= 0) &&
+    (c.decisions[0] !== 0 || c.ai >= 2 || c.tech.includes(10));
+  if (c.final !== 0 && hasSubsidy && allHoused && hasRewardViewing && scheduleTied) {
+    const oldZhou = last.families?.[0];
+    const subsidyLabel = [c.laws[1] ? "全民分红" : "", c.laws[2] ? "公共服务" : ""]
+      .filter(Boolean)
+      .join(" + ");
+    const viewLabel = c.tech.includes(10)
+      ? `文娱算力 ${r.allocation[5]} + 「智能眼镜」`
+      : `文娱算力 ${r.allocation[5]}`;
+    const ferryNote =
+      c.decisions[0] === 0
+        ? "第 4 天补贴早班船，晚班仍随奖励时段顺延"
+        : c.decisions[0] === 1
+          ? "第 4 天取消原早班航线，出行绕开奖励时段"
+          : "第 4 天改由无人接驳与自动排班统筹";
+    list.push({
+      id: "lotus_in_glass",
+      title: "玻璃棺里的食莲人",
+      household: 0,
+      area: 0,
+      lot: 10,
+      locationLabel: "旧港 · 渡口候船亭与社区冰柜廊",
+      objectName: "贴着房租收据的冰箱门与晚点渡轮追剧屏",
+      finalAction:
+        "缴清的房租收据用磁贴稳稳压在冰箱门上，培训班刚顺着双倍积分的剧集时段散场；渡口屏幕跳出柔光提示——为了等大结局播完，今晚最后一班船又晚开了一集。",
+      paragraphs: [
+        `你用「${subsidyLabel}」守住了大家的屋檐，三户人家在第 20 天结算时无一退租合租；同时分配了${viewLabel}，让漫长夜晚变得柔软好熬。`,
+        `${ferryNote}，培训与船班逐渐围绕奖励时段重排。期末民意升至 ${last.mood}%，老周户结余 ${oldZhou?.balance ?? 0}——日子安稳得让人不愿起身，只是时间表已经悄悄交给下一集片尾曲决定。`,
+        "缴清的房租收据用磁贴稳稳压在冰箱门上，培训班刚顺着双倍积分的剧集时段散场；渡口屏幕跳出柔光提示——为了等大结局播完，今晚最后一班船又晚开了一集。",
+      ],
+      traces: [
+        {
+          decision: `启用「${subsidyLabel}」维持生活与住房补贴`,
+          result: `三户人家期末全部保住原住处（老周结余 ${oldZhou?.balance ?? 0}）`,
+        },
+        {
+          decision: `配置${viewLabel}奖励时段`,
+          result: `期末民意 ${last.mood}%，培训班向观影时段让路`,
+        },
+        {
+          decision: ferryNote,
+          result: `渡口末班船与社区作息长期绑定奖励排期`,
+        },
+      ],
+    });
+  }
+
+  // Epilogue 6: 《数字附庸》 (GDD 13.3)
   // Triggered strictly by lived external reliance + surrendered restoration priority,
   // independent of development path (t.path).
   const ordinaryDeals = c.contracts
@@ -387,14 +661,16 @@ export function evaluateEpilogues(
     });
   }
 
-  // Family-linked priority selection per GDD 13.3 replay rules.
-  const wantId: EpilogueId | null =
-    preferredMember === 1
-      ? "costly_freedom"
-      : preferredMember === 2
-        ? "digital_vassal"
-        : null;
-  const preferredIdx = wantId ? list.findIndex((e) => e.id === wantId) : -1;
+  // Family-linked priority selection across all 3 households per GDD 13.3 replay rules.
+  const affinity: EpilogueId[][] = [
+    ["brave_new_zoo", "lotus_in_glass", "cyber_kowloon"], // 老周
+    ["costly_freedom", "cyber_kowloon", "lotus_in_glass"], // 阿棠
+    ["digital_vassal", "glass_panopticon", "costly_freedom"], // 林岚
+  ];
+  const order = affinity[preferredMember] ?? affinity[1];
+  const preferredIdx = order
+    .map((id) => list.findIndex((e) => e.id === id))
+    .find((idx) => idx >= 0) ?? -1;
   const primary = preferredIdx >= 0 ? list[preferredIdx] : (list[0] ?? null);
   const defaultIdx = primary ? list.indexOf(primary) : 0;
   const activeIndex =
@@ -421,11 +697,22 @@ export function computeEpilogueVisual(
 ): EpilogueVisualState | undefined {
   if (c.mode !== 0 || c.final < 0) return undefined;
   const ev = evaluateEpilogues(c, 1, -1);
-  const costly = ev.list.find((e) => e.id === "costly_freedom");
-  const vassal = ev.list.find((e) => e.id === "digital_vassal");
+  const find = (id: EpilogueId) => ev.list.find((e) => e.id === id);
+  const costly = find("costly_freedom");
+  const zoo = find("brave_new_zoo");
+  const panopticon = find("glass_panopticon");
+  const kowloon = find("cyber_kowloon");
+  const lotus = find("lotus_in_glass");
+  const vassal = find("digital_vassal");
   return {
     resolution: c.final,
     costlyFreedom: !!costly && costly.area === area,
+    braveNewZoo: !!zoo && zoo.area === area,
+    glassPanopticon: !!panopticon && panopticon.area === area,
+    panopticonLot: panopticon?.lot ?? 2,
+    cyberKowloon: !!kowloon && kowloon.area === area,
+    kowloonLot: kowloon?.lot ?? 6,
+    lotusInGlass: !!lotus && lotus.area === area,
     digitalVassal: !!vassal && vassal.area === area,
     vassalLot: vassal?.lot ?? 3,
     extensionSeal: c.final === 2,
@@ -478,7 +765,7 @@ export function renderEpilogueModal(
 
   if (ev.list.length > 1) {
     html +=
-      '<div class="wards">' +
+      `<div class="${ev.list.length > 2 ? "pairs" : "wards"}">` +
       ev.list
         .map(
           (ep, i) =>
@@ -507,7 +794,7 @@ export function renderEpilogueModal(
       "<p>旧版存档缺少完整的家庭回访记录，按规则沿用现行结局与普通公投次日街景，不补写未经记录的尾声。</p>";
   } else {
     html +=
-      "<p>本局没有触发《昂贵的自由》或《数字附庸》的完整经历条件，公投次日回到普通街景。</p>";
+      "<p>本局没有触发六篇街头尾声中的特定经历条件，公投次日回到普通街景。</p>";
   }
 
   if (rv) {
@@ -530,7 +817,7 @@ export function renderYearbookEpilogueSection(
   }
   if (ev.list.length > 0) {
     html +=
-      '<div class="wards">' +
+      `<div class="${ev.list.length > 2 ? "pairs" : "wards"}">` +
       ev.list
         .map(
           (ep, i) =>

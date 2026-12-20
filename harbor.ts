@@ -550,6 +550,220 @@ export function harbor(canvas: HTMLCanvasElement) {
   pmCardPad.position.set(0.40, 0.29, 0.04);
   partitionMapStand.add(pmLegL, pmLegR, pmFrame, pmMapA, pmMapB, pmCardPost, pmCardPad);
   scene.add(partitionMapStand);
+
+  // 3D Street Epilogue Prop C: 《美丽新动物园》 Old Zhou's bench + unclaimed yellow helmet & holographic seawall pod.
+  const braveNewZooProp = new T.Group();
+  braveNewZooProp.name = "SimulatedSeawallPod";
+  braveNewZooProp.position.set(-3.75, 0.062, 6.18);
+  braveNewZooProp.visible = false;
+  const bzLegL = new T.Mesh(new T.BoxGeometry(0.05, 0.16, 0.22), kSlate);
+  bzLegL.position.set(-0.24, 0.08, 0);
+  const bzLegR = new T.Mesh(new T.BoxGeometry(0.05, 0.16, 0.22), kSlate);
+  bzLegR.position.set(0.24, 0.08, 0);
+  const bzSeat = new T.Mesh(new T.BoxGeometry(0.62, 0.045, 0.24), epWood);
+  bzSeat.position.set(0, 0.175, 0);
+  bzSeat.castShadow = bzSeat.receiveShadow = true;
+  const bzBack = new T.Mesh(new T.BoxGeometry(0.62, 0.16, 0.04), epWood);
+  bzBack.position.set(0, 0.28, -0.10);
+  bzBack.rotation.x = -0.12;
+  bzBack.castShadow = true;
+  // Unclaimed yellow safety helmet resting on the bench seat
+  const bzHelmetMat = new T.MeshStandardMaterial({ color: 0xffd54a, roughness: 0.34, metalness: 0.1 });
+  const bzHelmetDome = new T.Mesh(new T.SphereGeometry(0.075, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.58), bzHelmetMat);
+  bzHelmetDome.position.set(0.14, 0.20, 0.01);
+  bzHelmetDome.castShadow = true;
+  const bzHelmetBrim = new T.Mesh(new T.CylinderGeometry(0.088, 0.092, 0.016, 12), bzHelmetMat);
+  bzHelmetBrim.position.set(0.14, 0.205, 0.018);
+  // Holographic simulated sea-breeze selector terminal beside the bench
+  const bzPodBase = new T.Mesh(new T.CylinderGeometry(0.14, 0.16, 0.08, 12), kCream);
+  bzPodBase.position.set(-0.56, 0.04, 0.02);
+  bzPodBase.castShadow = bzPodBase.receiveShadow = true;
+  const bzPodStem = new T.Mesh(new T.CylinderGeometry(0.055, 0.07, 0.34, 10), kSlate);
+  bzPodStem.position.set(-0.56, 0.24, 0.02);
+  const braveHoloMat = new T.MeshBasicMaterial({
+    color: 0x7ff2f0,
+    transparent: true,
+    opacity: 0.52,
+    side: T.DoubleSide,
+  });
+  const bzHoloScreen = new T.Mesh(new T.BoxGeometry(0.32, 0.24, 0.018), braveHoloMat);
+  bzHoloScreen.position.set(-0.56, 0.46, 0.02);
+  bzHoloScreen.rotation.y = 0.28;
+  const bzHoloRim = new T.Mesh(new T.BoxGeometry(0.34, 0.022, 0.03), kTeal);
+  bzHoloRim.position.set(-0.56, 0.34, 0.02);
+  bzHoloRim.rotation.y = 0.28;
+  braveNewZooProp.add(
+    bzLegL,
+    bzLegR,
+    bzSeat,
+    bzBack,
+    bzHelmetDome,
+    bzHelmetBrim,
+    bzPodBase,
+    bzPodStem,
+    bzHoloScreen,
+    bzHoloRim,
+  );
+  scene.add(braveNewZooProp);
+
+  // 3D Street Epilogue Prop D: 《玻璃全景监狱》 notice board with peeled flyer, panning sensor mast & deletion ticket dispenser.
+  const glassPanopticonProp = new T.Group();
+  glassPanopticonProp.name = "PublicNoticeAndQueueDispenser";
+  glassPanopticonProp.position.set(-2.92, 0.062, -2.38);
+  glassPanopticonProp.visible = false;
+  const gpLegL = new T.Mesh(new T.BoxGeometry(0.045, 0.56, 0.045), kSlate);
+  gpLegL.position.set(-0.22, 0.28, 0);
+  const gpLegR = new T.Mesh(new T.BoxGeometry(0.045, 0.56, 0.045), kSlate);
+  gpLegR.position.set(0.22, 0.28, 0);
+  const gpBoard = new T.Mesh(new T.BoxGeometry(0.50, 0.34, 0.045), epWood);
+  gpBoard.position.set(0, 0.42, 0);
+  gpBoard.castShadow = gpBoard.receiveShadow = true;
+  const gpTrim = new T.Mesh(new T.BoxGeometry(0.54, 0.05, 0.08), kTeal);
+  gpTrim.position.set(0, 0.60, 0);
+  const gpFlyerA = new T.Mesh(new T.BoxGeometry(0.11, 0.14, 0.012), epPaper);
+  gpFlyerA.position.set(-0.13, 0.44, 0.025);
+  const gpFlyerB = new T.Mesh(new T.BoxGeometry(0.10, 0.12, 0.012), epCoral);
+  gpFlyerB.position.set(0.14, 0.46, 0.025);
+  // Pale rectangle showing where the missing-person notice was peeled off
+  const gpPeeled = new T.Mesh(
+    new T.BoxGeometry(0.13, 0.15, 0.008),
+    new T.MeshStandardMaterial({ color: 0xcab08d, roughness: 0.9 }),
+  );
+  gpPeeled.position.set(0.0, 0.41, 0.024);
+  // Slender camera mast with slow-panning cyan sensor dome
+  const gpMast = new T.Mesh(new T.CylinderGeometry(0.026, 0.032, 0.92, 8), kSlate);
+  gpMast.position.set(-0.32, 0.46, -0.04);
+  gpMast.castShadow = true;
+  const panopticonCamPivot = new T.Group();
+  panopticonCamPivot.position.set(-0.32, 0.93, -0.04);
+  const gpCamArm = new T.Mesh(new T.BoxGeometry(0.14, 0.038, 0.045), kCream);
+  gpCamArm.position.set(0.06, 0, 0.04);
+  const gpCamLens = new T.Mesh(new T.SphereGeometry(0.034, 8, 6), new T.MeshBasicMaterial({ color: 0x3ec5c0 }));
+  gpCamLens.position.set(0.12, -0.01, 0.06);
+  panopticonCamPivot.add(gpCamArm, gpCamLens);
+  // Coral & cream deletion-request queue ticket dispenser with paper slip
+  const gpDispBody = new T.Mesh(new T.BoxGeometry(0.18, 0.34, 0.14), epCoral);
+  gpDispBody.position.set(0.36, 0.17, 0.04);
+  gpDispBody.castShadow = gpDispBody.receiveShadow = true;
+  const gpDispTop = new T.Mesh(new T.BoxGeometry(0.20, 0.045, 0.16), kCream);
+  gpDispTop.position.set(0.36, 0.355, 0.04);
+  const gpTicket = new T.Mesh(new T.BoxGeometry(0.08, 0.10, 0.01), epPaper);
+  gpTicket.position.set(0.36, 0.21, 0.118);
+  gpTicket.rotation.x = -0.25;
+  glassPanopticonProp.add(
+    gpLegL,
+    gpLegR,
+    gpBoard,
+    gpTrim,
+    gpFlyerA,
+    gpFlyerB,
+    gpPeeled,
+    gpMast,
+    panopticonCamPivot,
+    gpDispBody,
+    gpDispTop,
+    gpTicket,
+  );
+  scene.add(glassPanopticonProp);
+
+  // 3D Street Epilogue Prop E: 《赛博九龙城寨》 blueprint wooden crate & micro-lamp order wall.
+  const cyberKowloonProp = new T.Group();
+  cyberKowloonProp.name = "BlueprintCrateAndLampWall";
+  cyberKowloonProp.position.set(1.52, 0.062, 0.72);
+  cyberKowloonProp.visible = false;
+  const ckCrate = new T.Mesh(new T.BoxGeometry(0.36, 0.20, 0.26), epWood);
+  ckCrate.position.set(-0.14, 0.10, 0.02);
+  ckCrate.castShadow = ckCrate.receiveShadow = true;
+  const ckCrateRim = new T.Mesh(new T.BoxGeometry(0.40, 0.035, 0.30), kBrass);
+  ckCrateRim.position.set(-0.14, 0.205, 0.02);
+  const ckScrollMatA = epPaper;
+  const ckScrollMatB = new T.MeshStandardMaterial({ color: 0x74ceca, roughness: 0.65 });
+  const ckTube1 = new T.Mesh(new T.CylinderGeometry(0.034, 0.034, 0.36, 10), ckScrollMatA);
+  ckTube1.position.set(-0.20, 0.28, 0.0);
+  ckTube1.rotation.z = 0.28;
+  const ckTube2 = new T.Mesh(new T.CylinderGeometry(0.032, 0.032, 0.32, 10), ckScrollMatB);
+  ckTube2.position.set(-0.08, 0.27, 0.05);
+  ckTube2.rotation.z = -0.22;
+  const ckTube3 = new T.Mesh(new T.CylinderGeometry(0.030, 0.030, 0.28, 10), ckScrollMatA);
+  ckTube3.position.set(-0.14, 0.26, -0.05);
+  ckTube3.rotation.x = 0.24;
+  // Dark slate terminal rack studded with 3 rows of glowing order-waiting indicator lamps
+  const ckRack = new T.Mesh(new T.BoxGeometry(0.38, 0.54, 0.14), epSlate);
+  ckRack.position.set(0.24, 0.27, -0.04);
+  ckRack.castShadow = ckRack.receiveShadow = true;
+  const ckRackCap = new T.Mesh(new T.BoxGeometry(0.42, 0.04, 0.18), kSlate);
+  ckRackCap.position.set(0.24, 0.555, -0.04);
+  const kowloonAmberMat = new T.MeshBasicMaterial({ color: 0xffc65a });
+  const kowloonCyanMat = new T.MeshBasicMaterial({ color: 0x45e6df });
+  for (let row = 0; row < 3; row++) {
+    for (let col = 0; col < 5; col++) {
+      const lamp = new T.Mesh(
+        new T.BoxGeometry(0.045, 0.045, 0.02),
+        (row + col) % 2 === 0 ? kowloonAmberMat : kowloonCyanMat,
+      );
+      lamp.position.set(0.11 + col * 0.065, 0.19 + row * 0.125, 0.036);
+      cyberKowloonProp.add(lamp);
+    }
+  }
+  cyberKowloonProp.add(ckCrate, ckCrateRim, ckTube1, ckTube2, ckTube3, ckRack, ckRackCap);
+  scene.add(cyberKowloonProp);
+
+  // 3D Street Epilogue Prop F: 《玻璃棺里的食莲人》 glass waiting booth, rent-receipt fridge & late-ferry episode screen.
+  const lotusInGlassProp = new T.Group();
+  lotusInGlassProp.name = "LateFerryEpisodeShelter";
+  lotusInGlassProp.position.set(-1.75, 0.062, 6.18);
+  lotusInGlassProp.visible = false;
+  const lgPostL = new T.Mesh(new T.BoxGeometry(0.042, 0.58, 0.042), kTeal);
+  lgPostL.position.set(-0.30, 0.29, -0.10);
+  const lgPostR = new T.Mesh(new T.BoxGeometry(0.042, 0.58, 0.042), kTeal);
+  lgPostR.position.set(0.30, 0.29, -0.10);
+  const lgPostFL = new T.Mesh(new T.BoxGeometry(0.038, 0.58, 0.038), kTeal);
+  lgPostFL.position.set(-0.30, 0.29, 0.16);
+  const lgPostFR = new T.Mesh(new T.BoxGeometry(0.038, 0.58, 0.038), kTeal);
+  lgPostFR.position.set(0.30, 0.29, 0.16);
+  const lgRoof = new T.Mesh(new T.BoxGeometry(0.68, 0.035, 0.36), kGlass);
+  lgRoof.position.set(0, 0.59, 0.03);
+  const lgBackWall = new T.Mesh(new T.BoxGeometry(0.60, 0.48, 0.025), kGlass);
+  lgBackWall.position.set(0, 0.28, -0.10);
+  // Community fridge/locker door with stamped rent receipt magnet note
+  const lgFridge = new T.Mesh(
+    new T.BoxGeometry(0.22, 0.40, 0.18),
+    new T.MeshStandardMaterial({ color: 0xdfeee8, roughness: 0.38, metalness: 0.1 }),
+  );
+  lgFridge.position.set(-0.14, 0.20, 0.02);
+  lgFridge.castShadow = lgFridge.receiveShadow = true;
+  const lgFridgeHandle = new T.Mesh(new T.BoxGeometry(0.02, 0.12, 0.02), kBrass);
+  lgFridgeHandle.position.set(-0.06, 0.24, 0.118);
+  const lgReceipt = new T.Mesh(new T.BoxGeometry(0.085, 0.10, 0.01), epPaper);
+  lgReceipt.position.set(-0.15, 0.27, 0.116);
+  const lgMagnet = new T.Mesh(new T.CylinderGeometry(0.014, 0.014, 0.012, 10), epCoral);
+  lgMagnet.rotation.x = Math.PI / 2;
+  lgMagnet.position.set(-0.15, 0.31, 0.122);
+  // Warm amber-violet late-ferry drama/timetable display screen
+  const lgStand = new T.Mesh(new T.BoxGeometry(0.06, 0.24, 0.06), kSlate);
+  lgStand.position.set(0.16, 0.12, 0.03);
+  const lotusScreenMat = new T.MeshBasicMaterial({ color: 0xffb36c });
+  const lgScreenFrame = new T.Mesh(new T.BoxGeometry(0.28, 0.21, 0.035), kSlate);
+  lgScreenFrame.position.set(0.16, 0.30, 0.03);
+  lgScreenFrame.castShadow = true;
+  const lgScreen = new T.Mesh(new T.BoxGeometry(0.24, 0.165, 0.018), lotusScreenMat);
+  lgScreen.position.set(0.16, 0.30, 0.048);
+  lotusInGlassProp.add(
+    lgPostL,
+    lgPostR,
+    lgPostFL,
+    lgPostFR,
+    lgRoof,
+    lgBackWall,
+    lgFridge,
+    lgFridgeHandle,
+    lgReceipt,
+    lgMagnet,
+    lgStand,
+    lgScreenFrame,
+    lgScreen,
+  );
+  scene.add(lotusInGlassProp);
   const parent = canvas.parentElement!;
   const lots = Array.from({ length: 12 }, (_, i) => {
     const btn = document.createElement("button");
@@ -1220,9 +1434,39 @@ export function harbor(canvas: HTMLCanvasElement) {
     };
     const ep = s.city?.epilogue;
     costlyFreedomProp.visible = !!ep?.costlyFreedom;
+    braveNewZooProp.visible = !!ep?.braveNewZoo;
+    glassPanopticonProp.visible = !!ep?.glassPanopticon;
+    cyberKowloonProp.visible = !!ep?.cyberKowloon;
+    lotusInGlassProp.visible = !!ep?.lotusInGlass;
     digitalVassalProp.visible = !!ep?.digitalVassal;
     extensionSealSheet.visible = !!ep?.extensionSeal;
     partitionMapStand.visible = !!ep?.partitionMap;
+    if (ep?.braveNewZoo) {
+      braveHoloMat.opacity = 0.44 + Math.sin(t * 2.1) * 0.12;
+      bzHoloScreen.position.y = 0.46 + Math.sin(t * 1.6) * 0.015;
+    }
+    if (ep?.glassPanopticon) {
+      const pl = ep.panopticonLot;
+      glassPanopticonProp.position.set(
+        4 * ((pl % 4) - 1.5) - 0.92,
+        0.062,
+        4 * (Math.floor(pl / 4) - 1) + 1.62,
+      );
+      panopticonCamPivot.rotation.y = Math.sin(t * 0.9) * 0.45;
+    }
+    if (ep?.cyberKowloon) {
+      const kl = ep.kowloonLot;
+      cyberKowloonProp.position.set(
+        4 * ((kl % 4) - 1.5) + 1.52,
+        0.062,
+        4 * (Math.floor(kl / 4) - 1) + 0.72,
+      );
+      kowloonAmberMat.color.setHex(Math.sin(t * 2.8) > -0.2 ? 0xffc65a : 0xd9922b);
+      kowloonCyanMat.color.setHex(Math.cos(t * 2.3) > -0.2 ? 0x45e6df : 0x249c98);
+    }
+    if (ep?.lotusInGlass) {
+      lotusScreenMat.color.setHex(Math.sin(t * 1.9) > 0 ? 0xffb36c : 0xe899c4);
+    }
     if (ep?.digitalVassal) {
       const vl = ep.vassalLot;
       digitalVassalProp.position.set(
@@ -1237,6 +1481,12 @@ export function harbor(canvas: HTMLCanvasElement) {
       active: !!ep,
       resolution: ep?.resolution ?? -1,
       costlyFreedom: !!ep?.costlyFreedom,
+      braveNewZoo: !!ep?.braveNewZoo,
+      glassPanopticon: !!ep?.glassPanopticon,
+      panopticonLot: ep?.panopticonLot ?? -1,
+      cyberKowloon: !!ep?.cyberKowloon,
+      kowloonLot: ep?.kowloonLot ?? -1,
+      lotusInGlass: !!ep?.lotusInGlass,
       digitalVassal: !!ep?.digitalVassal,
       vassalLot: ep?.vassalLot ?? -1,
       extensionSeal: !!ep?.extensionSeal,

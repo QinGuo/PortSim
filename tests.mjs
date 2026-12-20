@@ -1016,3 +1016,151 @@ test("四项公投决议均提供明确区分实际账目与次日估算的回�
     assert.equal(surface(cm, 0).city.epilogue, undefined);
   }
 });
+
+test("《美丽新动物园》取决于批准托管且无返回通道，保留独立电网与退出权时不触发", () => {
+  const base = finishCity(newCity(0, 31), (c) => {
+    if (c.day === 1) {
+      c.cash = 600;
+      c.grid[3] = 3;
+      c.laws[8] = true;
+    }
+  });
+  const withExit = ratify(structuredClone(base), 0);
+  const noExit = ratify({ ...structuredClone(base), laws: base.laws.map((v, i) => (i === 8 ? false : v)) }, 0);
+  const noGrid = ratify({ ...structuredClone(base), grid: base.grid.map((k, i) => (i === 3 ? -1 : k)) }, 0);
+
+  assert.equal(evaluateEpilogues(withExit, 0).list.some((e) => e.id === "brave_new_zoo"), false);
+  assert.equal(evaluateEpilogues(noExit, 0).list.some((e) => e.id === "brave_new_zoo"), true);
+  assert.equal(evaluateEpilogues(noExit, 0).primary?.id, "brave_new_zoo");
+  assert.equal(evaluateEpilogues(noGrid, 0).list.some((e) => e.id === "brave_new_zoo"), true);
+  assert.equal(computeEpilogueVisual(noExit, 0)?.braveNewZoo, true);
+  assert.equal(computeEpilogueVisual(withExit, 0)?.braveNewZoo, false);
+});
+
+test("《玻璃全景监狱》与《赛博九龙城寨》可由同一发展方向分化触发，补齐数据授权或退出权后消除", () => {
+  const makeCity = (dataAuth, exitRight) => {
+    const raw = finishCity(newCity(0, 37), (c) => {
+      if (c.day === 1) {
+        c.cash = 650;
+        c.grid[0] = 0; // compute station
+        c.grid[6] = 6; // workshop (工坊)
+        c.grid[7] = 7; // park (公园)
+        c.laws[1] = true; // 全民分红 -> 共享繁荣
+        c.laws[2] = true; // 公共服务 -> 共享繁荣
+        c.laws[6] = dataAuth;
+        c.laws[8] = exitRight;
+        c.levels[3] = 4; // 社区算力
+        c.levels[4] = 4; // 交通算力
+        c.ai = 2;
+        c.contracts = [0, 0, 1]; // 晴沙港普通平台订单
+      }
+    });
+    return ratify(raw, 1);
+  };
+  const locked = makeCity(false, false);
+  const solvedData = makeCity(true, false);
+  const solvedExit = makeCity(false, true);
+
+  assert.equal(tally(locked).path, "共享繁荣");
+  assert.equal(tally(solvedData).path, "共享繁荣");
+  assert.equal(tally(solvedExit).path, "共享繁荣");
+
+  const idsLocked = evaluateEpilogues(locked, 1).list.map((e) => e.id);
+  assert.ok(idsLocked.includes("glass_panopticon"));
+  assert.ok(idsLocked.includes("cyber_kowloon"));
+
+  const idsData = evaluateEpilogues(solvedData, 1).list.map((e) => e.id);
+  assert.equal(idsData.includes("glass_panopticon"), false);
+  assert.ok(idsData.includes("cyber_kowloon"));
+
+  const idsExit = evaluateEpilogues(solvedExit, 1).list.map((e) => e.id);
+  assert.ok(idsExit.includes("glass_panopticon"));
+  assert.equal(idsExit.includes("cyber_kowloon"), false);
+
+  assert.equal(computeEpilogueVisual(locked, 0)?.glassPanopticon, true);
+  assert.equal(computeEpilogueVisual(locked, 0)?.panopticonLot, 7);
+  assert.equal(computeEpilogueVisual(locked, 0)?.cyberKowloon, true);
+  assert.equal(computeEpilogueVisual(locked, 0)?.kowloonLot, 6);
+});
+
+test("《玻璃棺里的食莲人》在补贴保住房且文娱奖励挤占排期时触发，关闭文娱算力时不触发", () => {
+  const makeLotus = (arts) => {
+    const raw = finishCity(newCity(0, 41), (c) => {
+      if (c.day === 1) {
+        c.cash = 650;
+        c.grid[0] = 0; // 算力站
+        c.laws[1] = true; // 全民分红
+        c.laws[2] = true; // 公共服务
+        c.laws[9] = true; // 职业培训
+        c.levels[5] = arts; // 文娱算力
+        c.ai = 2;
+      }
+    });
+    return ratify(raw, 1);
+  };
+  const on = makeLotus(4);
+  const off = makeLotus(0);
+  assert.ok(evaluateEpilogues(on, 0).list.some((e) => e.id === "lotus_in_glass"));
+  assert.equal(evaluateEpilogues(off, 0).list.some((e) => e.id === "lotus_in_glass"), false);
+  assert.equal(computeEpilogueVisual(on, 0)?.lotusInGlass, true);
+  assert.equal(computeEpilogueVisual(off, 0)?.lotusInGlass, false);
+});
+
+test("多篇尾声并存时三户家庭优先路由准确，两列网格渲染且六篇物件与追溯链完整", () => {
+  // Craft a city that simultaneously qualifies for 4 distinct epilogues:
+  // glass_panopticon + cyber_kowloon + lotus_in_glass + digital_vassal
+  const raw = finishCity(newCity(0, 43), (c) => {
+    if (c.day === 1) {
+      c.cash = 700;
+      c.grid[0] = 0;
+      c.grid[3] = 3; // District 0 island grid so heatwave/typhoon watts stay positive
+      c.grid[6] = 6; // 工坊
+      c.grid[7] = 7; // 公园
+      c.grid[12] = 4; // 学园湾大学 (no District 1 island -> digital_vassal sits in District 1)
+      c.laws[1] = true; // 全民分红
+      c.laws[2] = true; // 公共服务
+      c.laws[9] = true; // 职业培训
+      c.levels[3] = 4; // 社区算力
+      c.levels[4] = 4; // 交通算力
+      c.levels[5] = 4; // 文娱算力
+      c.contracts = [0, 1, 1]; // 星河洲公共云 + 晴沙港平台订单
+      c.ai = 2;
+    }
+  });
+  const multi = ratify(
+    { ...raw, decisions: [raw.decisions[0], 1, raw.decisions[2], 1, raw.decisions[4]] },
+    1,
+  );
+  const evZhou = evaluateEpilogues(multi, 0);
+  const evTang = evaluateEpilogues(multi, 1);
+  const evLin = evaluateEpilogues(multi, 2);
+  assert.ok(evZhou.list.length >= 4);
+  assert.equal(evZhou.primary?.id, "lotus_in_glass");
+  assert.equal(evTang.primary?.id, "cyber_kowloon");
+  assert.equal(evLin.primary?.id, "digital_vassal");
+
+  // Two-column .pairs layout activates when > 2 epilogues qualify
+  const modalHtml = renderEpilogueModal(multi, evZhou);
+  const ybHtml = renderYearbookEpilogueSection(multi, evZhou);
+  assert.match(modalHtml, /class="pairs"/);
+  assert.match(ybHtml, /class="pairs"/);
+
+  // Check every epilogue in the multi set has 3 paragraphs, 3 traces, unique objects
+  const seenObjects = new Set();
+  for (const ep of evZhou.list) {
+    assert.equal(ep.paragraphs.length, 3);
+    assert.equal(ep.traces.length, 3);
+    assert.ok(!seenObjects.has(ep.objectName));
+    seenObjects.add(ep.objectName);
+    for (const tr of ep.traces) {
+      assert.ok(tr.decision.length > 4 && tr.result.length > 4);
+    }
+  }
+  // District-isolated 3D props: digitalVassal sits in District 1, others in District 0
+  assert.equal(computeEpilogueVisual(multi, 0)?.glassPanopticon, true);
+  assert.equal(computeEpilogueVisual(multi, 0)?.cyberKowloon, true);
+  assert.equal(computeEpilogueVisual(multi, 0)?.lotusInGlass, true);
+  assert.equal(computeEpilogueVisual(multi, 0)?.digitalVassal, false);
+  assert.equal(computeEpilogueVisual(multi, 1)?.digitalVassal, true);
+  assert.equal(computeEpilogueVisual(multi, 1)?.lotusInGlass, false);
+});
