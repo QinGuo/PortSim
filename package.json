@@ -1,0 +1,22 @@
+{
+  "name": "portsim",
+  "private": true,
+  "version": "1.8.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "test": "node --experimental-strip-types --test tests.mjs",
+    "build": "tsc --noEmit --target es2022 --moduleResolution bundler --module esnext --strict --skipLibCheck --allowImportingTsExtensions main.ts && vite build && cd dist && zip -q ../PortSim-1.8.0.zip index.html"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.56.0",
+    "prettier": "^3.6.0",
+    "typescript": "~5.9.3",
+    "vite": "^7.3.0",
+    "vite-plugin-singlefile": "^2.3.0"
+  },
+  "dependencies": {
+    "@types/three": "^0.180.0",
+    "three": "^0.180.0"
+  }
+}

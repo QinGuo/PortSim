@@ -1,0 +1,696 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { start, advance, build, read, cost } from "./game.ts";
+test("旧码头双邻接和加固费", () => {
+  const s = start(),
+    b = build(s, 0, 9);
+  assert.equal(cost(0, 9), 220);
+  assert.equal(b.cash, 100);
+  assert.equal(read(b).stores, 5);
+  assert.equal(read(b).cargo, 13);
+  assert.equal(build(b, 1, 4), null);
+  assert.deepEqual(s, start());
+});
+test("热浪和停机不恢复夜班", () => {
+  let s = advance(build(start(), 0, 6));
+  s = advance(build(s, 2, 10));
+  s.tech = 0;
+  s = advance(s);
+  assert.equal(read(s).watts, -4);
+  assert.throws(() => advance(s));
+  s.off[0] = true;
+  assert.equal(read(s).cpu, -12);
+  assert.throws(() => advance(s));
+  s.off[2] = s.off[3] = true;
+  assert.equal(read(s).stores, 2);
+  assert.equal(read(advance(s)).watts, 20);
+});
+test("社区团购与电站独立调度", () => {
+  let s = advance(build(start(), 0, 4));
+  s = advance(build(s, 3, 3));
+  s.tech = 1;
+  s = advance(s);
+  assert.equal(read(s).stores, 6);
+  s.off[3] = true;
+  assert.equal(read(s).stores, 5);
+  assert.equal(read(s).watts, 8);
+});
+test("无建设只装运60批", () => {
+  let s = start();
+  for (let i = 1; i <= 6; i++) {
+    if (i === 3) s.tech = 2;
+    s = advance(s);
+  }
+  assert.equal(s.total, 60);
+  assert.throws(() => advance(s));
+});
+import { traffic, shipMotion, lift, perimeter, circuit } from "./motion.ts";
+test("环道闭合，车辆平稳通过四段圆弧", () => {
+  const L = perimeter(4, 2, 0.38);
+  for (let i = 1; i <= 2000; i++) {
+    const a = circuit((L * (i - 1)) / 2000, 4, 2, 0.38),
+      b = circuit((L * i) / 2000, 4, 2, 0.38);
+    assert.ok(Math.abs(Math.hypot(b.x - a.x, b.z - a.z) - L / 2000) < 0.00001);
+  }
+});
+test("斑马线放行时车辆处于停止状态", () => {
+  for (const t of [0, 13, 26]) {
+    for (let i = 0; i < 4; i++) {
+      assert.deepEqual(traffic(t, i), traffic(t + 2.99, i));
+      assert.equal(traffic(t, i).braking, true);
+    }
+  }
+});
+test("吊具下放至甲板或台车，带箱越过岸沿前升起", () => {
+  for (let frame = 0; frame < 38 * 60; frame++) {
+    const t = frame / 60,
+      ship = shipMotion(t),
+      hook = lift(ship.phase, ship.y);
+    if (hook.attached) {
+      assert.equal(ship.x, 1.84);
+      assert.equal(ship.z, 7.28);
+    }
+    if (hook.z > 5.4 && hook.z < 6.91) assert.ok(hook.bottom > 1);
+  }
+  for (const t of [11, 16, 19, 24]) {
+    const s = shipMotion(t),
+      job = lift(t, s.y);
+    assert.ok(
+      Math.abs(job.bottom - ([11, 24].includes(t) ? s.y + 0.93 : 0.185)) <
+        0.0001,
+    );
+  }
+});
+import { daylight, clockLabel, quality } from "./daylight.ts";
+test("全天关键帧插值连续，午夜回到同一光照", () => {
+  assert.deepEqual(daylight(0), daylight(24));
+  assert.equal(clockLabel(24), "00:00");
+  assert.equal(clockLabel(18 + 1 / 3), "18:20");
+  let prev = daylight(0);
+  for (let minute = 1; minute <= 1440; minute++) {
+    const current = daylight(minute / 60);
+    assert.ok(Math.abs(current.dir.length() - 1) < 1e-7);
+    assert.ok(current.dir.distanceTo(prev.dir) < 0.015);
+    assert.ok(Math.abs(current.lit - prev.lit) < 0.04);
+    assert.ok(Math.abs(current.power - prev.power) < 0.25);
+    for (const key of ["gold", "night", "lit", "mist"])
+      assert.ok(current[key] >= 0 && current[key] <= 1);
+    prev = current;
+  }
+});
+test("日落后住户逐渐开灯，凌晨亮灯率下降", () => {
+  assert.ok(daylight(13).lit < daylight(18).lit);
+  assert.ok(daylight(18).lit < daylight(19).lit);
+  assert.ok(daylight(2).lit < daylight(22).lit);
+  assert.ok(daylight(19).night > daylight(18 + 1 / 3).night);
+  assert.ok(daylight(5.5).mist > daylight(13).mist);
+});
+test("三档画质依次增加像素预算、反射精度和阴影分辨率", () => {
+  for (const key of ["pixels", "ratio", "mirror", "shadow"])
+    assert.ok(
+      quality[0][key] < quality[1][key] && quality[1][key] < quality[2][key],
+    );
+});
+
+import { success, parallel, cargoGoal } from "./game.ts";
+import { voice } from "./stories.ts";
+test("遍历单设施建设日期、选址、科技及可行停机组合，最多 81 批", () => {
+  let best = 0;
+  for (let kind = 0; kind < 4; kind++)
+    for (let tile = 0; tile < 12; tile++)
+      for (let when = 1; when <= 6; when++)
+        for (let tech = 0; tech < 3; tech++) {
+          let s = start();
+          while (s && s.day <= 6) {
+            if (s.day === 3) s.tech = tech;
+            if (s.day === when) s = build(s, kind, tile);
+            if (!s) break;
+            // With no dock, dispatch has no effect on later production. Keep the daily maximum.
+            let next = null;
+            for (let mask = 0; mask < 16; mask++) {
+              const d = { ...s, off: s.off.map((_, i) => !!(mask & (1 << i))) };
+              if (read(d).watts < 0 || read(d).cpu < 0) continue;
+              const a = advance(d);
+              if (!next || a.total > next.total) next = a;
+            }
+            s = next;
+          }
+          if (s) {
+            best = Math.max(best, s.total);
+            assert.equal(success(s), false);
+          }
+        }
+  assert.equal(best, 81);
+  assert.equal(cargoGoal, 82);
+});
+test("旧目标保留。新委托同时检查装运和早餐铺", () => {
+  const s = { ...start(), day: 7, total: 78 };
+  assert.ok(success(s, 72));
+  assert.ok(!success(s));
+  assert.ok(success({ ...s, total: 82 }));
+  assert.ok(!success({ ...s, total: 103, lost: true }));
+});
+test("平行回放可复算、无写回，保留可行的其他建设和技术", () => {
+  for (const mode of ["crew", "auto", "empty"]) {
+    let s = start();
+    const h = [];
+    for (let day = 1; day <= 6; day++) {
+      if (day === 1 && mode !== "empty") s = build(s, 0, 6);
+      if (day === 2 && mode !== "empty")
+        s = mode === "auto" ? build(s, 2, 10) : build(s, 3, 3);
+      if (day === 3) s.tech = mode === "crew" ? 0 : 2;
+      h.push(structuredClone(s));
+      s = advance(s);
+    }
+    const before = structuredClone(h);
+    const { route, change } = parallel(h);
+    assert.deepEqual(h, before);
+    assert.equal(route.length, 6);
+    assert.equal(read(route[5]).lost, !s.lost);
+    assert.equal(change.includes("示例"), mode === "empty");
+    for (const [i, d] of route.entries()) {
+      const next = advance(d);
+      if (i < 5) assert.equal(next.total, route[i + 1].total);
+      if (mode !== "empty") assert.equal(d.tech, h[i].tech);
+    }
+    if (mode === "auto") {
+      assert.equal(read(h[1]).queue, 0);
+      assert.equal(read(route[1]).queue, 5);
+      assert.notEqual(voice(h[1]).words, voice(route[1]).words);
+    }
+  }
+});
+
+import {
+  newCity,
+  construct,
+  economy,
+  offers,
+  decide,
+  ratify,
+  morning,
+  tally,
+  settle,
+  breakthrough,
+  issue,
+  plan,
+  surface,
+  duration,
+  blocker,
+  choices,
+} from "./society.ts";
+test("四港区共用电网，隔区不相邻，三连站形成集群", () => {
+  const c = newCity();
+  assert.equal(c.grid.length, 48);
+  assert.ok(c.grid.every((_, i) => choices(c, i).length));
+  c.grid[6] = 0;
+  c.grid[7] = 0;
+  c.grid[11] = 0;
+  assert.equal(economy(c).cargo, 13);
+  assert.equal(economy(c).capacity, 45);
+  c.off[7] = true;
+  assert.equal(economy(c).capacity, 24);
+  assert.equal(economy(c).clusters.length, 0);
+  c.grid[12] = 4;
+  assert.equal(economy(c).startups, 0);
+  assert.equal(surface(c, 0).city.grid[0], -1);
+  assert.equal(surface(c, 1).city.grid[0], 4);
+});
+test("工坊升级、单日施工、算力超配与撤回危机条件", () => {
+  let c = construct(newCity(), 6, 6);
+  assert.equal(construct(c, 9, 0), null);
+  c = construct(settle(c), 6, 11);
+  assert.equal(c.grid[6], 11);
+  c.day = 4;
+  c.tech = [2];
+  c.levels[4] = 4;
+  assert.throws(() => decide(c, 2));
+  c.grid[9] = 0;
+  c = decide(c, 2);
+  c.levels[4] = 0;
+  assert.match(blocker(c), /条件已变/);
+  assert.throws(() => settle(c));
+  c = decide(c, 1);
+  assert.throws(() => decide(c, 0));
+  assert.equal(settle(c).day, 5);
+});
+test("利润和生活能分化，分红、培训与退出权各自起效", () => {
+  const c = newCity();
+  c.grid[6] = 0;
+  c.grid[10] = 2;
+  const base = economy(c);
+  c.levels[0] = 8;
+  const auto = economy(c);
+  assert.ok(
+    auto.output > base.output &&
+      auto.income < base.income &&
+      auto.stores < base.stores,
+  );
+  c.laws[3] = c.laws[9] = true;
+  const shared = economy(c);
+  assert.ok(
+    shared.income > auto.income &&
+      shared.stores > auto.stores &&
+      shared.jobs > auto.jobs,
+  );
+  c.ai = 5;
+  const before = economy(c);
+  c.laws[6] = c.laws[7] = c.laws[8] = true;
+  const after = economy(c);
+  assert.ok(after.rights > before.rights);
+  assert.deepEqual(before.allocation, after.allocation);
+  assert.ok(plan(c));
+  assert.equal(settle(c).lost[0], true);
+});
+test("中断日合约、医疗邻接和人工审计限制危机选项", () => {
+  const c = newCity(1);
+  assert.equal(economy(c).capacity, 16);
+  c.day = 5;
+  assert.equal(economy(c).capacity, 0);
+  c.contracts[1] = 2;
+  assert.equal(economy(c).capacity, 16);
+  c.grid[5] = 5;
+  c.grid[6] = 0;
+  assert.ok(issue(c).available);
+  c.off[5] = true;
+  assert.ok(!issue(c).available);
+  c.day = 7;
+  c.grid[3] = 3;
+  c.laws[7] = true;
+  assert.ok(!issue(c).available);
+  c.investigated = true;
+  assert.ok(issue(c).available);
+});
+function finishCity(c, play) {
+  while (c.day <= duration(c)) {
+    play(c);
+    if (breakthrough(c)) {
+      const options = offers(c);
+      assert.equal(new Set(options).size, 3);
+      assert.ok(options.every((k) => !c.tech.includes(k)));
+      c.tech.push(options[0]);
+    }
+    const q = issue(c);
+    if (q) c = decide(c, q.available ? 2 : 1);
+    c = settle(c);
+  }
+  return c;
+}
+test("二十天按历日计票，四项终局有条件，分区费用只扣一次", () => {
+  const a = finishCity(newCity(), () => {});
+  const b = finishCity(newCity(), (c) => {
+    c.ai = 5;
+  });
+  assert.equal(a.log.length, 20);
+  assert.equal(a.tech.length, 4);
+  assert.ok(tally(a).support < tally(b).support);
+  assert.throws(() => ratify(a, 3));
+  a.grid[3] = a.grid[15] = 3;
+  a.laws[8] = true;
+  const end = ratify(a, 3);
+  assert.equal(end.cash, a.cash - 80);
+  assert.throws(() => ratify(end, 2));
+  assert.ok(morning(ratify(a, 0)).stores < morning(ratify(a, 1)).stores);
+  assert.equal(morning(ratify(a, 2)).service, 100);
+});
+test("两项专题与四章战役均存在可通过的建设路线", () => {
+  for (const [mode, ch] of [
+    [1, 0],
+    [2, 0],
+    [3, 0],
+    [3, 1],
+    [3, 2],
+    [3, 3],
+  ]) {
+    const end = finishCity(newCity(mode, 42, ch), (c) => {
+      const action = [
+        [6, 0],
+        [5, 5],
+        [3, 3],
+        [9, 0],
+      ][c.day - 1];
+      if (action) Object.assign(c, construct(c, ...action));
+      if (ch === 1) c.levels[1] = 8;
+      if (mode === 2 || ch === 3) c.laws[1] = c.laws[3] = true;
+      if (ch === 2) c.laws[6] = c.laws[7] = true;
+    });
+    assert.ok(tally(end).score, mode + "-" + ch);
+  }
+});
+test("沙盒超过 20 日仍能建设，无强制公投", () => {
+  let c = newCity(4);
+  while (c.day <= 24) {
+    if (breakthrough(c)) c.tech.push(offers(c)[0]);
+    if (issue(c)) c = decide(c, 1);
+    c = settle(c);
+  }
+  assert.ok(construct(c, 4, 0));
+  assert.throws(() => ratify(c, 0));
+});
+
+import { rhythm, streetLife, commutePose } from "./life.ts";
+test("双峰通勤、昼夜连续、傍晚沿同一人行道返程", () => {
+  const state = start();
+  assert.deepEqual(rhythm(0), rhythm(24));
+  assert.ok(streetLife(state, 8).cars > streetLife(state, 13).cars);
+  assert.ok(streetLife(state, 18).commute > streetLife(state, 22).commute);
+  assert.equal(streetLife(state, 2).customers, 0);
+  assert.equal(commutePose(1, 0, false).z, -commutePose(1, 0, true).z);
+  assert.equal(commutePose(1, 0, false).x, commutePose(1, 0, true).x);
+});
+test("撤掉夜班后队伍消失，分红恢复消费但不恢复岗位", () => {
+  const c = newCity();
+  c.grid[6] = 0;
+  c.grid[10] = 2;
+  c.levels[0] = 8;
+  const a = streetLife(surface(c, 0), 8);
+  assert.equal(a.workers, 0);
+  assert.equal(a.customers, 0);
+  c.laws[1] = c.laws[3] = true;
+  const b = streetLife(surface(c, 0), 8);
+  assert.equal(b.workers, 0);
+  assert.ok(b.customers > a.customers && b.stores > a.stores);
+  assert.ok(b.steam > streetLife(surface(c, 0), 23).steam);
+});
+test("住宅按近期收入、营业与街区投入分段扩建，暂停项目不计入", () => {
+  const c = newCity();
+  c.grid[4] = 4;
+  c.grid[5] = 5;
+  assert.equal(surface(c, 0).city.growth, 0);
+  c.log = Array.from({ length: 6 }, () => ({ income: 95, stores: 5 }));
+  assert.equal(surface(c, 0).city.growth, 3);
+  assert.equal(surface(c, 1).city.growth, 1);
+  c.off[5] = true;
+  assert.equal(surface(c, 0).city.growth, 2);
+  c.log.push(...Array.from({ length: 6 }, () => ({ income: 47, stores: 2 })));
+  assert.equal(surface(c, 0).city.growth, 0);
+});
+
+import { elevation, riverX, bridgeHeight } from "./relief.ts";
+test("四区地形给地块、铁路和货轮留出空间", () => {
+  for (let a = 0; a < 4; a++) {
+    for (let x = -22; x <= 22; x += 0.2) {
+      for (const z of [7.28, 7.65, 8.22]) assert.ok(elevation(x, z, a) < 0);
+      assert.ok(elevation(x, -6.92, a) <= 0.71);
+      if (Math.abs(x) <= 8)
+        for (let z = -6; z <= 6; z += 0.2) assert.ok(elevation(x, z, a) <= 0.38);
+    }
+  }
+});
+test("旧港山脊、学园湾河道、南岸浅滩和东堤外岛", () => {
+  assert.ok(elevation(-12.55, 1.31, 0) > 4);
+  for (let z = -7; z <= 6; z += 0.1) assert.ok(elevation(riverX(z), z, 1) < 0);
+  assert.ok(elevation(10, 0, 2) > 0 && elevation(14, 0, 2) < 0);
+  assert.ok(elevation(12, 2, 3) < 0 && elevation(18, 2, 3) > 0);
+  assert.ok(bridgeHeight(13.2) > 0.5);
+});
+
+test("坡地首建需足额付款，公园和工坊改建免护坡费", () => {
+  const c = newCity();
+  c.cash = 104;
+  assert.equal(construct(c, 4, 0), null);
+  assert.equal(construct(c, 5, 0).cash, 19);
+  const park = construct(c, 4, 7);
+  assert.equal(park.cash, 64);
+  assert.equal(economy(park).mood - economy(construct(c, 5, 7)).mood, 2);
+  const workshop = construct(c, 0, 6);
+  assert.equal(workshop.paid, 75);
+  const next = settle(workshop);
+  assert.equal(construct(next, 0, 13).paid, 60);
+});
+test("河岸冷却按用电高峰重算，可与节能科技叠加", () => {
+  const c = newCity();
+  c.grid[12] = 0;
+  c.grid[16] = 10;
+  c.tech = [2];
+  assert.equal(economy(c).watts, 18);
+  c.day = 13;
+  assert.equal(economy(c).watts, 8);
+  c.off[12] = true;
+  assert.equal(economy(c).terrain.power, 3);
+  assert.equal(surface(c, 1, 6).city.marks[0], "暂停");
+  assert.equal(surface(c, 1, 6).city.marks[4], "省 3 电");
+});
+test("两处沙湾消费跨过开店门槛，停机撤回", () => {
+  const c = newCity();
+  c.grid[31] = 8;
+  c.grid[35] = 7;
+  assert.equal(economy(c).terrain.mood, 8);
+  assert.equal(economy(c).stores, 5);
+  c.off[35] = true;
+  assert.equal(economy(c).stores, 4);
+  assert.equal(economy(c).terrain.spending, 6);
+});
+test("同一工坊在四区的投资和装运不同，桥头改建不重复加成", () => {
+  const routes = [4,16,31,43].map(i => construct(newCity(), i, 6));
+  assert.deepEqual(routes.map(c=>c.paid), [75,55,55,55]);
+  assert.deepEqual(routes.map(c=>settle(c).log[0].cargo), [10,10,10,12]);
+  const c = construct(settle(routes[3]), 43, 11);
+  assert.equal(economy(c).terrain.cargo, 2);
+  c.off[43] = true;
+  assert.equal(economy(c).cargo, 10);
+  assert.equal(plan(newCity()).used, 16);
+});
+
+import { forecast } from "./hazards.ts";
+test("同场台风比较两套布局，封桥不抹掉设施且次日恢复", () => {
+  const c = newCity();
+  c.day = 6;
+  c.grid[43] = 6;
+  const before = economy(c);
+  assert.equal(before.watts, 13);
+  assert.equal(before.cargo, 8);
+  assert.equal(before.hazard.bridge, 2);
+  assert.equal(surface(c, 3).city.closed, true);
+  const saved = settle(c);
+  assert.match(saved.log[0].weather, /桥运 −2/);
+  assert.equal(economy(saved).cargo, 12);
+  assert.equal(surface(saved, 3).city.closed, false);
+  c.grid[3] = c.grid[15] = 3;
+  assert.equal(economy(c).cargo, 10);
+  assert.equal(economy(c).hazard.grid, 0);
+  assert.equal(forecast(c, 19).grid, 4);
+  c.off[3] = true;
+  assert.equal(forecast(c, 19).grid, 8);
+});
+test("洪水只受共享街边的在运公园保护", () => {
+  const c = newCity();
+  c.day = 10;
+  c.grid[31] = 8;
+  c.grid[26] = 7;
+  const wet = economy(c);
+  assert.equal(wet.hazard.spending, 8);
+  c.grid[26] = -1;
+  c.grid[30] = 7;
+  const safe = economy(c);
+  assert.equal(safe.spending - wet.spending, 8);
+  assert.equal(wet.hazard.mood - safe.hazard.mood, 3);
+  assert.equal(safe.stores - wet.stores, 1);
+  // Restoring one shop adds another four points on top of the direct protection.
+  assert.equal(safe.mood - wet.mood, 7);
+  c.off[30] = true;
+  assert.equal(economy(c).hazard.spending, 8);
+  assert.equal(forecast(c, 11).spending, 0);
+});
+test("干旱损失冷却，过热压低内陆算力，芯片与备用云可缓解", () => {
+  const c = newCity();
+  c.grid[16] = c.grid[6] = 0;
+  c.day = 12;
+  assert.equal(economy(c).terrain.power, 0);
+  c.tech = [2];
+  assert.equal(economy(c).terrain.power, 1);
+  c.day = 16;
+  assert.equal(economy(c).capacity, 22);
+  c.tech = [];
+  c.levels[1] = c.levels[3] = 12;
+  assert.equal(economy(c).capacity, 20);
+  assert.match(blocker(c), /算力不足/);
+  c.contracts[1] = 2;
+  assert.equal(blocker(c), "");
+  assert.equal(economy(c).capacity, 36);
+});
+test("气象预警只作用于标准局，整局记录五次，不修改历史", () => {
+  for (const mode of [1,2,3,4]) assert.equal(forecast(newCity(mode),6).event, undefined);
+  const c = finishCity(newCity(), () => {});
+  assert.deepEqual(c.log.filter(x=>x.weather).map(x=>x.day),[6,10,12,16,19]);
+  assert.equal(forecast(c).event,undefined);
+});
+
+import {projectFamilies, temporary, net} from "./families.ts";
+const householdPreview=c=>projectFamilies(c,economy(c));
+test("旧港夜班独立于其他港区；职业培训只在结算后留下技能",()=>{
+  const c=newCity();
+  c.grid[6]=0;
+  c.grid[22]=2;
+  c.levels[0]=8;
+  assert.equal(householdPreview(c)[0].job,"码头夜班");
+  c.grid[10]=2;
+  assert.equal(householdPreview(c)[0].job,"待业");
+  c.laws[9]=true;
+  assert.equal(householdPreview(c)[0].job,"设备维修员");
+  c.laws[9]=false;
+  assert.equal(householdPreview(c)[0].job,"待业");
+  c.laws[9]=true;
+  const next=settle(c);
+  next.laws[9]=false;
+  next.off[10]=true;
+  assert.equal(householdPreview(next)[0].job,"设备维修员");
+});
+test("失业耗尽储蓄后搬家，有储备和新房源才搬回",()=>{
+  let c=newCity();
+  c.lost[0]=true;
+  c.tech=[2];
+  for(let i=0;i<3;i++) c=settle(c);
+  assert.equal(c.log[2].families[0].address,temporary);
+  c.laws[9]=c.laws[1]=true;
+  c=settle(decide(c,1));
+  c=settle(c);
+  assert.ok(householdPreview(c)[0].balance>=12);
+  assert.equal(householdPreview(c)[0].address,temporary);
+  c.grid[5]=8;
+  assert.match(householdPreview(c)[0].address,/灯塔巷/);
+});
+test("洪水损失、停航转诊和分红进入对应家庭账本",()=>{
+  const c=newCity();
+  c.day=10;c.grid[31]=8;
+  assert.equal(householdPreview(c)[1].extra,5);
+  c.grid[30]=7;
+  assert.equal(householdPreview(c)[1].extra,0);
+  c.day=8;c.decisions[0]=1;c.decisions[1]=1;
+  assert.equal(householdPreview(c)[2].extra,7);
+  c.tech=[5];
+  assert.equal(householdPreview(c)[2].extra,2);
+  c.laws[1]=true;
+  assert.equal(householdPreview(c).reduce((n,a)=>n+a.dividend,0),18);
+});
+test("二十天三户逐日对账，读档不重复结算，旧档不补写历史",()=>{
+  const c=finishCity(newCity(),()=>{});
+  for(const [i,e] of c.log.entries()){
+    assert.equal(e.families.length,3);
+    for(const [j,a] of e.families.entries()){
+      assert.equal(net(a),a.wage+a.dividend+a.share-a.rent-a.living-a.extra);
+      if(i)assert.equal(a.opening,c.log[i-1].families[j].balance);
+    }
+  }
+  const old=settle(newCity());
+  delete old.log[0].families;
+  const saved=JSON.stringify(old);
+  assert.deepEqual(householdPreview(old),householdPreview(JSON.parse(saved)));
+  assert.equal(JSON.stringify(old),saved);
+  const next=settle(old);
+  assert.equal(next.log[0].families,undefined);
+  assert.equal(next.log[1].families[0].day,2);
+  assert.equal(settle(newCity(4)).log[0].families,undefined);
+});
+
+import { voices, respond, trustVote } from "./council.ts";
+function hearingCity(){
+  const c=newCity();
+  c.grid[6]=0;c.grid[10]=2;c.ai=3;c.tech=[2];
+  return settle(c);
+}
+test("三份请愿独立处理，培训、持股和审计按日终实际状态生效",()=>{
+  const c=hearingCity();
+  assert.deepEqual(voices(c).map(v=>v.due),[3,3,3,0]);
+  const snapshot=JSON.stringify(c);
+  const trained=respond(c,0);
+  assert.deepEqual(economy(trained).council.map(v=>v.due),[0,3,3,0]);
+  assert.equal(trained.cash,c.cash);
+  assert.equal(economy(trained).budget,economy(c).budget-8);
+  assert.deepEqual(respond(trained,0),trained);
+  const all=respond(respond(trained,10),20);
+  const r=economy(all);
+  assert.equal(r.stores,4);
+  assert.deepEqual(r.council.map(v=>v.trust),[64,64,64,52]);
+  const next=settle(all);
+  assert.equal(next.cash,c.cash+r.budget);
+  assert.equal(next.log.at(-1).families[0].job,"设备维修员");
+  assert.ok(voices(next).every(v=>!v.due&&!v.strike));
+  assert.equal(trustVote(voices(next),1),-1);
+  assert.equal(trustVote(voices(next),5),3);
+  assert.equal(trustVote(voices(next),3),0);
+  assert.equal(JSON.stringify(c),snapshot);
+  trained.laws[9]=false;
+  assert.equal(voices(settle(trained))[0].due,3);
+});
+test("听证驳回可撤销，拒绝后次日停工一次，复工后有冷静期",()=>{
+  const c=hearingCity();
+  assert.deepEqual(respond(respond(c,2),2),c);
+  const refused=respond(respond(respond(c,2),12),22);
+  refused.levels[1]=8;
+  refused.contracts[1]=2;
+  const next=settle(JSON.parse(JSON.stringify(refused)));
+  const control=structuredClone(next);
+  for(const v of voices(control))v.strike=false;
+  const day=economy(next), base=economy(control);
+  assert.equal(day.cargo,base.cargo-3);
+  assert.equal(day.stores,base.stores-1);
+  assert.equal(day.science,base.science-6);
+  assert.equal(householdPreview(next)[1].wage,0);
+  assert.deepEqual(next.refused,[]);
+  const after=settle(next);
+  assert.ok(voices(after).slice(0,3).every(v=>!v.strike&&v.rest===2));
+  assert.equal(economy(after).science,base.science);
+});
+test("逾期信任阈值、撤回委托和分红备选方案",()=>{
+  const c=hearingCity();
+  const deadline=settle(c);
+  assert.equal(voices(deadline)[0].trust,50);
+  assert.ok(voices(settle(deadline))[0].strike);
+  assert.ok(!voices(settle(respond(deadline,0)))[0].strike);
+  const high=structuredClone(deadline);
+  voices(high)[0].trust=56;
+  assert.ok(!voices(settle(high))[0].strike);
+  const manual=respond(c,21);
+  assert.equal(manual.ai,2);
+  assert.equal(economy(manual).council[2].due,0);
+  assert.equal(economy(respond(c,11)).council[1].due,0);
+});
+test("旧档从中性信任接续，其他模式和最后三日不新发请愿",()=>{
+  const c=hearingCity();
+  delete c.log[0].voices;delete c.log[0].sharing;delete c.refused;
+  assert.ok(voices(c).every(v=>v.trust===60));
+  assert.equal(voices(settle(c))[0].due,4);
+  for(const mode of [1,2,3,4]){
+    const s=newCity(mode);s.ai=4;
+    assert.equal(settle(s).log[0].voices,undefined);
+  }
+  c.day=18;
+  assert.ok(economy(c).council.every(v=>!v.due));
+});
+
+import {itinerary,walkPose,dailyPhase} from "./walks.ts";
+test("三位街坊各有住处，沿街步行，夜班跨日后原路回家",()=>{
+  const c=newCity(), people=householdPreview(c);
+  for(const [i,a] of people.entries()){
+    const w=itinerary(c,a,i);
+    assert.equal(w.area,[0,2,3][i]);
+    assert.equal(surface(c,w.area).city.walkers[0].name,w.name);
+    for(let j=1;j<=100;j++){
+      const p=walkPose(w,.46*j/100),q=walkPose(w,1-.46*j/100);
+      assert.ok(Math.hypot(p.x-q.x,p.z-q.z)<1e-6);
+      assert.ok(Math.min(...[-8,-4,0,4,8].map(x=>Math.abs(p.x-x)),...[-6,-2,2,6].map(z=>Math.abs(p.z-z)))<.42);
+      assert.ok(Math.abs(p.x)<=8&&Math.abs(p.z)<=6);
+    }
+    assert.equal(dailyPhase(w,w.start),0);
+    assert.equal(walkPose(w,.5).stage,w.destination);
+  }
+  assert.equal(dailyPhase(itinerary(c,people[0],0),2),.5);
+  assert.equal(dailyPhase(itinerary(c,people[0],0),12),0);
+  assert.equal(surface(newCity(4),0).city.walkers,undefined);
+});
+test("预览失业、转岗、罢工与搬家不覆盖同日手记",()=>{
+  const day=hearingCity();
+  const route=(c)=>itinerary(c,householdPreview(c)[0],0);
+  assert.equal(route(day).destination,"招工栏");
+  assert.equal(route(respond(day,0)).destination,"维修栈桥");
+  const action=settle(respond(day,2));
+  const before=JSON.stringify(action);
+  assert.equal(route(action).mode,"strike");
+  const move=itinerary(action,householdPreview(action)[0],0,true);
+  assert.equal(move.mode,"move");
+  assert.equal(walkPose(move,1).x,-7.1);
+  assert.equal(JSON.stringify(action),before);
+  const saved=JSON.parse(JSON.stringify(settle(action)));
+  assert.deepEqual(itinerary(saved,saved.log[2].families[0],0),route(action));
+});

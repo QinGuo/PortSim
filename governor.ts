@@ -1,0 +1,1033 @@
+import { itinerary } from "./walks.ts";
+import { voices, petitions, respond } from "./council.ts";
+import { hearing } from "./council-view.ts";
+import { projectFamilies, households, net } from "./families.ts";
+import { familyCards, accountPage } from "./family-view.ts";
+import { calendar, forecast, upcoming } from "./hazards.ts";
+import { site, terrainGuide, benefit, slopeCost } from "./sites.ts";
+import {
+  areas,
+  decide,
+  ratify,
+  morning,
+  blocks,
+  prices,
+  buildPrice,
+  descriptions,
+  technologies,
+  acts,
+  sectors,
+  delegates,
+  cities,
+  deals,
+  modes,
+  factions,
+  finalOptions,
+  newCity,
+  duration,
+  breakthrough,
+  offers,
+  choices,
+  construct,
+  economy,
+  issue,
+  citizen,
+  blocker,
+  settle,
+  tally,
+  mission,
+  plan,
+  surface,
+  type City,
+} from "./society.ts";
+import { tiles, type State } from "./game.ts";
+const get = (q: string) => document.querySelector<HTMLElement>(q)!;
+const button = (key: string, text: string, cls = "", disabled = false) =>
+  `<button data-cmd="${key}" class="${cls}" ${disabled ? "disabled" : ""}>${text}</button>`;
+const row = (a: string, b: string) =>
+  `<div class="row"><span>${a}</span>${b}</div>`;
+const line = (name: string, text: string) =>
+  `<blockquote><strong>${name}</strong>${text}</blockquote>`;
+const signed = (n: number) => (n > 0 ? "+" + n : String(n));
+export const modeMenu = () =>
+  `<small>PORTSIM　/　临湾市</small><h2>选择航程</h2><p>各模式独立存档，点击可续玩。</p>` +
+  ["临湾港的六天", ...modes]
+    .map(
+      (name, i) =>
+        `<a class="sail" href="?mode=${i - 1}">${name}<small>${["6 天 · 入门", "20 天 · 城市与文明", "8 天 · 守住医院", "8 天 · 分享红利", "4 章 · 每章 10 天", "不限天数"][i]}</small></a>`,
+    )
+    .join("");
+const seed = () => Math.floor(Math.random() * 100000) + 1;
+export function governor(
+  mode: number,
+  display: (state: State, sel: number) => void,
+  audio: ReturnType<typeof import("./audio").createAudio>,
+) {
+  const key = "portsim-city-1-" + mode;
+  let c = newCity(mode, seed()),
+    area = 0,
+    layer = 0,
+    selected = -1,
+    page = "intro",
+    preview = -1,
+    member = 0,
+    recordDay = 0,
+    muted = false,
+    saved = true,
+    undo: City | null = null;
+  const modal = document.querySelector("dialog")!;
+  get("main").classList.add("governor");
+  try {
+    const raw = localStorage.getItem(key);
+    if (raw) {
+      ({ c, area, muted, undo } = JSON.parse(raw));
+      page = "";
+    }
+  } catch {
+    saved = false;
+  }
+  audio.setMuted(muted);
+  function render() {
+    try {
+      localStorage.setItem(key, JSON.stringify({ c, area, muted, undo }));
+    } catch {
+      saved = false;
+    }
+    const r = economy(c),
+      t = tally(c),
+      last = c.log.at(-1),
+      done = c.day > duration(c);
+    const groups = voices(c);
+    const cases = groups.filter((v) => v.due).length;
+    const protests = groups.flatMap((v, i) =>
+      v.strike ? [petitions[i].strike] : [],
+    );
+    const status = protests.length
+      ? "行动 " + protests.length
+      : cases
+        ? "请愿 " + cases
+        : "市民";
+    const news = last?.voices
+      ?.map((v) => v.news)
+      .filter(Boolean)
+      .join("<br>");
+    const families =
+      mode === 0 ? (done ? last?.families : projectFamilies(c, r)) : undefined;
+    const canFollow = !!document.querySelector("section.three");
+    const account =
+      c.log.find((l) => l.day === recordDay)?.families?.[member] ??
+      families?.[member];
+    const trail =
+      (page === "walk" || page === "relocate") && account
+        ? itinerary(c, account, member, page === "relocate")
+        : undefined;
+    get("main").classList.toggle("tracking", !!trail);
+    const ask = issue(c),
+      pending =
+        ask &&
+        (c.decisions[ask.e] < 0 ||
+          (c.decisions[ask.e] === 2 && !ask.available)),
+      tech = breakthrough(c),
+      blocked = blocker(c);
+    const alert = upcoming(c);
+    const risk = forecast(c, alert?.day);
+    const warning = alert
+      ? (alert.day === c.day ? "今日" : "第 " + alert.day + " 天") +
+        " · " +
+        alert.name
+      : "";
+    const location = selected + 12 * area;
+    const proposal = plan(c);
+    const name = (idx: number) =>
+      areas[Math.floor(idx / 12)] + " " + ((idx % 12) + 1) + " 号地";
+    const title = (str: string) =>
+      `<small>${modes[mode]}　/　第 ${Math.min(c.day, duration(c))} 天</small><h2>${str}</h2>`;
+    const total = `累计装运 ${t.cargo} 批 · 科研 ${t.science}`;
+    const recap = `<p>${mission(c)}</p><p>${total}。营业 ${last?.stores ?? r.stores} 家，居民收入 ${last?.income ?? r.income}。</p>`;
+    get("header").innerHTML =
+      row(
+        `<b class="wordmark">临湾市</b>　${button("modes", modes[mode] + " ﹀", "switch")}`,
+        button("pause", `第 ${Math.min(c.day, duration(c))} 天 Ⅱ`),
+      ) +
+      '<div class="stats">' +
+      [
+        ["资金", c.cash],
+        ["余电", r.watts],
+        ["算力", r.remaining],
+        ["民意", r.mood + "%"],
+      ]
+        .map(
+          ([k, v]) =>
+            `<div><span>${k}</span><b class="${Number(v) < 0 ? "warn" : ""}">${v}</b></div>`,
+        )
+        .join("") +
+      "</div>";
+    const layers = [
+      "图层",
+      "算力",
+      "财富",
+      "电网",
+      "保障",
+      "人物",
+      "地形",
+      "风险",
+    ];
+    get("#goal").classList.toggle("terrain", layer === 6 || layer === 7);
+    get("#goal").textContent = [
+      mission(c),
+      "青线 · 本区站与用算部门，标注全城配额",
+      "金线 · 企业、家庭与商铺的全城收支",
+      "橙线 · 用电设施，过载时转红",
+      "白线 · 医院的独立接诊能力",
+      "点击姓名 · 走访三位街坊",
+      terrainGuide(area),
+      alert ? warning + " · " + risk.summary : "本局预警已解除",
+    ][layer];
+    get("#hint").textContent = !saved
+      ? "无法保存，请保持页面打开"
+      : blocked ||
+        (protests.length
+          ? protests[0]
+          : cases
+            ? "点「请愿」参加听证"
+            : alert && alert.day - c.day <= 1
+              ? warning + " · 点预警查看应对"
+              : r.heat
+                ? "用电高峰 · 供电减少 12"
+                : c.used >= 0
+                  ? blocks[c.grid[c.used]] + "已安排 · 今天还可调度"
+                  : "点 ＋ 建设 · 图层可查地形收益");
+    get("footer").innerHTML =
+      '<div class="wards">' +
+      areas
+        .map((a, i) => button("area" + i, a, i === area ? "dark" : ""))
+        .join("") +
+      "</div>" +
+      row(
+        `<b>今日 ${r.cargo} 批 · ${r.stores} 家店</b>`,
+        button("layers", layers[layer], "switch") +
+          button("ledger", `收支 ${signed(r.budget)}　›`, "link"),
+      ) +
+      '<div class="wards">' +
+      (mode === 0
+        ? button(
+            "weather",
+            "预警",
+            alert && alert.day - c.day <= 1 ? "alert" : "",
+          )
+        : "") +
+      ["调度", "法典", "外交", status, "年鉴"]
+        .map((a, i) =>
+          button(
+            ["dispatch", "laws", "trade", "people", "log"][i],
+            a,
+            i === 3 && (cases || protests.length) ? "alert" : "",
+          ),
+        )
+        .join("") +
+      "</div>" +
+      '<div class="actions">' +
+      (undo ? button("undo", "撤销建设") : button("guide", "规划建议")) +
+      button(
+        "next",
+        tech
+          ? "技术突破"
+          : pending
+            ? "今日提案"
+            : blocked
+              ? "调整供给"
+              : c.day === duration(c)
+                ? "结算全城"
+                : "结束今天　›",
+        "primary",
+      ) +
+      "</div>";
+    const visiting = page === "visit";
+    get("main").classList.toggle("visiting", visiting);
+    if (visiting) {
+      const dawn = morning(c);
+      get("#goal").textContent = "公投次日 · " + finalOptions[c.final];
+      get("#hint").textContent = "实体街区预计营业 " + dawn.stores + " 家";
+      get("footer").innerHTML =
+        '<div class="wards">' +
+        areas
+          .map((a, i) => button("visitArea" + i, a, i === area ? "dark" : ""))
+          .join("") +
+        "</div>" +
+        row(
+          "留在实体城市 " + dawn.stays + "% · 供能 " + dawn.service + "%",
+          button("result", "返回结局", "dark"),
+        );
+    }
+    const policy = (k: number) =>
+      button(
+        "law" + k,
+        (c.laws[k] ? "✓ " : "") +
+          acts[k][0] +
+          "<small>" +
+          acts[k][1] +
+          "</small>",
+        c.laws[k] ? "selected" : "",
+      );
+    let html = "",
+      back = true;
+    if (done && page === "") page = c.final < 0 ? "vote" : "result";
+    if (page === "weather" && mode === 0)
+      html =
+        title("港湾气象台") +
+        "<p>按当前布局估算直接损失。每次持续一天，次日恢复。停机设施不提供保护。</p>" +
+        (alert
+          ? button("layer7", "查看" + alert.name + "风险地图", "primary")
+          : "<p>本局预警已解除。</p>") +
+        calendar
+          .map((e) => {
+            const past = c.log.find((l) => l.day === e.day);
+            if (e.day < c.day)
+              return past?.weather
+                ? line("第 " + e.day + " 天 · 已结束", past.weather)
+                : "";
+            const f = forecast(c, e.day);
+            return line(
+              (c.day === e.day ? "今天" : "第 " + e.day + " 天") +
+                " · " +
+                e.name,
+              "<b>" + f.summary + "</b><br>" + e.tip,
+            );
+          })
+          .join("") +
+        button("dispatch", "调整配额") +
+        button("facilities", "管理设施");
+    if (page === "layers")
+      html =
+        title("观察城市") +
+        "<p>切换港区可以继续查看同一图层。连线表示本区设施之间的关系，资源数字按全城统计。</p>" +
+        [
+          "返回建设地图",
+          "算力 · 青色",
+          "财富 · 金色",
+          "电网 · 橙红",
+          "保障 · 白色",
+          "人物 · 街坊",
+          "地形 · 选址收益",
+          ...(alert ? ["风险 · " + alert.name] : []),
+        ]
+          .map((a, i) => button("layer" + i, a, layer === i ? "dark" : ""))
+          .join("");
+    if (page === "resident") {
+      const who = [10, 1, 3].indexOf(selected);
+      html =
+        title(
+          families
+            ? households[who].name + " · " + families[who].job
+            : ["老周 · 码头工人", "阿棠 · 早餐铺老板", "林岚 · 电力工程师"][
+                who
+              ],
+        ) +
+        line(areas[area], citizen(c, who)) +
+        "<p>" +
+        [
+          `全城岗位 ${r.jobs} · 转岗 ${r.trained} · 分配收益 ${r.shared}`,
+          `日消费 ${r.spending} · 营业 ${r.stores} 家`,
+          `余电 ${r.watts} · 医疗 ${r.care} · 自主权 ${r.rights}`,
+        ][who] +
+        "</p>" +
+        (groups[who].due || groups[who].strike
+          ? button("council", "前往听证会", "primary")
+          : "") +
+        (families ? button("family" + who, "查看家庭手记", "primary") : "") +
+        button("lot", "查看所在街区");
+    }
+    if (page === "intro") {
+      html =
+        title(
+          mode === 3
+            ? [
+                "临湾市 · 海运委托",
+                "北辰城 · 研究院",
+                "星河洲 · 医疗与云端",
+                "晴沙港 · 居民持股",
+              ][c.chapter]
+            : "你的第一座算力站",
+        ) +
+        (mode === 3
+          ? line(
+              "本章起点",
+              [
+                "保持港口运转，争取装运订单。",
+                "旧港已有研究院。把算力调往科研。",
+                "医院已接入公共云。争取授权和退出权。",
+                "住宅已有合作社。让居民分到更多利润。",
+              ][c.chapter],
+            )
+          : mode === 1
+            ? line(
+                "断供预警",
+                "已签公共云合约。第 5 天前在医院旁建算力站，或取得离线模型。",
+              )
+            : "") +
+        recap +
+        line(
+          "林岚 · 值班工程师",
+          "点码头旁的 ＋ 建算力站，每天能多运三批。换到住宅旁，街坊就能接单。第 4 天供电减少 12。",
+        ) +
+        `<p>每天可建设一次。四个港区共享资金、电力和算力，各自计算邻接。调度里可以分配算力或委托 AI。点击上方模式名切换存档。</p>` +
+        button("close", "接任执政官", "primary");
+      back = false;
+    }
+    if (page === "modes") html = modeMenu();
+    if (page === "pause")
+      html =
+        title("执政官办公室") +
+        recap +
+        button("modes", "切换模式") +
+        button("intro", "查看委托") +
+        (mode === 4
+          ? button("sandbox", "沙盒设置 · 资金与科技", "primary")
+          : "") +
+        button("audio", muted ? "打开声音" : "关闭声音") +
+        button("reset", "重新开局");
+    if (page === "sandbox")
+      html =
+        title("沙盒设置") +
+        button("fund", "补充 500 资金 · 现有 " + c.cash, "primary") +
+        "<p>自由启用或取消科技。沙盒不触发强制公投。</p>" +
+        technologies
+          .map(([n, d], i) =>
+            button(
+              "unlock" + i,
+              n + "<small>" + d + "</small>",
+              c.tech.includes(i) ? "selected" : "",
+            ),
+          )
+          .join("");
+    if (page === "reset")
+      html =
+        title("重新开始本模式？") +
+        "<p>本模式的进度将被替换，其他模式不受影响。</p>" +
+        button("same", "同图再试", "dark") +
+        button("fresh", "更换科技种子", "primary");
+    if (page === "lot") {
+      const k = c.grid[location],
+        options = choices(c, location);
+      const neighbors = tiles[selected].neighbors
+        .map(
+          (i) =>
+            blocks[c.grid[area * 12 + i]] ||
+            (
+              { 1: "早餐街", 3: "电站", 8: "住宅", 10: "码头" } as Record<
+                number,
+                string
+              >
+            )[i],
+        )
+        .filter(Boolean);
+      html =
+        title(name(location)) +
+        `<p>相邻 · ${neighbors.join("、") || "空地"}　资金 ${c.cash}</p>`;
+      const zone = site(location);
+      if (alert && risk.marks[location])
+        html += line(warning, risk.marks[location] + " · " + alert.tip);
+      if (zone)
+        html += line(
+          zone.name,
+          k < 0
+            ? zone.rule
+            : (c.off[location]
+                ? "设施暂停"
+                : r.hazard.marks[location] ||
+                  benefit(location, k, r.heat).label ||
+                  "无运行加成") +
+                " · " +
+                zone.rule,
+        );
+      if (k >= 0)
+        html +=
+          line(blocks[k], descriptions[k]) +
+          (k === 2
+            ? `<p>${r.active[location] ? "正在运行" : "待机 · 每座需要 8 工业算力，按港区顺序供给"}</p>`
+            : "") +
+          button("toggle", c.off[location] ? "恢复运行" : "暂停运行", "dark");
+      if ([1, 8, 10, 3].includes(selected))
+        html += button("people", "走访街坊");
+      if (c.used !== -1) html += "<p>今日已施工，可以先撤销建设。</p>";
+      else
+        html += options
+          .map((i) =>
+            button(
+              "preview" + i,
+              blocks[i] +
+                "　● " +
+                buildPrice(c, location, i) +
+                "<small>" +
+                descriptions[i] +
+                "</small>",
+              "",
+              buildPrice(c, location, i) > c.cash,
+            ),
+          )
+          .join("");
+    }
+    if (page === "preview") {
+      const next = construct(c, location, preview)!;
+      const diff = economy(next);
+      const extra = benefit(location, preview, r.heat);
+      const impacts =
+        mode === 0
+          ? calendar
+              .filter((e) => e.day >= c.day)
+              .map((e) => {
+                const before = forecast(c, e.day),
+                  after = forecast(next, e.day);
+                return before.summary === after.summary
+                  ? ""
+                  : line(
+                      "第 " + e.day + " 天 · " + e.name + " · 全城损失",
+                      before.summary + " → " + after.summary,
+                    );
+              })
+              .join("")
+          : "";
+      html =
+        title(blocks[preview] + " · 施工预览") +
+        line(name(location), descriptions[preview]) +
+        (site(location)
+          ? line(
+              site(location)!.name,
+              slopeCost(location, preview, c.grid[location])
+                ? "含一次性护坡费 20"
+                : diff.hazard.marks[location] ||
+                    (extra.spending
+                      ? extra.label + " · 消费 +" + extra.spending
+                      : extra.label ||
+                        (c.grid[location] === 6 && area === 0
+                          ? "改建免护坡费"
+                          : "此设施无地形加成")),
+            )
+          : "") +
+        [
+          ["资金", c.cash, next.cash],
+          ["余电", r.watts, diff.watts],
+          ["可用算力", r.remaining, diff.remaining],
+          ["装运", r.cargo, diff.cargo],
+          ["居民收入", r.income, diff.income],
+          ["街区消费", r.spending, diff.spending],
+          ["早餐铺", r.stores, diff.stores],
+          ["科研", r.science, diff.science],
+          ["民意", r.mood, diff.mood],
+        ]
+          .map(([a, b, d]) => row(String(a), `<b>${b}　→　${d}</b>`))
+          .join("") +
+        impacts +
+        (preview === 2
+          ? "<p>调度工业算力后才运转。首次日终运行永久撤掉本区夜班。</p>"
+          : "") +
+        button(
+          "build",
+          "确认建设 · " + buildPrice(c, location, preview),
+          "primary",
+        ) +
+        button("lot", "改选建筑");
+    }
+    if (page === "guide")
+      html =
+        title("今日规划") +
+        line(
+          "林岚",
+          proposal
+            ? name(proposal.used) +
+                " · " +
+                blocks[proposal.grid[proposal.used]] +
+                "。" +
+                descriptions[proposal.grid[proposal.used]]
+            : "先查看电力和财政，明天还可以继续建设。",
+        ) +
+        (proposal ? button("recommend", "查看选址与收益", "primary") : "") +
+        button("dispatch", "配置算力与委托") +
+        button("ledger", "查看经济循环");
+    if (page === "dispatch") {
+      html =
+        title("算力调度") +
+        row("剩余 / 总量", `<b>${r.remaining} / ${r.capacity}</b>`) +
+        `<p>每座无人港先用 8 工业算力，工厂再各用 4。医疗、社区、科研和文娱按分配量生效。交通每 4 点增加装运。</p>` +
+        sectors
+          .map((n, i) =>
+            row(
+              n + "　" + r.allocation[i],
+              r.managed.includes(i) || (i === 3 && c.laws[5])
+                ? "<b>自动</b>"
+                : `<div>${button("less" + i, "−", "", c.levels[i] === 0)} ${button("more" + i, "＋", "", c.levels[i] >= (i === 0 ? 64 : [0, 12, 8, 12, 4, 8][i]))}</div>`,
+            ),
+          )
+          .join("") +
+        `<p>运行 ${r.active.filter(Boolean).length} 座无人港 · 余电 ${r.watts} · 自主权 ${r.rights}</p>` +
+        (c.ai === 1 ? button("suggest", "套用今日配额建议", "primary") : "") +
+        button("zero", "清空手动配额") +
+        '<h2>AI 委托</h2><p>高等级包含低等级权限。L4 按工业、医疗、交通、科研、社区、文娱排序。L5 在你未施工时自动落实建议。</p><div class="pairs">' +
+        delegates
+          .map((a, i) =>
+            button("ai" + i, "L" + i + " " + a, i === c.ai ? "dark" : ""),
+          )
+          .join("") +
+        "</div>" +
+        (c.ai >= 1 ? button("guide", "查看建议") : "") +
+        button("facilities", "管理全城设施");
+    }
+    if (page === "facilities")
+      html =
+        title("全城设施") +
+        c.grid
+          .map((k, i) =>
+            k < 0
+              ? ""
+              : row(
+                  name(i) + " · " + blocks[k],
+                  button("off" + i, c.off[i] ? "恢复" : "暂停"),
+                ),
+          )
+          .join("") +
+        button("dispatch", "返回调度");
+    if (page === "laws")
+      html =
+        title("市政法典") +
+        `<p>可组合或撤销。预计日收支 ${signed(r.budget)}，收入 ${r.income}，自主权 ${r.rights}。</p>` +
+        (families
+          ? '<div class="policy-preview">' +
+            line(
+              "三户今日预计结余",
+              families
+                .map((a, i) => households[i].name + " " + signed(net(a)))
+                .join("　"),
+            ) +
+            "</div>"
+          : "") +
+        acts.map((_, i) => policy(i)).join("");
+    if (page === "trade")
+      html =
+        title("海湾协定") +
+        line(
+          "临湾市 · 对外事务",
+          "普通合约在云端中断日失效，降低自主权。加签本地托管每天多付 6，断网可用。解除普通合约需 25 迁移费，有退出权可免。",
+        ) +
+        cities
+          .map(
+            (n, i) =>
+              `<h3>${n}</h3><p>${deals[i]}</p><div class="wards">${["退出", "普通", "本地托管"].map((a, v) => button("deal" + i + v, a, c.contracts[i] === v ? "dark" : "", c.contracts[i] === 1 && v !== 1 && !c.laws[8] && c.cash < 25)).join("")}</div>`,
+          )
+          .join("") +
+        `<p>预计日收支 ${signed(r.budget)} · 剩余算力 ${r.remaining}</p>`;
+    if (page === "ledger")
+      html =
+        title("一批货的钱去了哪里") +
+        (protests.length ? line("今日集体行动", protests.join("<br>")) : "") +
+        (r.hazard.event ? line(warning, r.hazard.summary) : "") +
+        line(
+          "全城地形贡献",
+          `河岸省 ${r.terrain.power} 电 · 山海民意 +${r.terrain.mood} · 沙湾消费 +${r.terrain.spending} · 桥头装运 +${r.terrain.cargo} 批`,
+        ) +
+        [
+          ["生产总值", r.output],
+          ["工资与接单", r.wages],
+          ["企业利润", r.profit],
+          ["居民持股及合作社分配", r.shared],
+          ["企业税收", r.tax],
+          ["居民可支配收入", r.income],
+          ["街区消费", r.spending],
+          ["营业店铺", r.stores],
+          ["就业岗位", r.jobs],
+          ["公共医疗", r.care],
+          ["自主权", r.rights],
+          ["科研进度", r.science],
+          ["财政净收入", signed(r.budget)],
+        ]
+          .map(([k, v]) => row(String(k), "<b>" + v + "</b>"))
+          .join("") +
+        "<p>税后留存利润的 15% 再投资，每累计 150 增加 1 批运力，最多增加 6 批。工资、分红和平台订单形成购买力，夜班变化直接影响客流。</p>" +
+        button("laws", "调整收益分配");
+    if (page === "family" && families) {
+      const history = c.log.flatMap((l) =>
+        l.families ? [l.families[member]] : [],
+      );
+      if (!done) history.push(families[member]);
+      html =
+        (canFollow
+          ? button(
+              "walk",
+              "跟随" +
+                households[member].name +
+                " · 第 " +
+                account!.day +
+                " 天",
+              "primary",
+            )
+          : "") +
+        (canFollow &&
+        account &&
+        c.log[account.day - 2]?.voices?.[member]?.strike &&
+        itinerary(c, account, member, true).mode === "move"
+          ? button("relocate", "再看这天的搬家")
+          : "") +
+        accountPage(history, member, recordDay, !done) +
+        button("people", "返回三户人家");
+    }
+    if (page === "council" && mode === 0)
+      html = title(done ? "听证回顾" : "市民听证会") + hearing(c, done);
+    if (page === "people")
+      html =
+        title("沿街走访") +
+        (mode === 0
+          ? button(
+              "council",
+              done
+                ? "听证回顾与信任"
+                : cases || protests.length
+                  ? "参加听证 · " +
+                    [
+                      cases ? cases + " 份请愿" : "",
+                      protests.length ? protests.length + " 项行动" : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")
+                  : "市民听证与信任",
+              cases || protests.length ? "primary" : "dark",
+            )
+          : "") +
+        (families
+          ? familyCards(families, !done)
+          : ["老周 · 码头", "阿棠 · 早餐街", "林岚 · 电站"]
+              .map((n, i) => line(n, citizen(c, i)))
+              .join("")) +
+        (done
+          ? "<p>各群体历日托管支持率</p>"
+          : "<p>今日愿意接受永久托管的比例</p>") +
+        factions
+          .map((n, i) =>
+            row(n, "<b>" + (done ? t.votes : r.votes)[i] + "%</b>"),
+          )
+          .join("") +
+        (done ? "" : button("ledger", "查看家庭与企业账本"));
+    if (page === "log")
+      html =
+        title("城市年鉴") +
+        (families ? button("people", "回看三户人家", "primary") : "") +
+        recap +
+        "<p>科技 · " +
+        (c.tech.map((i) => technologies[i][0]).join("、") || "第 3 天解锁") +
+        "</p>" +
+        c.log
+          .slice()
+          .reverse()
+          .map((a) =>
+            line(
+              "第 " + a.day + " 天 · " + a.action,
+              `${a.cargo} 批 / ${a.stores} 家 · 收入 ${a.income} · 民意 ${a.mood}%<br>${a.decision ? a.decision + "<br>" : ""}${a.weather ? a.weather + "<br>" : ""}${
+                a.voices
+                  ?.filter((v) => v.news)
+                  .map((v) => v.news + "<br>")
+                  .join("") ?? ""
+              }${a.story}`,
+            ),
+          )
+          .join("");
+    if (page === "tech")
+      html =
+        title("技术突破 · 三选一") +
+        "<p>本局永久生效。候选受现有建筑影响。</p>" +
+        offers(c)
+          .map((i) =>
+            button(
+              "tech" + i,
+              technologies[i][0] + "<small>" + technologies[i][1] + "</small>",
+            ),
+          )
+          .join("");
+    if (page === "issue" && ask) {
+      html =
+        title(ask.lines[0]) +
+        "<p>" +
+        ask.lines[1] +
+        "</p>" +
+        (ask.e === 3
+          ? c.investigated
+            ? line(
+                "调度日志",
+                "电表比通知晚十一分钟降载。手动接管需要独立电网与审计或人工演练。",
+              )
+            : button("check", "比对调度日志与电表", "dark")
+          : "") +
+        ask.lines
+          .slice(2)
+          .map((n, i) =>
+            button(
+              "resolve" + i,
+              n,
+              "",
+              (i === 0 && c.cash < ask.cost) || (i === 2 && !ask.available),
+            ),
+          )
+          .join("") +
+        "<p>确认后立即生效。第三项需满足所列条件，且电力和算力不能超配。</p>";
+    }
+    if (page === "report" && last)
+      html =
+        title("昨日 · " + last.action) +
+        `<p>装运 ${last.cargo} 批 · 营业 ${last.stores} 家 · 收入 ${last.income}</p>` +
+        (news ? line("市民来信", news) : "") +
+        (cases || protests.length ? button("council", "前往听证会") : "") +
+        (last.weather ? line("昨日灾情", last.weather) : "") +
+        (alert && alert.day - c.day <= 2
+          ? line(warning, risk.summary + "<br>" + alert.tip)
+          : "") +
+        line("港湾电台", last.story) +
+        (last.families
+          ? line(
+              "昨日家庭结余",
+              last.families
+                .map((a, i) => households[i].name + " " + signed(net(a)))
+                .join("　"),
+            )
+          : "") +
+        `<p>${tech ? "今天有技术突破。" : pending ? ask!.lines[1] : r.heat ? "今天电网供给减少 12。" : c.day === 3 ? "明日用电高峰。" : "今日预计财政 " + signed(r.budget)}</p>` +
+        button("close", "开始第 " + c.day + " 天", "primary");
+    if (page === "report") back = false;
+    if (page === "vote") {
+      back = false;
+      html =
+        title("最后一次公投") +
+        recap +
+        line(
+          "摇篮协议",
+          "交出 98% 的能源，换取永久托管与富足的模拟生活。六类市民按历日意愿等权计票。",
+        ) +
+        `<h2>${t.support}% 支持托管</h2>` +
+        factions.map((n, i) => row(n, "<b>" + t.votes[i] + "%</b>")).join("") +
+        line("老周", "我替这座城上了三十年夜班。现在我想休息，你为什么不许？") +
+        line("渡轮乘客", "我投了反对票。明天早上，渡轮还开吗？") +
+        finalOptions
+          .map((a, i) =>
+            button(
+              "end" + i,
+              a +
+                "<small>" +
+                [
+                  "能源移交，留下的居民将面对限供",
+                  "保留电网，拒绝移交",
+                  "以现有资金争取过渡期",
+                  "需要两座在运独立电网、退出权与 80 资金",
+                ][i] +
+                "</small>",
+              "",
+              i === 3 && !t.split,
+            ),
+          )
+          .join("");
+    }
+    if (page === "result") {
+      back = false;
+      html =
+        title(t.path + "之城") +
+        line(
+          (t.score ? "委托达成" : "委托未达成") + " · " + finalOptions[c.final],
+          [
+            "清晨，港区只剩两盏导航灯。接受托管的人已经抵达恒温的海湾。",
+            "电网仍由市民运营。申请托管的居民在议会门前等下一次答复。",
+            "船票暂时延长了有效期。下一轮谈判，还要为两套生活安排预算。",
+            "两座电站独立供电。清晨六点，渡轮照常往返两个世界。",
+          ][c.final],
+        ) +
+        recap +
+        `<p>托管支持率 ${t.support}% · ${c.final < 2 ? ((c.final === 0) === t.support >= 50 ? "尊重多数选择" : "推翻多数选择") : "保留协商"}</p>` +
+        (mode === 3 && t.score && c.chapter < 3
+          ? button("chapter", "进入下一城", "primary")
+          : "") +
+        (mode === 3 && t.score && c.chapter === 3
+          ? line(
+              "四城战役完成",
+              "四份委托已交付。新航线把临湾市、北辰城、星河洲和晴沙港连在了一起。",
+            ) + button("again", "从第一章重新远航")
+          : "") +
+        button("visit", "重返街头 · 公投次日", "primary") +
+        (families ? button("people", "三户人家 · 二十天手记") : "") +
+        button("log", "回看年鉴") +
+        button("reset", "重玩本局", "dark") +
+        button("modes", "其他模式");
+    }
+    if (html && back)
+      html += button("close", done ? "返回结局" : "返回港区", "dark");
+    const scroll = modal.scrollTop;
+    modal.innerHTML = html;
+    if (html && !modal.open) modal.showModal();
+    if (!html) modal.close();
+    if (html)
+      modal.scrollTop =
+        modal.dataset.page === page && page !== "family" ? scroll : 0;
+    modal.dataset.page = page;
+    const surfaceView = surface(c, trail?.area ?? area, trail ? 0 : layer);
+    if (trail && surfaceView.city) {
+      surfaceView.city.follow = trail;
+      surfaceView.city.walkers = [trail];
+      const past = c.log[trail.day - 1];
+      if (past) {
+        surfaceView.city.stores = past.stores;
+        const event = forecast(c, trail.day);
+        surfaceView.city.rain = event.storm || event.flood;
+        surfaceView.city.closed = event.storm;
+        surfaceView.city.hot =
+          event.event?.kind === "dry" || event.event?.kind === "hot";
+        surfaceView.day = [4, 13].includes(trail.day) ? 4 : 1;
+      }
+    }
+    display(surfaceView, trail ? -1 : selected);
+  }
+  function act(key: string) {
+    const id = Number(key.match(/\d+$/)?.[0] ?? 0),
+      cmd = key.replace(/\d+$/, "");
+    const idx = selected + area * 12;
+    audio.unlock();
+    audio.play("click");
+    if ((cmd === "walk" || cmd === "relocate") && mode === 0) page = cmd;
+    else if (cmd === "returnFamily") page = "family";
+    else if (cmd === "respond") {
+      c = respond(c, id);
+      page = "council";
+    } else if (cmd === "family" || cmd === "switchFamily") {
+      member = id;
+      if (cmd === "family") recordDay = 0;
+      page = "family";
+    } else if (cmd === "record") {
+      recordDay = id;
+    } else if (cmd === "fund" && mode === 4) c.cash += 500;
+    else if (cmd === "unlock" && mode === 4)
+      c.tech = c.tech.includes(id)
+        ? c.tech.filter((k) => k !== id)
+        : [...c.tech, id];
+    else if (cmd === "visitArea") {
+      area = id;
+    } else if (cmd === "visit") {
+      layer = 0;
+      page = "visit";
+      selected = -1;
+    } else if (cmd === "layer") {
+      layer = id;
+      page = "";
+      selected = -1;
+    } else if (cmd === "area") {
+      area = id;
+      page = "";
+      selected = -1;
+    } else if (cmd === "close") {
+      page = "";
+      selected = -1;
+    } else if (cmd === "audio") {
+      muted = !muted;
+      audio.setMuted(muted);
+    } else if (["chapter", "again", "same", "fresh"].includes(cmd)) {
+      c = newCity(
+        mode,
+        cmd === "same" ? c.seed : seed(),
+        mode === 3 && cmd !== "again"
+          ? c.chapter + Number(cmd === "chapter")
+          : 0,
+      );
+      undo = null;
+      area = 0;
+      layer = 0;
+      selected = -1;
+      page = "intro";
+    } else if (cmd === "preview") {
+      preview = id;
+      page = "preview";
+    } else if (cmd === "recommend") {
+      const next = plan(c);
+      if (next) {
+        area = Math.floor(next.used / 12);
+        selected = next.used % 12;
+        preview = next.grid[next.used];
+        page = "preview";
+      }
+    } else if (cmd === "build") {
+      const next = construct(c, idx, preview);
+      if (next) {
+        undo = structuredClone(c);
+        c = next;
+        page = "";
+        selected = -1;
+        audio.play("build");
+      }
+    } else if (cmd === "undo" && undo) {
+      // Pre-1.3 saves paid the base price, including on slopes.
+      c.cash += c.paid ?? prices[c.grid[c.used]];
+      c.paid = 0;
+      c.grid[c.used] = undo.grid[c.used];
+      c.off[c.used] = undo.off[c.used];
+      c.used = -1;
+      undo = null;
+      audio.play("undo");
+    } else if (cmd === "toggle" || cmd === "off") {
+      const i = cmd === "off" ? id : idx;
+      c.off[i] = !c.off[i];
+    } else if (cmd === "law") c.laws[id] = !c.laws[id];
+    else if (cmd === "deal") {
+      const i = Math.floor(id / 10),
+        v = id % 10;
+      if (c.contracts[i] === 1 && v !== 1 && !c.laws[8]) c.cash -= 25;
+      c.contracts[i] = v;
+    } else if (cmd === "more" || cmd === "less")
+      c.levels[id] += cmd === "more" ? 4 : -4;
+    else if (cmd === "suggest")
+      c.levels = economy({ ...c, ai: 4 }).allocation.map(
+        (n) => Math.floor(n / 4) * 4,
+      );
+    else if (cmd === "zero") c.levels.fill(0);
+    else if (cmd === "ai") c.ai = id;
+    else if (cmd === "tech") {
+      c.tech.push(id);
+      page = "";
+      audio.play("tech");
+    } else if (cmd === "check") c.investigated = true;
+    else if (cmd === "resolve") {
+      c = decide(c, id);
+      page = "";
+      undo = null;
+    } else if (cmd === "end") {
+      c = ratify(c, id);
+      page = "result";
+      audio.play("win");
+    } else if (cmd === "next") {
+      const q = issue(c);
+      if (breakthrough(c)) page = "tech";
+      else if (
+        q &&
+        (c.decisions[q.e] < 0 || (c.decisions[q.e] === 2 && !q.available))
+      )
+        page = "issue";
+      else if (blocker(c))
+        page = c.cash + economy(c).budget < 0 ? "laws" : "dispatch";
+      else {
+        const proposed = c.ai === 5 ? plan(c) : null;
+        if (proposed && !blocker(proposed)) c = proposed;
+        c = settle(c);
+        undo = null;
+        selected = -1;
+        audio.play("day");
+        page = c.day > duration(c) ? "vote" : "report";
+      }
+    } else page = cmd;
+    render();
+  }
+  document.onclick = (e) => {
+    const cmd = (e.target as HTMLElement).closest("button")?.dataset.cmd;
+    if (cmd) act(cmd);
+  };
+  modal.oncancel = (e) => {
+    e.preventDefault();
+    act("close");
+  };
+  render();
+  return (i: number) => {
+    if (i < 0 || page === "walk" || page === "relocate" || c.day > duration(c))
+      return;
+    selected = i;
+    page = layer === 5 && [10, 1, 3].includes(i) ? "resident" : "lot";
+    render();
+  };
+}

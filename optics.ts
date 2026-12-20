@@ -1,0 +1,481 @@
+import * as T from "three";
+import { quality } from "./daylight";
+import { weather } from "./finishes";
+import { shoreline } from "./coast";
+
+const noise = `
+float hash(vec2 p){vec3 a=fract(p.xyx*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
+float noise(vec2 p){vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
+`;
+export function optics(
+  renderer: T.WebGLRenderer,
+  scene: T.Scene,
+  camera: T.OrthographicCamera,
+) {
+  let coast = shoreline();
+  scene.add(coast.land);
+  const mirror = camera.clone(),
+    reflected = new T.WebGLRenderTarget(1, 1);
+  const hdr = renderer.extensions.has("EXT_color_buffer_float");
+  renderer.toneMapping = T.AgXToneMapping;
+  renderer.toneMappingExposure = 1.6;
+  const target = new T.WebGLRenderTarget(1, 1, {
+    samples: hdr ? 0 : 2,
+    type: hdr ? T.HalfFloatType : T.UnsignedByteType,
+    depthTexture: new T.DepthTexture(1, 1),
+  });
+  if (!hdr) target.texture.colorSpace = T.SRGBColorSpace;
+  const mist = { value: 0 },
+    detail = { value: 1 },
+    focusDepth = { value: 50.6 },
+    depthNear = { value: camera.near },
+    depthSpan = { value: camera.far - camera.near };
+  const night = { value: 0 },
+    gold = { value: 0 },
+    tint = { value: new T.Color() },
+    time = { value: 0 };
+  const water = new T.ShaderMaterial({
+    uniforms: {
+      time,
+      tint,
+      mist,
+      sunVector: weather.sunVector,
+      night,
+      gold,
+      shore: { value: coast.mask },
+      area: { value: -1 },
+      reflection: { value: reflected.texture },
+      mirrorVP: { value: new T.Matrix4() },
+      rain: weather.rain,
+      heat: weather.heat,
+    },
+    vertexShader: `varying vec3 pos;uniform mat4 mirrorVP; varying vec2 uvMirror;
+ void main(){pos=(modelMatrix*vec4(position,1.)).xyz;uvMirror=(mirrorVP*vec4(pos,1.)).xy*.5+.5;gl_Position=projectionMatrix*viewMatrix*vec4(pos,1.);}`,
+    fragmentShader: `varying vec3 pos;varying vec2 uvMirror;
+ uniform float time,night,gold,rain,heat,area;uniform vec3 tint,sunVector;uniform float mist;uniform sampler2D shore,reflection;
+ ${noise}
+ float waveH(vec2 p,float t,float micro){
+ vec2 q=vec2(p.x-p.y,p.x+p.y);
+ float w=sin(q.y*1.45+t*.85+sin(q.x*.65)*.8)*.032;
+ w+=(noise(q*vec2(.73,4.3)-t*.51)-.5)*.068;
+ w+=micro*(noise(q*vec2(1.43,8.2)+vec2(t*.5,t*.64))-.5)*.042;
+ w+=(noise(q*.54+t*.21)-.5)*.055;
+ return w;
+ }
+ float caustics(vec2 p,float t){
+ vec2 a=p*2.15+vec2(t*.21,-t*.16);
+ vec2 b=p*3.05-vec2(t*.17,t*.23);
+ float c1=abs(sin(a.x+sin(a.y*1.25+t*.45))*cos(a.y+cos(a.x*1.12-t*.35)));
+ float c2=abs(sin(b.x*1.18-cos(b.y+t*.38))*cos(b.y*1.08+sin(b.x-t*.29)));
+ return pow(clamp(1.-min(c1,c2),0.,1.),4.2);
+ }
+ void main(){
+ float px=max(fwidth(pos.x),fwidth(pos.z));
+ float micro=1.-smoothstep(.045,.22,px);
+ float eps=.045;
+ float hL=waveH(pos.xz-vec2(eps,0.),time,micro);
+ float hR=waveH(pos.xz+vec2(eps,0.),time,micro);
+ float hD=waveH(pos.xz-vec2(0.,eps),time,micro);
+ float hU=waveH(pos.xz+vec2(0.,eps),time,micro);
+ vec3 N=normalize(vec3(hL-hR,2.*eps*2.65,hD-hU));
+ vec3 V=normalize(vec3(viewMatrix[0][2],viewMatrix[1][2],viewMatrix[2][2]));
+ vec3 L=normalize(sunVector);
+ vec3 H=normalize(V+L);
+ float NoV=clamp(dot(N,V),0.,1.);
+ float fresnel=.06+.6*pow(1.-NoV,3.2);
+ // Elongated breeze ripples aligned across the harbor bay.
+ vec2 q=vec2(pos.x-pos.z,pos.x+pos.z);
+ float n=noise(q*vec2(1.43,8.2)+vec2(time*.5,time*.64));
+ float ripple=noise(q*vec2(.73,4.3)-time*.51);
+ float swell=noise(q*.54+time*.21);
+ float coast=length(max(abs(pos.xz)-vec2(8.22,6.21),0.));
+ float depth=1.5-texture2D(shore,pos.xz/44.+.5).r*2.;
+ float shelf=1.-smoothstep(.01,1.48,depth);
+ float foamNoise=noise(pos.xz*2.6+time*vec2(.19,-.14))*.6+noise(pos.xz*5.8-time*.22)*.4;
+ float waveFront1=1.-smoothstep(.005,.07,abs(depth-.045-.052*sin(2.1*time+swell*8.5)+.044*(foamNoise-.5)));
+ float waveFront2=(1.-smoothstep(.004,.058,abs(depth-.18-.04*sin(1.7*time+swell*7.+1.8)+.036*(foamNoise-.5))))*.42;
+ float foam=(waveFront1+waveFront2)*smoothstep(.22,.82,foamNoise+.12);
+ float wash=exp(-coast*2.9);
+ float beach=step(1.5,area)*step(area,2.5)*smoothstep(8.,9.,pos.x);
+ float river=step(.5,area)*step(area,1.5)*smoothstep(8.,9.,-pos.x);
+ foam+=beach*.66*(1.-smoothstep(.0,.058,abs(depth-.27-.055*sin(time*1.3+pos.z*1.7))))*foamNoise;
+ // Shallow-water jewel turquoise absorption with ripple shading & seabed caustics.
+ vec3 deep=vec3(.005,.095,.18);
+ vec3 mid=vec3(.032,.40,.39);
+ vec3 sandTint=vec3(.17,.62,.50);
+ vec3 waterCol=mix(deep,mid,.10+.36*swell+.42*shelf+.14*ripple);
+ waterCol=mix(waterCol,sandTint,shelf*shelf*.88);
+ float caus=caustics(pos.xz-L.xz*max(depth,0.)*.55,time)*shelf*shelf*shelf*(.4+.6*micro)*(1.-night*.9);
+ waterCol+=vec3(.45,.9,.76)*caus*.26;
+ waterCol+=.14*wash;
+ // Coherent anisotropic wave-normal reflection distortion + subtle Fresnel sky sheen.
+ vec2 offset=vec2(N.x*.022+.004*(ripple-.5),N.z*.046+.018*(n-.5)+.012*(ripple-.5));
+ vec2 reflUV=clamp(uvMirror+offset,vec2(.002),vec2(.998));
+ vec4 mirror=texture2D(reflection,reflUV);
+ vec3 daySky=vec3(.09,.24,.42);
+ vec3 sunsetSky=vec3(.52,.22,.11);
+ vec3 nightSky=vec3(.012,.032,.078);
+ vec3 skyRefl=mix(mix(daySky,sunsetSky,gold*.85),nightSky,night);
+ float reflWeight=clamp(mix(.44,.80,fresnel)+.18*ripple+.12*night,0.,.92);
+ waterCol=mix(waterCol,vec3(.19,.76,.62),beach*shelf*.54);
+ waterCol=mix(waterCol,vec3(.055,.39,.34),river*.58);
+ vec3 base=waterCol*tint;
+ vec3 color=mix(base,skyRefl,clamp(fresnel*.48,.03,.30)*(1.-mirror.a));
+ color=mix(color,mirror.rgb,mirror.a*reflWeight);
+ // Restored crisp horizontal ripple glints + normal-driven warm sunset ribbon.
+ vec2 across=normalize(vec2(viewMatrix[0][0],viewMatrix[2][0]));
+ float ray=dot(pos.xz,across);
+ float sunBand=exp(-abs(ray-dot(L.xz,across)*6.8+(swell-.5)*1.65)*.55);
+ float glint=smoothstep(.66,.95,n*.54+.46*ripple);
+ float specBroad=pow(max(dot(N,H),0.),34.);
+ float specSharp=pow(max(dot(N,H),0.),165.);
+ vec3 sunCol=mix(vec3(1.,.86,.56),vec3(1.,.44,.14),gold);
+ vec3 glintCol=mix(sunCol,vec3(.38,.62,.95),night*.88);
+ float sunPower=(1.-night*.84);
+ color+=sunCol*sunBand*(.09+1.18*gold+3.5*glint)*(.18+ripple+specBroad*1.1)*sunPower;
+ color+=glintCol*(specBroad*.28+specSharp*2.1*micro)*(.50+1.1*gold+.14*night);
+ // Soft sunlit ripple crests + raindrop rings + shoreline foam.
+ float dropRing=0.;
+ if(rain>.01){
+ vec2 cell=floor(pos.xz*1.65);
+ vec2 local=fract(pos.xz*1.65)-.5;
+ float seed=hash(cell);
+ float age=fract(time*.95+seed);
+ float d=length(local-(vec2(hash(cell+3.1),hash(cell+7.7))-.5)*.45);
+ dropRing=(1.-smoothstep(.0,.055,abs(d-age*.40)))*(1.-age)*step(.48,seed)*micro*rain;
+ }
+ vec3 foamCol=mix(mix(vec3(.96,1.,.91),vec3(1.,.85,.66),gold*.68),vec3(.18,.40,.68),night);
+ color+=foamCol*(foam*.56+.28*glint*(.45+.55*micro)+wash*.12*foamNoise+dropRing*.34);
+ float veil=noise(pos.xz*.25+time*vec2(.041,-.018))+.34*noise(pos.xz*.78-time*.025);
+ color=mix(color,mix(vec3(.88,.82,.695),vec3(.10,.18,.36),night),mist*.12*smoothstep(.58,1.18,veil));
+ gl_FragColor=vec4(color,1.);
+ }`,
+  });
+  const sea = new T.Mesh(new T.PlaneGeometry(200, 200), water);
+  sea.rotation.x = -Math.PI / 2;
+  sea.position.y = -0.63;
+  scene.add(sea);
+  // Multi-level Dual-Filter Kawase Bloom (up to 4 mip levels in HDR linear space).
+  const post = new T.Scene(),
+    screen = new T.OrthographicCamera(-1, 1, 1, -1, 0, 2);
+  const quadGeo = new T.PlaneGeometry(2, 2);
+  const bloomType = hdr ? T.HalfFloatType : T.UnsignedByteType;
+  const makeBloomRT = () => {
+    const rt = new T.WebGLRenderTarget(1, 1, {
+      type: bloomType,
+      depthBuffer: false,
+      stencilBuffer: false,
+      minFilter: T.LinearFilter,
+      magFilter: T.LinearFilter,
+    });
+    return rt;
+  };
+  const downTargets = [
+    makeBloomRT(),
+    makeBloomRT(),
+    makeBloomRT(),
+    makeBloomRT(),
+  ];
+  const upTargets = [makeBloomRT(), makeBloomRT(), makeBloomRT()];
+  const prefilterMat = new T.ShaderMaterial({
+    depthTest: false,
+    depthWrite: false,
+    uniforms: {
+      source: { value: target.texture },
+      pixel: { value: new T.Vector2() },
+      threshold: { value: 0.65 },
+    },
+    vertexShader: `varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+    fragmentShader: `varying vec2 v;uniform sampler2D source;uniform vec2 pixel;uniform float threshold;
+ vec3 pick(vec2 uv){
+ vec3 c=clamp(texture2D(source,clamp(uv,vec2(.001),vec2(.999))).rgb,vec3(0.),vec3(6.));
+ float br=max(c.r,max(c.g,c.b));
+ float knee=.34;
+ float soft=clamp(br-threshold+knee,0.,2.*knee);
+ soft=soft*soft/(4.*knee+.0001);
+ float w=max(soft,br-threshold)/max(br,.0001);
+ return c*w;
+ }
+ void main(){
+ vec2 o=pixel*.5;
+ vec3 c=(pick(v+vec2(-o.x,-o.y))+pick(v+vec2(o.x,-o.y))+pick(v+vec2(-o.x,o.y))+pick(v+vec2(o.x,o.y)))*.25;
+ gl_FragColor=vec4(c,1.);}`,
+  });
+  const downMat = new T.ShaderMaterial({
+    depthTest: false,
+    depthWrite: false,
+    uniforms: {
+      source: { value: downTargets[0].texture },
+      pixel: { value: new T.Vector2() },
+    },
+    vertexShader: `varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+    fragmentShader: `varying vec2 v;uniform sampler2D source;uniform vec2 pixel;
+ void main(){
+ vec2 o=pixel*.5;
+ vec3 c=texture2D(source,v).rgb*4.;
+ c+=texture2D(source,clamp(v+vec2(-o.x,-o.y),vec2(.001),vec2(.999))).rgb;
+ c+=texture2D(source,clamp(v+vec2(o.x,-o.y),vec2(.001),vec2(.999))).rgb;
+ c+=texture2D(source,clamp(v+vec2(-o.x,o.y),vec2(.001),vec2(.999))).rgb;
+ c+=texture2D(source,clamp(v+vec2(o.x,o.y),vec2(.001),vec2(.999))).rgb;
+ gl_FragColor=vec4(c/8.,1.);}`,
+  });
+  const upMat = new T.ShaderMaterial({
+    depthTest: false,
+    depthWrite: false,
+    uniforms: {
+      highTex: { value: downTargets[0].texture },
+      lowTex: { value: downTargets[1].texture },
+      pixel: { value: new T.Vector2() },
+      weight: { value: 0.68 },
+    },
+    vertexShader: `varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+    fragmentShader: `varying vec2 v;uniform sampler2D highTex,lowTex;uniform vec2 pixel;uniform float weight;
+ void main(){
+ vec2 o=pixel;
+ vec3 lo=texture2D(lowTex,clamp(v+vec2(-o.x*2.,0.),vec2(.001),vec2(.999))).rgb;
+ lo+=texture2D(lowTex,clamp(v+vec2(-o.x,o.y),vec2(.001),vec2(.999))).rgb*2.;
+ lo+=texture2D(lowTex,clamp(v+vec2(0.,o.y*2.),vec2(.001),vec2(.999))).rgb;
+ lo+=texture2D(lowTex,clamp(v+vec2(o.x,o.y),vec2(.001),vec2(.999))).rgb*2.;
+ lo+=texture2D(lowTex,clamp(v+vec2(o.x*2.,0.),vec2(.001),vec2(.999))).rgb;
+ lo+=texture2D(lowTex,clamp(v+vec2(o.x,-o.y),vec2(.001),vec2(.999))).rgb*2.;
+ lo+=texture2D(lowTex,clamp(v+vec2(0.,-o.y*2.),vec2(.001),vec2(.999))).rgb;
+ lo+=texture2D(lowTex,clamp(v+vec2(-o.x,-o.y),vec2(.001),vec2(.999))).rgb*2.;
+ lo/=12.;
+ vec3 hi=texture2D(highTex,v).rgb;
+ gl_FragColor=vec4(hi*.52+lo*weight,1.);}`,
+  });
+  const bloomScene = new T.Scene();
+  const bloomQuad = new T.Mesh(quadGeo, prefilterMat);
+  bloomScene.add(bloomQuad);
+
+  // Apply lens softness, contact AO, coastal height fog and HDR bloom.
+  const pixel = { value: new T.Vector2() };
+  const invVP = new T.Matrix4();
+  const grade = new T.ShaderMaterial({
+    depthTest: false,
+    depthWrite: false,
+    uniforms: {
+      source: { value: target.texture },
+      depthMap: { value: target.depthTexture },
+      bloomTex: { value: upTargets[0].texture },
+      invVP: { value: invVP },
+      pixel,
+      mist,
+      detail,
+      focusDepth,
+      depthNear,
+      depthSpan,
+      time,
+      night,
+      gold,
+      rain: weather.rain,
+      heat: weather.heat,
+    },
+    vertexShader: `varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+    fragmentShader: `varying vec2 v; uniform vec2 pixel;uniform sampler2D source,depthMap,bloomTex;uniform mat4 invVP;uniform float gold,night,rain,heat,detail,mist,time,focusDepth,depthNear,depthSpan;
+ ${noise}
+ void main(){
+ // Subtle heatwave air refraction on Day 4 heatwave.
+ vec2 uv=v;
+ if(heat>.01){
+ uv.x+=sin(v.y*64.-time*5.2)*.0011*heat*smoothstep(.1,.85,1.-v.y);
+ uv=clamp(uv,vec2(.001),vec2(.999));
+ }
+ vec3 col=texture2D(source,uv).rgb;
+ float rawDepth=texture2D(depthMap,uv).x;
+ float z=depthNear+rawDepth*depthSpan;
+ float blur=smoothstep(6.1,14.,abs(z-focusDepth));
+ // Bokeh-weighted DOF + dual-scale contact occlusion (tight crevices + broad grounding).
+ vec3 soft=vec3(0.);
+ float softW=0.,contactNear=0.,contactFar=0.;
+ float taps=detail<.5?5.:(detail>1.5?14.:10.);
+ for(int i=0;i<14;i++){
+ if(float(i)>=taps)break;
+ float a=float(i)*2.4;
+ vec2 d=vec2(cos(a),sin(a))*pixel;
+ float r1=1.+float(i)*3.6/taps;
+ float r2=4.+float(i)*9.5/taps;
+ vec2 sv1=clamp(uv+d*r1,vec2(.001),vec2(.999));
+ vec2 sv2=clamp(uv+d*r2,vec2(.001),vec2(.999));
+ float dz1=z-(depthNear+texture2D(depthMap,sv1).x*depthSpan);
+ float dz2=z-(depthNear+texture2D(depthMap,sv2).x*depthSpan);
+ contactNear+=smoothstep(.04,.24,dz1)*(1.-smoothstep(.32,1.25,dz1));
+ contactFar+=smoothstep(.16,.65,dz2)*(1.-smoothstep(.75,2.4,dz2));
+ if(blur>.001){
+ vec3 sc=texture2D(source,clamp(uv+d*r1*blur*1.55,vec2(.001),vec2(.999))).rgb;
+ float w=1.+1.9*smoothstep(.55,1.4,max(sc.r,max(sc.g,sc.b)));
+ soft+=sc*w;
+ softW+=w;
+ }
+ }
+ float ao=(contactNear*.56+contactFar*.34)/taps;
+ col=mix(col,soft/max(softW,.0001),blur*.81)*(1.-clamp(ao,0.,.42));
+ // Multi-level linear HDR Bloom before AgX tone mapping (slightly richer in rain).
+ col+=texture2D(bloomTex,uv).rgb*(.24+.32*night+.14*gold+.16*rain);
+ // Exact world-space height fog hugging low-lying bay, coves and distant valleys.
+ vec4 wp=invVP*vec4(uv*2.-1.,rawDepth*2.-1.,1.);
+ vec3 worldPos=wp.xyz/wp.w;
+ float heightMask=exp(-max(0.,worldPos.y+.28)*1.18);
+ float veil=noise(worldPos.xz*.15+time*vec2(.032,-.016))+.45*noise(worldPos.xz*.38-time*.022);
+ float dist=smoothstep(focusDepth+1.4,focusDepth+18.4,z);
+ float farFog=dist*(.115+gold*.075+mist*.14+rain*.14+heat*.08);
+ float lowFog=heightMask*smoothstep(focusDepth+2.2,focusDepth+15.5,z)*smoothstep(.45,1.28,veil)*(.19*mist+.09*gold+.07*night+.12*rain);
+ vec3 fogCol=mix(mix(vec3(.84,.88,.92),vec3(.96,.7,.46),gold*.82),vec3(.07,.12,.24),night);
+ fogCol=mix(fogCol,vec3(1.,.90,.74),heat*.42);
+ fogCol=mix(fogCol,mix(vec3(.52,.60,.72),vec3(.09,.14,.25),night),rain*.58);
+ col=mix(col,fogCol,clamp(farFog+lowFog,0.,.62));
+ if(heat>.01){
+ float lum=dot(col,vec3(.2126,.7152,.0722));
+ col=mix(col,col*vec3(1.09,.98,.86)+vec3(.03,.015,0.)*lum,heat*.28);
+ }
+ if(rain>.01){
+ col=mix(col,col*vec3(.84,.91,1.03),rain*.38);
+ // Two parallax slanted drizzle layers that catch street & sky light.
+ vec2 rp1=v*vec2(72.,18.)+vec2(time*3.2,time*18.5);
+ rp1.x+=v.y*6.5;
+ float id1=hash(floor(rp1));
+ float s1=smoothstep(.92,.995,fract(rp1.x))*smoothstep(.15,.85,fract(rp1.y))*step(.72,id1);
+ vec2 rp2=v*vec2(46.,12.)-vec2(-time*2.1,-time*12.5);
+ rp2.x+=v.y*4.2;
+ float id2=hash(floor(rp2));
+ float s2=smoothstep(.94,.995,fract(rp2.x))*smoothstep(.12,.88,fract(rp2.y))*step(.78,id2);
+ vec3 dropCol=mix(vec3(.78,.86,.96),vec3(.28,.40,.58),night);
+ col+=dropCol*(s1*.18+s2*.12)*rain;
+ }
+ col*=1.06-.43*dot(v-.5,v-.5);
+ col+=vec3(.003,.007,.013)*(1.-smoothstep(.0,.28,col.g));
+ col*=mix(vec3(1.02,1.,.964),vec3(.85,.93,1.1),night);
+ col=mix(vec3(dot(col,vec3(.2126,.7152,.0722))),col,1.17);
+ col=max(col,vec3(0.));
+ gl_FragColor=vec4(col,1.);
+ #include <tonemapping_fragment>
+ col=gl_FragColor.rgb;
+ col=mix(col, smoothstep(vec3(.016),vec3(.96),col),.32-.10*night);
+ gl_FragColor.rgb=clamp(mix(vec3(dot(col,vec3(.2126,.7152,.0722))),col,1.19),0.,1.);
+ #include <colorspace_fragment>
+ gl_FragColor.rgb+=(hash(gl_FragCoord.xy)-.5)*.014;
+ }`,
+  });
+  post.add(new T.Mesh(quadGeo, grade));
+  const size = new T.Vector2(),
+    forward = new T.Vector3();
+  let last = -1,
+    dirty = true;
+  renderer.shadowMap.autoUpdate = false;
+  let previous = -1;
+  function draw(force = false) {
+    const settings = quality[detail.value];
+    if (previous !== detail.value) {
+      previous = detail.value;
+      target.dispose();
+      target.samples = hdr || detail.value === 0 ? 0 : 2;
+      dirty = true;
+    }
+    depthNear.value = camera.near;
+    depthSpan.value = camera.far - camera.near;
+
+    renderer.getDrawingBufferSize(size);
+    if (dirty || target.width !== size.x || target.height !== size.y) {
+      target.setSize(size.x, size.y);
+      reflected.setSize(
+        Math.ceil(size.x * settings.mirror),
+        Math.ceil(size.y * settings.mirror),
+      );
+      downTargets.forEach((rt, idx) => {
+        const div = 1 << (idx + 1);
+        rt.setSize(
+          Math.max(1, Math.floor(size.x / div)),
+          Math.max(1, Math.floor(size.y / div)),
+        );
+      });
+      upTargets.forEach((rt, idx) => {
+        const div = 1 << (idx + 1);
+        rt.setSize(
+          Math.max(1, Math.floor(size.x / div)),
+          Math.max(1, Math.floor(size.y / div)),
+        );
+      });
+      pixel.value.set(1 / size.x, 1 / size.y);
+      dirty = true;
+    }
+    if (force || dirty || Math.abs(time.value - last) > settings.interval) {
+      mirror.copy(camera);
+      mirror.position.y = 2 * sea.position.y - camera.position.y;
+      camera.getWorldDirection(forward);
+      forward.y *= -1;
+      mirror.lookAt(forward.add(mirror.position));
+      mirror.updateMatrixWorld();
+      water.uniforms.mirrorVP.value.multiplyMatrices(
+        mirror.projectionMatrix,
+        mirror.matrixWorldInverse,
+      );
+      sea.visible = false;
+      renderer.shadowMap.needsUpdate = true;
+      renderer.setRenderTarget(reflected);
+      renderer.render(scene, mirror);
+      sea.visible = true;
+      last = time.value;
+      dirty = false;
+    }
+    invVP
+      .multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+      .invert();
+    renderer.setRenderTarget(target);
+    renderer.render(scene, camera);
+
+    // Run Dual-Filter Kawase Bloom mip pyramid.
+    const levels = detail.value === 0 ? 2 : detail.value === 1 ? 3 : 4;
+    prefilterMat.uniforms.threshold.value =
+      0.74 - 0.34 * Math.min(1, night.value + gold.value * 0.55);
+    prefilterMat.uniforms.pixel.value.set(1 / size.x, 1 / size.y);
+    bloomQuad.material = prefilterMat;
+    renderer.setRenderTarget(downTargets[0]);
+    renderer.render(bloomScene, screen);
+    bloomQuad.material = downMat;
+    for (let i = 1; i < levels; i++) {
+      downMat.uniforms.source.value = downTargets[i - 1].texture;
+      downMat.uniforms.pixel.value.set(
+        1 / downTargets[i - 1].width,
+        1 / downTargets[i - 1].height,
+      );
+      renderer.setRenderTarget(downTargets[i]);
+      renderer.render(bloomScene, screen);
+    }
+    bloomQuad.material = upMat;
+    for (let i = levels - 2; i >= 0; i--) {
+      const low = i === levels - 2 ? downTargets[i + 1] : upTargets[i + 1];
+      upMat.uniforms.highTex.value = downTargets[i].texture;
+      upMat.uniforms.lowTex.value = low.texture;
+      upMat.uniforms.pixel.value.set(1 / low.width, 1 / low.height);
+      upMat.uniforms.weight.value = i === 0 ? 0.62 : 0.72;
+      renderer.setRenderTarget(upTargets[i]);
+      renderer.render(bloomScene, screen);
+    }
+
+    renderer.setRenderTarget(null);
+    renderer.render(post, screen);
+  }
+  function terrain(area: number) {
+    if (water.uniforms.area.value === area) return;
+    const next = shoreline(area);
+    scene.remove(coast.land);
+    coast.dispose();
+    coast = next;
+    water.uniforms.shore.value = next.mask;
+    water.uniforms.area.value = area;
+    scene.add(next.land);
+    dirty = true;
+  }
+  return {
+    terrain,
+    animateCoast: (t: number, closed=false) => coast.tick(t,closed),
+    draw,
+    time,
+    tint,
+    night,
+    gold,
+    detail,
+    mist,
+    focusDepth,
+  };
+}

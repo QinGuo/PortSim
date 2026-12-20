@@ -1,0 +1,925 @@
+import {followControls} from "./follow";
+import { clockLabel, daylight, quality, studioSky } from "./daylight";
+import { bake } from "./bounce";
+import { weather } from "./finishes";
+import { lightingPanel } from "./controls";
+import { blocks } from "./society";
+import {streetLife} from "./life";
+import { street } from "./street";
+import { waterfront } from "./waterfront";
+import { optics } from "./optics";
+import * as T from "three";
+import {
+  Model,
+  illumination,
+  district,
+  city,
+  cream,
+  ink,
+  coral,
+  glass,
+  amber,
+  mint,
+} from "./models";
+import { home, port, power, shops, near, read, type State } from "./game";
+const labels: Record<number, string> = {
+  [home]: "住宅",
+  [port]: "港口",
+  [power]: "电站",
+  [shops]: "早餐街",
+};
+export function harbor(canvas: HTMLCanvasElement) {
+  const renderer = new T.WebGLRenderer({ canvas, antialias: true });
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = T.PCFShadowMap;
+  const scene = new T.Scene(),
+    camera = new T.OrthographicCamera(-11, 11, 11, -11, 0.1, 140);
+  const sky = new T.HemisphereLight(0xfff6ed, 0xcca7bb, 1.67);
+  const sun = new T.DirectionalLight(0xffe2ac, 2.36);
+  sun.position.set(-10, 16, 9);
+  sun.castShadow = true;
+  Object.assign(sun.shadow.camera, {
+    left: -17,
+    right: 17,
+    top: 17,
+    bottom: -17,
+    near: 0.1,
+    far: 55,
+  });
+  sun.shadow.mapSize.set(1536, 1536);
+  sun.shadow.bias = -0.00025;
+  sun.shadow.normalBias = 0.028;
+  let skyline = city(), skylineArea=-1;
+  scene.add(sun, sky, skyline);
+  const setSky = studioSky(renderer, scene);
+  const rim = new T.DirectionalLight(0xffdcba, 0.34);
+  rim.position.set(-10, 9, -10);
+  scene.add(rim);
+  const film = optics(renderer, scene, camera);
+  const turbines = [9.6, 12.4, 15.2].map((x) => {
+    const m = new Model();
+    for (let i = 0; i < 3; i++) {
+      const a = (i * Math.PI * 2) / 3;
+      m.part(
+        -Math.sin(a) * 0.72,
+        Math.cos(a) * 0.72,
+        0,
+        0.105,
+        1.35,
+        0.065,
+        cream,
+        1,
+        0,
+        0,
+        a,
+      );
+      m.part(
+        -Math.sin(a) * 1.34,
+        Math.cos(a) * 1.34,
+        0,
+        0.11,
+        0.18,
+        0.07,
+        coral,
+        0,
+        0,
+        0,
+        a,
+      );
+    }
+    m.part(0, 0, 0.04, 0.28, 0.28, 0.26, coral, 3);
+    const g = m.finish();
+    g.position.set(x, 3.36, -3.8);
+    scene.add(g);
+    return g;
+  });
+  const beacon = new T.Group();
+  beacon.position.set(-2.6, 2.57, 10.65);
+  const beaconUniforms = {
+    night: film.night,
+    gold: film.gold,
+    clock: film.time,
+  };
+  for (const [radius, length, strength, edgePow] of [
+    [1.15, 8.2, 0.28, 2.1],
+    [0.48, 6.6, 0.34, 1.5],
+  ] as const) {
+    const geo = new T.ConeGeometry(radius, length, 32, 1, true);
+    geo.translate(0, -length / 2, 0);
+    geo.rotateZ(Math.PI / 2);
+    beacon.add(
+      new T.Mesh(
+        geo,
+        new T.ShaderMaterial({
+          uniforms: {
+            ...beaconUniforms,
+            strength: { value: strength },
+            edgePow: { value: edgePow },
+          },
+          transparent: true,
+          depthWrite: false,
+          side: T.DoubleSide,
+          blending: T.AdditiveBlending,
+          vertexShader: `varying float beam;varying vec3 vN;
+ void main(){beam=uv.y;vN=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+          fragmentShader: `varying float beam;varying vec3 vN;uniform float night,gold,clock,strength,edgePow;
+ void main(){
+ float edge=pow(abs(vN.z),edgePow);
+ float along=smoothstep(0.,.18,beam)*pow(beam,1.45);
+ float mist=.92+.08*sin(beam*12.-clock*1.9);
+ vec3 col=mix(vec3(1.,.74,.36),vec3(1.,.86,.58),beam);
+ float a=(night+gold*.38)*strength*edge*along*mist;
+ gl_FragColor=vec4(col*a,1.);}`,
+        }),
+      ),
+    );
+  }
+  scene.add(beacon);
+  // Soft additive halos on the lighthouse, streetlamps, boardwalk and breakfast lanterns.
+  const haloSpecs: [number, number, number, number, number][] = [
+    [-2.6, 2.57, 10.65, 2.25, 0xffd278],
+  ];
+  for (const a of [-1, 0, 1])
+    for (const b of [-2, 2])
+      haloSpecs.push([a * 4 - 0.32, 0.64, b - 0.31, 0.88, 0xffcf7a]);
+  for (let a = -7.8; a < 8; a += 0.51)
+    if (Math.abs(a - 2) > 2 && Math.floor((a + 8) * 2) % 3 === 0)
+      haloSpecs.push([a, 0.54, 6.39, 0.72, 0xffbd66]);
+  const cafeStart = haloSpecs.length;
+  for (let j = 0; j < 4; j++) {
+    const sx = -2 + ((j % 2) - 0.5) * 1.45,
+      sz = -4 + (Math.floor(j / 2) - 0.5) * 1.52;
+    for (const dx of [-0.48, 0.48])
+      haloSpecs.push([sx + dx, 0.6, sz + 0.87, 0.48, 0xff8a46]);
+  }
+  const haloMat = new T.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: T.AdditiveBlending,
+    uniforms: { glow: illumination },
+    vertexShader: `varying vec2 v;varying vec3 vCol;
+ void main(){
+ vec3 center=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;
+ float sz=length(instanceMatrix[0].xyz);
+ vec4 mv=viewMatrix*vec4(center,1.);
+ mv.xy+=position.xy*sz;
+ gl_Position=projectionMatrix*mv;
+ v=uv;
+ #ifdef USE_INSTANCING_COLOR
+ vCol=instanceColor;
+ #else
+ vCol=vec3(1.,.8,.45);
+ #endif
+ }`,
+    fragmentShader: `varying vec2 v;varying vec3 vCol;uniform float glow;
+ void main(){
+ float d=length(v-.5)*2.;
+ float core=exp(-d*d*5.6);
+ float haze=exp(-d*d*1.55)*.34;
+ float mask=1.-smoothstep(.82,1.,d);
+ gl_FragColor=vec4(vCol*(core+haze)*mask*glow*.38,1.);}`,
+  });
+  const halos = new T.InstancedMesh(
+    new T.PlaneGeometry(1, 1),
+    haloMat,
+    haloSpecs.length,
+  );
+  halos.frustumCulled = false;
+  const haloTmp = new T.Object3D(),
+    haloCol = new T.Color();
+  haloSpecs.forEach(([x, y, z, sz, c], idx) => {
+    haloTmp.position.set(x, y, z);
+    haloTmp.scale.setScalar(sz);
+    haloTmp.updateMatrix();
+    halos.setMatrixAt(idx, haloTmp.matrix);
+    halos.setColorAt(idx, haloCol.setHex(c));
+  });
+  halos.instanceMatrix.needsUpdate = true;
+  if (halos.instanceColor) halos.instanceColor.needsUpdate = true;
+  scene.add(halos);
+  const pondGeo = new T.CircleGeometry(1, 32);
+  pondGeo.rotateX(-Math.PI / 2);
+  const pondMat = new T.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms: {
+      clock: film.time,
+      dusk: weather.dusk,
+      gold: weather.gold,
+      tint: film.tint,
+    },
+    vertexShader: `varying vec2 v;void main(){v=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader: `varying vec2 v;uniform float clock,dusk,gold;uniform vec3 tint;
+ void main(){
+ float r=length(v);
+ if(r>1.)discard;
+ float ring=sin(r*20.-clock*2.2)*.5+.5;
+ float ring2=sin(length(v-vec2(.22,-.18))*16.-clock*1.6)*.5+.5;
+ float shimmer=smoothstep(.68,.98,ring*.55+ring2*.45);
+ vec3 base=mix(vec3(.018,.19,.27),vec3(.055,.36,.42),1.-r*r*.72);
+ vec3 sky=mix(mix(vec3(.45,.72,.86),vec3(.88,.48,.24),gold*.68),vec3(.06,.14,.32),dusk);
+ vec3 col=mix(base*tint,sky,.16+shimmer*.18);
+ float rim=smoothstep(.78,.99,r);
+ gl_FragColor=vec4(col+sky*rim*.14,.92);}`,
+  });
+  const harborLife = waterfront(scene),
+    traffic = street(scene);
+  const trainModel = new Model();
+  for (let j = 0; j < 4; j++) {
+    const cx = j * 1.83;
+    trainModel.part(cx, 0.28, 0, 1.72, 0.56, 0.56, cream, 1);
+    trainModel.part(cx, 0.32, 0, 1.74, 0.23, 0.58, glass, 1);
+    trainModel.part(cx, 0.11, 0, 1.74, 0.085, 0.58, coral);
+    for (const side of [-1, 1]) {
+      for (let q = -3; q <= 3; q++) {
+        trainModel.part(
+          cx + q * 0.205,
+          0.333,
+          0.293 * side,
+          0.15,
+          0.145,
+          0.019,
+          0xffda94,
+          10,
+        );
+      }
+      trainModel.part(
+        cx - 0.5,
+        0.27,
+        0.3 * side,
+        0.18,
+        0.41,
+        0.021,
+        cream,
+      );
+    }
+    // Under-car bogies & steel wheels.
+    for (const bx of [-0.52, 0.52]) {
+      trainModel.part(cx + bx, 0.03, 0, 0.42, 0.07, 0.36, ink);
+      for (const side of [-1, 1])
+        for (const wx of [-0.14, 0.14])
+          trainModel.part(
+            cx + bx + wx,
+            0.01,
+            side * 0.21,
+            0.12,
+            0.035,
+            0.12,
+            0x859aa0,
+            2,
+            Math.PI / 2,
+          );
+    }
+    // Rooftop HVAC unit & pantograph on middle cars.
+    trainModel.part(cx, 0.576, 0, 0.67, 0.07, 0.29, 0xabbfc2, 1);
+    trainModel.part(cx, 0.618, 0, 0.46, 0.019, 0.14, ink);
+    if (j === 1 || j === 2) {
+      trainModel.part(cx + 0.42, 0.61, 0, 0.18, 0.05, 0.22, ink);
+      trainModel.part(cx + 0.42, 0.69, 0, 0.03, 0.14, 0.03, ink, 0, 0, 0, 0.35);
+      trainModel.part(cx + 0.42, 0.76, 0, 0.03, 0.025, 0.34, cream);
+    }
+    // Accordion rubber gangway bellows between cars.
+    if (j < 3)
+      trainModel.part(cx + 0.915, 0.27, 0, 0.14, 0.46, 0.44, ink, 1);
+  }
+  // Aerodynamic sloped bullet-nose cab on front (j=3, +X) & rear tail car (j=0, -X).
+  const headX = 3 * 1.83 + 0.86;
+  trainModel.part(headX + 0.16, 0.22, 0, 0.44, 0.42, 0.53, cream, 1, 0, 0, -0.26);
+  trainModel.part(headX + 0.28, 0.11, 0, 0.28, 0.1, 0.54, coral, 1);
+  trainModel.part(headX + 0.19, 0.32, 0, 0.28, 0.17, 0.48, glass, 1, 0, 0, -0.34);
+  for (const side of [-1, 1])
+    trainModel.part(headX + 0.38, 0.16, side * 0.17, 0.04, 0.06, 0.08, 0xffeaa8, 12);
+  const tailX = -0.86;
+  trainModel.part(tailX - 0.16, 0.22, 0, 0.44, 0.42, 0.53, cream, 1, 0, 0, 0.26);
+  trainModel.part(tailX - 0.28, 0.11, 0, 0.28, 0.1, 0.54, coral, 1);
+  trainModel.part(tailX - 0.19, 0.32, 0, 0.28, 0.17, 0.48, glass, 1, 0, 0, 0.34);
+  for (const side of [-1, 1])
+    trainModel.part(tailX - 0.38, 0.16, side * 0.17, 0.04, 0.06, 0.08, 0xff4028, 12);
+  const train = trainModel.finish();
+  scene.add(train);
+  // Bobbing channel marker buoys framing the shipping lane.
+  const buoyDefs: [number, number, number][] = [
+    [-5.65, 9.85, coral],
+    [4.45, 9.95, mint],
+  ];
+  const buoys = buoyDefs.map(([bx, bz, col]) => {
+    const bm = new Model();
+    bm.part(0, 0.04, 0, 0.48, 0.12, 0.48, col, 2);
+    bm.part(0, 0.16, 0, 0.32, 0.14, 0.32, cream, 2);
+    bm.part(0, 0.4, 0, 0.16, 0.38, 0.16, col, 4);
+    bm.part(0, 0.62, 0, 0.14, 0.14, 0.14, col, 12);
+    const bg = bm.finish();
+    bg.position.set(bx, -0.62, bz);
+    scene.add(bg);
+    return bg;
+  });
+  // Bobbing coastal sailboat & moored wooden skiff near the headland.
+  const sailM = new Model();
+  sailM.part(0, 0.07, 0, 1.08, 0.16, 0.38, cream, 1);
+  sailM.part(0.54, 0.09, 0, 0.28, 0.14, 0.24, cream, 1, 0, Math.PI / 4);
+  sailM.part(0, 0.01, 0, 1.04, 0.08, 0.36, coral, 1);
+  sailM.part(0, 0.17, 0, 0.56, 0.09, 0.28, 0xbc8654, 1);
+  sailM.part(0.04, 0.72, 0, 0.036, 1.12, 0.036, ink, 2);
+  sailM.part(-0.18, 0.72, 0, 0.44, 0.96, 0.045, 0xfffaf0, 4);
+  sailM.part(0.24, 0.61, 0, 0.3, 0.74, 0.04, 0xfff4de, 4);
+  sailM.part(0.04, 1.3, 0, 0.07, 0.07, 0.07, 0xffe49c, 12);
+  const sailboat = sailM.finish();
+  sailboat.position.set(2.25, -0.61, 10.35);
+  sailboat.rotation.y = -0.35;
+  scene.add(sailboat);
+  const skiffM = new Model();
+  skiffM.part(0, 0.05, 0, 0.72, 0.12, 0.28, 0xa86b3f, 1);
+  skiffM.part(0.32, 0.07, 0, 0.18, 0.1, 0.18, 0xa86b3f, 1, 0, Math.PI / 4);
+  skiffM.part(-0.08, 0.12, 0, 0.34, 0.04, 0.24, cream);
+  skiffM.part(0.16, 0.18, 0, 0.16, 0.14, 0.18, coral, 1);
+  const skiff = skiffM.finish();
+  skiff.position.set(-0.25, -0.61, 10.45);
+  skiff.rotation.y = 0.52;
+  scene.add(skiff);
+  const parent = canvas.parentElement!;
+  const lots = Array.from({ length: 12 }, (_, i) => {
+    const btn = document.createElement("button");
+    btn.dataset.tile = String(i);
+    btn.className = "pin";
+    parent.insertBefore(btn, document.querySelector("#goal"));
+    const x = 4 * ((i % 4) - 1.5),
+      z = 4 * (Math.floor(i / 4) - 1);
+    const root = new T.Group();
+    root.position.set(x, 0, z);
+    scene.add(root);
+    return { btn, root, key: "", point: new T.Vector3(x, 0, z) };
+  });
+  // Glowing 3D arcs showing adjacency bonuses when previewing a buildable lot.
+  const linkGroup = new T.Group();
+  scene.add(linkGroup);
+  const linkItems: {
+    curve: T.QuadraticBezierCurve3;
+    dot: T.Mesh;
+    phase: number;
+  }[] = [];
+  const pulseGeo = new T.SphereGeometry(0.11, 10, 8);
+  function rebuildLinks(sel: number, kind: number, city?:State["city"]) {
+    linkGroup.traverse((o) => {
+      if (o instanceof T.Mesh) {
+        if (o.geometry !== pulseGeo) o.geometry.dispose();
+        (o.material as T.Material).dispose();
+      }
+    });
+    linkGroup.clear();
+    linkItems.length = 0;
+    const targets:[number,number,number][]=city?[...city.links]:[];
+    if(!city&&sel>=0&&!labels[sel]&&kind<=1){
+      if(near(sel,home))targets.push([sel,home,0xffb347]);
+      if(kind===0&&near(sel,port))targets.push([sel,port,0x45e0d4]);
+    }
+    targets.forEach(([source,tIdx,hex],idx)=>{
+      const from=lots[source].point;
+      const to = lots[tIdx].point;
+      const mid = from
+        .clone()
+        .lerp(to, 0.5)
+        .add(new T.Vector3(0, 3.25, 0));
+      const curve = new T.QuadraticBezierCurve3(
+        from.clone().add(new T.Vector3(0, 1.35, 0)),
+        mid,
+        to.clone().add(new T.Vector3(0, 1.55, 0)),
+      );
+      const tube = new T.Mesh(
+        new T.TubeGeometry(curve, 28, 0.075, 8, false),
+        new T.MeshBasicMaterial({
+          color: hex,
+          transparent: true,
+          opacity: 0.92,
+          depthWrite: false,
+          depthTest: false,
+        }),
+      );
+      tube.renderOrder = 10;
+      const dot = new T.Mesh(
+        pulseGeo,
+        new T.MeshBasicMaterial({ color: 0xfff8de, depthTest: false }),
+      );
+      dot.renderOrder = 11;
+      linkGroup.add(tube, dot);
+      linkItems.push({ curve, dot, phase: idx * 0.4 });
+    });
+  }
+  let zoom = 1,
+    yaw = Math.PI / 4,
+    focus = new T.Vector3(0, 0.48, 0),
+    width = 0,
+    height = 0,
+    lastTime = -1,
+    level = -1,
+    elapsed = 0;
+  let rainMix = 0,
+    heatMix = 0;
+  let lastState:State|undefined
+  const portraitLight=new T.PointLight(0xffdeb0,1.2,2.3,2)
+  let walkPhase:number|undefined
+  let restoreWalk:{hour:number;speed:number;zoom:number;yaw:number;focus:T.Vector3}|undefined
+  const track=followControls(parent,()=>{if(lastState?.city?.follow)paint(lastState,-1,4,lastTime,1)})
+  function updateLife(s:State,t:number){
+    const life=streetLife(s,panel.state.hour)
+    harborLife(t,s,life.steam)
+    traffic(t,illumination.value,weather.rain.value,life,s.city?.walkers,panel.state.hour,walkPhase)
+  }
+  const panel = lightingPanel(parent, () => {
+    rainMix = panel.state.rain || lastState?.city?.rain ? 1 : 0;
+    weather.rain.value = rainMix;
+    resize();
+    light();
+    // Reduced motion has no continuous frame loop. Refresh the street on manual time changes too.
+    if(lastState)updateLife(lastState,lastTime)
+    film.draw(true);
+  });
+  const path = new T.CatmullRomCurve3(
+    [
+      new T.Vector3(0, 0.48, 0),
+      new T.Vector3(-2.5, 0.72, -2.65),
+      new T.Vector3(-3.4, 0.65, 0.2),
+      new T.Vector3(-5.27, 1.08, 3.56),
+      new T.Vector3(-1, 0.74, 5.9),
+      new T.Vector3(1.82, 1, 5.87),
+      new T.Vector3(2.1, 0.78, 6.62),
+      new T.Vector3(4.3, 0.85, 1.84),
+      new T.Vector3(2, 0.76, -1.72),
+    ],
+    true,
+  );
+  const startPose = new T.Vector3();
+  let startZoom = 1,
+    startYaw = 0;
+  function travel(dt: number) {
+    if (!panel.state.playing) {
+      elapsed = 0;
+      return;
+    }
+    if (elapsed === 0) {
+      startPose.copy(focus);
+      startZoom = zoom;
+      startYaw = yaw;
+    }
+    elapsed += dt;
+    const blend = T.MathUtils.smoothstep(elapsed, 0, 4.5);
+    const phase = (elapsed / 72) % 1;
+    const theta = phase * Math.PI * 2;
+    const target = path.getPoint(phase);
+    const cinemaZoom =
+      1.02 +
+      1.32 * Math.sin(Math.PI * phase) ** 2 +
+      0.71 * Math.sin(theta) ** 2;
+    focus.lerpVectors(startPose, target, blend);
+    zoom = T.MathUtils.lerp(startZoom, cinemaZoom, blend);
+    yaw =
+      startYaw +
+      blend *
+        (Math.atan2(Math.sin(0.74 - startYaw), Math.cos(0.74 - startYaw)) +
+          0.48 * Math.sin(theta - 0.6));
+    project();
+  }
+  function resize() {
+    if (
+      width === canvas.clientWidth &&
+      height === canvas.clientHeight &&
+      level === panel.state.level
+    )
+      return;
+    width = canvas.clientWidth;
+    height = canvas.clientHeight;
+    level = panel.state.level;
+    const q = quality[level];
+    renderer.setPixelRatio(
+      Math.min(
+        q.ratio,
+        Math.max(level === 2 ? 2 : 1.5, devicePixelRatio),
+        Math.sqrt(q.pixels / (width * height)),
+      ),
+    );
+    renderer.setSize(width, height, false);
+    film.detail.value = level;
+    if (sun.shadow.mapSize.x !== q.shadow) {
+      sun.shadow.map?.dispose();
+      sun.shadow.map = null;
+      sun.shadow.mapSize.set(q.shadow, q.shadow);
+    }
+    project();
+  }
+  const ray = new T.Raycaster(),
+    ground = new T.Plane(new T.Vector3(0, 1, 0), 0);
+  function world(x: number, y: number) {
+    ray.setFromCamera(
+      new T.Vector2((x / width) * 2 - 1, 1 - (y / height) * 2),
+      camera,
+    );
+    return ray.ray.intersectPlane(ground, new T.Vector3())!;
+  }
+  let laneView=0;
+  function project() {
+    const span = Math.max(21.6, (16.8 * width) / height) / zoom;
+    camera.left = -span / 2;
+    camera.right = span / 2;
+    camera.top = (span * height) / width / 2;
+    camera.bottom = -camera.top;
+    camera.position.set(Math.sin(yaw) * 40, 31+laneView*17, Math.cos(yaw) * 40).add(focus);
+    camera.lookAt(focus);
+    film.focusDepth.value = camera.position.distanceTo(focus);
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+    for (const { btn, point } of lots) {
+      const v = point.clone().project(camera);
+      btn.style.left = ((v.x + 1) * width) / 2 + "px";
+      btn.style.top = ((1 - v.y) * height) / 2 + "px";
+    }
+  }
+  function pick(x: number, y: number) {
+    const p = world(x, y),
+      a = Math.floor((p.x + 8) / 4),
+      b = Math.floor((p.z + 6) / 4);
+    return a >= 0 && a < 4 && b >= 0 && b < 3 ? a + b * 4 : -1;
+  }
+  let dragged = false,
+    anchor: T.Vector3 | undefined,
+    startX = 0,
+    startY = 0;
+  canvas.onpointerdown = (e) => {
+    if(restoreWalk)return
+    panel.stop();
+    canvas.setPointerCapture(e.pointerId);
+    anchor = world(e.offsetX, e.offsetY);
+    startX = e.offsetX;
+    startY = e.offsetY;
+    dragged = false;
+  };
+  canvas.onpointermove = (e) => {
+    if (
+      !anchor ||
+      (Math.hypot(e.offsetX - startX, e.offsetY - startY) < 5 && !dragged)
+    )
+      return;
+    dragged = true;
+    focus.add(anchor.clone().sub(world(e.offsetX, e.offsetY)));
+    focus.x = T.MathUtils.clamp(focus.x, -8, 8);
+    focus.z = T.MathUtils.clamp(focus.z, -8, 8);
+    project();
+    film.draw(true);
+  };
+  canvas.onpointerup = canvas.onpointercancel = () => (anchor = undefined);
+  function light() {
+    const skyAt = daylight(panel.state.hour);
+    setSky(panel.state.hour);
+    const { dir, night, gold, lit } = skyAt;
+    renderer.toneMappingExposure = 1.26 + 0.08 * gold - 0.09 * night;
+    sky.color.copy(skyAt.sky);
+    sky.groundColor.set(0xe3b487).lerp(new T.Color(0x394773), night);
+    sky.intensity = skyAt.strength * (0.74 + 0.12 * night);
+    scene.environmentIntensity = skyAt.ibl * 0.66;
+    rim.color.set(0xffdda2).lerp(new T.Color(0x689fff), night);
+    rim.intensity = (1 - night) * 0.24 + gold * 0.29 + 0.1;
+    sun.color.copy(skyAt.key);
+    sun.intensity = skyAt.power * (1.04 - 0.16 * night);
+    sun.position.copy(dir).multiplyScalar(24);
+    sun.shadow.radius = 1.4 + 1.62 * (1 - dir.y);
+    film.tint.value.copy(skyAt.sea);
+    film.night.value = night;
+    film.gold.value = gold;
+    film.mist.value = skyAt.mist;
+    weather.sunVector.value.copy(dir);
+    weather.dusk.value = night;
+    weather.gold.value = gold;
+    weather.occupancy.value = lit;
+    illumination.value = Math.min(1, night * 1.32 + gold * 0.29);
+  }
+  light();
+  const toolbar = document.createElement("aside");
+  parent.append(toolbar);
+  for (const [i, label] of ["＋", "−", "↻", "⌂", "☀", "观景"].entries()) {
+    const b = document.createElement("button");
+    b.textContent = label;
+    b.title = ["放大", "缩小", "旋转", "回到全景", "切换光照", "观景模式"][i];
+    b.setAttribute("aria-label", b.title);
+    b.onclick = () => {
+      if (i !== 4) panel.stop();
+      if (i < 2)
+        zoom = T.MathUtils.clamp(zoom * (i === 0 ? 1.35 : 1 / 1.35), 1, 4.8);
+      if (i === 2) yaw += Math.PI / 2;
+      if (i === 3) {
+        zoom = 1;
+        yaw = Math.PI / 4;
+        focus.set(0, 0.48, 0);
+      }
+      if (i === 5) {
+        const mode = parent.closest("main")!.classList.toggle("photo");
+        b.textContent = mode ? "返回" : "观景";
+        if (!mode) {
+          zoom = 1;
+          yaw = Math.PI / 4;
+          focus.set(0, 0.48, 0);
+        }
+      }
+      if (i === 4) {
+        panel.open();
+        return;
+      }
+      project();
+      film.draw(true);
+    };
+    toolbar.append(b);
+  }
+  const stops = document.createElement("nav");
+  stops.className = "stops";
+  parent.append(stops);
+  for (const [label, x, y, z, angle, mag] of [
+    ["早餐街", -1.77, 0.74, -3.02, 0.56, 3.52],
+    ["斑马线", 0.49, 0.27, -2.02, -0.32, 4.63],
+    ["码头", 1.64, 0.91, 5.9, 0.83, 2.84],
+    ["街坊", -5.8,1.15,4.24,.59,2.65],
+    ["海湾", 0.6, 0.54, 7.6, 0.44, 1.64],
+  ] as const) {
+    const button = document.createElement("button");
+    button.textContent = label;
+    button.onclick = () => {
+      panel.stop();
+      focus.set(x, y, z);
+      yaw = angle;
+      zoom = mag;
+      project();
+      film.draw(true);
+    };
+    stops.append(button);
+  }
+  const landscape=document.createElement("button")
+  landscape.textContent="山海"
+  landscape.onclick = () => {
+    const [x, y, z, angle, scale] = [
+      [-10.45, 1.88, 2.55, 0.65, 1.42],
+      [-11.13, 0.35, 0.6, 0.55, 1.73],
+      [10.2, 0.15, 1.34, 1.05, 1.88],
+      [12.68, 1.14, 2, 0.47, 1.76],
+    ][Math.max(0, skylineArea)];
+    panel.stop();
+    focus.set(x, y, z);
+    yaw = angle;
+    zoom = scale;
+    project();
+    film.draw(true);
+  };
+  stops.append(landscape);
+  const postcard = document.createElement("button");
+  postcard.textContent = "明信片";
+  postcard.title = "导出当前画面为 PNG 明信片";
+  postcard.onclick = () => {
+    panel.stop();
+    film.draw(true);
+    const a = document.createElement("a");
+    a.download =
+      "portsim-" + clockLabel(panel.state.hour).replace(":", "") + ".png";
+    a.href = canvas.toDataURL("image/png");
+    a.click();
+    postcard.textContent = "已保存";
+    window.setTimeout(() => (postcard.textContent = "明信片"), 1400);
+  };
+  stops.append(postcard);
+  canvas.onwheel = (e) => {
+    if(restoreWalk)return
+    panel.stop();
+    e.preventDefault();
+    zoom = T.MathUtils.clamp(zoom * Math.exp(-e.deltaY * 0.002), 1, 4.8);
+    project();
+    film.draw(true);
+  };
+  let stateKey = "";
+  function paint(s: State, sel: number, kind: number, t: number, rise: number) {
+    resize();
+    const dt = lastTime < 0 ? 0 : Math.max(0, Math.min(0.1, t - lastTime));
+    lastTime = t;
+    const shot=track(s.city?.follow,dt)
+    walkPhase=shot?.phase
+    if (shot) {
+      if (!restoreWalk) {
+        restoreWalk = {
+          hour: panel.state.hour,
+          speed: panel.state.speed,
+          zoom,
+          yaw,
+          focus: focus.clone(),
+        };
+        panel.stop();
+        scene.add(portraitLight);
+      }
+      panel.state.speed = 0;
+      panel.state.hour = shot.hour;
+      const march = s.city?.follow?.mode === "strike";
+      focus.set(
+        shot.pose.x - (march ? 0.51 : 0),
+        march ? 0.44 : 0.32,
+        shot.pose.z,
+      );
+      portraitLight.position.set(shot.pose.x + 0.32, 1.01, shot.pose.z + 0.58);
+      portraitLight.intensity =
+        shot.hour < 6.5 || shot.hour >= 19 ? 1.55 : 0.38;
+      zoom =
+        Math.max(21.6, (16.8 * width) / height) /
+        Math.max(march ? 2.7 : 1.84, (3.2 * width) / height);
+      // Look down the road from the lane side instead of through the orchard.
+      const lane =
+        s.city?.follow?.who === 1 && s.city.follow.mode === "work"
+          ? T.MathUtils.smoothstep(shot.pose.z, -2.38, -1.3) *
+            (1 - T.MathUtils.smoothstep(shot.pose.z, 4.25, 5.6))
+          : 0;
+      laneView=lane;
+      yaw = 0.42 - .55 * lane;
+      portraitLight.position.x-=lane*.45;
+      portraitLight.intensity*=1-.55*lane;
+      project();
+    } else if (restoreWalk) {
+      laneView=0;
+      scene.remove(portraitLight);
+      panel.state.speed = restoreWalk.speed;
+      panel.state.hour = restoreWalk.hour;
+      zoom = restoreWalk.zoom;
+      yaw = restoreWalk.yaw;
+      focus.copy(restoreWalk.focus);
+      restoreWalk = undefined;
+      project();
+    }
+    panel.tick(dt);
+    travel(dt);
+    weather.breeze.value = t;
+    weather.cool.value = read(s).lost ? 0.64 : 0;
+    const rainTarget = panel.state.rain || s.city?.rain ? 1 : 0;
+    const heatTarget = (s.day === 4 || s.city?.hot) && !rainTarget ? 1 : 0;
+    const blend = dt > 0 ? Math.min(1, dt * 3.5) : 1;
+    rainMix += (rainTarget - rainMix) * blend;
+    heatMix += (heatTarget - heatMix) * blend;
+    weather.rain.value = rainMix;
+    weather.heat.value = heatMix;
+    light();
+    const newKey = [
+      s.city ? JSON.stringify(s.city) : "",
+      ...s.sites,
+      ...s.off,
+      s.action,
+      s.tech,
+      s.lost,
+      s.day,
+      sel,
+      kind,
+    ].join(":");
+    const changed = stateKey !== newKey;
+    if (changed) {
+      stateKey = newKey;
+      const stores = read(s).stores;
+      weather.shopCount.value=stores;
+      let geometryChanged=false;
+      if((s.city?.area??-1)!==skylineArea){
+        scene.remove(skyline)
+        skyline.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose()})
+        skylineArea=s.city?.area??-1
+        film.terrain(skylineArea)
+        skyline=city(skylineArea)
+        scene.add(skyline)
+        geometryChanged=true
+      }
+      lots.forEach((lot, i) => {
+        const { btn, root } = lot;
+        const slot = s.city?.grid[i] ?? s.sites.indexOf(i),
+          chosen = sel === i;
+        const k = labels[i] ? 4 : s.city ? (slot===7?-1:slot) : chosen ? kind : slot;
+        const linked = near(sel, i) && (!!s.city || i === home || i === port);
+        const key = [
+          k,
+          chosen,
+          linked,
+          s.city?.paused[i] ?? s.off[k],
+          s.city?.area,
+          i === shops || i===home ? stores : 0,
+          i===home?s.city?.growth:0,
+          slot,
+        ].join(":");
+        const pinLabel=()=>{
+          if(!s.city)return
+          const mark=s.city.marks[i]
+          btn.className="pin"+(mark||labels[i]||slot>=0?" named":"")+(chosen?" active":"")+(mark?" dataMark layer"+s.city.layer:"")
+          btn.textContent=mark||((s.city.paused[i]?"Ⅱ ":"")+(slot>=0?blocks[slot]:labels[i]??"+"))
+          btn.setAttribute("aria-label","地块 "+(i+1)+" "+btn.textContent)
+          btn.hidden=false
+        }
+        if(lot.key===key){pinLabel();return}
+        geometryChanged=true;
+        lot.key = key;
+        root.traverse((o) => {
+          if (o instanceof T.InstancedMesh) o.dispose();
+        });
+        root.clear();
+        root.add(district(i, s, k, chosen, linked));
+        if (k < 0 && slot!==7 && i !== 11 && i % 3 === 2) {
+          const pond = new T.Mesh(pondGeo, pondMat);
+          pond.position.set(0.1, 0.158, 0.07);
+          pond.scale.set(1.12, 1, 0.785);
+          root.add(pond);
+        } else if (k < 0 && slot!==7 && i === 6) {
+          for (const [fx, fz] of [
+            [-0.48, 0.46],
+            [0.13, -0.28],
+            [0.72, 0.33],
+          ]) {
+            const basin = new T.Mesh(pondGeo, pondMat);
+            basin.position.set(fx, 0.203, fz);
+            basin.scale.setScalar(0.38);
+            root.add(basin);
+          }
+        }
+        btn.className =
+          "pin" +
+          (labels[i] || slot >= 0 ? " named" : "") +
+          (chosen ? " active" : "");
+        btn.textContent =
+          labels[i] ??
+          (slot === 0 ? "算力站" : slot === 1 ? "集市" : chosen ? "✓" : "+");
+        btn.hidden =
+          !labels[i] &&
+          slot < 0 &&
+          (s.action >= 0 || (s.sites[0] >= 0 && s.sites[1] >= 0));
+        pinLabel();
+        btn.setAttribute(
+          "aria-label",
+          s.city ? "地块 "+(i+1)+" "+btn.textContent : labels[i] ?? "地块 " + (i + 1) + " " + btn.textContent,
+        );
+      });
+      if(geometryChanged)bake([skyline, ...lots.map((l) => l.root)]);
+      rebuildLinks(sel,kind,s.city);
+      for (let j = 0; j < 4; j++) {
+        const sx = -2 + ((j % 2) - 0.5) * 1.45,
+          sz = -4 + (Math.floor(j / 2) - 0.5) * 1.52;
+        const open = j < stores;
+        for (const [dxIdx, dx] of [-0.48, 0.48].entries()) {
+          const idx = cafeStart + j * 2 + dxIdx;
+          haloTmp.position.set(sx + dx, 0.6, sz + 0.87);
+          haloTmp.scale.setScalar(open ? 0.48 + Math.max(0,stores-4)*0.055 : 0);
+          haloTmp.updateMatrix();
+          halos.setMatrixAt(idx, haloTmp.matrix);
+        }
+      }
+      halos.instanceMatrix.needsUpdate = true;
+    }
+    linkGroup.visible = !parent.closest(".photo");
+    for (const item of linkItems) {
+      const u = (t * 0.65 + item.phase) % 1;
+      item.curve.getPoint(u, item.dot.position);
+      item.dot.scale.setScalar(0.85 + 0.35 * Math.sin(u * Math.PI));
+    }
+    const sRise =
+      rise >= 1 ? 1 : 1 + 2.2 * (rise - 1) ** 3 + 1.2 * (rise - 1) ** 2;
+    for (let i = 0; i < lots.length; i++)
+      lots[i].root.scale.y =
+        s.action >= 0 && s.sites[s.action] === i ? 0.15 + 0.85 * sRise : 1;
+    turbines.forEach((g, i) => (g.rotation.z = t * 0.77 + i));
+    beacon.rotation.y = t * 0.52;
+    film.time.value = t;
+    film.animateCoast(t,s.city?.closed)
+    lastState=s;
+    updateLife(s,t);
+    train.position.set(((t * 2.2 + 12) % 52) - 26, 0.86, -6.92);
+    buoys.forEach((b, i) => {
+      b.position.y = -0.62 + Math.sin(t * 1.8 + i * 2.1) * 0.045;
+      b.rotation.z = Math.sin(t * 1.5 + i * 1.7) * 0.08;
+      b.rotation.x = Math.cos(t * 1.3 + i * 2.4) * 0.06;
+    });
+    sailboat.position.y = -0.61 + Math.sin(t * 1.35 + 0.5) * 0.035;
+    sailboat.rotation.z = Math.sin(t * 1.1) * 0.055;
+    sailboat.rotation.x = Math.cos(t * 0.9) * 0.03;
+    skiff.position.y = -0.61 + Math.sin(t * 1.65 + 1.9) * 0.03;
+    skiff.rotation.z = Math.cos(t * 1.4) * 0.06;
+    film.draw(changed || rise < 1 || (!!shot && !dt));
+  }
+  let prior: {hour:number; speed:number; zoom:number; yaw:number; focus:T.Vector3} | undefined;
+  function recall(day:State|null){
+    if(day){
+      prior ??= {hour:panel.state.hour,speed:panel.state.speed,zoom,yaw,focus:focus.clone()};
+      panel.state.speed=0;
+      panel.state.hour=[7.5,18.33,19,13,7.5,21][day.day-1];
+      if(day.day===2){
+        focus.set(1.64,.91,5.9); yaw=.83; zoom=2.84;
+      }else if(day.day===3||day.day===4){
+        focus.set(0,.48,0);yaw=Math.PI/4;zoom=1;
+      }else{
+        focus.set(-1.77,.74,-3.02);yaw=.56;zoom=3.52;
+      }
+    }else if(prior){
+      panel.state.hour=prior.hour;panel.state.speed=prior.speed;
+      zoom=prior.zoom;yaw=prior.yaw;focus.copy(prior.focus);
+      prior=undefined;
+    }
+    project();
+  }
+  return {
+    recall,
+    capture: () => film.draw(true),
+    paint,
+    isRaining: () => panel.state.rain || !!lastState?.city?.rain,
+    interval: () => quality[panel.state.level].ms,
+    pick: (x: number, y: number) =>
+      dragged || parent.closest(".photo") ? -1 : pick(x, y),
+  };
+}

@@ -1,0 +1,477 @@
+import { invitation, report } from "./challenge";
+import {
+  start,
+  cargoGoal,
+  success,
+  build,
+  read,
+  advance,
+  techs,
+  tiles,
+  cost,
+  names,
+  near,
+  port,
+  home,
+  power,
+  shops,
+  type State,
+} from "./game.ts";
+import { governor, modeMenu } from "./governor";
+import { replay, quotation } from "./replay";
+import { harbor } from "./harbor";
+import { createAudio } from "./audio";
+import { paint } from "./map.ts";
+const canvas = document.querySelector("canvas")!,
+  modal = document.querySelector("dialog")!;
+const el = (q: string) => document.querySelector<HTMLElement>(q)!;
+const mode = Number(new URLSearchParams(location.search).get("mode") ?? -1);
+const key = "portsim-v1";
+let target = cargoGoal,
+  snapshot: State | null = null;
+let s = start(),
+  history: State[] = [],
+  mute = false,
+  saved = true;
+try {
+  const raw = localStorage.getItem(key);
+  if (raw) {
+    const save = JSON.parse(raw);
+    ({ s, history, mute } = save);
+    if (
+      (save.target === 72 || save.target === undefined) &&
+      (s.day > 1 || s.action >= 0)
+    )
+      target = 72;
+  }
+} catch {
+  saved = false;
+}
+const rival = invitation(location.hash);
+let previous = "";
+let erected = -1000;
+let sel = -1,
+  kind = 0,
+  menu = "";
+const sound = createAudio();
+sound.setMuted(mute);
+function beep(
+  effect:
+    "click" | "build" | "undo" | "tech" | "day" | "win" | "warn" = "click",
+) {
+  sound.play(effect);
+}
+const btn = (id: string, label: string, cls = "", disabled = false) =>
+  `<button data-id="${id}" class="${cls}" ${disabled ? "disabled" : ""}>${label}</button>`;
+const desc = [
+  "每日多运 2 批 · 占用 4 算力",
+  "多开 1 家店 · 占用 4 算力",
+  "算力站用电降至 8",
+];
+const close = () => btn("close", "返回港口", "dark");
+function render() {
+  try {
+    localStorage.setItem(
+      key,
+      JSON.stringify({ s, history, mute, target, map: 1, seed: 43 }),
+    );
+  } catch {
+    saved = false;
+  }
+  const r = read(s),
+    bad = r.watts < 0 || r.cpu < 0,
+    done = s.day > 6;
+  const preview = build(s, kind, sel);
+  const last = history.at(-1);
+  const stats = [
+    ["●", "资金", s.cash, "#ef9d24"],
+    ["ϟ", "余电", r.watts, "#f27b42"],
+    ["▣", "算力", r.cpu, "#139f9e"],
+    ["♥", "民意", r.mood + "%", "#eb7068"],
+  ];
+  el("header").innerHTML =
+    `<div class="row"><svg width="45" height="44" viewBox="0 0 46 44"><circle cx="23" cy="20" r="17" fill="#ffb447"/><path d="M2 25h42M6 32h34M13 39h20" stroke="#19647a" stroke-width="4" stroke-linecap="round"/></svg><div class="homeBrand"><h1>临湾港</h1><small><button data-id="modes">标准局 / 更多 ﹀</button></small></div><div class="day">第 <b>${Math.min(s.day, 6)}</b> / 6 天</div>${btn("pause", "Ⅱ")}</div><div class="stats">${stats.map(([a, b, v, col]) => `<div><span><i style="color:${col}">${a}</i>${b}</span><b class="${Number(v) < 0 ? "warn" : ""}">${v}</b></div>`).join("")}</div>`;
+  el("#goal").innerHTML =
+    `<span>装运 <b>${s.total}</b> / ${target} 批</span><span>早餐铺 <b>${r.stores}</b> / 3 家</span>`;
+  el("#hint").textContent = !saved
+    ? "存档不可用，请保持页面打开"
+    : bad
+      ? "供应不足，请调度停机"
+      : s.day === 4
+        ? "热浪来袭 · 今日供电 −12"
+        : s.day === 2 || s.day === 3
+          ? "热浪预警 · 第 4 天供电将减少 12"
+          : s.day === 5
+            ? "供电恢复 · 可在调度中重启设施"
+            : s.day === 6
+              ? "最后一天 · 留意还在营业的早餐铺"
+              : "点地图上的 ＋ 预览选址";
+  const first = s.day === 1 && sel < 0 && kind === 0 && s.action < 0;
+  const projection = s.total + r.cargo;
+  if (saved && !bad && !done) {
+    if (first)
+      el("#hint").textContent =
+        rival || previous || "点港口旁的 ＋，预览算力站";
+    else if (s.day === 6)
+      el("#hint").textContent =
+        "预计 " +
+        projection +
+        " 批 · " +
+        r.stores +
+        " 家店 · " +
+        (projection >= target && r.stores >= 3 ? "可达成" : "未达标");
+    else if (s.day === 1 && sel >= 0 && preview)
+      el("#hint").textContent =
+        "建成后每天 " +
+        read(preview).cargo +
+        " 批 · " +
+        read(preview).stores +
+        " 家店";
+  }
+  let note = [
+    "邻港每天多运 3 批，邻住宅多开 1 家店。用电 12。",
+    "邻住宅多开 1 家店。用电 4。",
+    "每天多运 5 批，首次运行永久少 2 家店。需 8 算力。",
+    "永久增加 12 供电，热浪期间也能使用。",
+  ][kind];
+  if (kind === 0 && s.tech === 2) note = note.replace("12", "8");
+  if (sel >= 0 && kind < 2) {
+    const both = near(sel, home) && near(sel, port);
+    note =
+      (both && kind === 0 ? "旧码头加固 +120 · " : "") +
+      (kind === 0 && near(sel, port) ? "每日 +3 批 " : "") +
+      (near(sel, home) ? "营业 +1 家" : "") +
+      (!near(sel, home) && (!near(sel, port) || kind === 1)
+        ? "无邻接奖励"
+        : "") +
+      " · 用电 " +
+      (kind === 1 ? 4 : s.tech === 2 ? 8 : 12);
+  }
+  const used = s.action >= 0;
+  if (used) note = names[s.action] + "已安排。结算前可以撤销今天的建设。";
+  else if (s.sites[kind] >= 0) note = "该设施已建成，每种设施限建一次。";
+  else if (kind === 2 && r.cpu < 8)
+    note = "需要 8 空闲算力。先建站或在调度中恢复供给。";
+  else if (s.cash < cost(kind, sel)) note += " 资金不足。";
+  if (first)
+    note = `六天运满 ${target} 批，留住 3 家早餐铺。港边建站每天多运 3 批。`;
+  if (used && s.action === 2 && !s.lost && !s.off[2])
+    note = "今天结算将撤掉夜班，永久少两家店。现在还可撤销。";
+  el("footer").innerHTML =
+    `<div class="row"><h2>${first ? "港务委托" : used ? "今日建设完成" : sel >= 0 ? names[kind] : "建设计划"}</h2>${btn("manage", bad ? "⚠ 处理超载" : "运行调度 ›", "link")}</div><p>${note}</p><div class="cards">${names.map((n, k) => btn("k" + k, n + "<em>" + (s.sites[k] >= 0 ? "已建成" : "● " + cost(k, sel)) + "</em>", kind === k ? "selected" : "", used || s.sites[k] >= 0)).join("")}</div><div class="actions">${used ? btn("undo", "撤销") : sel >= 0 ? btn("cancel", "取消") : first ? btn("suggest", "试选港边") : btn("log", "日报")}${sel >= 0 && !used ? btn("build", "确认建设 · " + cost(kind, sel), "primary", !preview) : btn("next", bad ? "调度供给" : "结束今天　+" + r.cargo + " 批", "primary")}</div>`;
+  if (done && menu !== "modes" && menu !== "card") menu = "result";
+  else if (s.day === 3 && s.tech < 0) menu = "tech";
+  let html = "";
+  if (menu === "modes") html = modeMenu() + close();
+  if (menu === "tech")
+    html =
+      "<h2>第 3 天 · 技术突破</h2><p>昨日装运 " +
+      (last ? read(last).cargo : 0) +
+      " 批，资金 +40。</p><p>选择一项持续到终局。明天热浪会让供电减少 12，算力不足时可以暂停技术。</p>" +
+      (last ? quotation(last) : "") +
+      techs.map((n, i) => btn("t" + i, n + "<br>" + desc[i])).join("");
+  if (menu === "manage")
+    html =
+      "<h2>运行调度</h2><p>剩余电力 " +
+      r.watts +
+      "　空闲算力 " +
+      r.cpu +
+      "<br>今日装运 " +
+      r.cargo +
+      " 批，营业 " +
+      r.stores +
+      " 家。停机后需手动恢复。</p>" +
+      [...names.slice(0, 3), techs[s.tech]]
+        .map((n, i) =>
+          (i === 3 ? s.tech === 0 || s.tech === 1 : s.sites[i] >= 0)
+            ? `<div class="row">${n} · ${[s.tech === 2 ? "8 电" : "12 电", "4 电", "8 算力", "4 算力"][i]}${btn("o" + i, s.off[i] ? "恢复" : "暂停", s.off[i] ? "primary" : "")}</div>`
+            : "",
+        )
+        .join("") +
+      (s.sites[0] < 0 && s.sites[1] < 0
+        ? "<p>建成设施后可以在这里暂停运行。</p>"
+        : "") +
+      (bad
+        ? '<p class="warn">暂停耗能设施或恢复算力站，供给恢复后才能结算。</p>'
+        : "") +
+      close();
+  if (menu === "pause")
+    html =
+      "<h2>临湾港的六天</h2><p>六天内装运至少 " +
+      target +
+      " 批货，最后一天保住至少 3 家早餐铺。每天可建一次，或直接结束当天，获得 40 资金。点港口和电站可升级。</p><p>" +
+      (saved ? "进度已保存在当前浏览器。" : "当前无法保存。") +
+      "</p>" +
+      close() +
+      btn("sound", mute ? "开启音效" : "关闭音效") +
+      btn("restart", "重新开始");
+  if (menu === "restart")
+    html =
+      "<h2>放弃本局进度？</h2>" +
+      btn("reset", "从第一天开始", "primary") +
+      close();
+  if (menu === "log")
+    html =
+      "<h2>港务日报</h2><p>科技 · " +
+      (techs[s.tech] || "第 3 天解锁") +
+      "</p>" +
+      history
+        .map(
+          (d) =>
+            `<p>第 ${d.day} 天　${names[d.action] || "未建设"}　${read(d).cargo} 批 / ${read(d).stores} 家</p>${quotation(d)}`,
+        )
+        .join("") +
+      "<p>今天预计装运 " +
+      r.cargo +
+      " 批，收入 40。</p>" +
+      close();
+  if (menu === "info")
+    html =
+      "<h2>街区走访</h2><p>" +
+      (sel === home
+        ? "住宅旁的算力站和集市各能多养活一家早餐铺。"
+        : "早餐街有 " +
+          r.stores +
+          " 家店正在营业。无人码头首次运行后将永久撤掉夜班，减少两家店。") +
+      "</p>" +
+      close();
+  if (menu === "summary" && last)
+    html = `<h2>第 ${last.day} 天 · 港务简报</h2><div class="number">+${read(last).cargo} 批　+40 资金</div><p>${read(last).stores} 家早餐铺营业，民意 ${read(last).mood}%。</p><p>${["", "第一艘货船已经驶离海湾。", "气象台预警，第四天供电将减少 12。", "热浪到了。今天供电减少 12，请检查运行调度。", "供电已经恢复。记得重启暂停的设施。", "明天是最后一天，看看早餐街还有几盏灯。"][last.day]}</p><p>已运 ${s.total} / ${target} 批 · ${s.total >= target ? "运量达标，守住三家店" : `剩下 ${7 - s.day} 天还需 ${target - s.total} 批`}</p>${quotation(last)}${btn("close", "进入第 " + s.day + " 天", "primary")}`;
+  if (menu === "result") {
+    const win = success(s, target);
+    const tips = [
+      s.total < target
+        ? `还差 ${target - s.total} 批。试试邻港建站、升级电站，再选智能排泊。`
+        : "",
+      r.stores < 3
+        ? "早餐铺不足 3 家。在住宅旁建集市，记得在热浪后恢复营业。"
+        : "",
+    ].join("");
+    html = `<small>潮汐　/　临湾港的六天</small><h2>${win ? "委托达成" : "委托未达成"} · ${r.lost ? "无人码头" : "夜班仍在"}</h2><div class="number">${s.total} 批 · ${r.stores} 家店</div>${last ? quotation(last) : ""}<p>${tips || (r.lost ? "无人码头每天多运 5 批，夜班撤掉后少了两家店。" : "夜班工人还在。换成无人码头，早餐街会怎样？")}</p>${rival || previous ? "<p>" + (rival || previous) + "</p>" : ""}<p>${techs[s.tech]}　·　民意 ${r.mood}%　·　目标 ${target} 批 / 3 家</p>${history.length === 6 ? btn("replay", "六日回放 · 对比平行选择", "dark") : ""}${btn("card", "保存战报 · 邀朋友挑战", "primary")}${btn("reset", "同图再试一次")}${btn("modes", "进入标准局")}`;
+  }
+  if (menu === "card") {
+    if (view) view.capture();
+    else draw();
+    html = `<img class="harborCard" alt="临湾港六日战报" src="${report(canvas, s, target)}"><p>长按图片保存，或点下方下载。</p><div class="row">${btn("download", "下载战报", "primary")}${location.protocol.startsWith("http") ? btn("invite", "复制挑战链接", "dark") : ""}</div><input aria-label="挑战链接" readonly hidden>${btn("close", "返回结局")}`;
+  }
+  modal.innerHTML = html;
+  modal.scrollTop = 0;
+  if (html && !modal.open) modal.showModal();
+  if (!html) modal.close();
+  draw();
+}
+function choose(k: number) {
+  kind = k;
+  sel = k === 2 ? port : k === 3 ? power : -1;
+}
+function auto() {
+  const k = s.sites.indexOf(-1);
+  kind = k < 0 ? 0 : k;
+  sel = -1;
+}
+document.onclick = (e) => {
+  const id = (e.target as HTMLElement).closest("button")?.dataset.id;
+  if (!id) return;
+  sound.unlock();
+  if (id === "download") {
+    const a = document.createElement("a");
+    a.href = modal.querySelector("img")!.src;
+    a.download = "临湾港-" + s.total + "批.png";
+    a.click();
+    return;
+  }
+  if (id === "invite") {
+    const url =
+      location.origin +
+      location.pathname +
+      "#port=" +
+      s.total +
+      "-" +
+      read(s).stores;
+    const field = modal.querySelector("input")!;
+    field.value = url;
+    field.hidden = false;
+    field.select();
+    const label = modal.querySelector("p")!;
+    label.textContent = "长按复制下方挑战链接";
+    navigator.clipboard
+      ?.writeText(url)
+      .then(() => {
+        label.textContent = "已复制挑战链接，只分享成绩。";
+      })
+      .catch(() => {});
+    return;
+  }
+  if (id === "suggest") return selectTile(6);
+  if (id === "replay") {
+    modal.close();
+    replay(history, target, (day) => {
+      snapshot = day;
+      view?.recall(day);
+      if (day) draw();
+      else render();
+    });
+    return;
+  }
+  if (["card", "pause", "manage", "log", "restart", "modes"].includes(id)) {
+    beep("click");
+    menu = id;
+  } else if (id === "close") {
+    beep("click");
+    if (menu === "info") auto();
+    menu = "";
+  } else if (id === "sound") {
+    mute = !mute;
+    sound.setMuted(mute);
+    if (!mute) beep("click");
+  } else if (id === "reset") {
+    beep("day");
+    if (s.day > 6) previous = `上局 · ${s.total} 批 / ${read(s).stores} 家店`;
+    target = cargoGoal;
+    s = start();
+    history = [];
+    menu = "";
+    auto();
+  } else if (id.startsWith("k")) {
+    beep("click");
+    choose(+id[1]);
+  } else if (id.startsWith("t")) {
+    beep("tech");
+    s.tech = +id[1];
+    menu = "";
+  } else if (id.startsWith("o")) {
+    beep("click");
+    const i = +id[1];
+    s.off[i] = !s.off[i];
+  } else if (id === "build") {
+    beep("build");
+    erected = performance.now();
+    s = build(s, kind, sel) ?? s;
+    sel = -1;
+  } else if (id === "cancel") {
+    beep("click");
+    auto();
+  } else if (id === "undo") {
+    beep("undo");
+    const k = s.action;
+    s.cash += cost(k, s.sites[k]);
+    s.sites[k] = -1;
+    if (k < 3) s.off[k] = false;
+    s.action = -1;
+    auto();
+  } else if (id === "next") {
+    if (read(s).watts < 0 || read(s).cpu < 0) {
+      beep("warn");
+      menu = "manage";
+    } else {
+      history.push(structuredClone(s));
+      s = advance(s);
+      auto();
+      menu = s.day === 3 ? "" : "summary";
+      beep(s.day > 6 ? "win" : "day");
+    }
+  }
+  render();
+};
+modal.oncancel = (e) => {
+  e.preventDefault();
+  if (menu === "info") auto();
+  menu = "";
+  render();
+};
+const view = canvas.getContext("webgl2", { antialias: true })
+  ? harbor(canvas)
+  : null;
+canvas.parentElement!.classList.toggle("three", !!view);
+canvas.parentElement!.addEventListener("click", (e) => {
+  const pin = (e.target as HTMLElement).closest<HTMLButtonElement>(
+    "[data-tile]",
+  );
+  if (pin) selectTile(Number(pin.dataset.tile));
+});
+canvas.onclick = (e) => {
+  if (view) return selectTile(view.pick(e.offsetX, e.offsetY));
+  const { width: w, height: h } = canvas.getBoundingClientRect(),
+    z = Math.min(w / 430, h / 385);
+  const i = tiles.findIndex(
+    ({ x, y }) =>
+      Math.abs((e.offsetX - w / 2) / z + 215 - x) / 50 +
+        Math.abs((e.offsetY - h / 2) / z + 192 - y) / 30 <=
+      1.01,
+  );
+  selectTile(i);
+};
+function selectTile(i: number) {
+  if (snapshot || i < 0) return;
+  if (cityPick) return cityPick(i);
+  beep();
+  if (i === home || i === shops) {
+    sel = i;
+    menu = "info";
+  } else if (s.sites.includes(i)) menu = "manage";
+  else if (s.action >= 0) return;
+  else if (i === power || i === port) choose(i === port ? 2 : 3);
+  else {
+    if (kind > 1 || s.sites[kind] >= 0) kind = s.sites[0] < 0 ? 0 : 1;
+    if (s.sites[kind] >= 0) return;
+    sel = i;
+  }
+  render();
+}
+const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+function draw() {
+  const active = snapshot ?? s;
+  if (view) {
+    sound.setRain(view.isRaining() ? 1 : 0);
+    return view.paint(
+      active,
+      sel,
+      kind,
+      reduced.matches ? 6 : clock,
+      reduced.matches ? 1 : Math.min(1, (performance.now() - erected) / 380),
+    );
+  }
+  const w = Math.round(canvas.clientWidth * 2),
+    h = Math.round(canvas.clientHeight * 2);
+  if (canvas.width !== w || canvas.height !== h) {
+    canvas.width = w;
+    canvas.height = h;
+  }
+  paint(
+    canvas,
+    active,
+    sel,
+    kind,
+    reduced.matches ? 6 : performance.now() / 1000,
+    reduced.matches ? 1 : Math.min(1, (performance.now() - erected) / 380),
+  );
+}
+new ResizeObserver(draw).observe(canvas);
+let clock = 4,
+  lastFrame = 0;
+function frame(now: number) {
+  requestAnimationFrame(frame);
+  if (now - lastFrame < (view?.interval() ?? 32)) return;
+  if (!document.hidden && !modal.open && !reduced.matches) {
+    clock += Math.min(0.1, (now - lastFrame) / 1000);
+    draw();
+  }
+  lastFrame = now;
+}
+requestAnimationFrame(frame);
+let cityPick: ((i: number) => void) | undefined;
+if (Number.isInteger(mode) && mode >= 0 && mode <= 4) {
+  cityPick = governor(
+    mode,
+    (next, pick) => {
+      s = next;
+      sel = pick;
+      kind = 4;
+      draw();
+    },
+    sound,
+  );
+} else {
+  auto();
+  render();
+}

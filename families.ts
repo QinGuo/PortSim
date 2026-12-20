@@ -1,0 +1,164 @@
+import type { City, economy } from "./society.ts";
+export const households = [
+  { name: "老周", kin: "和女儿小满", address: "旧港 · 灯塔巷", initial: 24 },
+  { name: "阿棠", kin: "和母亲唐姨", address: "南岸 · 榕树里", initial: 18 },
+  { name: "林岚", kin: "和父亲林伯", address: "东堤 · 风车路", initial: 22 },
+];
+export type Account = {
+  day: number;
+  job: string;
+  address: string;
+  wage: number;
+  dividend: number;
+  share: number;
+  rent: number;
+  living: number;
+  extra: number;
+  opening: number;
+  balance: number;
+  note: string;
+  change: string;
+  trained: boolean;
+};
+type Economy = ReturnType<typeof economy>;
+export const net = (a: Account) => a.balance - a.opening;
+export const temporary = "旧港 · 渡口合租房";
+// These three sample households trace the effects of city decisions. They are
+// not additional transactions in the city ledger. Read only settled history.
+export function projectFamilies(c: City, r: Economy): Account[] {
+  const previous = c.log.at(-1)?.families;
+  const homes = c.grid.filter((k, i) => k === 8 && !c.off[i]).length;
+  return households.map(({ address: home, initial }, i) => {
+    const prev = previous?.[i];
+    const opening = prev?.balance ?? initial;
+    const trained =
+      i === 0 && !!(prev?.trained || (r.absent[0] && r.trained > 0));
+    let job = "",
+      note = "",
+      wage = 0,
+      extra = 0;
+    if (i === 0) {
+      if (!r.absent[0]) {
+        job = "码头夜班";
+        wage = c.laws[4] ? 14 : 13;
+        note = c.laws[4]
+          ? "四天工作制腾出一天，老周答应陪小满去赶海。"
+          : "老周交班后把兔子包塞进女儿的书包。";
+      } else if (trained) {
+        job = "设备维修员";
+        wage = 15;
+        note = prev?.trained
+          ? "老周修好传送带，赶在放学前到了校门口。"
+          : "转岗培训结束。老周领到蓝工装，第一次上白班。";
+      } else if (r.startups) {
+        job = "测绘零工";
+        wage = 8;
+        note = "夜班撤了，老周接了学生公司的船舶测绘订单。";
+      } else {
+        job = "待业";
+        wage = 0;
+        note = !c.lost[0]
+          ? "旧港无人港开工。老周交回夜班工牌，带女儿走了很远才回家。"
+          : "招工栏还没有新岗位。老周在家帮小满修好了书包拉链。";
+      }
+      if (r.hazard.port && job === "码头夜班") {
+        wage -= r.hazard.port;
+        note =
+          "台风压缩装船班次，老周少领了 " + r.hazard.port + " 份计件工资。";
+      }
+    } else if (i === 1) {
+      job =
+        r.stores < 4
+          ? "早餐铺半日营业"
+          : r.stores > 4
+            ? "早餐铺带徒"
+            : "早餐铺老板";
+      wage = Math.max(
+        2,
+        12 + (r.stores - 4) * 3 + Math.floor((r.spending - 48) / 12),
+      );
+      note =
+        r.stores < 4
+          ? "客流少了，阿棠和母亲收起长桌，只蒸一笼包子。"
+          : r.stores > 4
+            ? "街上又多了排队的人，阿棠请学徒给母亲搭把手。"
+            : "阿棠守着窗口，母亲在后厨给第一笼包子捏出兔耳朵。";
+      if (r.hazard.flooded.includes(31)) {
+        extra = 5;
+        note = "南岸八号地进水，母女俩补买面粉，花了 5。相邻公园能挡住积水。";
+      } else if (r.hazard.protectedLots.includes(31))
+        note = "隔壁公园蓄住了雨水。唐姨踩着干地，把面粉搬进铺子。";
+    } else {
+      const field = r.hazard.storm && r.hazard.grid > 0;
+      job = field ? "应急抢修" : r.local ? "本地运维工程师" : "电网工程师";
+      wage = field ? 17 : r.local ? 15 : 13;
+      note = field
+        ? "台风里林岚多跑了一班抢修，父亲把晚饭留在锅里。"
+        : r.local
+          ? "林岚拔掉外网测试线，本地调度屏还亮着。"
+          : "林岚在电表旁留了一把手电，父亲每天替她检查电池。";
+      if (r.hazard.event?.kind === "hot" && r.hazard.capacity)
+        note = "机房过热，林岚把降频记录带回家，陪父亲吃了一顿迟到的晚饭。";
+      if (c.decisions[0] === 1) {
+        extra += 2;
+        note += " 早班船停了，父亲转车复诊多花 2。";
+      }
+      if (r.offline && !r.local && c.decisions[1] !== 0) {
+        extra += 5;
+        note += " 云端中断，父亲转诊多花 5。";
+      }
+    }
+    if (c.log.at(-1)?.voices?.[i].strike) {
+      note = [
+        "老周和工友举起旧工牌，在码头等一份转岗名单。今天少运了 3 批货。",
+        "阿棠把蒸笼收进店里，和街坊一起罢市。今天只付房租和生活费。",
+        "林岚把复核申请递到市政厅。工程师暂停科研，电网照常值守。",
+      ][i];
+      if (i === 1) {
+        wage = 0;
+        job = "早餐铺罢市";
+      }
+      if (i === 0 && job === "码头夜班") wage = 0;
+    }
+    const dividend = c.laws[1] ? 6 : 0,
+      share = Math.floor(r.shared / 6);
+    const living = [7, 8, 8][i] - (c.laws[2] ? 2 : 0);
+    const old = prev?.address ?? home;
+    const rent = (old === temporary ? 2 : 4) - (homes ? 1 : 0);
+    const balance = opening + wage + share + dividend - living - rent - extra;
+    const address =
+      balance < 0
+        ? temporary
+        : old === temporary && balance >= 12 && homes
+          ? home
+          : old;
+    const changes = [];
+    if (prev && prev.job !== job) changes.push(prev.job + " → " + job);
+    if (old !== address) changes.push("搬至" + address);
+    if (dividend !== (prev?.dividend ?? 0))
+      changes.push(dividend ? "全民分红开始" : "全民分红暂停");
+    if (prev && prev.share !== share)
+      changes.push("持股分配 " + prev.share + " → " + share);
+    if (old !== address)
+      note +=
+        address === temporary
+          ? " 现钱不够，一家人搬去渡口合租。"
+          : " 有了新房源和租金储备，一家人搬回了熟悉的街区。";
+    return {
+      day: c.day,
+      job,
+      address,
+      wage,
+      dividend,
+      share,
+      living,
+      rent,
+      extra,
+      opening,
+      balance,
+      note,
+      change: changes.join(" · "),
+      trained,
+    };
+  });
+}

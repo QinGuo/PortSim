@@ -1,0 +1,1236 @@
+import * as T from "three";
+import {skylineBlock,waterfrontHomes,accents,commons} from "./architecture"
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { home, port, shops, power, read, type State } from "./game.ts";
+
+function softCrown() {
+  const geo = new T.IcosahedronGeometry(0.5, 2);
+  const pos = geo.attributes.position;
+  const nrm = geo.attributes.normal;
+  const v = new T.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i);
+    const lump =
+      1 +
+      0.08 * Math.sin(v.x * 9 + v.y * 5) +
+      0.07 * Math.cos(v.z * 8 - v.y * 6);
+    v.multiplyScalar(lump);
+    pos.setXYZ(i, v.x, v.y, v.z);
+    v.y += 0.14;
+    v.normalize();
+    nrm.setXYZ(i, v.x, v.y, v.z);
+  }
+  pos.needsUpdate = true;
+  nrm.needsUpdate = true;
+  return geo;
+}
+function softPine() {
+  const geo = new T.CylinderGeometry(0.06, 0.52, 1, 14, 3);
+  const pos = geo.attributes.position;
+  const nrm = geo.attributes.normal;
+  const v = new T.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i);
+    const h = v.y + 0.5;
+    const flare = 1 + 0.14 * Math.sin(h * Math.PI * 2.5);
+    v.x *= flare;
+    v.z *= flare;
+    pos.setXYZ(i, v.x, v.y, v.z);
+    const n = new T.Vector3(v.x * 0.9, 0.48, v.z * 0.9).normalize();
+    nrm.setXYZ(i, n.x, n.y, n.z);
+  }
+  pos.needsUpdate = true;
+  nrm.needsUpdate = true;
+  return geo;
+}
+const shapes = [
+  new T.BoxGeometry(),
+  new RoundedBoxGeometry(1, 1, 1, 1, 0.1),
+  new T.CylinderGeometry(0.5, 0.5, 1, 20),
+  new T.DodecahedronGeometry(0.5, 0),
+  new T.CylinderGeometry(0.14, 0.5, 1, 10),
+  softCrown(),
+  softPine(),
+  new T.SphereGeometry(.5,24,14),
+];
+import { finish, windows } from "./finishes";
+export { illumination } from "./finishes";
+const clay = finish("stone"),
+  glazing = finish("glass"),
+  bronze = finish("metal"),
+  foliage = finish("leaf");
+const glow = new T.MeshBasicMaterial(),
+  homes = windows();
+export const cream = 0xf3ebdd,
+  glass = 0x416e7e,
+  ink = 0x344e60,
+  coral = 0xd16d4b,
+  mint = 0x71b7af,
+  amber = 0xecab59,
+  grass = 0x9fbd7b;
+const leaves = [0x4a8974, 0x8cb05d, 0x6aa578, 0xb2c571, 0x387861];
+const temp = new T.Object3D();
+// Batch identical shapes, keeping only independently moving assemblies separate.
+export class Model {
+  batches = new Map<number, [T.Matrix4, number][]>();
+  seed = 75;
+  rand() {
+    return (this.seed = (this.seed * 16807) % 2147483647) / 2147483647;
+  }
+  part(
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    h: number,
+    d: number,
+    color: number,
+    shape = 0,
+    rx = 0,
+    ry = 0,
+    rz = 0,
+  ) {
+    if (shape < 10) {
+      if (color === glass) shape += 20;
+      else if (color === ink || color === 0x859aa0) shape += 30;
+      else if (leaves.includes(color))
+        shape = shape === 3 ? 45 : shape === 4 ? 46 : shape + 40;
+    }
+    temp.position.set(x, y, z);
+    temp.rotation.set(rx, ry, rz);
+    temp.scale.set(w, h, d);
+    temp.updateMatrix();
+    if (!this.batches.has(shape)) this.batches.set(shape, []);
+    this.batches.get(shape)!.push([temp.matrix.clone(), color]);
+  }
+  finish() {
+    const g = new T.Group();
+    for (const [k, list] of this.batches) {
+      const mesh = new T.InstancedMesh(
+        shapes[k % 10],
+        [clay, glow, glazing, bronze, foliage, homes][Math.floor(k / 10)],
+        list.length,
+      );
+      list.forEach(([m, c], i) => {
+        mesh.setMatrixAt(i, m);
+        mesh.setColorAt(i, new T.Color(c));
+      });
+      mesh.receiveShadow = mesh.castShadow = k < 10 || (k >= 20 && k < 50);
+      g.add(mesh);
+    }
+    return g;
+  }
+  tree(x: number, z: number, h = 1, y = 0) {
+    const c = leaves[Math.floor(this.rand() * 5)];
+    const tiltX = (this.rand() - 0.5) * 0.08;
+    const tiltZ = (this.rand() - 0.5) * 0.08;
+    if (this.rand() < 0.24) {
+      this.part(x, y + h * 0.06, z, 0.14 * h, 0.12 * h, 0.14 * h, 0x6c432b, 2);
+      this.part(x, y + h * 0.72, z, 0.58 * h, 1.04 * h, 0.58 * h, c, 4, tiltX, 0, tiltZ);
+      this.part(x, y + h * 1.02, z, 0.4 * h, 0.68 * h, 0.4 * h, 0x6aa578, 4, tiltX, 0.5, tiltZ);
+      this.part(
+        x,
+        y + h * 0.26,
+        z,
+        0.076 * h,
+        h * 0.51,
+        0.076 * h,
+        0x815134,
+        2,
+        tiltX * 0.5,
+        0,
+        tiltZ * 0.5,
+      );
+      return;
+    }
+    // Root flare collar for grounded tree silhouette.
+    this.part(x, y + h * 0.05, z, 0.16 * h, 0.11 * h, 0.16 * h, 0x6b432c, 2);
+    this.part(
+      x,
+      y + h * 0.29,
+      z,
+      0.085 * h,
+      0.57 * h,
+      0.085 * h,
+      0x815134,
+      2,
+      tiltX * 0.6,
+      0,
+      tiltZ * 0.6,
+    );
+    // Layered spherical-normal canopy cluster.
+    this.part(
+      x + h * 0.13,
+      y + h * 0.91,
+      z - h * 0.09,
+      h * 0.45,
+      h * 0.52,
+      h * 0.42,
+      leaves[Math.floor(this.rand() * 4)],
+      3,
+      tiltX,
+      h,
+      tiltZ,
+    );
+    this.part(
+      x,
+      y + h * 0.74,
+      z,
+      h * 0.66,
+      h * 0.82,
+      h * 0.66,
+      c,
+      3,
+      0,
+      this.rand() * 4,
+    );
+    this.part(
+      x - 0.17 * h,
+      y + h * 0.61,
+      z + 0.1 * h,
+      h * 0.42,
+      h * 0.48,
+      h * 0.44,
+      c,
+      3,
+    );
+  }
+  tower(
+    x: number,
+    z: number,
+    w: number,
+    d: number,
+    n: number,
+    accent: number,
+    y = 0,
+  ) {
+    const p = this.part.bind(this);
+    p(x, y + 0.19, z, w, 0.38, d, ink, 1);
+    for (let i = 0; i < n; i++) {
+      const a = y + i * 0.44 + 0.4;
+      const cut = i >= n - 2 && n > 5 ? 0.78 : 1;
+      const b = w * cut,
+        f = d * cut;
+      p(x, a, z, b, 0.43, f, glass, 1);
+      p(
+        x,
+        a + 0.2,
+        z,
+        b + 0.12,
+        0.105,
+        f + 0.12,
+        i === n - 1 ? accent : cream,
+        1,
+      );
+      for (let j = -1; j <= 1; j++) {
+        p(x + j * b * 0.28, a, z + f * 0.5, 0.055, 0.35, 0.065, cream);
+        p(x + b * 0.5, a, z + j * f * 0.28, 0.058, 0.35, 0.055, cream);
+        if (this.rand() < 0.56)
+          p(
+            x + b * 0.502,
+            a,
+            z + j * f * 0.258 + 0.12,
+            0.024,
+            0.22,
+            0.18,
+            this.rand() < 0.7 ? 0xffbc62 : 0xffe0a0,
+            50,
+          );
+        if (this.rand() < 0.62)
+          p(
+            x + j * b * 0.25 + 0.12,
+            a,
+            z + f * 0.5,
+            0.15,
+            0.19,
+            0.022,
+            0xffca74,
+            50,
+          );
+      }
+      if (i % 3 === 1) {
+        p(x, a - 0.14, z + f * 0.54, b * 0.96, 0.07, 0.29, cream, 1);
+        p(x, a - 0.025, z + f * 0.54 + 0.13, b * 0.92, 0.032, 0.033, ink);
+        for (const dx of [-0.44, 0, 0.44])
+          p(x + b * dx, a - 0.08, z + f * 0.54 + 0.13, 0.024, 0.16, 0.028, ink);
+        for (let j = 0; j < 4; j++)
+          p(
+            x + b * (0.19 - j * 0.11),
+            a,
+            z + f * 0.53,
+            0.19,
+            0.14 + this.rand() * 0.13,
+            0.18,
+            leaves[j],
+            3,
+          );
+        // Split AC condenser mounted neatly beside the balcony flank.
+        p(x - b * 0.44, a - 0.04, z + f * 0.56, 0.15, 0.13, 0.1, 0xd8dad6, 1);
+        p(x - b * 0.44, a - 0.04, z + f * 0.614, 0.075, 0.075, 0.015, ink, 2, Math.PI / 2);
+      }
+      if (i % 4 === 2) {
+        p(x + b * 0.52, a - 0.12, z, 0.22, 0.09, f * 0.77, accent, 1);
+        p(x + b * 0.56, a, z, 0.11, 0.14, f * 0.74, 0x4a8974, 1);
+      }
+    }
+    const top = y + n * 0.44 + 0.23;
+    p(x, top, z, w * 0.64, 0.14, d * 0.62, cream, 1);
+    p(x - 0.12, top + 0.16, z, 0.46, 0.24, 0.48, accent, 1);
+    p(x + 0.24, top + 0.12, z, 0.19, 0.19, 0.19, 0x859aa0, 2);
+    if (n % 2 === 0) {
+      for (let j = 0; j < 3; j++)
+        p(
+          x - 0.39 + j * 0.36,
+          top + 0.31,
+          z - 0.13,
+          0.32,
+          0.047,
+          0.58,
+          glass,
+          0,
+          0.31,
+        );
+    } else {
+      p(x, top + 0.12, z + 0.34, w * 0.65, 0.14, 0.19, 0x8cb05d, 1);
+      this.tree(x - 0.33, z + 0.28, 0.54, top + 0.12);
+      // Timber rooftop shade pergola next to the terrace tree.
+      for (const px of [0.1, 0.46])
+        for (const pz of [-0.18, 0.18])
+          p(x + px, top + 0.29, z + pz, 0.036, 0.34, 0.036, 0x8f5b3a);
+      for (let s2 = 0; s2 < 4; s2++)
+        p(x + 0.1 + s2 * 0.12, top + 0.46, z, 0.04, 0.025, 0.42, 0xc28a54);
+    }
+    // Roof parapet safety railing wrapping the penthouse slab.
+    p(x, top + 0.11, z + d * 0.31, w * 0.64, 0.032, 0.025, ink);
+    p(x, top + 0.11, z - d * 0.31, w * 0.64, 0.032, 0.025, ink);
+    for (let j = 0; j < 4; j++)
+      p(x + 0.24, top + 0.224, z - 0.06 + j * 0.04, 0.15, 0.016, 0.022, ink);
+    p(x + w * 0.49, y + 0.22, z, 0.25, 0.05, 0.76, accent);
+    p(x + w * 0.5, y + 0.14, z, 0.04, 0.18, 0.58, 0xffc580, 10);
+    if (n > 7) {
+      p(x, top + 0.58, z, 0.045, 0.92, 0.045, ink);
+      p(x, top + 1.04, z, 0.105, 0.105, 0.105, coral, 12);
+    }
+  }
+  crane(x: number, z: number) {
+    const p = this.part.bind(this);
+    for (const u of [-1, 1])
+      for (const v of [-1, 1]) {
+        p(
+          x + u * 0.43,
+          0.85,
+          z + v * 0.35,
+          0.15,
+          1.85,
+          0.15,
+          coral,
+          0,
+          0,
+          0,
+          u * 0.24,
+        );
+        p(x + u * 0.61, 0.15, z + v * 0.35, 0.3, 0.27, 0.34, ink);
+      }
+    p(x, 1.68, z, 1.45, 0.21, 1.12, coral);
+    p(x, 2.2, z - 0.26, 0.2, 1.2, 0.23, coral);
+    p(x, 2, z + 1.08, 0.23, 0.16, 4.05, amber);
+    for (let i = 0; i < 9; i++)
+      p(
+        x,
+        2.13,
+        z - 0.76 + i * 0.43,
+        0.075,
+        0.43,
+        0.065,
+        coral,
+        0,
+        i % 2 ? 1.09 : -1.09,
+      );
+    p(x, 2.25, z + 1.08, 0.11, 0.08, 4.05, coral);
+    // Forward & rear tension stay cables from apex tower.
+    p(x, 2.51, z + 0.96, 0.036, 2.55, 0.035, ink, 0, 1.81);
+    p(x, 2.48, z - 0.88, 0.036, 1.38, 0.035, ink, 0, -1.12);
+    // Rear ballast counterweight block with hazard stripe.
+    p(x, 2.02, z - 1.24, 0.72, 0.34, 0.42, ink, 1);
+    p(x, 2.02, z - 1.46, 0.68, 0.09, 0.03, amber);
+    // Cross X-bracing between portal legs & aviation beacon on top.
+    for (const v of [-1, 1]) {
+      p(x, 0.96, z + v * 0.35, 0.055, 1.26, 0.055, coral, 0, 0, 0, 0.68);
+      p(x, 0.96, z + v * 0.35, 0.055, 1.26, 0.055, coral, 0, 0, 0, -0.68);
+    }
+    // Service ladder along rear left leg.
+    for (let q = 0; q < 7; q++)
+      p(x - 0.56 + q * 0.03, 0.42 + q * 0.18, z - 0.45, 0.14, 0.022, 0.022, ink);
+    p(x, 2.86, z - 0.26, 0.11, 0.11, 0.11, coral, 12);
+
+    p(x + 0.37, 1.98, z + 0.3, 0.41, 0.45, 0.49, cream, 1);
+    p(x + 0.58, 2, z + 0.3, 0.025, 0.22, 0.4, glass);
+  }
+  market(s: number,area=-1) {
+    const p=this.part.bind(this);
+    for (let j = 0; j < 4; j++) {
+      const x = ((j % 2) - 0.5) * 1.45,
+        z = (Math.floor(j / 2) - 0.5) * 1.52,
+        open = j < s;
+      const c=open?(area<0?[coral,amber,mint,coral][j]:[accents[area],amber,area===0?mint:accents[area],accents[area]][j]):ink;
+      if(!open){
+        for(let slat=0;slat<9;slat++)p(x,.14+slat*.063,z+.642,1.11,.056,.026,0x687883)
+        p(x,.37,z+.67,.38,.15,.02,cream)
+        p(x,.37,z+.686,.27,.035,.01,coral)
+      }
+      this.part(x, 0.52, z, 1.32, 1.04, 1.21, cream, 1);
+      this.part(
+        x,
+        0.39,
+        z + 0.61,
+        1.09,
+        0.58,
+        0.035,
+        open ? 0xffbd56 : ink,
+        open ? 10 : 0,
+      );
+      this.part(x, 1.07, z, 1.41, 0.19, 1.37, c, 1);
+      if(open) for (let i = 0; i < 7; i++) {
+        this.part(
+          x - 0.54 + i * 0.18,
+          0.79,
+          z + 0.72,
+          0.18,
+          0.1,
+          0.47,
+          i % 2 ? cream : c,
+          0,
+          0.32,
+        );
+        // Scalloped valance fringe along front awning lip.
+        this.part(
+          x - 0.54 + i * 0.18,
+          0.695,
+          z + 0.945,
+          0.168,
+          0.08,
+          0.045,
+          i % 2 ? cream : c,
+          2,
+        );
+      }
+      for (let q = -1; q <= 1; q++) {
+        p(
+          x + 0.665,
+          0.48,
+          z + q * 0.32,
+          0.035,
+          0.53,
+          0.267,
+          open ? 0xffcd7b : glass,
+          open ? 10 : 0,
+        );
+        p(x + q * 0.4, 0.41, z + 0.64, 0.04, 0.68, 0.039, 0x8c4937);
+      }
+      p(x + 0.69, 0.83, z, 0.27, 0.1, 1.19, c, 1, 0, 0, -0.23);
+      p(x, 0.17, z + 0.67, 1.25, 0.13, 0.15, 0xa45e3a);
+      if (open && j >= 2) {
+        for (const u of [-0.3, 0.3]) {
+          p(x + u, 0.284, z + 0.668, 0.198, 0.101, 0.198, 0xd99144, 2);
+          for (const h of [0.25, 0.31])
+            p(x + u, h, z + 0.668, 0.201, 0.015, 0.201, 0x955733, 2);
+          for (const v of [-1, 0, 1])
+            p(
+              x + u + v * 0.051,
+              0.338,
+              z + 0.665 + (v === 0 ? 0.038 : -0.014),
+              0.065,
+              0.064,
+              0.067,
+              cream,
+              3,
+            );
+        }
+      }
+      for (const a of [-0.48, 0.48]) {
+        p(
+          x + a,
+          0.6,
+          z + 0.87,
+          0.114,
+          0.2,
+          0.114,
+          open ? 0xff7435 : ink,
+          open ? 12 : 2,
+        );
+        p(x + a, 0.72, z + 0.87, 0.125, 0.04, 0.125, ink, 2);
+      }
+      if (j % 2) {
+        p(x + 0.3, 1.433, z + 0.19, 0.16, 0.19, 0.16, ink, 2);
+        p(x + 0.3, 1.53, z + 0.19, 0.21, 0.05, 0.21, cream, 2);
+        for (const a of [-1, 1])
+          p(x + a * 0.33, 1.27, z, 0.79, 0.09, 1.41, c, 0, 0, 0, -a * 0.35);
+        p(x, 1.41, z, 0.09, 0.1, 1.47, cream, 1);
+      } else {
+        p(x, 1.18, z, 1.24, 0.06, 1.15, 0xb8734a);
+        for (let i = 0; i < 5; i++)
+          p(x - 0.48 + i * 0.24, 1.24, z - 0.3, 0.16, 0.09, 0.41, 0xe6af6e);
+        p(x + 0.3, 1.34, z + 0.19, 0.24, 0.31, 0.24, ink, 2);
+        p(x + 0.3, 1.5, z + 0.19, 0.32, 0.06, 0.32, cream, 2);
+        // Compact rooftop AC unit with dark fan grille.
+        p(x - 0.34, 1.26, z - 0.26, 0.26, 0.16, 0.2, 0xd8dad6, 1);
+        p(x - 0.34, 1.26, z - 0.156, 0.11, 0.11, 0.02, ink, 2, Math.PI / 2);
+      }
+      // Corner planter box with leafy tufts along open shop edges.
+      if (open) {
+        p(x - 0.61, 0.13, z + 0.72, 0.18, 0.12, 0.24, 0x8f5b3a);
+        p(x - 0.61, 0.22, z + 0.68, 0.14, 0.12, 0.14, leaves[j % 5], 3);
+        p(x - 0.61, 0.2, z + 0.78, 0.11, 0.1, 0.11, 0x8cb05d, 3);
+      }
+      // Outdoor chalkboard A-frame menu sign & bistro stool seating for open corner shops.
+      if (open && j === 2) {
+        p(x - 0.66, 0.19, z + 0.82, 0.18, 0.26, 0.03, ink, 0, -0.18, 0.24);
+        p(x - 0.66, 0.2, z + 0.835, 0.14, 0.17, 0.015, cream, 0, -0.18, 0.24);
+        p(x - 0.66, 0.23, z + 0.845, 0.1, 0.024, 0.012, coral, 0, -0.18, 0.24);
+      }
+      if (open && j >= 2) {
+        const tx = x + 0.02,
+          tz = z + 0.83;
+        p(tx, 0.17, tz, 0.24, 0.032, 0.24, 0xd49a5d, 2);
+        p(tx, 0.115, tz, 0.036, 0.11, 0.036, ink, 2);
+        for (const sx of [-0.17, 0.17])
+          p(tx + sx, 0.11, tz + 0.01, 0.09, 0.08, 0.09, 0xa86b3f, 2);
+      }
+      // Miniature parked bicycle leaning beside the east storefront.
+      if (open && j === 3) {
+        const bx = x + 0.84,
+          bz = z + 0.22;
+        for (const dz of [-0.11, 0.11]) {
+          p(bx, 0.13, bz + dz, 0.12, 0.026, 0.12, ink, 2, 0, 0, Math.PI / 2);
+          p(bx, 0.13, bz + dz, 0.07, 0.029, 0.07, cream, 2, 0, 0, Math.PI / 2);
+        }
+        p(bx, 0.18, bz, 0.022, 0.024, 0.22, mint);
+        p(bx, 0.21, bz + 0.09, 0.09, 0.02, 0.02, ink);
+        p(bx, 0.21, bz - 0.07, 0.03, 0.02, 0.06, 0x8f5b3a);
+      }
+    }
+  }
+}
+export function district(
+  i: number,
+  s: State,
+  k: number,
+  selected: boolean,
+  linked: boolean,
+) {
+  const m = new Model(),
+    p = m.part.bind(m);
+  m.seed = 432 + i * 781 + (s.city?.area??0)*2729;
+  const park = k < 0;
+  p(0, -0.055, 0, 3.47, 0.16, 3.47, cream, 1);
+  p(0, 0.027, 0, 3.31, 0.07, 3.31, park ? grass : 0xd8c6ac, 1);
+  if (selected || linked)
+    for (const a of [-1, 1]) {
+      p(
+        1.68 * a,
+        0.09,
+        0,
+        0.11,
+        0.08,
+        3.42,
+        selected ? 0xffaf23 : 0xfff7bb,
+        10,
+      );
+      p(
+        0,
+        0.09,
+        1.68 * a,
+        3.42,
+        0.08,
+        0.11,
+        selected ? 0xffaf23 : 0xfff7bb,
+        10,
+      );
+    }
+  if (park && s.city?.grid[i]===7) {
+    p(0,.11,0,1.98,.09,1.98,cream,2);
+    p(0,.16,0,1.75,.08,1.75,mint,2);
+    p(0,.37,0,.39,.54,.39,cream,2);
+    p(0,.68,0,.91,.12,.91,cream,2);
+    for(let n=0;n<8;n++){
+      const a=n*Math.PI/4;
+      m.tree(1.36*Math.cos(a),1.36*Math.sin(a),.78+.17*(n%3));
+      p(.72*Math.cos(a),.32,.72*Math.sin(a),.07,.29,.07,0xbff4ef,2);
+    }
+  } else if(park&&s.city&&(i===7||i===4)){
+    commons(m,s.city.area,i)
+  } else if (park) {
+    if (i === 11) {
+      // Two-tier coastal timber pavilion with balustrades, bench, telescope & upturned double eaves.
+      p(0.14, 0.09, 0.07, 2.02, 0.08, 2.02, 0xc9bca4, 2);
+      p(0.14, 0.15, 0.07, 1.82, 0.08, 1.82, 0xcfa679, 2);
+      // Front entrance steps facing the park path.
+      p(0.14, 0.09, 1.04, 0.62, 0.06, 0.24, cream, 1);
+      p(0.14, 0.135, 0.94, 0.58, 0.05, 0.18, 0xc9bca4, 1);
+      for (let a = 0; a < 8; a++) {
+        const t = (a * Math.PI) / 4;
+        const cx = 0.14 + 0.66 * Math.cos(t),
+          cz = 0.07 + 0.66 * Math.sin(t);
+        p(cx, 0.58, cz, 0.072, 0.86, 0.072, 0xae5233, 2);
+        p(cx, 0.19, cz, 0.12, 0.07, 0.12, cream, 2);
+        p(
+          0.14 + 0.7 * Math.cos(t),
+          0.86,
+          0.07 + 0.7 * Math.sin(t),
+          0.097,
+          0.14,
+          0.097,
+          0xffbc74,
+          12,
+        );
+        // Waist-high balustrade rails between columns (keep south entrance bay open).
+        if (a !== 1 && a !== 2) {
+          const tNext = ((a + 1) * Math.PI) / 4;
+          const mx = 0.14 + 0.63 * Math.cos((t + tNext) * 0.5);
+          const mz = 0.07 + 0.63 * Math.sin((t + tNext) * 0.5);
+          const ang = -((t + tNext) * 0.5);
+          p(mx, 0.34, mz, 0.036, 0.04, 0.48, 0x9b4b31, 0, 0, ang);
+          p(mx, 0.25, mz, 0.028, 0.14, 0.44, 0xd8a875, 0, 0, ang);
+        }
+      }
+      // Curved interior timber bench & bronze estuary viewing telescope.
+      p(0.14, 0.28, -0.34, 0.78, 0.055, 0.2, 0xb87643, 1);
+      for (const bx of [-0.26, 0.26]) p(0.14 + bx, 0.22, -0.34, 0.05, 0.1, 0.16, ink);
+      p(0.46, 0.34, 0.42, 0.032, 0.32, 0.032, ink, 2);
+      p(0.49, 0.51, 0.46, 0.055, 0.22, 0.055, 0xd5a454, 2, 1.32, 0.42);
+      // Double-tier sweeping teal eaves roof with upturned trim & golden finial spire.
+      p(0.14, 1.01, 0.07, 2.08, 0.09, 2.08, cream, 2);
+      p(0.14, 1.24, 0.07, 2.12, 0.38, 2.12, 0x428684, 4);
+      p(0.14, 1.44, 0.07, 1.28, 0.075, 1.28, cream, 2);
+      p(0.14, 1.62, 0.07, 1.24, 0.3, 1.24, 0x357472, 4);
+      p(0.14, 1.79, 0.07, 0.34, 0.08, 0.34, amber, 2);
+      p(0.14, 1.94, 0.07, 0.08, 0.24, 0.08, 0xf2c25c, 2);
+    } else if (i === 6) {
+      for (const [x, z, h] of [
+        [-0.48, 0.46, 0.73],
+        [0.13, -0.28, 1.17],
+        [0.72, 0.33, 0.87],
+      ]) {
+        p(x, 0.1, z, 0.87, 0.11, 0.87, cream, 2);
+        p(x, 0.17, z, 0.76, 0.06, 0.76, mint, 2);
+        p(x, h * 0.5 + 0.17, z, 0.044, h, 0.044, cream, 2);
+        p(x, h + 0.14, z, 0.57, 0.31, 0.58, 0x8cb05d, 3);
+        p(x, h + 0.16, z, 0.12, 0.41, 0.13, 0xffb746, 3);
+      }
+    } else if (i % 3 === 2) {
+      p(0.1, 0.085, 0.07, 2.42, 0.06, 1.75, cream, 2);
+      p(0.1, 0.13, 0.07, 2.25, 0.05, 1.57, mint, 2);
+      for (let j = 0; j < 4; j++)
+        p(-0.54 + j * 0.36, 0.17, 0.54, 0.25, 0.08, 0.19, cream, 2);
+      // Nestled river pebbles around the elliptical pond rim (preserve PRNG for trees).
+      const savedSeed = m.seed;
+      const pebbles = [0xbeb2a1, 0x9ca29c, 0xd4c7b4, 0x8b867d];
+      for (let k2 = 0; k2 < 22; k2++) {
+        const a = (k2 / 22) * Math.PI * 2 + m.rand() * 0.18;
+        const rx = 1.15 + (m.rand() - 0.5) * 0.1;
+        const rz = 0.82 + (m.rand() - 0.5) * 0.08;
+        const sz = 0.11 + m.rand() * 0.1;
+        p(
+          0.1 + Math.cos(a) * rx,
+          0.125 + sz * 0.2,
+          0.07 + Math.sin(a) * rz,
+          sz * 1.3,
+          sz * 0.65,
+          sz,
+          pebbles[k2 % 4],
+          3,
+          0,
+          m.rand() * 3,
+        );
+      }
+      m.seed = savedSeed;
+      // Floating lily pads & subtle pink/cream lotus blossoms.
+      for (const [lx, lz, ls, bloom] of [
+        [-0.45, -0.22, 0.22, true],
+        [-0.22, -0.34, 0.16, false],
+        [0.48, -0.18, 0.24, true],
+        [0.64, 0.05, 0.15, false],
+        [0.24, -0.44, 0.17, true],
+        [-0.68, 0.08, 0.18, false],
+      ] as const) {
+        p(lx, 0.164, lz, ls, 0.018, ls, 0x5c9c5e, 2);
+        if (bloom) p(lx + 0.02, 0.185, lz, 0.085, 0.055, 0.085, lx > 0 ? 0xf6b8c4 : 0xfff3dc, 3);
+      }
+    } else if (i % 3 === 1) {
+      for (let a = 0; a < 3; a++)
+        for (let b = 0; b < 4; b++) {
+          const bx = -0.46 + 0.59 * a,
+            bz = -0.58 + 0.51 * b;
+          // Raised timber planter box frame around dark soil bed.
+          p(bx, 0.092, bz, 0.56, 0.075, 0.46, 0x8e5d38, 1);
+          p(bx, 0.118, bz, 0.49, 0.04, 0.39, 0x5c4632);
+          // Clustered leafy crop rows.
+          const crop = [0x78b648, 0xff9e54, 0xc3d455][(a + b) % 3];
+          for (const dx of [-0.14, 0, 0.14])
+            p(bx + dx, 0.158, bz + ((a + b) % 2 ? 0.04 : -0.04), 0.13, 0.095, 0.13, crop, 3);
+        }
+    }
+
+    for (const a of [-0.7, 0.4]) {
+      p(a, 0.23, 1.29, 0.69, 0.072, 0.23, 0xbf7d47);
+      for (const dx of [-0.23, 0.23])
+        p(a + dx, 0.15, 1.29, 0.057, 0.18, 0.17, ink);
+      p(a, 0.34, 1.38, 0.68, 0.115, 0.04, 0xd79a5b);
+    }
+    for (let v = 0; v < 14; v++) {
+      const x = -1.45 + m.rand() * 0.43,
+        z = 1.07 + m.rand() * 0.43;
+      p(x, 0.14, z, 0.16, 0.17, 0.17, leaves[v % 5], 3);
+      p(x, 0.24, z, 0.087, 0.067, 0.086, v % 2 ? 0xffb241 : 0xff8879, 3);
+    }
+    for (let a = 0; a < 9; a++) {
+      const x = a < 5 ? -1.3 + m.rand() * 0.43 : -0.5 + m.rand() * 1.87,
+        z = a < 5 ? -1.4 + a * 0.57 : -1.2 + m.rand() * 0.32;
+      const height = 0.62 + m.rand() * 0.84;
+      if (i === 6 && a < 6)
+        m.part(x, 0.164, z, 0.36, 0.241, 0.36, leaves[a % 5], 3);
+      // Leave the west pavement clear for the breakfast street commute.
+      else if (s.city?.walkers && i === 9 && a < 5)
+        m.tree(x + 0.58, z, height * 0.92);
+      else m.tree(x, z, height);
+    }
+    for (let j = 0; j < (i % 3 ? 4 : 20); j++)
+      p(
+        m.rand() * 2.75 - 1.35,
+        0.09,
+        m.rand() * 2.75 - 1.35,
+        0.13,
+        0.13,
+        0.12,
+        j % 3 ? 0x78b648 : 0xffdd67,
+        3,
+      );
+    for (let j = 0; j < 6; j++)
+      p(
+        0.56 + j * 0.14,
+        0.075,
+        1.42 - j * 0.3,
+        0.42,
+        0.025,
+        0.21,
+        0xffedb5,
+        1,
+        0,
+        -0.4,
+      );
+  } else if (s.city && ![home,shops,power,port].includes(i) && k>=4){
+    const faded=s.city.paused[i], accent=faded?ink:[mint,coral,amber,mint,coral,amber,glass,coral,mint,amber][k-4];
+    if(k===8){
+      m.tower(-.63,-.32,1.54,1.82,6,accent);
+      m.tower(.84,.36,1.05,1.26,4,amber);
+    }else if(k===9||k===13){
+      m.market(faded?0:4);
+    }else if(k===6||k===11){
+      for(const x of [-.72,.72]){
+        p(x,.54,0,1.33,1,2.47,cream,1);
+        p(x,1.08,0,1.38,.18,2.53,accent,1);
+        for(let j=0;j<6;j++)p(x,1.2,-1+j*.4,1.19,.09,.32,glass,0,.22);
+        p(x,.42,1.245,.86,.64,.04,ink);
+        for(let j=0;j<5;j++)p(x,.17+j*.115,1.28,.78,.04,.025,accent);
+        if(k===11){
+          p(x,1.73,-.85,.34,1.43,.34,cream,2);
+          for(const h of [2.08,2.33])p(x,h,-.85,.36,.12,.36,coral,2);
+        }
+      }
+    }else{
+      m.tower(-.34,-.52,2.25,1.46,k===10?7:k===12?5:3,accent);
+      p(.38,.41,.72,2.22,.75,1.24,cream,1);
+      p(.38,.83,.72,2.31,.12,1.32,accent,1);
+      for(let q=0;q<6;q++)p(-.48+q*.34,.45,1.35,.25,.5,.04,glass);
+      if(k===5){
+        for(const a of [0,1])p(.38,.914,.72,a?.19:.77,.06,a?.77:.19,coral);
+      }else if(k===4){
+        for(let q=0;q<5;q++)p(-.5+q*.44,.43,1.46,.09,.75,.09,cream,2);
+        p(.38,.86,1.45,2.19,.12,.34,amber);
+      }else{
+        p(.38,.98,.72,.84,.27,.84,ink,2);
+        p(.38,1.13,.72,.72,.7,.72,mint,3);
+      }
+    }
+    for(const z of [.12,.73,1.34])m.tree(-1.4,z,.63);
+  }else if(i===home&&s.city){waterfrontHomes(m,s.city.area,s.city.growth)
+  } else if (i === home) {
+    m.tower(-0.64, -0.56, 1.45, 1.55, 7+(s.city?.area??0), [coral,mint,amber,glass][s.city?.area??0]);
+    m.tower(0.82, -0.31, 1.14, 1.4, 5, amber);
+    m.tower(0.28, 1, 1.44, 0.83, 2, coral);
+    for (let j = 0; j < 4; j++) m.tree(-1.24 + j * 0.18, 0.24 + j * 0.38, 0.8);
+  } else if (i === shops || k === 1)
+    m.market(i===shops? read(s).stores : (s.city?.paused[i] ?? s.off[1]) ? 0 : 4,s.city?.area);
+  else if (i === port) {
+    m.crane(-0.68, 0.46);
+    if (s.sites[2] >= 0) m.crane(0.64, 0.46);
+    for (let a = 0; a < 3; a++)
+      for (let b = 0; b < 3; b++) {
+        const x = -1.03 + a * 1.02,
+          z = -1.33 + b * 0.45;
+        p(
+          x,
+          0.23,
+          z,
+          0.96,
+          0.41,
+          0.4,
+          [coral, glass, amber, mint][(a + b) % 4],
+        );
+        for (let q = 0; q < 7; q++)
+          p(
+            x - 0.38 + q * 0.13,
+            0.234,
+            z + 0.201,
+            0.033,
+            0.36,
+            0.022,
+            0x996c54,
+          );
+        if (b === 0) p(x, 0.62, z, 0.96, 0.38, 0.4, [amber, cream, coral][a]);
+      }
+    // Yellow/black safety hazard apron stripe & stacked wooden pallets.
+    for (let s2 = 0; s2 < 10; s2++)
+      p(-1.44 + s2 * 0.32, 0.066, 1.54, 0.2, 0.012, 0.08, s2 % 2 ? ink : amber);
+    p(-1.28, 0.095, 1.05, 0.42, 0.05, 0.36, 0xb8844c);
+    p(-1.28, 0.175, 1.05, 0.34, 0.12, 0.28, 0xd49d5e, 1);
+    p(-1.28, 0.295, 1.05, 0.22, 0.12, 0.2, coral, 1);
+  } else if (i === power) {
+    // Unified concrete foundation apron under cooling towers & solar bays.
+    p(0, 0.085, 0.05, 3.04, 0.09, 2.86, 0xcbd0cc, 1);
+    for (const x of [-0.75, 0.65]) {
+      const h = s.sites[3] >= 0 ? 2.8 : 1.86;
+      p(x, h * 0.5, -0.46, 1.14, h, 1.14, cream, 2);
+      // Base stone collar ring for solid grounding.
+      p(x, 0.16, -0.46, 1.22, 0.14, 1.22, 0x859aa0, 2);
+      for (let a = 0; a < 3; a++)
+        p(x, h - 0.13 - a * 0.29, -0.46, 1.17, 0.12, 1.17, a ? mint : coral, 2);
+      p(x, h, -0.46, 0.87, 0.035, 0.87, ink, 2);
+      p(x, h + 0.04, -0.46, 0.21, 0.12, 0.21, cream, 2);
+      for (let j = 0; j < 9; j++) {
+        const a = (j * Math.PI * 2) / 9;
+        p(
+          x + 0.26 * Math.cos(a),
+          h + 0.03,
+          -0.46 + 0.26 * Math.sin(a),
+          0.29,
+          0.042,
+          0.092,
+          0x859aa0,
+          0,
+          0.2,
+          -a + 0.27,
+        );
+        p(
+          x + 0.566 * Math.cos(a),
+          0.54,
+          -0.46 + 0.566 * Math.sin(a),
+          0.043,
+          0.92,
+          0.048,
+          0x859aa0,
+        );
+      }
+      for (const u of [-1, 1])
+        p(x + 0.09 * u, 0.52, 0.107, 0.027, 0.94, 0.039, ink);
+      for (let q = 0; q < 7; q++)
+        p(x, 0.17 + q * 0.124, 0.13, 0.21, 0.023, 0.02, ink);
+      p(x, h - 0.32, -0.46, 1.18, 0.043, 1.18, 0x80ffe7, 12);
+    }
+    // Overhead coolant bridge pipe & flange collars connecting the twin towers.
+    p(-0.05, 1.24, -0.46, 1.05, 0.12, 0.12, mint, 2, 0, 0, Math.PI / 2);
+    for (const fx of [-0.28, -0.05, 0.18])
+      p(fx, 1.24, -0.46, 0.16, 0.04, 0.16, ink, 2, 0, 0, Math.PI / 2);
+    // Transformer substation cabinet with ceramic insulators & beacon lamp.
+    p(1.28, 0.34, -0.08, 0.34, 0.44, 0.52, 0x7b9094, 1);
+    for (const iz of [-0.22, -0.08, 0.06])
+      p(1.28, 0.63, iz, 0.065, 0.16, 0.065, cream, 2);
+    p(1.28, 0.72, 0.14, 0.075, 0.075, 0.075, amber, 12);
+    // Solar array steel mounting rack legs & tilted photovoltaic panels.
+    for (let a = 0; a < 4; a++) {
+      p(-1.08 + a * 0.71, 0.51, 0.96, 0.65, 0.12, 1.09, glass, 0, 0.39);
+      p(-1.08 + a * 0.71, 0.34, 0.58, 0.055, 0.42, 0.055, ink);
+      p(-1.08 + a * 0.71, 0.23, 1.32, 0.055, 0.2, 0.055, ink);
+    }
+    p(0, 0.22, 0.96, 2.86, 0.22, 0.96, cream, 1);
+    for (let i = 0; i < 4; i++) {
+      for (let j = 0; j < 4; j++)
+        p(
+          -1.08 + i * 0.71,
+          0.57 + (1.5 - j) * 0.091,
+          0.984 + (j - 1.5) * 0.222,
+          0.65,
+          0.017,
+          0.018,
+          cream,
+        );
+      p(-1.08 + i * 0.71, 0.568, 0.984, 0.02, 0.02, 1.09, cream, 0, 0.39);
+    }
+  } else if (k === 0) {
+    // Sculpted modular Edge Compute Station: stepped plinth, twin server wings,
+    // glass skybridge gallery, cylindrical chillers & exposed cooling manifold.
+    const active = !(s.city?.paused[i] ?? s.off[0]);
+    const ledCol = active ? 0x68fff3 : glass;
+    // Stepped concrete foundation plinth + recessed dark shadow reveal + entry steps.
+    p(0, 0.1, 0, 3.04, 0.14, 2.94, cream, 1);
+    p(0, 0.18, 0, 2.92, 0.05, 2.82, ink);
+    for (let st = 0; st < 2; st++)
+      p(-0.98 + st * 0.14, 0.07 + st * 0.05, 1.48, 0.46, 0.06, 0.22 - st * 0.08, cream);
+    // Twin asymmetric modular server wings with vertical cooling louvers.
+    for (const [wx, h, wz, wd] of [
+      [-0.86, 2.15, -0.05, 2.38],
+      [0.86, 1.62, 0.12, 2.08],
+    ] as const) {
+      p(wx, h / 2 + 0.2, wz, 0.96, h, wd, ink, 1);
+      // Light anodized architectural cornice & base skirt.
+      p(wx, h + 0.26, wz, 1.06, 0.16, wd + 0.1, cream, 1);
+      p(wx, 0.29, wz, 1.02, 0.12, wd + 0.06, 0x859aa0, 1);
+      // Vertical cooling louver fins on outer sides.
+      const out = wx < 0 ? -0.495 : 0.495;
+      for (let q = -3; q <= 3; q++)
+        p(wx + out, h / 2 + 0.22, wz + q * (wd * 0.125), 0.04, h - 0.36, 0.055, cream);
+      // Horizontal glowing status strips.
+      for (let a = 0; a < Math.floor(h / 0.38); a++)
+        p(wx, 0.48 + a * 0.36, wz, 1.0, 0.055, wd + 0.04, ledCol, 10);
+      // Rear/front fiber glass accent strip.
+      p(wx, h * 0.56, wz + wd * 0.51, 0.38, h * 0.72, 0.04, glass, 1);
+    }
+    // Framed glass skybridge gallery joining the two server wings.
+    p(0, 1.18, 0.04, 0.92, 0.52, 0.86, glass, 1);
+    p(0, 1.46, 0.04, 0.96, 0.08, 0.92, cream, 1);
+    p(0, 0.91, 0.04, 0.96, 0.08, 0.92, cream, 1);
+    for (const bx of [-0.24, 0, 0.24])
+      p(bx, 1.18, 0.48, 0.032, 0.48, 0.04, cream);
+    // Rooftop eco-planter bed on the lower wing.
+    p(0.86, 1.97, 0.84, 0.74, 0.09, 0.42, 0x8cb05d, 1);
+    for (let t = 0; t < 4; t++)
+      p(0.62 + t * 0.16, 2.06, 0.84, 0.16, 0.14, 0.16, leaves[t % 5], 3);
+    // Rooftop cylindrical chiller cooling towers with recessed wells & intake fans.
+    for (const [cx, cz, cy] of [
+      [-0.86, -0.56, 2.41],
+      [-0.86, 0.44, 2.41],
+      [0.86, -0.32, 1.88],
+    ] as const) {
+      p(cx, cy + 0.15, cz, 0.68, 0.26, 0.68, cream, 2);
+      p(cx, cy + 0.29, cz, 0.54, 0.05, 0.54, ink, 2);
+      p(cx, cy + 0.31, cz, 0.16, 0.06, 0.16, coral, 2);
+      for (let b = 0; b < 3; b++)
+        p(cx, cy + 0.305, cz, 0.46, 0.02, 0.07, 0x859aa0, 0, 0, (b * Math.PI) / 3);
+    }
+    // Exposed overhead cooling pipe manifold linking towers across the roof bridge.
+    for (const pz of [-0.22, 0.24]) {
+      p(0, 1.72, pz, 1.82, 0.09, 0.09, mint, 2, 0, 0, Math.PI / 2);
+      for (const px of [-0.42, 0.42]) p(px, 1.56, pz, 0.06, 0.32, 0.06, ink, 2);
+    }
+    // Corner telemetry mast with glowing beacon tip.
+    p(-1.26, 2.95, -0.95, 0.05, 1.12, 0.05, ink, 2);
+    p(-1.26, 3.55, -0.95, 0.11, 0.11, 0.11, active ? coral : ink, 12);
+  }
+  if(i===home){
+    // Pop-up stalls along the harbour promenade, one for each overflow business.
+    for(let n=0;n<read(s).stores-4;n++){
+      const x=-.93+n*.92,z=2.19
+      p(x,.2,z,.69,.34,.32,cream,1)
+      for(const sign of [-1,1]){
+        p(x+sign*.29,.48,z,.035,.62,.035,ink,2)
+        p(x+sign*.24,.09,z+.17,.15,.043,.15,ink,2,Math.PI/2)
+      }
+      for(let j=-2;j<=2;j++){
+        p(x+j*.157,.8,z,.16,.07,.55,j%2?cream:[coral,mint,amber][n],0,.12)
+        p(x+j*.13,.424,z,.095,.115,.11,j%2?amber:coral,3)
+      }
+      p(x,.695,z+.08,.52,.046,.054,0xffcf71,10)
+    }
+  }
+  return m.finish();
+}
+export function city(area=-1) {
+  const m = new Model(),
+    p = m.part.bind(m);
+  p(0, -0.49, 0, 16.48, 0.8, 12.48, 0x92796c, 1);
+  p(0, -0.105, 0, 16.36, 0.14, 12.36, 0x75818b);
+  for (let i = -8; i <= 8; i += 4)
+    for (let j = -5.9; j < 6; j += 0.65)
+      p(i, -0.026, j, 0.037, 0.012, 0.31, cream);
+  for (let i = -6; i <= 6; i += 4)
+    for (let j = -7.9; j < 8; j += 0.65)
+      p(j, -0.025, i, 0.31, 0.012, 0.037, cream);
+  for (let a = -1; a <= 1; a++)
+    for (let b of [-2, 2]) {
+      for (let j = -2; j <= 2; j++)
+        p(a * 4 + j * 0.102, -0.019, b + 0.37, 0.06, 0.018, 0.24, cream);
+      p(a * 4 - 0.32, 0.31, b - 0.31, 0.038, 0.65, 0.038, ink);
+      p(a * 4 - 0.32, 0.64, b - 0.31, 0.13, 0.18, 0.13, 0xffdc91, 12);
+    }
+  for (const side of [-1, 1]) {
+    for (let j = -2; j <= 2; j++)
+      p(-side * 0.69, -0.019, side * 2 + j * 0.1, 0.37, 0.018, 0.065, cream);
+    p(-side * 0.97, 0.33, side * 2.33, 0.045, 0.75, 0.045, ink);
+    p(-side * 0.97, 0.704, side * 2.33, 0.09, 0.26, 0.123, ink);
+  }
+  for (let a = -7.8; a < 8; a += 0.51) {
+    p(a, -0.045, 6.24, 0.49, 0.13, 0.46, 0xc08b5e);
+    p(a, 0.03, 6.32, 0.038, 0.03, 0.05, ink);
+    if (Math.abs(a - 2) > 2 && Math.floor((a + 8) * 2) % 3 === 0) {
+      p(a, 0.277, 6.39, 0.059, 0.48, 0.059, ink);
+      p(a, 0.54, 6.39, 0.12, 0.14, 0.12, 0xffc46b, 12);
+    }
+    // Cast-iron mooring bollards, coiled rope & rubber quay fenders.
+    if (Math.floor((a + 8) * 2) % 5 === 0) {
+      p(a + 0.12, 0.095, 6.38, 0.1, 0.14, 0.1, ink, 2);
+      p(a + 0.12, 0.17, 6.38, 0.135, 0.036, 0.135, ink, 2);
+      p(a + 0.12, 0.06, 6.38, 0.16, 0.035, 0.16, 0xc99f62, 2);
+      p(a + 0.12, -0.22, 6.49, 0.24, 0.24, 0.075, 0x222838, 2, Math.PI / 2);
+    }
+  }
+  for (let a = -8; a <= 8; a += 0.53) {
+    p(a, -0.27, 6.2, 0.19, 0.69, 0.19, ink, 2);
+    p(a, 0.075, 6.2, 0.19, 0.08, 0.19, cream, 2);
+  }
+  for (let a = -6; a < 6; a += 0.58) p(8.2, -0.23, a, 0.21, 0.68, 0.21, ink, 2);
+  // Neighbouring district across the channel
+  p(-6, -0.51, -10.7, 23, 0.99, 6.2, 0xc5aa87, 1);
+  p(-6, -0.05, -10.7, 23, 0.17, 6.1, grass, 1);
+  for (let i = 0; i < 11; i++) {
+    const x = i * 1.91 - 15;
+    if(area>=0){skylineBlock(m,area,i,x);continue}
+    if (i === 8 || i === 5) {
+      // Stepped glass observatory with a planted sky deck
+      for (let j = 0; j < 3; j++) {
+        const w = 1.86 - j * 0.32,
+          h = 2.05 - j * 0.14;
+        p(x, j * 2 + 1, -11.5, w, h, 2.08 - j * 0.25, glass, 1);
+        for (let b = -2; b <= 2; b++) {
+          p(
+            x + w * b * 0.19,
+            j * 2 + 1,
+            -10.46 - j * 0.125,
+            0.06,
+            h,
+            0.075,
+            cream,
+          );
+          p(x + w * 0.5, j * 2 + 1, -11.5 + b * 0.32, 0.075, h, 0.065, cream);
+        }
+        p(x, j * 2 + h, -11.5, w + 0.16, 0.16, 2.18 - j * 0.25, cream, 1);
+        p(x, j * 2 + h + 0.12, -11.5, w, 0.15, 2.08 - j * 0.25, mint, 1);
+        for (let t = 0; t < 6; t++)
+          p(
+            x - 0.42 + t * 0.17,
+            j * 2 + h + 0.22,
+            -10.54 - j * 0.125,
+            0.2,
+            0.23,
+            0.21,
+            leaves[t % 5],
+            3,
+          );
+      }
+      p(x, 6.19, -11.5, 0.66, 0.82, 0.76, glass, 1);
+      p(x, 6.67, -11.5, 0.81, 0.12, 0.91, cream, 1);
+      p(x, 7.06, -11.5, 0.045, 0.78, 0.045, ink);
+      p(x, 7.46, -11.5, 0.1, 0.1, 0.1, coral, 12);
+    } else
+      m.tower(
+        x,
+        -11.43,
+        1.78,
+        2.1,
+        [6, 9, 5, 7, 10, 9, 13, 10, 8, 12, 5][i],
+        i % 2 ? mint : coral,
+      );
+    if (i % 3 !== 0) m.tower(x, -9.32, 1.5, 1.44, 3 + (i % 4), cream);
+  }
+  for (let j = 0; j < 55; j++)
+    m.tree(
+      -16 + m.rand() * 21,
+      -7.91 - m.rand() * 0.58,
+      0.63 + m.rand() * 0.92,
+    );
+  for (let j = 0; j < 22; j++)
+    m.tree(-10.3 + m.rand() * 2, -7.8 - m.rand() * 4, 1.3);
+  // Elevated rail crossing with flared pier capitals, footings, steel rails & catenary portals.
+  for (let x = -24; x <= 24; x += 3) {
+    p(x, -0.1, -6.92, 0.34, 1.56, 0.44, cream, 1);
+    p(x, 0.52, -6.92, 0.56, 0.16, 0.68, cream, 1);
+    p(x, -0.72, -6.92, 0.62, 0.24, 0.68, 0x859aa0, 1);
+  }
+  p(0, 0.68, -6.92, 50, 0.26, 0.68, cream);
+  p(0, 0.81, -6.92, 50, 0.06, 0.48, ink);
+  for (const rz of [-6.78, -7.06])
+    p(0, 0.855, rz, 50, 0.032, 0.04, 0x859aa0);
+  // Overhead catenary portal masts spanning the viaduct.
+  for (let x = -18; x <= 18; x += 6) {
+    for (const z of [-6.58, -7.26])
+      p(x, 1.32, z, 0.055, 1.05, 0.055, ink);
+    p(x, 1.82, -6.92, 0.05, 0.05, 0.72, ink);
+  }
+  // Curbs and safety lights on the elevated guideway.
+  for (const z of [-6.61, -7.23]) {
+    p(0, 0.85, z, 50, 0.064, 0.07, 0x99afb6);
+    for (let a = -17; a <= 17; a += 1.25)
+      p(a, 0.9, z, 0.29, 0.05, 0.055, 0xffcc84, 10);
+  }
+  for (const x of [9.6, 12.4, 15.2]) {
+    p(x, 1.32, -3.95, 0.13, 4.12, 0.13, cream, 2);
+    p(x, -0.41, -3.95, 0.48, 0.68, 0.48, amber, 2);
+  }
+  const x = -2.6,
+    z = 10.65;
+  // Two-tier masonry lighthouse terrace & stone landing steps down to shore.
+  p(x, -0.04, z, 1.46, 0.48, 1.46, 0xd2ab7a, 2);
+  p(x, 0.22, z, 1.14, 0.12, 1.14, cream, 2);
+  for (let st = 0; st < 3; st++)
+    p(x + 0.68 + st * 0.16, 0.12 - st * 0.1, z + 0.28, 0.22, 0.12, 0.42, 0xcab393);
+  // Whitewashed keeper's cottage beside the lighthouse with coral pitched roof & warm window.
+  p(x - 0.78, 0.32, z + 0.14, 0.66, 0.48, 0.56, cream, 1);
+  p(x - 0.78, 0.62, z + 0.02, 0.74, 0.08, 0.4, coral, 0, -0.46);
+  p(x - 0.78, 0.62, z + 0.26, 0.74, 0.08, 0.4, coral, 0, 0.46);
+  p(x - 0.78, 0.33, z + 0.43, 0.2, 0.18, 0.03, 0xffcc70, 10);
+  p(x - 1.02, 0.69, z + 0.04, 0.1, 0.22, 0.1, ink);
+  for (let j = 0; j < 12; j++) {
+    const a = (j * Math.PI) / 6;
+    p(
+      x + 0.54 * Math.cos(a),
+      2.45,
+      z + 0.54 * Math.sin(a),
+      0.036,
+      0.29,
+      0.036,
+      ink,
+    );
+    p(
+      x + 0.54 * Math.cos(a),
+      2.6,
+      z + 0.54 * Math.sin(a),
+      0.04,
+      0.035,
+      0.3,
+      ink,
+      0,
+      -a,
+    );
+    if (j % 2 === 0)
+      p(
+        x + 0.346 * Math.cos(a),
+        2.58,
+        z + 0.346 * Math.sin(a),
+        0.044,
+        0.5,
+        0.043,
+        ink,
+      );
+  }
+  for (const h of [0.6, 1.43, 2.03]) p(x + 0.43, h, z, 0.046, 0.29, 0.149, ink);
+  // Recessed maritime timber door facing the quay.
+  p(x + 0.41, 0.34, z + 0.16, 0.06, 0.34, 0.2, 0x8f4e32);
+  p(x, 3.3, z, 0.04, 0.52, 0.04, ink);
+  p(x + 0.14, 3.45, z, 0.29, 0.16, 0.03, coral);
+  // Flared base skirt + classic red/white striped tower + cantilevered gallery collar.
+  p(x, 0.26, z, 0.98, 0.42, 0.98, cream, 2);
+  p(x, 1, z, 0.86, 2.5, 0.86, cream, 2);
+  for (let j = 0; j < 3; j++)
+    p(x, 0.19 + j * 0.84, z, 0.88, 0.37, 0.88, coral, 2);
+  p(x, 2.18, z, 1.06, 0.1, 1.06, cream, 2);
+  p(x, 2.28, z, 1.21, 0.13, 1.21, ink, 2);
+  p(x, 2.57, z, 0.69, 0.54, 0.69, 0xffce4e, 12);
+  p(x, 3, z, 1.06, 0.42, 1.06, coral, 4);
+  p(x, 3.22, z, 0.26, 0.14, 0.26, amber, 2);
+  return m.finish();
+}
+function hullGeometry(halfLen: number, halfBeam: number, depth: number) {
+  const s = new T.Shape();
+  s.moveTo(halfLen, 0);
+  s.quadraticCurveTo(halfLen * 0.78, halfBeam * 0.92, halfLen * 0.25, halfBeam);
+  s.lineTo(-halfLen * 0.72, halfBeam);
+  s.quadraticCurveTo(-halfLen * 1.02, halfBeam * 0.88, -halfLen * 0.96, 0);
+  s.quadraticCurveTo(-halfLen * 1.02, -halfBeam * 0.88, -halfLen * 0.72, -halfBeam);
+  s.lineTo(halfLen * 0.25, -halfBeam);
+  s.quadraticCurveTo(halfLen * 0.78, -halfBeam * 0.92, halfLen, 0);
+  const geo = new T.ExtrudeGeometry(s, {
+    depth,
+    bevelEnabled: true,
+    bevelThickness: 0.03,
+    bevelSize: 0.02,
+    bevelSegments: 2,
+    curveSegments: 16,
+  });
+  geo.rotateX(Math.PI / 2);
+  return geo;
+}
+export function vessel() {
+  const g = new T.Group();
+  // Streamlined curved V-bow hull + anti-fouling red waterline boot + deck cap.
+  const mainHull = new T.Mesh(hullGeometry(2.22, 0.62, 0.34), clay);
+  mainHull.position.y = 0.34;
+  mainHull.material = clay.clone();
+  (mainHull.material as T.MeshStandardMaterial).color.setHex(ink);
+  mainHull.castShadow = mainHull.receiveShadow = true;
+  const bootHull = new T.Mesh(hullGeometry(2.14, 0.59, 0.22), clay);
+  bootHull.position.y = 0.07;
+  bootHull.material = clay.clone();
+  (bootHull.material as T.MeshStandardMaterial).color.setHex(coral);
+  bootHull.castShadow = bootHull.receiveShadow = true;
+  g.add(mainHull, bootHull);
+
+  const m = new Model(),
+    p = m.part.bind(m);
+  // Crisp white weather deck & raised forecastle bow deck.
+  p(-0.18, 0.38, 0, 3.35, 0.06, 1.08, cream, 1);
+  p(1.52, 0.44, 0, 0.82, 0.14, 0.72, cream, 1);
+  p(1.88, 0.5, 0, 0.28, 0.18, 0.36, ink, 1);
+  // Bulbous bow nose & twin bow anchors.
+  p(2.2, -0.02, 0, 0.28, 0.18, 0.2, coral, 2, 0, 0, Math.PI / 2);
+  for (const side of [-1, 1]) {
+    p(1.68, 0.26, side * 0.46, 0.14, 0.14, 0.05, ink);
+    // Black rubber pier fenders along the side hull.
+    for (let f = 0; f < 4; f++)
+      p(-1.1 + f * 0.72, 0.16, side * 0.635, 0.14, 0.16, 0.045, 0x222838, 2, Math.PI / 2);
+  }
+  // Stepped superstructure, angled bridge wings & wheelhouse windows.
+  p(-1.38, 0.72, 0, 0.88, 0.66, 0.96, cream, 1);
+  p(-1.42, 1.11, 0, 0.72, 0.26, 1.24, cream, 1);
+  p(-1.38, 1.13, 0, 0.74, 0.14, 1.26, glass, 1);
+  p(-1.44, 1.28, 0, 0.78, 0.06, 0.96, cream, 1);
+  // Striped funnel with exhaust stack.
+  p(-1.58, 1.51, 0, 0.29, 0.42, 0.44, coral, 1);
+  p(-1.58, 1.54, 0, 0.3, 0.08, 0.46, cream);
+  p(-1.58, 1.74, 0, 0.22, 0.09, 0.32, ink);
+  // Twin bright orange lifeboats on side davits.
+  for (const side of [-1, 1]) {
+    p(-1.32, 0.66, side * 0.56, 0.42, 0.14, 0.17, 0xff7632, 2, 0, 0, Math.PI / 2);
+    p(-1.32, 0.68, side * 0.56, 0.38, 0.05, 0.18, cream);
+  }
+  // Navigation lights (port red, starboard mint, masthead amber).
+  p(-1.38, 1.24, 0.635, 0.08, 0.08, 0.05, 0x56ffaa, 12);
+  p(-1.38, 1.24, -0.635, 0.08, 0.08, 0.05, 0xff4632, 12);
+  // Cargo containers stacked on deck.
+  for (let j = 0; j < 4; j++)
+    for (let k = 0; k < 2; k++)
+      p(
+        -0.52 + j * 0.62,
+        0.61,
+        k * 0.49 - 0.245,
+        0.57,
+        j % 2 ? 0.42 : 0.66,
+        0.44,
+        [coral, mint, amber, cream, glass][j + k],
+      );
+  for (let i = -2; i <= 2; i++)
+    p(-1.01, 1.13, i * 0.18, 0.03, 0.15, 0.03, cream);
+  // Radar & signal mast.
+  p(-1.2, 1.62, 0, 0.044, 0.72, 0.044, ink);
+  p(-1.2, 1.88, 0, 0.04, 0.045, 0.66, cream);
+  p(-1.2, 2.0, 0, 0.09, 0.09, 0.09, 0xffdf80, 12);
+  // Foremast at the bow.
+  p(1.56, 0.88, 0, 0.036, 0.78, 0.036, cream);
+  p(1.56, 1.28, 0, 0.075, 0.075, 0.075, 0xffe49c, 12);
+  // Side deck railings.
+  for (const a of [-1, 1]) {
+    for (let j = 0; j < 8; j++)
+      p(-1.66 + j * 0.44, 0.48, a * 0.52, 0.03, 0.16, 0.03, cream);
+    p(-0.12, 0.56, a * 0.52, 3.24, 0.03, 0.034, cream);
+  }
+  g.add(m.finish());
+  return g;
+}
