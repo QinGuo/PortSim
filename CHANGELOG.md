@@ -1,5 +1,22 @@
 # 版本记录（CHANGELOG）
 
+## [1.0.0-rc1 / 1.8.0-x1.20] - 2026-12-20
+
+### 发布候选整备（零源码改动）
+- **发行说明与产物校验（`RELEASE_NOTES.md`）**：整理离线/HTTP 启动方式、6 种航程、`GDD.md` 09 & 11–14 全闭环清单、内置资产清单（3 GLB + 21 WebP + 10 段 `cosyvoice-v3-flash` MP3）、10 个 `localStorage` 键清单及 `1.0` GA 放行门槛。
+  - `dist/index.html`：`2,830,600 B` / gzip `1,173,717 B`（SHA-256：`a17e0317cb0a9b829fceeea4c336f2aea955a1faba9d79a0070637b4a06389f6`）。
+  - `PortSim-1.8.0.zip`（未入库，`unzip -l` 仅含 `index.html`）：`1,173,858 B`（SHA-256：`32a02d8786d238532f86fa83f97ad6f46c65261b5f59a96b73b4b68659ef457d`）。
+- **一页纸玩家速查卡（`docs/QUICK_REFERENCE.md`）**：汇总身份与双底线、顶栏四大指标、每日三步、正交邻接与四区地形、新手三坑及镜头/光照/画质/声音操作。
+- **外部试玩与多端验收包（`docs/PLAYTEST_KIT.md`）**：提供 Part A（`three-mornings-blind-sheet.png` 5 人双盲判读表与 `<details>` 折叠答案）、Part B（新手首玩 `3–5 min` / `15–20 min` 节奏表）及 Part C（多端 10 分钟发热压测与 10 段离线 MP3 核验清单）。
+- **文档对齐（`README.md`）**：顶部新增 3 份 `1.0.0-rc1` 文档入口，并按 `daylight.ts` 实值补齐四档画质表（`节能 / 均衡 / 高画质 / 极致`）。
+- 创建本地附注标签 **`v1.0.0-rc1`**（未推送远程）。
+
+### 验收与校验
+- `npm test` **84/84 PASS**（`0.29 s`）；`npm run build` **PASS**（`1.19 s`）；`sha256sum -c` 双产物 **OK**；`http://127.0.0.1:18826/` **`HTTP 200`**（`Content-Length: 2830600`）。
+- Radeon 780M 实机复跑 **`smoke.mjs` / `standard.mjs` / `tutorial-check.mjs` 3/3 PASS**（零源码改动复用 `1.8.0-x1.19` 其余 16 套 GPU E2E 与 9 机位 `0.0%` SxS，合计 **19/19 全绿**）。
+
+---
+
 ## [未发布 / 1.8.0-x1.19] - 2026-12-20
 
 ### 新增与升级（图文指南防孤行排版、六航程对比表与三户原声自述）
