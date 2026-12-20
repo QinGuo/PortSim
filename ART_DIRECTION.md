@@ -88,3 +88,9 @@
 - **资产与文档**：[build_landmarks.py](file:///home/x1-lite/agy/PortSim/art/source/build_landmarks.py)、`art/runtime/harbor_landmarks.glb`（`157,460 B`，`0` images，20 节点）、[harbor_landmarks_spec.md](file:///home/x1-lite/agy/PortSim/art/docs/harbor_landmarks_spec.md)、[harbor_landmarks_sheet.png](file:///home/x1-lite/agy/PortSim/art/docs/harbor_landmarks_sheet.png)。
 - **覆盖地标**：`Landmark_Lighthouse`（红白灯塔+守塔人小屋）、`Landmark_Home`（7/5/2 层花园退台公寓）、`Landmark_Power`（共享 `Power_Towers` 双曲线冷却塔，`scale.y = 0.68 / 1.0` + 南向光伏阵）、`Landmark_Compute`（双错层风道机房+百叶+透明连廊，启停严格联动青光熄灭）。
 - **Blender `5.3` `BYTE_COLOR` 重要规范**：`bmesh.loops.layers.color` 写入的是 **sRGB `[0..1]`** 字节色（读取/导出 glTF `COLOR_0` 时自动转线性）。顶点色辅助函数必须使用 **`hex_srgb()`**，`hex_lin()` 仅用于 Principled BSDF 节点插座，防止双重线性化偏暗；统一对齐 `models.ts` 柔和海港色板（`#f3ebdd / #d16d4b / #71b7af / #ecab59 / #344e60 / #416e7e`）。
+
+### 微缩画质登顶专项规范（`1.8.0-x1.6`）
+- **无缝微表面细节纹理**：`finishes.ts` 程序化生成 `512×512` `microDetailTex`（`RG` 微法线、`B` 木纹/拉丝、`A` 孔隙粗糙度）+ Mikkelsen `grooveBump`，赋予花岗岩岸壁（含湿润潮线与海苔水线）、石材铺装砖、柚木栈道、雨水反光路面与拉丝金属细腻肌理。
+- **三维正交视差假室内（`INTERIOR_WINDOW_GLSL`）**：统一驱动 `windows()` 与精模 `Home_Windows_Glow` / `Lighthouse_Cottage_Glow`（吸顶灯晕、差异墙色、书架/挂画剪影、窗帘、白昼天空 Fresnel 反射）。
+- **第五座核心地标 `Landmark_Pavilion` & 烘焙 AO**：`build_landmarks.py` 新增快速接触/悬挑/邻域缝隙 AO 烘焙，升级前 4 座地标至 24 段/倒角细节，并制作东南滨海八角双层釉青瓦亭（`harbor_landmarks.glb` `276,464 B` / `0` images）。
+- **簇状植被、雕塑礁岩、碎钻波光与丁达尔光束**：6 团索引球瓣 `softCrown` + 3 层扇形 `softPine` + 樱花粉/银杏金空间哈希点缀；`sculptedRock`（`Icosahedron(0.52,1)` 沉积层理与劈裂面）；码头橡胶防撞轮胎护舷与连续压顶石；海面 `pow(N·H, 340)` 碎钻高光与蕾丝浪花；晨昏丁达尔体积光束（夜间严格归零）。

@@ -53,6 +53,11 @@ WIN_WARM = 0xffd580
 SOLAR_DK = 0x355b70
 BRASS = 0xd29c46
 COPPER = 0x3d887e
+SAKURA = 0xf2a8b8
+SAKURA_LT = 0xf6c2cf
+TEAL_ROOF = 0x3b8682
+TEAL_ROOF_DK = 0x2d6e6c
+VERMILION = 0xb85234
 
 def srgb_to_linear(c: float) -> float:
     return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
@@ -155,7 +160,47 @@ class VCMesh:
                 lp[self.cl] = rgba
         return created
 
-    def finalize(self, parent, mat, with_vc=True):
+    def finalize(self, parent, mat, with_vc=True, bake_ao=True):
+        if with_vc and bake_ao and len(self.bm.faces) > 0:
+            self.bm.verts.ensure_lookup_table()
+            self.bm.faces.ensure_lookup_table()
+            self.bm.normal_update()
+            # Spatial hash of face centers for fast local crevice/overhang AO baking
+            cell_sz = 0.85
+            grid = {}
+            for f in self.bm.faces:
+                c = f.calc_center_median()
+                key = (int(math.floor(c.x / cell_sz)), int(math.floor(c.y / cell_sz)), int(math.floor(c.z / cell_sz)))
+                grid.setdefault(key, []).append((c, f.normal.copy()))
+            for f in self.bm.faces:
+                for lp in f.loops:
+                    v = lp.vert
+                    p = v.co
+                    n = v.normal if v.normal.length > 1e-4 else f.normal
+                    # 1. Soft ground contact AO (z < 0.90 m)
+                    ao_g = 0.84 + 0.16 * min(1.0, max(0.0, p.z / 0.90))
+                    # 2. Downward-facing soffit darkening
+                    ao_s = 0.84 if n.z < -0.35 else (1.0 - 0.16 * max(0.0, -n.z - 0.05) / 0.30 if n.z < -0.05 else 1.0)
+                    # 3. Local spatial neighbor crevice AO (max 0.20 attenuation)
+                    kx, ky, kz = int(math.floor(p.x / cell_sz)), int(math.floor(p.y / cell_sz)), int(math.floor(p.z / cell_sz))
+                    occ = 0.0
+                    for ox in (-1, 0, 1):
+                        for oy in (-1, 0, 1):
+                            for oz in (0, 1):
+                                bucket = grid.get((kx + ox, ky + oy, kz + oz))
+                                if not bucket:
+                                    continue
+                                for fc, _fn in bucket:
+                                    d = fc - p
+                                    dist2 = d.length_squared
+                                    if 0.04 < dist2 < 0.68:
+                                        dotv = d.dot(n) / math.sqrt(dist2)
+                                        if dotv > 0.28:
+                                            occ += (dotv - 0.28) * (1.0 - dist2 / 0.68) * 0.045
+                    ao = max(0.68, min(1.0, ao_g * ao_s * (1.0 - min(0.20, occ))))
+                    col = lp[self.cl]
+                    lp[self.cl] = (col[0] * ao, col[1] * ao, col[2] * ao, col[3])
+
         mesh = bpy.data.meshes.new(self.name + "_Mesh")
         self.bm.to_mesh(mesh)
         self.bm.free()
@@ -222,6 +267,7 @@ def make_materials():
         "glow_home": make_glow("Mat_Glow_Home", WIN_WARM, 1.1),
         "glow_power": make_glow("Mat_Glow_Power", CYAN_GLOW, 1.1),
         "glow_compute": make_glow("Mat_Glow_Compute", CYAN_GLOW, 1.3),
+        "glow_pavilion": make_glow("Mat_Glow_Pavilion", WIN_WARM, 1.5),
     }
 
 
@@ -236,19 +282,29 @@ def build_lighthouse(mats):
     lens = VCMesh("Lighthouse_Lens_Glow")
     cottage_glow = VCMesh("Lighthouse_Cottage_Glow")
 
-    # Two-tier circular masonry seawall base
-    body.cyl((0, 0, -0.18), 3.45, 3.25, 2.25, STONE, segs=16, smooth=False)
-    body.cyl((0, 0, 1.00), 2.75, 2.65, 0.55, CONCRETE, segs=16, smooth=False)
-    # Stone coping rim & curved landing steps on +X / -Y facing harbor
+    # Two-tier circular masonry seawall base (smooth 24-seg)
+    body.cyl((0, 0, -0.18), 3.45, 3.25, 2.25, STONE, segs=24, smooth=True)
+    body.cyl((0, 0, 1.00), 2.75, 2.65, 0.55, CONCRETE, segs=24, smooth=True)
+    # Beveled stone landing steps + brass handrail descending toward harbor
     for st in range(4):
-        body.box((3.0 + st * 0.65, -1.25, 0.60 - st * 0.42), (0.85, 1.85, 0.46), STONE_DK if st % 2 else STONE)
-    det.cyl((2.75, 1.15, 1.48), 0.22, 0.18, 0.48, SLATE, segs=8)
-    det.cyl((2.75, 1.15, 1.72), 0.28, 0.28, 0.12, SLATE, segs=8)
-    # Coastal shrub tufts on terrace edge
-    for sx, sy, r in [(1.6, 2.1, 0.55), (-1.9, 2.2, 0.62), (2.1, -2.0, 0.48)]:
-        det.sphere((sx, sy, 1.38), (r, r * 0.9, r * 0.65), LEAF_LT, segs=6, rings=3)
+        sx, sy, sz = 3.0 + st * 0.65, -1.25, 0.60 - st * 0.42
+        body.box((sx, sy, sz), (0.85, 1.85, 0.46), STONE_DK if st % 2 else STONE, bevel=0.05)
+        for ry in (-0.82, 0.82):
+            det.cyl((sx, sy + ry, sz + 0.52), 0.055, 0.048, 0.82, BRASS, segs=6)
+    for ry in (-0.82, 0.82):
+        det.cyl((3.97, -1.25 + ry, 0.42), 0.05, 0.05, 2.45, BRASS, segs=6, rot=(0, 2.08, 0))
+    det.cyl((2.75, 1.15, 1.48), 0.22, 0.18, 0.48, SLATE, segs=10)
+    det.cyl((2.75, 1.15, 1.72), 0.28, 0.28, 0.12, SLATE, segs=10)
+    # Lush coastal flowering pink hydrangea/oleander clusters hugging seawall (04.png motif)
+    for sx, sy, sz, r in [
+        (1.65, 2.15, 1.38, 0.62), (-1.95, 2.25, 1.38, 0.68), (2.25, -2.05, 1.36, 0.54),
+        (-2.45, -2.35, 1.18, 0.58), (0.25, -2.75, 1.24, 0.46), (-0.85, -2.62, 1.30, 0.52),
+    ]:
+        det.sphere((sx, sy, sz), (r, r * 0.92, r * 0.62), LEAF_DK if sx < 0 else LEAF_LT, segs=7, rings=4)
+        for bx, by, bz, br in [(0.18, -0.18, 0.26, 0.28), (-0.22, 0.14, 0.22, 0.24), (0.04, 0.22, 0.30, 0.22)]:
+            det.sphere((sx + bx, sy + by, sz + bz), (br, br, br * 0.85), SAKURA if (int(abs(sx*10)) % 2 == 0) else SAKURA_LT, segs=6, rings=3)
 
-    # Tapered 12-sided alternating coral/ivory striped tower (z=1.1..10.0)
+    # Tapered 24-sided alternating coral/ivory striped tower (z=1.1..10.0)
     bands = [
         (1.10, 2.35, 2.15, 2.08, IVORY),
         (2.35, 4.15, 2.08, 1.96, CORAL),
@@ -258,11 +314,11 @@ def build_lighthouse(mats):
         (9.55, 10.05, 1.65, 1.64, CORAL_DK),
     ]
     for z0, z1, r0, r1, col in bands:
-        body.cyl((0, 0, (z0 + z1) * 0.5), r0, r1, z1 - z0, col, segs=12, smooth=True)
+        body.cyl((0, 0, (z0 + z1) * 0.5), r0, r1, z1 - z0, col, segs=24, smooth=True)
 
-    # Maritime recessed timber door on +X/-Y side + stone lintel
-    body.box((1.98, -0.58, 2.05), (0.38, 0.95, 1.65), TIMBER, rot=(0, 0, -0.28))
-    det.box((2.02, -0.58, 2.94), (0.48, 1.15, 0.24), STONE, rot=(0, 0, -0.28))
+    # Maritime recessed timber door on +X/-Y side + beveled stone lintel
+    body.box((1.98, -0.58, 2.05), (0.38, 0.95, 1.65), TIMBER, rot=(0, 0, -0.28), bevel=0.04)
+    det.box((2.02, -0.58, 2.94), (0.48, 1.15, 0.24), STONE, rot=(0, 0, -0.28), bevel=0.04)
     det.box((2.18, -0.25, 1.98), (0.10, 0.12, 0.12), BRASS, rot=(0, 0, -0.28))
 
     # 3 vertical brass-framed porthole slit windows ascending tower
@@ -272,40 +328,43 @@ def build_lighthouse(mats):
         det.box((wr + 0.06, 0.0, wz + 0.48), (0.22, 0.68, 0.10), BRASS)
         det.box((wr + 0.06, 0.0, wz - 0.48), (0.22, 0.68, 0.10), BRASS)
 
-    # Cantilevered gallery deck + dark iron railing
-    body.cyl((0, 0, 9.95), 1.85, 2.48, 0.48, IVORY, segs=12)
-    body.cyl((0, 0, 10.30), 2.55, 2.55, 0.34, SLATE, segs=12)
-    for j in range(8):
-        a = (j * 2.0 * math.pi) / 8.0
+    # Cantilevered gallery deck (24-seg) + dark iron railing
+    body.cyl((0, 0, 9.95), 1.85, 2.48, 0.48, IVORY, segs=24)
+    body.cyl((0, 0, 10.30), 2.55, 2.55, 0.34, SLATE, segs=24)
+    for j in range(10):
+        a = (j * 2.0 * math.pi) / 10.0
         px, py = math.cos(a) * 2.38, math.sin(a) * 2.38
-        det.box((px, py, 10.95), (0.12, 0.12, 1.15), SLATE)
-        det.box((px, py, 11.52), (0.14, 1.92, 0.12), SLATE, rot=(0, 0, a))
+        det.box((px, py, 10.95), (0.10, 0.10, 1.15), SLATE)
+        det.box((px, py, 11.52), (0.12, 1.56, 0.10), SLATE, rot=(0, 0, a))
 
     # Lantern room mullions + transparent glass cylinder
-    glass.cyl((0, 0, 11.565), 1.54, 1.54, 2.30, 0xaad6df, segs=10, cap=False, smooth=True)
-    for j in range(5):
-        a = (j * 2.0 * math.pi) / 5.0
-        det.box((math.cos(a) * 1.56, math.sin(a) * 1.56, 11.565), (0.14, 0.14, 2.38), SLATE)
+    glass.cyl((0, 0, 11.565), 1.54, 1.54, 2.30, 0xaad6df, segs=16, cap=False, smooth=True)
+    for j in range(6):
+        a = (j * 2.0 * math.pi) / 6.0
+        det.box((math.cos(a) * 1.56, math.sin(a) * 1.56, 11.565), (0.12, 0.12, 2.38), SLATE)
 
     # Glowing multi-ring Fresnel lens drum centered at z = 11.565 m (Three.js y = 2.57!)
-    lens.cyl((0, 0, 11.565), 1.05, 1.05, 1.65, GOLD_GLOW, segs=12)
-    lens.cyl((0, 0, 11.565), 1.18, 1.18, 0.48, GOLD_GLOW, segs=12)
+    lens.cyl((0, 0, 11.565), 1.05, 1.05, 1.65, GOLD_GLOW, segs=16)
+    lens.cyl((0, 0, 11.565), 1.18, 1.18, 0.48, GOLD_GLOW, segs=16)
 
-    # Ribbed coral-copper cupola dome + vent ball + spire + weathervane
+    # Smooth 24-seg ribbed coral-copper cupola dome + brass vent ball + weathervane
     dome_prof = [(1.72, 12.70), (2.22, 12.88), (2.05, 13.45), (1.35, 14.12), (0.55, 14.55), (0.08, 14.70)]
-    body.ring_lathe((0, 0), dome_prof, CORAL, segs=14, cap_top=True, cap_bot=True)
-    det.sphere((0, 0, 14.78), (0.38, 0.38, 0.34), BRASS, segs=8, rings=5)
-    det.cyl((0, 0, 15.60), 0.08, 0.05, 1.65, SLATE, segs=6)
+    body.ring_lathe((0, 0), dome_prof, CORAL, segs=24, cap_top=True, cap_bot=True)
+    det.sphere((0, 0, 14.78), (0.38, 0.38, 0.34), BRASS, segs=10, rings=6)
+    det.cyl((0, 0, 15.60), 0.08, 0.05, 1.65, SLATE, segs=8)
     det.box((0.55, 0.0, 15.95), (1.10, 0.08, 0.52), CORAL)
 
-    # Whitewashed keeper's cottage beside lighthouse (x = -3.5, y = -0.63)
+    # Beveled whitewashed keeper's cottage beside lighthouse + coral lifebuoy ring
     cx, cy = -3.55, -0.63
-    body.box((cx, cy, 1.48), (3.05, 2.65, 2.15), IVORY, bevel=0.0)
-    body.box((cx, cy - 0.72, 2.82), (3.45, 1.75, 0.34), CORAL, rot=(0.48, 0, 0))
-    body.box((cx, cy + 0.72, 2.82), (3.45, 1.75, 0.34), CORAL, rot=(-0.48, 0, 0))
-    body.box((cx, cy, 3.16), (3.48, 0.24, 0.20), IVORY)
-    body.box((cx - 0.95, cy + 0.35, 3.15), (0.48, 0.48, 0.98), STONE_DK)
-    cottage_glow.box((cx, cy - 1.34, 1.52), (0.98, 0.14, 0.85), WIN_WARM)
+    body.box((cx, cy, 1.48), (3.05, 2.65, 2.15), IVORY, bevel=0.05)
+    body.box((cx, cy - 0.72, 2.82), (3.45, 1.75, 0.34), CORAL, rot=(0.48, 0, 0), bevel=0.04)
+    body.box((cx, cy + 0.72, 2.82), (3.45, 1.75, 0.34), CORAL, rot=(-0.48, 0, 0), bevel=0.04)
+    body.box((cx, cy, 3.16), (3.48, 0.24, 0.20), IVORY, bevel=0.03)
+    body.box((cx - 0.95, cy + 0.35, 3.15), (0.48, 0.48, 0.98), STONE_DK, bevel=0.03)
+    # Coral/white lifebuoy ring mounted on harbor-facing keeper wall
+    det.cyl((cx + 0.92, cy - 1.38, 1.56), 0.34, 0.34, 0.12, CORAL, segs=10, rot=(math.pi * 0.5, 0, 0))
+    det.cyl((cx + 0.92, cy - 1.39, 1.56), 0.18, 0.18, 0.15, IVORY, segs=10, rot=(math.pi * 0.5, 0, 0))
+    cottage_glow.box((cx - 0.15, cy - 1.34, 1.52), (0.98, 0.14, 0.85), WIN_WARM)
     cottage_glow.box((cx - 1.54, cy, 1.52), (0.14, 0.82, 0.72), WIN_WARM)
 
     body.finalize(root, mats["solid"])
@@ -339,9 +398,9 @@ def build_home(mats):
             z = 1.75 + i * fh
             cut = 0.78 if (floors >= 5 and i >= floors - 2) else 1.0
             bw, bd = w * cut, d * cut
-            # Core body + crisp architectural cornice slab
+            # Core body + beveled architectural cornice slab
             body.box((cx, cy, z), (bw, bd, fh - 0.14), SLATE_MD)
-            body.box((cx, cy, z + fh * 0.44), (bw + 0.48, bd + 0.48, 0.42), accent if i == floors - 1 else IVORY, bevel=0.0)
+            body.box((cx, cy, z + fh * 0.44), (bw + 0.48, bd + 0.48, 0.42), accent if i == floors - 1 else IVORY, bevel=0.06)
             # Pine-teal vertical frame pilasters & glowing recessed window quads on South (-Y) & East (+X)
             for k in (-1, 1):
                 wx = cx + k * bw * 0.28
@@ -361,16 +420,19 @@ def build_home(mats):
                     qy = wy + bd * 0.10
                     hd, hh = bd * 0.075, 0.46
                     win.quad((qx, qy - hd, z - 0.04 - hh), (qx, qy + hd, z - 0.04 - hh), (qx, qy + hd, z - 0.04 + hh), (qx, qy - hd, z - 0.04 + hh), WIN_WARM)
-            # Garden terrace balcony + timber louver railing + continuous lush planter box
+            # Garden terrace balcony + timber louver railing + continuous lush planter box (with pink blossoms)
             if i % 2 == 1:
                 by = cy - bd * 0.5 - 0.55
-                body.box((cx, by, z - 0.62), (bw * 0.94, 1.15, 0.28), IVORY, bevel=0.0)
+                body.box((cx, by, z - 0.62), (bw * 0.94, 1.15, 0.28), IVORY, bevel=0.05)
                 det.box((cx, by - 0.52, z - 0.22), (bw * 0.92, 0.12, 0.14), TIMBER)
                 det.box((cx, by - 0.15, z - 0.08), (bw * 0.78, 0.66, 0.64), LEAF_LT if i % 4 == 1 else LEAF_DK)
+                if i % 4 == 1:
+                    det.sphere((cx - bw * 0.22, by - 0.18, z + 0.30), (0.34, 0.28, 0.24), SAKURA, segs=6, rings=3)
+                    det.sphere((cx + bw * 0.24, by - 0.18, z + 0.28), (0.30, 0.26, 0.22), SAKURA_LT, segs=6, rings=3)
         # Rooftop garden, timber shade pergola & solar hot-water panels
         top_z = 1.75 + floors * fh - 0.85
-        body.box((cx, cy, top_z + 0.32), (w * 0.60, d * 0.58, 0.65), IVORY, bevel=0.0)
-        body.box((cx - w * 0.12, cy + 0.1, top_z + 0.95), (w * 0.30, d * 0.28, 0.95), accent)
+        body.box((cx, cy, top_z + 0.32), (w * 0.60, d * 0.58, 0.65), IVORY, bevel=0.06)
+        body.box((cx - w * 0.12, cy + 0.1, top_z + 0.95), (w * 0.30, d * 0.28, 0.95), accent, bevel=0.05)
         if floors >= 5:
             det.box((cx + w * 0.14, cy - 0.35, top_z + 0.72), (w * 0.26, d * 0.30, 0.18), LEAF_LT)
             # Timber shade pergola
@@ -407,11 +469,11 @@ def build_power(mats):
     det = VCMesh("Power_Detail")
     glow = VCMesh("Power_Tower_Glow")
 
-    # Unified concrete foundation apron (matches Lot 3 footprint)
-    apron.box((0.0, -0.22, 0.18), (13.4, 12.6, 0.36), CONCRETE, bevel=0.0)
+    # Unified beveled concrete foundation apron (matches Lot 3 footprint)
+    apron.box((0.0, -0.22, 0.18), (13.4, 12.6, 0.36), CONCRETE, bevel=0.06)
 
     def add_hyperbolic_tower(vm: VCMesh, tx: float, ty: float, h: float):
-        # Classic flared base -> narrow throat -> slight flare top
+        # Classic flared base -> narrow throat -> slight flare top (silky 24-seg)
         prof = [
             (2.70, 0.55),
             (2.22, h * 0.28),
@@ -421,19 +483,24 @@ def build_power(mats):
             (1.88, h),
             (1.75, h - 0.55),
         ]
-        vm.ring_lathe((tx, ty), prof, IVORY, segs=10, cap_top=False, cap_bot=False, smooth=True)
+        vm.ring_lathe((tx, ty), prof, IVORY, segs=24, cap_top=False, cap_bot=False, smooth=True)
+        # Slender exterior structural meridian ribs catching sunlight
+        for r_idx in range(12):
+            ang = (r_idx * 2.0 * math.pi) / 12.0
+            rx, ry = tx + math.cos(ang) * 2.12, ty + math.sin(ang) * 2.12
+            vm.box((rx, ry, h * 0.50), (0.09, 0.10, h * 0.82), CONCRETE, rot=(0, 0, ang))
         # Crisp coral & mint warning bands standing proud of the concave hyperbolic shell
-        vm.cyl((tx, ty, h - 0.52), 2.30, 2.34, 0.56, CORAL, segs=10, smooth=True)
-        vm.cyl((tx, ty, h - 1.75), 2.18, 2.24, 0.52, MINT, segs=10, smooth=True)
+        vm.cyl((tx, ty, h - 0.52), 2.30, 2.34, 0.56, CORAL, segs=24, smooth=True)
+        vm.cyl((tx, ty, h - 1.75), 2.18, 2.24, 0.52, MINT, segs=24, smooth=True)
         # Dark base concrete collar & diagonal air-intake V-struts
-        vm.cyl((tx, ty, 0.45), 2.85, 2.75, 0.46, STEEL, segs=10, smooth=False)
+        vm.cyl((tx, ty, 0.45), 2.85, 2.75, 0.46, STEEL, segs=20, smooth=True)
         for j in range(6):
             a = (j * 2.0 * math.pi) / 6.0
             sx, sy = tx + math.cos(a) * 2.52, ty + math.sin(a) * 2.52
             vm.box((sx, sy, 0.52), (0.20, 0.20, 0.88), STEEL, rot=(0.25, 0.0, a))
         # Dark recessed interior fan hub & radial blades
-        vm.cyl((tx, ty, h - 0.38), 1.72, 1.72, 0.14, SLATE, segs=10)
-        vm.cyl((tx, ty, h - 0.22), 0.45, 0.42, 0.32, IVORY, segs=6)
+        vm.cyl((tx, ty, h - 0.38), 1.72, 1.72, 0.14, SLATE, segs=20)
+        vm.cyl((tx, ty, h - 0.22), 0.45, 0.42, 0.32, IVORY, segs=10)
         for b in range(3):
             a = (b * 2.0 * math.pi) / 3.0
             vm.box((tx + math.cos(a) * 0.92, ty + math.sin(a) * 0.92, h - 0.26), (1.15, 0.28, 0.10), STEEL_LT, rot=(0.18, 0, a))
@@ -442,15 +509,21 @@ def build_power(mats):
     for tx in (-3.375, 2.925):
         add_hyperbolic_tower(upg_t, tx, 2.07, 12.2)
         # Cyan-mint status ring glow near base throat (proud of shell so clearly readable)
-        glow.cyl((tx, 2.07, 3.2), 2.24, 2.24, 0.26, CYAN_GLOW, segs=12, cap=False)
+        glow.cyl((tx, 2.07, 3.2), 2.24, 2.24, 0.26, CYAN_GLOW, segs=20, cap=False)
 
-    # Overhead mint coolant bridge pipe + flange collars
-    apron.cyl((-0.225, 2.07, 4.95), 0.32, 0.32, 4.85, MINT, segs=8, rot=(0, math.pi * 0.5, 0))
+    # Overhead mint coolant bridge pipe + brass/coral steam valve wheels
+    apron.cyl((-0.225, 2.07, 4.95), 0.32, 0.32, 4.85, MINT, segs=12, rot=(0, math.pi * 0.5, 0))
     for fx in (-1.35, -0.225, 0.90):
-        det.cyl((fx, 2.07, 4.95), 0.42, 0.42, 0.18, SLATE, segs=8, rot=(0, math.pi * 0.5, 0))
+        det.cyl((fx, 2.07, 4.95), 0.42, 0.42, 0.18, BRASS, segs=10, rot=(0, math.pi * 0.5, 0))
+    # East-side brass & mint steam manifold pipes with coral valve wheels (01.png motif)
+    det.cyl((5.45, 2.85, 2.85), 0.22, 0.22, 4.8, BRASS, segs=8)
+    det.cyl((5.45, 2.05, 3.25), 0.18, 0.18, 3.8, MINT, segs=8)
+    det.cyl((4.25, 2.85, 4.95), 0.20, 0.20, 2.6, BRASS, segs=8, rot=(0, math.pi * 0.5, 0))
+    for vy in (2.05, 2.85):
+        det.cyl((5.85, vy, 2.35), 0.42, 0.42, 0.10, CORAL, segs=10, rot=(0, math.pi * 0.5, 0))
 
     # East transformer substation with ceramic HV insulators & beacon
-    apron.box((5.65, 0.35, 1.38), (1.52, 2.25, 1.98), STEEL, bevel=0.0)
+    apron.box((5.65, 0.35, 1.38), (1.52, 2.25, 1.98), STEEL, bevel=0.05)
     for iy in (-0.30, 0.35, 1.00):
         det.cyl((5.65, iy, 2.65), 0.18, 0.14, 0.72, IVORY, segs=6)
     det.box((5.65, -0.60, 3.05), (0.36, 0.36, 0.36), AMBER, smooth=True)
@@ -481,11 +554,11 @@ def build_compute(mats):
     glass = VCMesh("Compute_Skybridge_Glass")
     glow = VCMesh("Compute_Status_Glow")
 
-    # Stepped chamfered concrete foundation plinth + shadow reveal + entry steps
-    body.box((0.0, 0.0, 0.28), (13.4, 12.9, 0.56), IVORY, bevel=0.0)
+    # Stepped beveled concrete foundation plinth + shadow reveal + entry steps
+    body.box((0.0, 0.0, 0.28), (13.4, 12.9, 0.56), IVORY, bevel=0.06)
     body.box((0.0, 0.0, 0.68), (12.8, 12.3, 0.26), SLATE)
     for st in range(2):
-        body.box((-4.3 + st * 0.55, -6.55, 0.18 + st * 0.22), (2.05, 0.95 - st * 0.35, 0.28), IVORY)
+        body.box((-4.3 + st * 0.55, -6.55, 0.18 + st * 0.22), (2.05, 0.95 - st * 0.35, 0.28), IVORY, bevel=0.03)
 
     # Twin asymmetric modular server wings with recessed acoustic wind ducts & vertical louvers
     wings = [
@@ -493,12 +566,12 @@ def build_compute(mats):
         ( 3.87, -0.54, 4.30, 9.3, 7.3),
     ]
     for wx, wy, ww, wd, wh in wings:
-        body.box((wx, wy, 0.82 + wh * 0.5), (ww, wd, wh), SLATE, bevel=0.0)
-        # Anodized ivory cornice crown & steel base skirt
-        body.box((wx, wy, 0.82 + wh + 0.34), (ww + 0.52, wd + 0.52, 0.68), IVORY, bevel=0.0)
-        body.box((wx, wy, 1.16), (ww + 0.30, wd + 0.30, 0.52), STEEL)
+        body.box((wx, wy, 0.82 + wh * 0.5), (ww, wd, wh), SLATE, bevel=0.05)
+        # Anodized ivory beveled cornice crown & steel base skirt
+        body.box((wx, wy, 0.82 + wh + 0.34), (ww + 0.52, wd + 0.52, 0.68), IVORY, bevel=0.06)
+        body.box((wx, wy, 1.16), (ww + 0.30, wd + 0.30, 0.52), STEEL, bevel=0.03)
         # Acoustic wind-duct intake recess on front (-Y) face
-        body.box((wx, wy - wd * 0.5 - 0.08, 0.82 + wh * 0.52), (1.75, 0.22, wh * 0.68), STEEL_LT)
+        body.box((wx, wy - wd * 0.5 - 0.08, 0.82 + wh * 0.52), (1.75, 0.22, wh * 0.68), STEEL_LT, bevel=0.02)
         # Vertical cooling louver fins along outer flank
         out_x = wx - (ww * 0.5 + 0.12) if wx < 0 else wx + (ww * 0.5 + 0.12)
         for q in (-2, -1, 0, 1, 2):
@@ -510,8 +583,8 @@ def build_compute(mats):
 
     # Translucent glass skybridge gallery joining twin wings
     glass.box((0.0, -0.18, 5.20), (4.10, 3.85, 2.25), 0xaad6df)
-    body.box((0.0, -0.18, 6.45), (4.25, 4.10, 0.36), IVORY, bevel=0.0)
-    body.box((0.0, -0.18, 3.95), (4.25, 4.10, 0.36), IVORY, bevel=0.0)
+    body.box((0.0, -0.18, 6.45), (4.25, 4.10, 0.36), IVORY, bevel=0.05)
+    body.box((0.0, -0.18, 3.95), (4.25, 4.10, 0.36), IVORY, bevel=0.05)
     for bx in (-1.05, 0.0, 1.05):
         det.box((bx, -2.14, 5.20), (0.16, 0.16, 2.15), IVORY)
 
@@ -530,7 +603,8 @@ def build_compute(mats):
 
     # Overhead mint/copper coolant pipe manifold bridging the wings
     for py in (0.99, -1.08):
-        det.cyl((0.0, py, 7.65), 0.22, 0.22, 7.8, MINT, segs=6, rot=(0, math.pi * 0.5, 0))
+        det.cyl((0.0, py, 7.65), 0.22, 0.22, 7.8, MINT, segs=8, rot=(0, math.pi * 0.5, 0))
+        det.cyl((0.0, py, 7.65), 0.28, 0.28, 0.16, BRASS, segs=8, rot=(0, math.pi * 0.5, 0))
         for px in (-1.85, 1.85):
             det.cyl((px, py, 6.95), 0.14, 0.14, 1.40, SLATE, segs=6)
 
@@ -542,6 +616,91 @@ def build_compute(mats):
     det.finalize(root, mats["solid"])
     glass.finalize(root, mats["glass"], with_vc=False)
     glow.finalize(root, mats["glow_compute"], with_vc=False)
+    return root
+
+
+# ---------------------------------------------------------------------------
+# 5. Landmark_Pavilion (Lot 11 SE waterfront octagonal pagoda pavilion)
+# ---------------------------------------------------------------------------
+def build_pavilion(mats):
+    root = make_empty("Landmark_Pavilion")
+    body = VCMesh("Pavilion_Body")
+    det = VCMesh("Pavilion_Detail")
+    glow = VCMesh("Pavilion_Lantern_Glow")
+
+    # Two-tier octagonal stone plinth + warm timber deck
+    body.cyl((0, 0, 0.16), 4.65, 4.55, 0.34, STONE, segs=8, smooth=False)
+    body.cyl((0, 0, 0.44), 4.18, 4.12, 0.26, TIMBER_LT, segs=8, smooth=False)
+    # South-facing (-Y) stone entrance steps with low cheek blocks
+    body.box((0, -4.65, 0.14), (2.45, 0.92, 0.28), IVORY, bevel=0.04)
+    body.box((0, -4.25, 0.30), (2.25, 0.65, 0.24), STONE, bevel=0.04)
+    for sx in (-1.32, 1.32):
+        det.box((sx, -4.55, 0.30), (0.24, 1.05, 0.48), STONE_DK, bevel=0.03)
+
+    # 8 vermilion columns on carved ivory stone drum bases + eaves hanging lanterns
+    for a_idx in range(8):
+        ang = (a_idx * math.pi) / 4.0 + math.pi / 8.0
+        cx, cy = math.cos(ang) * 3.05, math.sin(ang) * 3.05
+        det.cyl((cx, cy, 0.66), 0.30, 0.28, 0.22, IVORY, segs=10)
+        body.cyl((cx, cy, 2.38), 0.19, 0.17, 3.25, VERMILION, segs=10, smooth=True)
+        det.cyl((cx, cy, 3.92), 0.24, 0.22, 0.22, BRASS, segs=10)
+        # Hanging warm eaves lantern outside each column
+        lx, ly = math.cos(ang) * 3.72, math.sin(ang) * 3.72
+        det.cyl((lx, ly, 3.82), 0.03, 0.03, 0.32, SLATE, segs=6)
+        glow.sphere((lx, ly, 3.55), (0.24, 0.24, 0.30), WIN_WARM, segs=8, rings=5)
+
+    # Carved timber lattice balustrades on 6 bays (leave South & North entry bays open)
+    for a_idx in range(8):
+        if a_idx in (1, 5):  # North (+Y) & South (-Y) bays open
+            continue
+        ang0 = (a_idx * math.pi) / 4.0 + math.pi / 8.0
+        ang1 = ((a_idx + 1) * math.pi) / 4.0 + math.pi / 8.0
+        mid = (ang0 + ang1) * 0.5
+        mx, my = math.cos(mid) * 2.86, math.sin(mid) * 2.86
+        rot_z = mid + math.pi * 0.5
+        body.box((mx, my, 1.32), (2.15, 0.16, 0.14), VERMILION, rot=(0, 0, rot_z), bevel=0.02)
+        det.box((mx, my, 0.96), (2.05, 0.10, 0.56), TIMBER, rot=(0, 0, rot_z))
+        for b in (-0.65, 0.0, 0.65):
+            det.box((mx + math.cos(rot_z) * b, my + math.sin(rot_z) * b, 0.96), (0.10, 0.14, 0.58), IVORY, rot=(0, 0, rot_z))
+
+    # Interior tea table, curved timber bench & brass estuary viewing telescope
+    det.cyl((0.0, 0.0, 1.05), 0.85, 0.82, 0.14, STONE, segs=10)
+    det.cyl((0.0, 0.0, 0.76), 0.34, 0.42, 0.48, STONE_DK, segs=10)
+    det.box((0.0, 1.65, 1.06), (2.85, 0.72, 0.18), TIMBER_LT, bevel=0.03)
+    for bx in (-1.05, 1.05):
+        det.box((bx, 1.65, 0.78), (0.18, 0.58, 0.42), SLATE)
+    # Brass tripod telescope angled South-West toward harbor channel
+    det.cyl((1.35, -1.55, 1.26), 0.06, 0.05, 1.38, SLATE, segs=6)
+    det.cyl((1.42, -1.78, 1.98), 0.14, 0.18, 0.95, BRASS, segs=10, rot=(1.32, 0.0, 0.35))
+
+    # Double-tier sweeping glazed turquoise octagonal pagoda roofs with ivory fascia soffits
+    body.cyl((0, 0, 4.18), 4.72, 4.55, 0.24, IVORY, segs=8, smooth=False)
+    low_roof = [(4.98, 4.22), (4.20, 4.78), (2.85, 5.55), (2.35, 5.88)]
+    body.ring_lathe((0, 0), low_roof, TEAL_ROOF, segs=8, cap_top=True, cap_bot=True, smooth=False)
+    # Upper lantern neck + coffered warm ceiling glow
+    body.cyl((0, 0, 6.08), 2.52, 2.52, 0.36, IVORY, segs=8, smooth=False)
+    glow.cyl((0, 0, 5.86), 2.15, 2.15, 0.14, WIN_WARM, segs=8, cap=True)
+    # Upper roof tier
+    up_roof = [(3.18, 6.26), (2.45, 6.76), (1.32, 7.45), (0.55, 7.82)]
+    body.ring_lathe((0, 0), up_roof, TEAL_ROOF_DK, segs=8, cap_top=True, cap_bot=True, smooth=False)
+
+    # 8 raised ceramic hip ribs & upturned eaves corner finials on both tiers
+    for a_idx in range(8):
+        ang = (a_idx * math.pi) / 4.0
+        ca, sa = math.cos(ang), math.sin(ang)
+        det.box((ca * 3.66, sa * 3.66, 5.09), (3.08, 0.16, 0.18), IVORY, rot=(0, 0.56, ang))
+        det.sphere((ca * 4.96, sa * 4.96, 4.34), (0.20, 0.14, 0.24), AMBER, segs=6, rings=3)
+        det.box((ca * 1.86, sa * 1.86, 7.08), (3.02, 0.14, 0.15), IVORY, rot=(0, 0.53, ang))
+        det.sphere((ca * 3.15, sa * 3.15, 6.38), (0.16, 0.12, 0.20), AMBER, segs=6, rings=3)
+
+    # Gilded brass lotus-gourd finial spire
+    det.cyl((0, 0, 8.02), 0.72, 0.45, 0.34, BRASS, segs=12)
+    det.sphere((0, 0, 8.46), (0.42, 0.42, 0.48), BRASS, segs=10, rings=6)
+    det.cyl((0, 0, 9.18), 0.14, 0.04, 1.05, BRASS, segs=8)
+
+    body.finalize(root, mats["solid"])
+    det.finalize(root, mats["solid"])
+    glow.finalize(root, mats["glow_pavilion"], with_vc=False)
     return root
 
 
@@ -592,10 +751,11 @@ def render_sheet(roots):
                 ch.hide_render = not vis
 
     shots = [
-        ("Landmark_Lighthouse", (14, -17, 13.5), (0, 0, 6.2), "红白灯塔 + 菲涅尔透镜玻璃灯笼 + 守塔人小屋"),
-        ("Landmark_Home",       (18, -22, 16.5), (0, 0, 6.0), "花园退台公寓（7/5/2 层 + 屋顶木廊与光伏）"),
-        ("Landmark_Power",      (18, -21, 14.5), (0, 0, 4.6), "双曲线冷却塔电站（升级版 + 冷却桥 + 光伏阵）"),
-        ("Landmark_Compute",    (19, -22, 15.0), (0, 0, 5.2), "边缘算力站（风道/百叶/玻璃连廊/冷水机组）"),
+        ("Landmark_Lighthouse", (14, -17, 13.5), (0, 0, 6.2), "红白灯塔 + 粉绣球海堤 + 救生圈小屋"),
+        ("Landmark_Home",       (18, -22, 16.5), (0, 0, 6.0), "花园退台公寓（倒角挑檐 + 樱花阳台）"),
+        ("Landmark_Power",      (18, -21, 14.5), (0, 0, 4.6), "24段双曲线冷却塔 + 竖肋 + 黄铜阀组"),
+        ("Landmark_Compute",    (19, -22, 15.0), (0, 0, 5.2), "边缘算力站（倒角外壳 + 冷却百叶 + 连廊）"),
+        ("Landmark_Pavilion",   (12, -14, 10.5), (0, 0, 3.8), "八角双层滨海亭（戗脊/翘角/鎏金葫芦顶）"),
     ]
     imgs = []
     for rname, loc, tgt, label in shots:
@@ -615,19 +775,37 @@ def render_sheet(roots):
     for lo in lights:
         bpy.data.objects.remove(lo, do_unlink=True)
 
-    sheet = Image.new("RGB", (1320, 1400), (246, 241, 232))
+    # 3x2 studio sheet (5 landmarks + metadata card)
+    sheet = Image.new("RGB", (1968, 1400), (246, 241, 232))
     draw = ImageDraw.Draw(sheet)
     fp_font = "/usr/share/fonts/google-noto-sans-cjk-vf-fonts/NotoSansCJK-VF.ttc"
     f_t = ImageFont.truetype(fp_font, 32); f_t.set_variation_by_axes([700])
     f_s = ImageFont.truetype(fp_font, 20); f_s.set_variation_by_axes([700])
-    draw.text((24, 18), "PortSim Task D · 四大核心地标精模设定图（零贴图顶点色 COLOR_0 + Meshopt）", fill=(28, 42, 54), font=f_t)
+    f_m = ImageFont.truetype(fp_font, 22); f_m.set_variation_by_axes([500])
+    draw.text((24, 18), "PortSim 1.8.0-x1.6 · 五大核心地标精模设定图（倒角 / 烘焙 AO / 零贴图 COLOR_0 + Meshopt）", fill=(28, 42, 54), font=f_t)
     for i, (fp, label) in enumerate(imgs):
         im = Image.open(fp).convert("RGB")
-        col, row = i % 2, i // 2
+        col, row = i % 3, i // 3
         x0, y0 = 16 + col * 648, 76 + row * 658
         sheet.paste(im, (x0, y0))
         draw.rectangle((x0, y0 + 592, x0 + 640, y0 + 640), fill=(26, 42, 56))
         draw.text((x0 + 16, y0 + 603), label, fill=(255, 245, 228), font=f_s)
+    # 6th slot: craft spec card
+    cx0, cy0 = 16 + 2 * 648, 76 + 658
+    draw.rectangle((cx0, cy0, cx0 + 640, cy0 + 640), fill=(28, 46, 60))
+    specs = [
+        "微缩画质登顶专项 · 资产规范",
+        "──────────────────────",
+        "• 引擎管线：Blender 5.3 -> Meshopt GLB",
+        "• 材质方案：零外部贴图 + 烘焙接触/缝隙 AO",
+        "• 运行着色：512² 三平面微法线与粗糙度扰动",
+        "• 窗景表现：三维正交视差假室内 + 玻璃反射",
+        "• 植被升级：簇状球化法线 + 樱花/银杏 SSS",
+        "• 海洋氛围：碎钻波光 + 泡沫蕾丝 + 丁达尔光束",
+        "• 目标帧率：Radeon 780M 46–60 FPS (高画质)",
+    ]
+    for si, line in enumerate(specs):
+        draw.text((cx0 + 44, cy0 + 120 + si * 46), line, fill=(243, 235, 221) if si > 0 else (255, 207, 112), font=f_t if si == 0 else f_m)
     sheet.save(SHEET_PATH)
     print(f"Saved landmarks contact sheet: {SHEET_PATH}")
 
@@ -685,6 +863,7 @@ def main():
         build_home(mats),
         build_power(mats),
         build_compute(mats),
+        build_pavilion(mats),
     ]
     render_sheet(roots)
     bpy.ops.wm.save_as_mainfile(filepath=BLEND_PATH)

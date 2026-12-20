@@ -1,5 +1,24 @@
 # 版本记录（CHANGELOG）
 
+## [未发布 / 1.8.0-x1.6] - 2026-12-19
+
+### 新增与升级（微缩画质登顶专项 · Ultra Miniature Polish）
+- `finishes.ts`：程序化合成无缝 **`512×512` `microDetailTex`**（`RG` 微法线、`B` 木纹/拉丝、`A` 孔隙粗糙度，`0 B` 包体增量、`+1.33 MB` VRAM），加入 `aShade` 顶点腔体 AO、三平面微法线与 Mikkelsen `grooveBump`（花岗岩岸壁含湿润潮线与海苔水线、石材铺装砖广场、柚木栈道、雨水反光沥青、拉丝金属、樱花/叶片 SSS 逆光透射）；新增共用 **`INTERIOR_WINDOW_GLSL` 三维正交视差假室内**（修复末尾换行以确保 `MeshStandardMaterial` 编译零报错）。
+- `art/source/build_landmarks.py` & `landmarks.ts`：新增快速接触/悬挑/邻域缝隙 AO 烘焙；升级前 4 座地标（24 段圆滑灯塔+黄铜扶手+粉色海堤绣球花+救生圈、倒角退台公寓樱花阳台、24 段带竖肋+黄铜/薄荷蒸汽管汇与珊瑚阀轮的双曲线电站、倒角算力站）；新增第 5 座核心地标 **东南八角双层釉青瓦滨海亭 `Landmark_Pavilion`**（修正戗脊倾角，含石桌茶凳/望远镜/8 盏暖灯笼）。`harbor_landmarks.glb` 升级为 **`276,464 B`**（`images: 0`，24 节点）；精模住宅与守塔人小屋窗景接入三维假室内。
+- `models.ts` / `coast.ts` / `harbor.ts`：升级宫崎骏风 **6 团索引球瓣 `softCrown`** + **3 层 10 段扇形 `softPine`** + 空间哈希樱花粉/银杏金点缀（严格保留 `m.rand()`）、**`sculptedRock`**（`Icosahedron(0.52,1)` 沉积层理与劈裂面）；码头增加连续花岗岩压顶石与重型橡胶防撞轮胎护舷；地形材质接入湿润潮汐沙滩与陡坡岩层肌理；地块 11 挂载 `Landmark_Pavilion` 并支持统一 `精模店面 / 原版方块` 切换与 `?landmarks=fail` 回退。
+- `optics.ts`：水体叠加双频毛细微法线、`pow(N·H, 340)` 碎钻阳光闪烁与双尺度细胞蕾丝泡沫；8 采样 Vogel 圆盘微染冷天光缝隙 AO；晨昏（夜间严格归零）叠加柔润丁达尔体积光束（God-Rays）。
+- 新增 `ultra-check.mjs` 与 `tools/visual/capture-ultra.mjs`（10 机位改前改后对照），并更新 `taskd-check.mjs` 兼容 5 地标 `276 KB` 契约。
+
+### 验收与性能
+- `npm test` **43/43 PASS**（0.20 s）；`npm run build` PASS（`dist/index.html` **`2,055,514 B`** / gzip **`667.89 kB`**）。
+- `ultra-check.mjs`、`taskd-check.mjs`、`taskc-check.mjs`、`shop-check.mjs` 及全部 7 套 Radeon 780M E2E 脚本全部 **PASS**；WebGL 着色器编译与控制台报错 **`0`**；夜间近白过曝全景 **`0.0005%`**、早餐街 **`0.0247%`**。
+- Radeon 780M GPU 基准（`.sxs/bench-ultra.json`）：优化索引树冠与礁岩后平均三角面直降 **`-61%`（`7.33M → 2.84M`）**；冷启 `1,784 ms`；高画质早餐街 **`51.8 FPS`** / GPU P50 **`18.9 ms`**（DRM ΔVRAM **`+440.8 MB`**）；码头雨夜 **`51.7 FPS`** / `18.6 ms`；高画质全景 **`51.9 FPS`** / `17.5 ms`；均衡全景 `49.2 FPS`（实时 `50.6`）；手机竖屏 **`48.2 FPS`** / `16.5 ms`。
+
+### 变更范围说明
+- 本轮 **未改动任何游戏规则（`game.ts` / `society.ts`）、经济数值与 `portsim-v1` / `portsim-city-1-*` 存档格式**。
+
+---
+
 ## [未发布 / 1.8.0-x1.5] - 2026-12-19
 
 ### 新增与升级（阶段三任务 D · 光照/Bloom 校准、解锁 60 FPS 与四大核心地标推广）

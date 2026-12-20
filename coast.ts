@@ -3,6 +3,7 @@ import { Model } from "./models";
 
 import { elevation } from "./relief.ts";
 import { coastalStructures } from "./structures";
+import { illumination, weather } from "./finishes";
 export function shoreline(area = -1) {
   const size = 224,
     extent = 44;
@@ -64,10 +65,63 @@ export function shoreline(area = -1) {
       visible.push(a, b, c);
   }
   terrain.setIndex(visible);
-  const land = new T.Mesh(
-    terrain,
-    new T.MeshStandardMaterial({ vertexColors: true, roughness: 1 }),
-  );
+  const landMat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.94, metalness: 0 });
+  landMat.customProgramCacheKey = () => "ultra-terrain-v2";
+  landMat.onBeforeCompile = (shader) => {
+    shader.uniforms.lamps = illumination;
+    Object.assign(shader.uniforms, weather);
+    shader.vertexShader =
+      "varying vec3 vLandW;\n" +
+      shader.vertexShader.replace(
+        "#include <project_vertex>",
+        `vLandW=(modelMatrix*vec4(transformed,1.)).xyz;\n#include <project_vertex>`,
+      );
+    shader.fragmentShader =
+      `uniform float breeze, dusk, gold, rain, cool, lamps;
+ uniform sampler2D harborBounce, microDetail;
+ varying vec3 vLandW;
+ ` +
+      shader.fragmentShader
+        .replace(
+          "#include <color_fragment>",
+          `#include <color_fragment>
+ float tPx=max(fwidth(vLandW.x),fwidth(vLandW.z));
+ float tFade=1.-smoothstep(.02,.12,tPx);
+ vec4 tTap=texture2D(microDetail,vLandW.xz*0.58);
+ vec4 tStrata=texture2D(microDetail,vec2(vLandW.x*.35+vLandW.z*.35,vLandW.y*1.45));
+ vec3 tFn=cross(dFdx(vLandW),dFdy(vLandW));
+ float tSlope=1.-abs(tFn.y)/max(length(tFn),1e-5);
+ diffuseColor.rgb*=1.+(tTap.a-.5)*.11*tFade;
+ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*(.86+.26*tStrata.b),tSlope*.55*tFade);
+ // Wet glossy tidal sand line hugging the waterline
+ float wetSand=(1.-smoothstep(-0.62,-0.32,vLandW.y))*step(-0.92,vLandW.y);
+ diffuseColor.rgb*=mix(1.,0.68,wetSand);
+ if(rain>.01)diffuseColor.rgb*=1.-.10*rain;`,
+        )
+        .replace(
+          "#include <roughnessmap_fragment>",
+          `#include <roughnessmap_fragment>
+ float sandR=clamp(.78+.18*tTap.a,.68,.98);
+ roughnessFactor=mix(sandR,.15,wetSand*.92);
+ if(rain>.01)roughnessFactor=mix(roughnessFactor,.26,rain*.55);`,
+        )
+        .replace(
+          "#include <normal_fragment_maps>",
+          `#include <normal_fragment_maps>
+ vec2 _tgn=(tTap.rg*2.-1.)*.13*tFade;
+ float _sRip=sin(vLandW.z*18.+vLandW.x*4.)*.045*(1.-smoothstep(-.48,-.12,vLandW.y))*step(-.70,vLandW.y)*tFade;
+ normal=normalize(normal+mat3(viewMatrix)*vec3(_tgn.x,tSlope*(tStrata.b-.5)*.16*tFade,_tgn.y+_sRip));`,
+        )
+        .replace(
+          "#include <opaque_fragment>",
+          `vec4 tSpill=texture2D(harborBounce,vLandW.xz/32.+.5);
+ outgoingLight*=mix(1.,tSpill.a,.45);
+ float tCloud=sin(vLandW.x*.39+vLandW.z*.12-breeze*.18)+sin(vLandW.z*.47-breeze*.12)+.39*sin(vLandW.x*.76+vLandW.z*.9+breeze*.15);
+ outgoingLight*=1.-.22*smoothstep(.3,1.9,tCloud)*(1.-dusk);
+ #include <opaque_fragment>`,
+        );
+  };
+  const land = new T.Mesh(terrain, landMat);
   land.receiveShadow = land.castShadow = true;
   for (let i = 0; i < 11500; i++) {
     const x = props.rand() * 38 - 19,
@@ -99,7 +153,7 @@ export function shoreline(area = -1) {
             0.54,
             0.81,
             [0x9b8c7a, 0x7b7064, 0xb2a18a][(i % 5) % 3],
-            3,
+            8,
             0.3,
             x,
           );
@@ -117,7 +171,7 @@ export function shoreline(area = -1) {
         r,
         r * 0.96,
         [0x717779, 0xb3a594, 0xd6bc91, 0x948776][i % 4],
-        3,
+        8,
         props.rand(),
         i,
       );
@@ -198,7 +252,7 @@ export function shoreline(area = -1) {
         tall,
         d,
         col,
-        3,
+        8,
         (props.rand() - 0.5) * 0.18,
         props.rand() * Math.PI,
         (props.rand() - 0.5) * 0.18,
@@ -212,7 +266,7 @@ export function shoreline(area = -1) {
           tall * 0.45,
           d * 0.58,
           0x63736a,
-          3,
+          8,
           0,
           props.rand() * Math.PI,
         );

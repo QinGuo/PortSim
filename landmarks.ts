@@ -3,7 +3,7 @@ import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import landmarksGlbBase64 from "virtual:harbor-landmarks.glb";
-import { illumination, weather } from "./finishes";
+import { INTERIOR_WINDOW_GLSL, illumination, weather } from "./finishes";
 import { getShopAssetMode, type ShopAssetMode } from "./shop";
 
 export type LandmarkStats = {
@@ -15,6 +15,7 @@ export type LandmarkStats = {
   homeMounted: boolean;
   powerMounted: boolean;
   powerUpgraded: boolean;
+  pavilionMounted: boolean;
   computeInstances: number;
   computeActiveCount: number;
   detailVisible: boolean;
@@ -43,6 +44,7 @@ let lensGlowMats: T.MeshStandardMaterial[] = [];
 let cottageGlowMats: T.MeshStandardMaterial[] = [];
 let homeGlowMats: T.MeshStandardMaterial[] = [];
 let powerGlowMats: T.MeshStandardMaterial[] = [];
+let pavilionGlowMats: T.MeshStandardMaterial[] = [];
 let computeHandles: { lot: number; active: boolean; mat: T.MeshStandardMaterial }[] = [];
 
 const stats: LandmarkStats = {
@@ -54,6 +56,7 @@ const stats: LandmarkStats = {
   homeMounted: false,
   powerMounted: false,
   powerUpgraded: false,
+  pavilionMounted: false,
   computeInstances: 0,
   computeActiveCount: 0,
   detailVisible: true,
@@ -71,10 +74,10 @@ function base64ToArrayBuffer(b64: string): ArrayBuffer {
 
 function hookLandmarkLighting(mat: T.MeshStandardMaterial, key: string) {
   mat.vertexColors = true;
-  mat.envMapIntensity = 0.85;
-  mat.roughness = 0.68;
-  mat.metalness = 0.06;
-  mat.customProgramCacheKey = () => "landmark-" + key;
+  mat.envMapIntensity = 0.88;
+  mat.roughness = 0.64;
+  mat.metalness = 0.08;
+  mat.customProgramCacheKey = () => "landmark-ultra-v2-" + key;
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.lamps = illumination;
     Object.assign(shader.uniforms, weather);
@@ -85,17 +88,42 @@ function hookLandmarkLighting(mat: T.MeshStandardMaterial, key: string) {
         `vLmWorld=(modelMatrix*vec4(transformed,1.)).xyz;\n#include <project_vertex>`,
       );
     shader.fragmentShader =
-      "uniform float lamps,breeze,dusk,gold,rain,cool; uniform sampler2D harborBounce; varying vec3 vLmWorld;\n" +
+      `uniform float lamps,breeze,dusk,gold,rain,cool;
+ uniform sampler2D harborBounce, microDetail;
+ varying vec3 vLmWorld;
+ vec3 lmMicroPerturb(vec3 nView, vec3 wPos, vec3 nWorld, float mFade){
+ vec3 w = pow(abs(nWorld), vec3(4.));
+ w /= max(w.x + w.y + w.z, 1e-4);
+ vec4 sx = texture2D(microDetail, wPos.zy * 1.25);
+ vec4 sy = texture2D(microDetail, wPos.xz * 1.25);
+ vec4 sz = texture2D(microDetail, wPos.xy * 1.25);
+ vec4 s = sx * w.x + sy * w.y + sz * w.z;
+ vec2 gn = (s.rg * 2. - 1.) * 0.12;
+ vec3 d = vec3(gn.x, gn.y * .5, gn.y) * mFade;
+ return normalize(nView + mat3(viewMatrix) * d);
+ }
+ ` +
       shader.fragmentShader
         .replace(
           "#include <color_fragment>",
           `#include <color_fragment>
+ float lmPx=max(fwidth(vLmWorld.x),fwidth(vLmWorld.z));
+ float lmFade=1.-smoothstep(.016,.088,lmPx);
+ vec4 lmTap=texture2D(microDetail,vLmWorld.xz*0.9+vLmWorld.y*0.6);
+ diffuseColor.rgb*=1.+(lmTap.a-.5)*.08*lmFade;
  if(vLmWorld.y<.14&&rain>.01){diffuseColor.rgb*=1.-.13*rain;}`,
         )
         .replace(
           "#include <roughnessmap_fragment>",
           `#include <roughnessmap_fragment>
- if(vLmWorld.y<.14&&rain>.01){roughnessFactor=mix(roughnessFactor,.26,rain*.65);}`,
+ roughnessFactor=clamp(.42+.32*lmTap.a,.38,.76);
+ if(vLmWorld.y<.14&&rain>.01){roughnessFactor=mix(roughnessFactor,.22,rain*.7);}`,
+        )
+        .replace(
+          "#include <normal_fragment_maps>",
+          `#include <normal_fragment_maps>
+ vec3 _lmNw = normalize(inverseTransformDirection(normal, viewMatrix));
+ normal = lmMicroPerturb(normal, vLmWorld, _lmNw, lmFade);`,
         )
         .replace(
           "#include <opaque_fragment>",
@@ -108,6 +136,35 @@ function hookLandmarkLighting(mat: T.MeshStandardMaterial, key: string) {
  outgoingLight+=mix(vec3(1.,.46,.12),vec3(.6,.86,1.),cool*.47)*lamps*.12*exp(-1.1*abs(vLmWorld.y))*(diffuseColor.rgb+.12);
  #include <opaque_fragment>`,
         );
+  };
+}
+
+function hookLandmarkInteriorWindow(mat: T.MeshStandardMaterial, key: string) {
+  mat.side = T.DoubleSide;
+  mat.customProgramCacheKey = () => "landmark-interior-v2-" + key;
+  mat.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, weather);
+    shader.vertexShader =
+      "varying vec3 vLmWinW;\n" +
+      shader.vertexShader.replace(
+        "#include <project_vertex>",
+        `vLmWinW=(modelMatrix*vec4(transformed,1.)).xyz;\n#include <project_vertex>`,
+      );
+    shader.fragmentShader =
+      `varying vec3 vLmWinW;
+ uniform float occupancy, dusk, gold, cool;
+ uniform vec3 sunVector;
+ ` +
+      INTERIOR_WINDOW_GLSL +
+      shader.fragmentShader.replace(
+        "#include <opaque_fragment>",
+        `
+ vec3 _lwN = normalize(cross(dFdx(vLmWinW), dFdy(vLmWinW)) + vec3(1e-5, 0., 0.));
+ vec3 _lwV = normalize(vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]));
+ float _lwSeed = fract(sin(dot(floor(vLmWinW * 2.2), vec3(12.98, 78.23, 37.71))) * 43758.5453);
+ outgoingLight = interiorWindow(vLmWinW, _lwN, _lwV, sunVector, _lwSeed, occupancy, dusk, gold, cool, vec3(1.0, 0.80, 0.46));
+ #include <opaque_fragment>`,
+      );
   };
 }
 
@@ -222,7 +279,7 @@ export function clearLighthouseLandmark() {
   stats.lighthouseMounted = false;
 }
 
-export function clearLotLandmarks(kind: "home" | "power" | "compute", lotIndex = -1) {
+export function clearLotLandmarks(kind: "home" | "power" | "compute" | "pavilion", lotIndex = -1) {
   if (kind === "home") {
     homeGlowMats.forEach((m) => m.dispose());
     homeGlowMats = [];
@@ -232,6 +289,10 @@ export function clearLotLandmarks(kind: "home" | "power" | "compute", lotIndex =
     powerGlowMats = [];
     stats.powerMounted = false;
     stats.powerUpgraded = false;
+  } else if (kind === "pavilion") {
+    pavilionGlowMats.forEach((m) => m.dispose());
+    pavilionGlowMats = [];
+    stats.pavilionMounted = false;
   } else {
     computeHandles = computeHandles.filter((h) => {
       if (lotIndex < 0 || h.lot === lotIndex) {
@@ -268,6 +329,9 @@ function applySync() {
   const pwrI = 0.55 + 0.45 * night;
   powerGlowMats.forEach((m) => (m.emissiveIntensity = pwrI));
 
+  const pavI = 0.16 + 1.15 * Math.min(1, night + gold * 0.55);
+  pavilionGlowMats.forEach((m) => (m.emissiveIntensity = pavI));
+
   computeHandles.forEach((h) => {
     if (h.active) {
       h.mat.color.setHex(0x68fff3);
@@ -293,7 +357,10 @@ export function createLighthouseLandmark(): T.Group | null {
   const lm = cloneGlowMat(clone, "Lighthouse_Lens_Glow", 0xffcf70);
   if (lm) lensGlowMats.push(lm);
   const cm = cloneGlowMat(clone, "Lighthouse_Cottage_Glow", 0xffd580);
-  if (cm) cottageGlowMats.push(cm);
+  if (cm) {
+    hookLandmarkInteriorWindow(cm, "cottage");
+    cottageGlowMats.push(cm);
+  }
   stats.lighthouseMounted = true;
   applySync();
   const g = new T.Group();
@@ -312,7 +379,7 @@ export function createHomeLandmark(): T.Group | null {
   registerDetails(clone);
   const hm = cloneGlowMat(clone, "Home_Windows_Glow", 0xffd580);
   if (hm) {
-    hm.side = T.DoubleSide;
+    hookLandmarkInteriorWindow(hm, "home");
     homeGlowMats.push(hm);
   }
   stats.homeMounted = true;
@@ -360,6 +427,24 @@ export function createComputeLandmark(lotIndex: number, active: boolean): T.Grou
   }
   stats.computeInstances = computeHandles.length;
   stats.computeActiveCount = computeHandles.filter((h) => h.active).length;
+  applySync();
+  const g = new T.Group();
+  g.add(clone);
+  return g;
+}
+
+export function createPavilionLandmark(): T.Group | null {
+  if (!isLandmarksReady() || !protoRoot) return null;
+  const src = protoRoot.getObjectByName("Landmark_Pavilion");
+  if (!src) return null;
+  clearLotLandmarks("pavilion");
+  const clone = src.clone(true);
+  clone.position.set(0.14, 0.062, 0.07);
+  clone.scale.setScalar(SCALE);
+  registerDetails(clone);
+  const pm = cloneGlowMat(clone, "Pavilion_Lantern_Glow", 0xffd580);
+  if (pm) pavilionGlowMats.push(pm);
+  stats.pavilionMounted = true;
   applySync();
   const g = new T.Group();
   g.add(clone);

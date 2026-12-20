@@ -838,7 +838,7 @@ export function harbor(canvas: HTMLCanvasElement) {
           i === shops || i===home ? stores : 0,
           i===home?s.city?.growth:0,
           slot,
-          i === shops || i === home
+          i === shops || i === home || i === 11
             ? `${getShopAssetMode()}:${isLandmarksReady()}`
             : i === power
               ? `${s.sites[3] >= 0}:${getShopAssetMode()}:${isLandmarksReady()}`
@@ -865,6 +865,7 @@ export function harbor(canvas: HTMLCanvasElement) {
           clearLotLandmarks("home");
         }
         if (i === power) clearLotLandmarks("power");
+        if (i === 11) clearLotLandmarks("pavilion");
         clearLotLandmarks("compute", i);
         root.traverse((o) => {
           if (o instanceof T.InstancedMesh && !o.userData.sharedAsset) o.dispose();

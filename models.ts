@@ -1,65 +1,143 @@
 import * as T from "three";
 import {skylineBlock,waterfrontHomes,accents,commons} from "./architecture"
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { home, port, shops, power, read, type State } from "./game.ts";
 import { createBoardwalkStalls, createBreakfastStreet, isAhTangShopReady } from "./shop";
 import {
   createComputeLandmark,
   createHomeLandmark,
   createLighthouseLandmark,
+  createPavilionLandmark,
   createPowerLandmark,
   isLandmarksReady,
 } from "./landmarks";
 
+// Miyazaki-style clustered billowing foliage crown (6 merged indexed lobes + dome normals + baked aShade AO).
 function softCrown() {
-  const geo = new T.IcosahedronGeometry(0.5, 2);
-  const pos = geo.attributes.position;
-  const nrm = geo.attributes.normal;
+  const specs: [number, number, number, number, number, number][] = [
+    [0.0,   0.04,  0.0,   0.38, 0.34, 0.36],
+    [0.24, -0.02,  0.14,  0.27, 0.25, 0.26],
+    [-0.25,-0.04,  0.12,  0.28, 0.24, 0.26],
+    [0.10, -0.04, -0.24,  0.27, 0.24, 0.27],
+    [-0.18, 0.04, -0.19,  0.25, 0.24, 0.25],
+    [-0.03, 0.24,  0.04,  0.26, 0.22, 0.25],
+  ];
+  const parts: T.BufferGeometry[] = [];
   const v = new T.Vector3();
-  for (let i = 0; i < pos.count; i++) {
-    v.fromBufferAttribute(pos, i);
-    const lump =
-      1 +
-      0.08 * Math.sin(v.x * 9 + v.y * 5) +
-      0.07 * Math.cos(v.z * 8 - v.y * 6);
-    v.multiplyScalar(lump);
-    pos.setXYZ(i, v.x, v.y, v.z);
-    v.y += 0.14;
-    v.normalize();
-    nrm.setXYZ(i, v.x, v.y, v.z);
+  const nLocal = new T.Vector3();
+  const nDome = new T.Vector3();
+  for (let sIdx = 0; sIdx < specs.length; sIdx++) {
+    const [ox, oy, oz, sx, sy, sz] = specs[sIdx];
+    const g = new T.SphereGeometry(1, 8, 6);
+    g.deleteAttribute("uv");
+    const pos = g.attributes.position;
+    const nrm = g.attributes.normal;
+    const shades = new Float32Array(pos.count);
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i);
+      nLocal.copy(v).normalize();
+      const lump = 1 + 0.07 * Math.sin(v.x * 7 + sIdx * 1.9 + v.z * 5) + 0.05 * Math.cos(v.y * 8 - v.x * 4);
+      v.set(v.x * sx * lump + ox, v.y * sy * lump + oy, v.z * sz * lump + oz);
+      pos.setXYZ(i, v.x, v.y, v.z);
+      nDome.set(v.x, v.y + 0.18, v.z).normalize();
+      const nOut = nLocal.clone().lerp(nDome, 0.62);
+      nOut.y += 0.24;
+      nOut.normalize();
+      nrm.setXYZ(i, nOut.x, nOut.y, nOut.z);
+      const rCore = Math.hypot(v.x, v.y - 0.05, v.z);
+      const hAO = T.MathUtils.clamp((v.y + 0.26) / 0.62, 0, 1);
+      const crev = T.MathUtils.clamp((rCore - 0.22) / 0.30, 0, 1);
+      shades[i] = -0.25 * (1 - hAO) - 0.10 * (1 - crev) + 0.09 * hAO * crev;
+    }
+    g.setAttribute("aShade", new T.BufferAttribute(shades, 1));
+    parts.push(g);
   }
-  pos.needsUpdate = true;
-  nrm.needsUpdate = true;
-  return geo;
+  const merged = mergeGeometries(parts, false)!;
+  parts.forEach((p) => p.dispose());
+  return merged;
 }
+
+// 3-tier scalloped coastal pine canopy with upward-flared normals & skirt-shadow aShade.
 function softPine() {
-  const geo = new T.CylinderGeometry(0.06, 0.52, 1, 14, 3);
-  const pos = geo.attributes.position;
-  const nrm = geo.attributes.normal;
+  const tiers: [number, number, number, number][] = [
+    [-0.18, 0.54, 0.16, 0.44],
+    [ 0.10, 0.42, 0.11, 0.42],
+    [ 0.34, 0.28, 0.03, 0.36],
+  ];
+  const parts: T.BufferGeometry[] = [];
   const v = new T.Vector3();
+  for (let t = 0; t < tiers.length; t++) {
+    const [cy, rBot, rTop, hh] = tiers[t];
+    const g = new T.CylinderGeometry(rTop, rBot, hh, 10, 1);
+    g.deleteAttribute("uv");
+    const pos = g.attributes.position;
+    const nrm = g.attributes.normal;
+    const shades = new Float32Array(pos.count);
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i);
+      const a = Math.atan2(v.z, v.x);
+      const hFrac = (v.y + hh * 0.5) / hh;
+      const scallop = 1 + (1 - hFrac) * 0.12 * Math.sin(a * 7 + t * 2.1);
+      v.x *= scallop;
+      v.z *= scallop;
+      v.y += cy - (1 - hFrac) * 0.03 * Math.cos(a * 7 + t * 2.1);
+      pos.setXYZ(i, v.x, v.y, v.z);
+      const n = new T.Vector3(v.x * 0.92, 0.52, v.z * 0.92).normalize();
+      nrm.setXYZ(i, n.x, n.y, n.z);
+      shades[i] = -0.22 * (1 - hFrac) + 0.08 * hFrac - (t === 0 ? 0.04 : 0);
+    }
+    g.setAttribute("aShade", new T.BufferAttribute(shades, 1));
+    parts.push(g);
+  }
+  const merged = mergeGeometries(parts, false)!;
+  parts.forEach((p) => p.dispose());
+  return merged;
+}
+
+// Sculpted stratified coastal basalt boulder with cleavage planes & tidal base AO.
+function sculptedRock() {
+  const geo = new T.IcosahedronGeometry(0.52, 1);
+  const pos = geo.attributes.position;
+  const v = new T.Vector3();
+  const planes: [T.Vector3, number][] = [
+    [new T.Vector3(0.72, 0.58, 0.38).normalize(), 0.38],
+    [new T.Vector3(-0.68, 0.42, 0.60).normalize(), 0.40],
+    [new T.Vector3(0.18, 0.25, -0.95).normalize(), 0.39],
+  ];
+  const shades = new Float32Array(pos.count);
   for (let i = 0; i < pos.count; i++) {
     v.fromBufferAttribute(pos, i);
-    const h = v.y + 0.5;
-    const flare = 1 + 0.14 * Math.sin(h * Math.PI * 2.5);
-    v.x *= flare;
-    v.z *= flare;
+    // Horizontal sedimentary strata ledges
+    const strata = 1 + 0.09 * Math.sin(v.y * 16 + v.x * 3.2) + 0.06 * Math.cos(v.z * 11 - v.x * 7);
+    v.x *= strata;
+    v.z *= strata;
+    // Planar rock cleavage cuts
+    for (const [pn, pd] of planes) {
+      const d = v.dot(pn);
+      if (d > pd) v.addScaledVector(pn, (pd - d) * 0.72);
+    }
+    // Flatten underside so reefs nest naturally in sand/water
+    if (v.y < -0.22) v.y = -0.22 + (v.y + 0.22) * 0.32;
     pos.setXYZ(i, v.x, v.y, v.z);
-    const n = new T.Vector3(v.x * 0.9, 0.48, v.z * 0.9).normalize();
-    nrm.setXYZ(i, n.x, n.y, n.z);
+    const up = T.MathUtils.clamp((v.y + 0.28) / 0.74, 0, 1);
+    shades[i] = -0.22 * (1 - up) + 0.07 * up;
   }
-  pos.needsUpdate = true;
-  nrm.needsUpdate = true;
+  geo.setAttribute("aShade", new T.BufferAttribute(shades, 1));
+  geo.computeVertexNormals();
   return geo;
 }
+
 const shapes = [
   new T.BoxGeometry(),
-  new RoundedBoxGeometry(1, 1, 1, 1, 0.1),
+  new RoundedBoxGeometry(1, 1, 1, 2, 0.085),
   new T.CylinderGeometry(0.5, 0.5, 1, 20),
-  new T.DodecahedronGeometry(0.5, 0),
+  new T.IcosahedronGeometry(0.5, 1),
   new T.CylinderGeometry(0.14, 0.5, 1, 10),
   softCrown(),
   softPine(),
-  new T.SphereGeometry(.5,24,14),
+  new T.SphereGeometry(0.5, 24, 14),
+  sculptedRock(),
 ];
 import { finish, windows } from "./finishes";
 export { illumination } from "./finishes";
@@ -76,7 +154,7 @@ export const cream = 0xf3ebdd,
   mint = 0x71b7af,
   amber = 0xecab59,
   grass = 0x9fbd7b;
-const leaves = [0x4a8974, 0x8cb05d, 0x6aa578, 0xb2c571, 0x387861];
+const leaves = [0x4a8974, 0x8cb05d, 0x6aa578, 0xb2c571, 0x387861, 0x668e45, 0xf2a8b8, 0xf6c2cf, 0xd4b85a];
 const temp = new T.Object3D();
 // Batch identical shapes, keeping only independently moving assemblies separate.
 export class Model {
@@ -166,15 +244,20 @@ export class Model {
       0,
       tiltZ * 0.6,
     );
-    // Layered spherical-normal canopy cluster.
+    // Layered spherical-normal clustered canopy (with deterministic Sakura pink & ginkgo gold accents).
+    const baseLeaf = leaves[Math.floor(this.rand() * 4)];
+    const crownRot = this.rand() * 4;
+    const bh = Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1;
+    const mainCol = bh < 0.11 ? 0xf2a8b8 : bh < 0.19 ? 0xd4b85a : c;
+    const topCol = bh < 0.11 ? 0xf6c2cf : bh < 0.19 ? 0xb2c571 : baseLeaf;
     this.part(
       x + h * 0.13,
       y + h * 0.91,
       z - h * 0.09,
+      h * 0.48,
+      h * 0.54,
       h * 0.45,
-      h * 0.52,
-      h * 0.42,
-      leaves[Math.floor(this.rand() * 4)],
+      topCol,
       3,
       tiltX,
       h,
@@ -184,22 +267,22 @@ export class Model {
       x,
       y + h * 0.74,
       z,
-      h * 0.66,
-      h * 0.82,
-      h * 0.66,
-      c,
+      h * 0.70,
+      h * 0.84,
+      h * 0.70,
+      mainCol,
       3,
       0,
-      this.rand() * 4,
+      crownRot,
     );
     this.part(
       x - 0.17 * h,
       y + h * 0.61,
       z + 0.1 * h,
-      h * 0.42,
-      h * 0.48,
-      h * 0.44,
-      c,
+      h * 0.45,
+      h * 0.50,
+      h * 0.46,
+      mainCol,
       3,
     );
   }
@@ -655,8 +738,13 @@ export function district(
     commons(m,s.city.area,i)
   } else if (park) {
     if (i === 11) {
-      // Two-tier coastal timber pavilion with balustrades, bench, telescope & upturned double eaves.
-      p(0.14, 0.09, 0.07, 2.02, 0.08, 2.02, 0xc9bca4, 2);
+      const pav = isLandmarksReady() ? createPavilionLandmark() : null;
+      if (pav) {
+        // Keep exact surrounding park benches/flowers/trees/stepping stones below, then append HD pavilion at end!
+        (m as unknown as { __pavilion?: T.Group }).__pavilion = pav;
+      } else {
+        // Procedural fallback pavilion
+        p(0.14, 0.09, 0.07, 2.02, 0.08, 2.02, 0xc9bca4, 2);
       p(0.14, 0.15, 0.07, 1.82, 0.08, 1.82, 0xcfa679, 2);
       // Front entrance steps facing the park path.
       p(0.14, 0.09, 1.04, 0.62, 0.06, 0.24, cream, 1);
@@ -699,6 +787,7 @@ export function district(
       p(0.14, 1.62, 0.07, 1.24, 0.3, 1.24, 0x357472, 4);
       p(0.14, 1.79, 0.07, 0.34, 0.08, 0.34, amber, 2);
       p(0.14, 1.94, 0.07, 0.08, 0.24, 0.08, 0xf2c25c, 2);
+      }
     } else if (i === 6) {
       for (const [x, z, h] of [
         [-0.48, 0.46, 0.73],
@@ -732,7 +821,7 @@ export function district(
           sz * 0.65,
           sz,
           pebbles[k2 % 4],
-          3,
+          8,
           0,
           m.rand() * 3,
         );
@@ -1111,7 +1200,10 @@ export function district(
       p(x,.695,z+.08,.52,.046,.054,0xffcf71,10)
     }
   }
-  return m.finish();
+  const out = m.finish();
+  const pav = (m as unknown as { __pavilion?: T.Group }).__pavilion;
+  if (pav) out.add(pav);
+  return out;
 }
 export function city(area=-1) {
   const m = new Model(),
@@ -1144,19 +1236,31 @@ export function city(area=-1) {
       p(a, 0.277, 6.39, 0.059, 0.48, 0.059, ink);
       p(a, 0.54, 6.39, 0.12, 0.14, 0.12, 0xffc46b, 12);
     }
-    // Cast-iron mooring bollards, coiled rope & rubber quay fenders.
+    // Cast-iron mooring bollards, coiled rope & heavy rubber tire fenders along granite quay.
     if (Math.floor((a + 8) * 2) % 5 === 0) {
       p(a + 0.12, 0.095, 6.38, 0.1, 0.14, 0.1, ink, 2);
       p(a + 0.12, 0.17, 6.38, 0.135, 0.036, 0.135, ink, 2);
       p(a + 0.12, 0.06, 6.38, 0.16, 0.035, 0.16, 0xc99f62, 2);
-      p(a + 0.12, -0.22, 6.49, 0.24, 0.24, 0.075, 0x222838, 2, Math.PI / 2);
+      // Heavy marine rubber tire fender + white iron mounting bracket & rim core
+      p(a + 0.12, -0.22, 6.49, 0.34, 0.34, 0.12, 0x1e232e, 2, Math.PI / 2);
+      p(a + 0.12, -0.22, 6.535, 0.15, 0.15, 0.08, 0x3b444f, 2, Math.PI / 2);
+      p(a + 0.12, -0.02, 6.44, 0.08, 0.22, 0.05, ink);
     }
+  }
+  // Continuous dressed granite coping blocks framing the harbor quay rim (zero PRNG touch).
+  for (let a = -7.6; a <= 7.8; a += 1.02) {
+    p(a, -0.015, 6.45, 0.98, 0.075, 0.14, 0xd8cdb9, 1);
   }
   for (let a = -8; a <= 8; a += 0.53) {
     p(a, -0.27, 6.2, 0.19, 0.69, 0.19, ink, 2);
     p(a, 0.075, 6.2, 0.19, 0.08, 0.19, cream, 2);
   }
-  for (let a = -6; a < 6; a += 0.58) p(8.2, -0.23, a, 0.21, 0.68, 0.21, ink, 2);
+  for (let a = -6; a < 6; a += 0.58) {
+    p(8.2, -0.23, a, 0.21, 0.68, 0.21, ink, 2);
+    if (Math.floor((a + 6) * 2) % 4 === 0) {
+      p(8.26, -0.22, a, 0.11, 0.30, 0.30, 0x1e232e, 2, 0, 0, Math.PI / 2);
+    }
+  }
   // Neighbouring district across the channel
   p(-6, -0.51, -10.7, 23, 0.99, 6.2, 0xc5aa87, 1);
   p(-6, -0.05, -10.7, 23, 0.17, 6.1, grass, 1);

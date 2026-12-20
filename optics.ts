@@ -128,19 +128,25 @@ export function optics(
  vec3 base=waterCol*tint;
  vec3 color=mix(base,skyRefl,clamp(fresnel*.48,.03,.30)*(1.-mirror.a));
  color=mix(color,mirror.rgb,mirror.a*reflWeight);
- // Restored crisp horizontal ripple glints + normal-driven warm sunset ribbon.
+ // Cellular breaking surf lace + subtle capillary diamond micro-normal facets.
+ float cap1=noise(q*vec2(5.2,22.)+time*vec2(1.1,1.4));
+ float cap2=noise(q*vec2(9.6,34.)-time*vec2(1.3,.9));
+ vec3 Ncap=normalize(N+vec3((cap1-.5)*.22*micro,0.,(cap2-.5)*.26*micro));
  vec2 across=normalize(vec2(viewMatrix[0][0],viewMatrix[2][0]));
  float ray=dot(pos.xz,across);
  float sunBand=exp(-abs(ray-dot(L.xz,across)*6.8+(swell-.5)*1.65)*.55);
  float glint=smoothstep(.66,.95,n*.54+.46*ripple);
- float specBroad=pow(max(dot(N,H),0.),34.);
- float specSharp=pow(max(dot(N,H),0.),165.);
+ float sparkle=smoothstep(.74,.97,cap1*.52+cap2*.48)*micro;
+ float specBroad=pow(max(dot(Ncap,H),0.),34.);
+ float specSharp=pow(max(dot(Ncap,H),0.),165.);
+ float specDiamond=pow(max(dot(Ncap,H),0.),340.)+sparkle*pow(max(dot(Ncap,H),0.),95.)*.85;
  vec3 sunCol=mix(vec3(1.,.86,.56),vec3(1.,.44,.14),gold);
  vec3 glintCol=mix(sunCol,vec3(.38,.62,.95),night*.88);
  float sunPower=(1.-night*.84);
  color+=sunCol*sunBand*(.09+1.18*gold+3.5*glint)*(.18+ripple+specBroad*1.1)*sunPower;
  color+=glintCol*(specBroad*.28+specSharp*2.1*micro)*(.50+1.1*gold+.14*night);
- // Soft sunlit ripple crests + raindrop rings + shoreline foam.
+ color+=sunCol*specDiamond*1.9*(1.-night*.92)*(.45+1.15*gold);
+ // Soft sunlit ripple crests + raindrop rings + lacy cellular breaking surf foam.
  float dropRing=0.;
  if(rain>.01){
  vec2 cell=floor(pos.xz*1.65);
@@ -150,8 +156,9 @@ export function optics(
  float d=length(local-(vec2(hash(cell+3.1),hash(cell+7.7))-.5)*.45);
  dropRing=(1.-smoothstep(.0,.055,abs(d-age*.40)))*(1.-age)*step(.48,seed)*micro*rain;
  }
+ float foamLace=smoothstep(.26,.78,foamNoise)*(.68+.32*sin(depth*42.-time*3.2));
  vec3 foamCol=mix(mix(vec3(.96,1.,.91),vec3(1.,.85,.66),gold*.68),vec3(.18,.40,.68),night);
- color+=foamCol*(foam*.56+.28*glint*(.45+.55*micro)+wash*.12*foamNoise+dropRing*.34);
+ color+=foamCol*(foam*foamLace*.66+.28*glint*(.45+.55*micro)+wash*.14*foamNoise+dropRing*.34);
  float veil=noise(pos.xz*.25+time*vec2(.041,-.018))+.34*noise(pos.xz*.78-time*.025);
  color=mix(color,mix(vec3(.88,.82,.695),vec3(.10,.18,.36),night),mist*.12*smoothstep(.58,1.18,veil));
  gl_FragColor=vec4(color,1.);
@@ -276,9 +283,10 @@ export function optics(
       gold,
       rain: weather.rain,
       heat: weather.heat,
+      sunVector: weather.sunVector,
     },
     vertexShader: `varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}`,
-    fragmentShader: `varying vec2 v; uniform vec2 pixel;uniform sampler2D source,depthMap,bloomTex;uniform mat4 invVP;uniform float gold,night,rain,heat,detail,mist,time,focusDepth,depthNear,depthSpan;
+    fragmentShader: `varying vec2 v; uniform vec2 pixel;uniform sampler2D source,depthMap,bloomTex;uniform mat4 invVP;uniform vec3 sunVector;uniform float gold,night,rain,heat,detail,mist,time,focusDepth,depthNear,depthSpan;
  ${noise}
  void main(){
  // Subtle heatwave air refraction on Day 4 heatwave.
@@ -300,13 +308,13 @@ export function optics(
  float a=float(i)*2.39996;
  float rad=sqrt((float(i)+.5)/taps);
  vec2 d=vec2(cos(a),sin(a))*pixel;
- float r1=1.+rad*3.8;
+ float r1=.75+rad*3.2;
  float r2=3.6+rad*9.6;
  vec2 sv1=clamp(uv+d*r1,vec2(.001),vec2(.999));
  vec2 sv2=clamp(uv+d*r2,vec2(.001),vec2(.999));
  float dz1=z-(depthNear+texture2D(depthMap,sv1).x*depthSpan);
  float dz2=z-(depthNear+texture2D(depthMap,sv2).x*depthSpan);
- contactNear+=smoothstep(.04,.24,dz1)*(1.-smoothstep(.32,1.25,dz1));
+ contactNear+=smoothstep(.022,.18,dz1)*(1.-smoothstep(.26,1.05,dz1));
  contactFar+=smoothstep(.16,.65,dz2)*(1.-smoothstep(.75,2.4,dz2));
  if(blur>.001){
  vec3 sc=texture2D(source,clamp(uv+d*r1*blur*1.55,vec2(.001),vec2(.999))).rgb;
@@ -315,8 +323,9 @@ export function optics(
  softW+=w;
  }
  }
- float ao=(contactNear*.56+contactFar*.34)/taps;
- col=mix(col,soft/max(softW,.0001),blur*.81)*(1.-clamp(ao,0.,.42));
+ float aoMask=clamp((contactNear*.62+contactFar*.34)/taps,0.,.44);
+ vec3 aoTint=mix(vec3(.85,.91,.98),vec3(1.),1.-aoMask);
+ col=mix(col,soft/max(softW,.0001),blur*.81)*(1.-aoMask*.92)*aoTint;
  // Calibrated linear HDR Bloom before AgX tone mapping (restrained night halos).
  col+=texture2D(bloomTex,uv).rgb*(.19+.17*night+.11*gold+.11*rain);
  // Exact world-space height fog hugging low-lying bay, coves and distant valleys.
@@ -331,6 +340,16 @@ export function optics(
  fogCol=mix(fogCol,vec3(1.,.90,.74),heat*.42);
  fogCol=mix(fogCol,mix(vec3(.52,.60,.72),vec3(.09,.14,.25),night),rain*.58);
  col=mix(col,fogCol,clamp(farFog+lowFog,0.,.62));
+ // Morning & Sunset volumetric Tyndall God-Ray sun-shafts (strictly 0 at night).
+ float lowSun=(1.-night)*smoothstep(.62,.15,sunVector.y)*(.34+.66*gold);
+ if(lowSun>.005){
+ vec2 sunPerp=normalize(vec2(-sunVector.z,sunVector.x)+vec2(1e-4));
+ float shaftCoord=dot(worldPos.xz,sunPerp)-worldPos.y*.55;
+ float shaftBand=noise(vec2(shaftCoord*.42+time*.015,worldPos.y*.18))*.65+noise(vec2(shaftCoord*1.05-time*.02,z*.08))*.35;
+ float shaft=smoothstep(.42,.88,shaftBand)*smoothstep(focusDepth-3.,focusDepth+15.,z)*(1.-rain*.65);
+ vec3 shaftCol=mix(vec3(1.,.90,.68),vec3(1.,.62,.30),gold);
+ col+=shaftCol*shaft*lowSun*.21;
+ }
  if(heat>.01){
  float lum=dot(col,vec3(.2126,.7152,.0722));
  col=mix(col,col*vec3(1.09,.98,.86)+vec3(.03,.015,0.)*lum,heat*.28);

@@ -1,20 +1,203 @@
 import * as T from "three";
+import { bounce } from "./bounce";
+
 export const illumination = { value: 0.05 };
+
+// Synthesize a seamless 512x512 RGBA8 micro-surface detail texture (<12ms, 0 B bundle, ~1.33 MB VRAM).
+//   R, G : periodic tangent-space normal XY (mineral plaster / stone grain)
+//   B    : directional wood / brushed-metal streak fiber
+//   A    : multi-scale pore cavity & roughness variation
+function buildMicroDetailTexture(): T.DataTexture {
+  const N = 512;
+  const height = new Float32Array(N * N);
+  const grain = new Float32Array(N * N);
+  const pore = new Float32Array(N * N);
+
+  const hash2 = (x: number, y: number, seed: number) => {
+    let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(seed, 1442695041);
+    h = (h ^ (h >>> 13)) >>> 0;
+    h = Math.imul(h, 1274126177) >>> 0;
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+  };
+
+  const tileNoise = (u: number, v: number, freq: number, seed: number) => {
+    const x = u * freq;
+    const y = v * freq;
+    const ix = Math.floor(x);
+    const iy = Math.floor(y);
+    const fx = x - ix;
+    const fy = y - iy;
+    const sx = fx * fx * (3 - 2 * fx);
+    const sy = fy * fy * (3 - 2 * fy);
+    const x0 = ((ix % freq) + freq) % freq;
+    const y0 = ((iy % freq) + freq) % freq;
+    const x1 = (x0 + 1) % freq;
+    const y1 = (y0 + 1) % freq;
+    const n00 = hash2(x0, y0, seed);
+    const n10 = hash2(x1, y0, seed);
+    const n01 = hash2(x0, y1, seed);
+    const n11 = hash2(x1, y1, seed);
+    return (n00 * (1 - sx) + n10 * sx) * (1 - sy) + (n01 * (1 - sx) + n11 * sx) * sy;
+  };
+
+  for (let y = 0; y < N; y++) {
+    const v = y / N;
+    for (let x = 0; x < N; x++) {
+      const u = x / N;
+      const idx = y * N + x;
+      const o1 = tileNoise(u, v, 16, 11);
+      const o2 = tileNoise(u, v, 32, 29);
+      const o3 = tileNoise(u, v, 64, 53);
+      const o4 = tileNoise(u, v, 128, 97);
+      height[idx] = o1 * 0.42 + o2 * 0.28 + o3 * 0.20 + o4 * 0.10;
+      const warp = tileNoise(u, v, 8, 7) * 0.12;
+      const g1 = tileNoise(u, (v + warp) % 1, 64, 131);
+      const g2 = Math.sin((v * 28 + warp * 14) * Math.PI * 2) * 0.5 + 0.5;
+      grain[idx] = g1 * 0.55 + g2 * 0.45;
+      pore[idx] = Math.min(1, Math.max(0, o2 * 0.45 + o3 * 0.35 + o4 * 0.20));
+    }
+  }
+
+  const data = new Uint8Array(N * N * 4);
+  const strength = 5.5;
+  for (let y = 0; y < N; y++) {
+    const ym = ((y - 1 + N) % N) * N;
+    const yp = ((y + 1) % N) * N;
+    const yc = y * N;
+    for (let x = 0; x < N; x++) {
+      const xm = (x - 1 + N) % N;
+      const xp = (x + 1) % N;
+      const idx = yc + x;
+      const dx = (height[yc + xp] - height[yc + xm]) * strength;
+      const dy = (height[yp + x] - height[ym + x]) * strength;
+      const inv = 1 / Math.hypot(dx, dy, 1);
+      const o = idx * 4;
+      data[o] = Math.round(Math.min(1, Math.max(0, (-dx * inv) * 0.5 + 0.5)) * 255);
+      data[o + 1] = Math.round(Math.min(1, Math.max(0, (-dy * inv) * 0.5 + 0.5)) * 255);
+      data[o + 2] = Math.round(Math.min(1, Math.max(0, grain[idx])) * 255);
+      data[o + 3] = Math.round(pore[idx] * 255);
+    }
+  }
+
+  const tex = new T.DataTexture(data, N, N, T.RGBAFormat, T.UnsignedByteType);
+  tex.wrapS = tex.wrapT = T.RepeatWrapping;
+  tex.generateMipmaps = true;
+  tex.minFilter = T.LinearMipmapLinearFilter;
+  tex.magFilter = T.LinearFilter;
+  tex.anisotropy = 8;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+export const microDetailTex = buildMicroDetailTexture();
+
+export const weather = {
+  sunVector: { value: new T.Vector3() },
+  breeze: { value: 0 },
+  dusk: { value: 0 },
+  gold: { value: 0 },
+  rain: { value: 0 },
+  heat: { value: 0 },
+  occupancy: { value: 0 },
+  shopCount: { value: 4 },
+  cool: { value: 0 },
+  harborBounce: { value: bounce },
+  microDetail: { value: microDetailTex },
+};
+
+// Shared GLSL snippet for true 3D Orthographic Ray-Box Interior Mapping + Glass Fresnel.
+export const INTERIOR_WINDOW_GLSL = `
+vec3 interiorWindow(vec3 wPos, vec3 wNrm, vec3 viewVec, vec3 sunVec, float unitSeed, float occ, float duskV, float goldV, float coolV, vec3 baseWarm){
+  vec3 Nw = normalize(vec3(wNrm.x, 0., wNrm.z) + vec3(1e-5, 0., 0.));
+  vec3 Up = vec3(0., 1., 0.);
+  vec3 Tw = normalize(cross(Up, Nw));
+  float roomW = 0.34;
+  float roomH = 0.44;
+  float roomD = 0.38;
+  float uCoord = dot(wPos, Tw) / roomW;
+  float vCoord = (wPos.y - 0.16) / roomH;
+  vec2 cell = floor(vec2(uCoord, vCoord));
+  vec2 uv0 = fract(vec2(uCoord, vCoord));
+  float rSeed = fract(sin(cell.x * 19.7 + cell.y * 47.3 + unitSeed * 91.1) * 43758.5453);
+  float rSeed2 = fract(sin(cell.x * 73.1 + cell.y * 13.7 + unitSeed * 27.3) * 19381.23);
+
+  // Orthographic ray marching inward into the virtual room box [0,1]x[0,1]x[0,1]
+  vec3 I = -normalize(viewVec);
+  vec3 rd = vec3(dot(I, Tw) / roomW, dot(I, Up) / roomH, max(0.10, dot(I, -Nw)) / roomD);
+  vec3 tSide = ((step(0., rd) - vec3(uv0, 0.)) / (rd + vec3(1e-5 * step(abs(rd), vec3(1e-5)))));
+  float tx = abs(rd.x) > 1e-4 ? tSide.x : 99.;
+  float ty = abs(rd.y) > 1e-4 ? tSide.y : 99.;
+  float tz = 1. / rd.z;
+  float tHit = max(0., min(min(tx, ty), tz));
+  vec3 hit = vec3(uv0, 0.) + rd * tHit;
+
+  // Interior architectural colors (varied warm plaster, terracotta & sage rooms)
+  vec3 wallCol = mix(vec3(.78, .66, .52), vec3(.62, .72, .68), smoothstep(.45, .85, rSeed));
+  wallCol = mix(wallCol, vec3(.80, .58, .48), smoothstep(.78, .98, rSeed2) * .45);
+  vec3 floorCol = vec3(.42, .27, .17);
+  vec3 ceilCol = vec3(.90, .86, .78);
+
+  vec3 roomCol = wallCol;
+  if (hit.y > 0.96) {
+    float lampPool = exp(-dot(hit.xz - vec2(.5, .45), hit.xz - vec2(.5, .45)) * 10.);
+    roomCol = mix(ceilCol, vec3(1., .92, .72) * 1.45, lampPool);
+  } else if (hit.y < 0.04) {
+    roomCol = floorCol * (0.75 + 0.55 * exp(-dot(hit.xz - vec2(.5, .45), hit.xz - vec2(.5, .45)) * 5.));
+  } else if (hit.z > 0.96) {
+    // Back wall frame/bookshelf & lower credenza silhouettes
+    float shelf = step(0.18, hit.x) * step(hit.x, 0.82) * step(0.05, hit.y) * step(hit.y, 0.34);
+    float art = step(0.32, hit.x) * step(hit.x, 0.68) * step(0.46, hit.y) * step(hit.y, 0.78) * step(0.38, rSeed2);
+    vec3 backLamp = vec3(1., .84, .56) * exp(-dot(hit.xy - vec2(.5, .82), hit.xy - vec2(.5, .82)) * 3.8);
+    roomCol = mix(wallCol, wallCol * .46, shelf * .72);
+    roomCol = mix(roomCol, mix(vec3(.24, .34, .40), vec3(.78, .46, .34), rSeed), art * .68);
+    roomCol += backLamp * .55;
+  } else {
+    // Side walls vertical warm gradient
+    roomCol = wallCol * (0.76 + 0.44 * hit.y);
+  }
+  // Corner depth AO & subtle vertical curtain on some rooms
+  roomCol *= (1. - 0.38 * hit.z) * (0.82 + 0.28 * smoothstep(0., 0.14, min(uv0.x, 1. - uv0.x)));
+  float curtain = step(0.50, rSeed) * (1. - smoothstep(0.08, 0.22, uv0.x));
+  roomCol = mix(roomCol, vec3(.86, .80, .72), curtain * 0.42);
+
+  // Exterior sky Fresnel reflection for daytime glass depth
+  vec3 refl = reflect(I, Nw);
+  float fres = 0.08 + 0.52 * pow(1. - clamp(dot(Nw, normalize(viewVec)), 0., 1.), 3.0);
+  vec3 daySky = mix(vec3(.08, .20, .30), vec3(.44, .70, .82), smoothstep(-.35, .80, refl.y));
+  vec3 duskSky = mix(vec3(.14, .09, .18), vec3(.84, .46, .26), smoothstep(-.30, .60, refl.y));
+  vec3 nightSky = mix(vec3(.015, .035, .075), vec3(.08, .16, .30), smoothstep(-.5, .85, refl.y));
+  vec3 skyCol = mix(mix(daySky, duskSky, goldV * .82), nightSky, duskV);
+  float glint = pow(max(dot(refl, normalize(sunVec)), 0.), 20.) * (1. - duskV * .85);
+
+  float activeLight = smoothstep(unitSeed * .82 + .01, unitSeed * .82 + .12, occ);
+  vec3 litTint = mix(baseWarm * mix(0.88, 1.52, fract(rSeed * 7.3)), vec3(.66, .95, 1.18), coolV * .52);
+  vec3 litRoom = roomCol * litTint * (0.95 + 0.42 * duskV);
+  vec3 darkRoom = mix(roomCol * 0.20, skyCol, clamp(fres * 1.15 + 0.28, 0., 0.86)) + vec3(1., .76, .48) * glint * 0.55;
+
+  // Fine dark window mullion cross-bar
+  float mullion = step(0.47, abs(uv0.x - 0.5)) * 0.45;
+  vec3 outCol = mix(darkRoom, mix(litRoom, skyCol, fres * 0.30 * (1. - duskV * .65)), activeLight);
+  outCol = mix(outCol, vec3(.14, .22, .26), mullion);
+  return outCol;
+}
+`;
+
 export function finish(kind: "stone" | "glass" | "metal" | "leaf") {
   const mat = new T.MeshStandardMaterial({
-    roughness: { stone: 0.85, glass: 0.18, metal: 0.38, leaf: 0.94 }[kind],
-    metalness: kind === "metal" ? 0.42 : kind === "glass" ? 0.18 : 0,
+    roughness: { stone: 0.85, glass: 0.16, metal: 0.34, leaf: 0.90 }[kind],
+    metalness: kind === "metal" ? 0.48 : kind === "glass" ? 0.20 : 0,
   });
-  mat.customProgramCacheKey = () => kind;
+  mat.customProgramCacheKey = () => "ultra-v2-" + kind;
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.lamps = illumination;
     Object.assign(shader.uniforms, weather);
 
     shader.vertexShader =
-      "varying vec3 world; uniform float breeze,rain;\n" +
+      "attribute float aShade; varying float vShade; varying vec3 world; uniform float breeze,rain;\n" +
       shader.vertexShader.replace(
         "#include <project_vertex>",
         `
+ vShade = aShade;
  ${
    kind === "leaf"
      ? `
@@ -29,27 +212,59 @@ export function finish(kind: "stone" | "glass" | "metal" | "leaf") {
  #include <project_vertex>`,
       );
     shader.fragmentShader =
-      `uniform float shopCount,lamps,breeze,dusk,gold,rain,heat,cool; uniform vec3 sunVector; uniform sampler2D harborBounce;
+      `uniform float shopCount,lamps,breeze,dusk,gold,rain,heat,cool;
+ uniform vec3 sunVector;
+ uniform sampler2D harborBounce, microDetail;
  varying vec3 world;
+ varying float vShade;
  float grain(vec3 p){
  p=fract(p*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
+ vec3 microPerturb(vec3 nView, vec3 wPos, vec3 nWorld, float microFade, float amp, float grainMul){
+ vec3 w = pow(abs(nWorld), vec3(4.));
+ w /= max(w.x + w.y + w.z, 1e-4);
+ vec4 sx = texture2D(microDetail, wPos.zy * 1.15);
+ vec4 sy = texture2D(microDetail, wPos.xz * 1.15);
+ vec4 sz = texture2D(microDetail, wPos.xy * 1.15);
+ vec4 s = sx * w.x + sy * w.y + sz * w.z;
+ vec2 gn = (s.rg * 2. - 1.) * amp;
+ float fib = (s.b - .5) * grainMul;
+ vec3 wDelta = vec3(gn.x + fib, gn.y * .5, gn.y - fib * .5) * microFade;
+ return normalize(nView + mat3(viewMatrix) * wDelta);
+ }
+ vec3 grooveBump(vec3 vPos, vec3 n, float h, float scale){
+ vec3 dPdx = dFdx(vPos), dPdy = dFdy(vPos);
+ float dHdx = dFdx(h), dHdy = dFdy(h);
+ vec3 r1 = cross(dPdy, n);
+ vec3 r2 = cross(n, dPdx);
+ float det = dot(dPdx, r1);
+ if (abs(det) < 1e-8) return n;
+ return normalize(abs(det) * n - sign(det) * (dHdx * r1 + dHdy * r2) * scale);
+ }
  ` +
       shader.fragmentShader
         .replace(
           "#include <color_fragment>",
           `#include <color_fragment>
  float pxSize=max(fwidth(world.x),fwidth(world.z));
- float microFade=1.-smoothstep(.018,.075,pxSize);
- float tileFade=1.-smoothstep(.12,.38,pxSize);
+ float microFade=1.-smoothstep(.016,.082,pxSize);
+ float tileFade=1.-smoothstep(.10,.40,pxSize);
+ vec3 face=cross(dFdx(world),dFdy(world));
+ float nUp=abs(face.y)/max(length(face),.0000001);
+ float wall=1.-smoothstep(.1,.65,nUp);
+ float flatTop=smoothstep(.75,.95,nUp);
+ vec4 mTap=texture2D(microDetail, world.xz * 0.95 + world.y * 0.55);
+ diffuseColor.rgb *= clamp(1.0 + vShade, 0.58, 1.16);
  float freckle=grain(floor(world*32.));
- diffuseColor.rgb*=1.+(freckle-.5)*.12*microFade;
+ diffuseColor.rgb*=1.+(freckle-.5)*.09*microFade + (mTap.a-.5)*.075*microFade;
+ float microGroove = 0.;
+ float puddleNoise = texture2D(microDetail, world.xz * 0.22).a;
+ float wetness = 0.;
  ${
    kind === "stone"
      ? `
  float tile=grain(floor(world*vec3(2.,2.,2.)));
- diffuseColor.rgb*=1.+(tile-.5)*.09*tileFade;
- vec3 face=cross(dFdx(world),dFdy(world));
- float wall=1.-smoothstep(.1,.65,abs(face.y)/max(length(face),.0000001));
+ diffuseColor.rgb*=1.+(tile-.5)*.085*tileFade;
+ // Brick facades (red terracotta brick buildings)
  float brick=step(.21,diffuseColor.r)*step(diffuseColor.g,diffuseColor.r*.51)*step(diffuseColor.b,diffuseColor.r*.32);
  vec2 course=vec2((world.x+world.z)/.245,world.y/.107);
  course.x+=.5*mod(floor(course.y),2.);
@@ -57,52 +272,112 @@ export function finish(kind: "stone" | "glass" | "metal" | "leaf") {
  float mortar=smoothstep(.405,.5,max(joint.y,joint.x*.94));
  float clay=grain(vec3(floor(course),7.));
  float masonry=wall*microFade*brick*smoothstep(.08,.18,world.y);
- diffuseColor.rgb*=1.+(clay-.5)*.24*masonry;
- diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.73,.54,.38),.43*mortar*masonry);
- float wetness=(1.-smoothstep(-.58,-.12,world.y))*step(-.85,world.y);
- diffuseColor.rgb*=mix(1.,.74,wetness);
- if(world.y<.14&&rain>.01){
- diffuseColor.rgb*=1.-.15*rain;
+ diffuseColor.rgb*=1.+(clay-.5)*.22*masonry;
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.73,.54,.38),.42*mortar*masonry);
+ microGroove -= mortar * masonry * 0.65;
+
+ // Harbor granite ashlar seawall courses + glossy wet tidal band + olive-moss waterline
+ float seawall = wall * step(-0.92, world.y) * step(world.y, 0.04) * max(step(8.02, abs(world.x)), step(6.02, abs(world.z)));
+ vec2 gCourse = vec2((world.x + world.z) / 0.62, (world.y + 0.85) / 0.26);
+ gCourse.x += 0.5 * mod(floor(gCourse.y), 2.);
+ vec2 gJoint = abs(fract(gCourse) - 0.5);
+ float gMortar = smoothstep(0.42, 0.50, max(gJoint.y, gJoint.x * 0.92));
+ float gBlock = grain(vec3(floor(gCourse), 19.));
+ diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * (0.86 + 0.22 * gBlock), seawall * tileFade);
+ diffuseColor.rgb *= 1. - 0.28 * gMortar * seawall * microFade;
+ microGroove -= gMortar * seawall * microFade * 1.15;
+ float mossBand = seawall * smoothstep(-0.66, -0.54, world.y) * (1. - smoothstep(-0.46, -0.32, world.y));
+ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.18, 0.28, 0.19), mossBand * (0.55 + 0.35 * mTap.a));
+
+ // Cut-stone sidewalks & lot paver plazas
+ float paverMask = flatTop * step(0.005, world.y) * step(world.y, 0.075) * step(diffuseColor.g * 0.92, diffuseColor.r);
+ float isBoardwalk = step(5.95, world.z) * step(diffuseColor.b, diffuseColor.r);
+ paverMask *= (1. - isBoardwalk);
+ vec2 pCell = world.xz / 0.34;
+ pCell.x += 0.5 * mod(floor(pCell.y), 2.);
+ vec2 pJoint = abs(fract(pCell) - 0.5);
+ float pSeam = smoothstep(0.44, 0.50, max(pJoint.x, pJoint.y));
+ float pVar = grain(vec3(floor(pCell), 3.));
+ diffuseColor.rgb *= 1. + (pVar - 0.5) * 0.09 * paverMask * tileFade;
+ diffuseColor.rgb *= 1. - 0.16 * pSeam * paverMask * microFade;
+ microGroove -= pSeam * paverMask * microFade * 0.55;
+
+ // Deep wet coastal band on seawalls/pilings
+ wetness = (1. - smoothstep(-0.56, -0.14, world.y)) * step(-0.90, world.y);
+ diffuseColor.rgb *= mix(1., 0.68, wetness);
+
+ // Asphalt roads: richer slate-charcoal mineral depth + rain puddle sheen
+ float isRoad = step(-0.12, world.y) * step(world.y, 0.0) * step(abs(world.x), 8.35) * step(abs(world.z), 6.35) * step(diffuseColor.r, diffuseColor.b);
+ diffuseColor.rgb *= mix(1., 0.92, isRoad);
+ float puddleMask = isRoad * smoothstep(0.56, 0.74, puddleNoise) * (0.20 + 0.80 * rain);
+ diffuseColor.rgb *= mix(1., 0.78, puddleMask * 0.55);
+ if (world.y < 0.14 && rain > 0.01) {
+   diffuseColor.rgb *= 1. - 0.14 * rain;
  }
- if(world.y>-.05&&world.y<.07&&world.z>5.95&&diffuseColor.r>diffuseColor.b){
- float seam=1.-smoothstep(0.,.06,abs(fract((world.x+8.)/.51)-.5)-.44);
- diffuseColor.rgb*=1.-.14*seam*microFade;
+
+ // Teak boardwalk plank bevels & satin grain
+ if (world.y > -0.05 && world.y < 0.07 && world.z > 5.95 && diffuseColor.r > diffuseColor.b) {
+   float seamX = 1. - smoothstep(0., 0.06, abs(fract((world.x + 8.) / 0.51) - 0.5) - 0.44);
+   float seamZ = 1. - smoothstep(0., 0.08, abs(fract(world.z / 0.16) - 0.5) - 0.42);
+   diffuseColor.rgb *= 1. - (0.14 * seamX + 0.11 * seamZ) * microFade;
+   diffuseColor.rgb *= 0.94 + 0.12 * mTap.b * microFade;
+   microGroove -= (seamX * 0.6 + seamZ * 0.55) * microFade;
  }
- if(world.y<.085&&world.y>0.0&&diffuseColor.g>diffuseColor.r){
- float grassFade=1.-smoothstep(.02,.09,pxSize);
- float grassBlade=sin(world.x*48.+world.z*11.+sin(breeze*2.+world.z*6.));
- diffuseColor.rgb*=.957+.07*sin(world.x*3.+world.z*4.+.56*sin(breeze))+.074*(tile-.5)*tileFade+.053*grassBlade*grassFade;
+ if (world.y < 0.085 && world.y > 0.0 && diffuseColor.g > diffuseColor.r) {
+   float grassFade = 1. - smoothstep(.02, .09, pxSize);
+   float grassBlade = sin(world.x * 48. + world.z * 11. + sin(breeze * 2. + world.z * 6.));
+   diffuseColor.rgb *= .957 + .07 * sin(world.x * 3. + world.z * 4. + .56 * sin(breeze)) + .074 * (tile - .5) * tileFade + .053 * grassBlade * grassFade;
  }`
      : ""
  }
- ${kind === "leaf" ? `diffuseColor.rgb*=.9+.21*max(0.,vNormal.y);` : ""}
+ ${kind === "leaf" ? `diffuseColor.rgb *= .92 + .18 * max(0., vNormal.y);` : ""}
  `,
         )
         .replace(
           "#include <roughnessmap_fragment>",
           `#include <roughnessmap_fragment>
+ float rNoise=grain(floor(world*18.));
+ float rFade=1.-smoothstep(.03,.15,pxSize);
  ${
    kind === "stone"
      ? `
- float rNoise=grain(floor(world*18.));
- float rFade=1.-smoothstep(.03,.14,pxSize);
- roughnessFactor=mix(roughnessFactor,clamp(.68+.24*rNoise,0.,1.),.48*rFade);
+ roughnessFactor=mix(roughnessFactor,clamp(.64+.28*mTap.a,0.,1.),.56*rFade);
  if(world.y>-.12&&world.y<.0&&abs(world.x)<8.35&&abs(world.z)<6.35&&diffuseColor.b>=diffuseColor.r){
- roughnessFactor=mix(roughnessFactor,.46+.18*rNoise,.55*(.55+.45*dusk));
+   float pM=smoothstep(0.56,0.74,puddleNoise)*(0.22+0.78*rain);
+   roughnessFactor=mix(roughnessFactor,.44+.20*mTap.a,.58*(.55+.45*dusk));
+   roughnessFactor=mix(roughnessFactor,.13,pM);
  }
  if(world.y>-.05&&world.y<.07&&world.z>5.95&&diffuseColor.r>diffuseColor.b){
- float grainX=sin(world.z*26.+world.x*3.5)*.5+.5;
- roughnessFactor=mix(roughnessFactor,.56+.22*grainX,.45*rFade);
+   roughnessFactor=mix(roughnessFactor,.36+.18*mTap.b,.62*rFade);
  }
- roughnessFactor=mix(roughnessFactor,.26,wetness*.82);
+ roughnessFactor=mix(roughnessFactor,.15,wetness*.88);
  if(world.y<.14&&rain>.01){
- roughnessFactor=mix(roughnessFactor,.22+.1*rNoise,rain*.72);
+   roughnessFactor=mix(roughnessFactor,.18+.1*rNoise,rain*.76);
  }`
      : kind === "metal"
        ? `
- float brush=grain(vec3(floor(world.x*22.),floor(world.y*12.),floor(world.z*22.)));
- roughnessFactor=clamp(roughnessFactor+(brush-.5)*.14*microFade,.22,.64);`
-       : ""
+ roughnessFactor=clamp(.24+.32*mTap.b+(rNoise-.5)*.10*microFade,.22,.58);`
+       : kind === "leaf"
+         ? `roughnessFactor=clamp(.76+.20*mTap.a,.68,.95);`
+         : ""
+ }`,
+        )
+        .replace(
+          "#include <normal_fragment_maps>",
+          `#include <normal_fragment_maps>
+ vec3 _nw = normalize(inverseTransformDirection(normal, viewMatrix));
+ ${
+   kind === "stone"
+     ? `
+ normal = microPerturb(normal, world, _nw, microFade, 0.14, 0.04);
+ normal = grooveBump(-vViewPosition, normal, microGroove, 0.048 * microFade);`
+     : kind === "metal"
+       ? `
+ normal = microPerturb(normal, world, _nw, microFade, 0.06, 0.14);`
+       : kind === "leaf"
+         ? `
+ normal = microPerturb(normal, world, _nw, microFade, 0.12, 0.02);`
+         : ""
  }`,
         )
         .replace(
@@ -112,7 +387,7 @@ export function finish(kind: "stone" | "glass" | "metal" | "leaf") {
    kind === "glass"
      ? `
  vec3 r=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
- float glint=pow(max(dot(r,sunVector),0.),12.);
+ float glint=pow(max(dot(r,sunVector),0.),14.);
  vec3 daySky=mix(vec3(.038,.092,.13),vec3(.38,.63,.73),smoothstep(-.75,.85,r.y+.35*sin(world.y*.96+world.x*.5)));
  vec3 duskSky=mix(vec3(.12,.06,.11),vec3(.78,.42,.24),smoothstep(-.4,.55,r.y));
  vec3 nightSky=mix(vec3(.018,.03,.065),vec3(.09,.17,.32),smoothstep(-.6,.85,r.y));
@@ -120,7 +395,7 @@ export function finish(kind: "stone" | "glass" | "metal" | "leaf") {
  float pane=grain(vec3(floor((world.x+world.z)*2.5),floor(world.y*2.),4.));
  sky*=1.+(pane-.5)*.16*tileFade;
  sky+=vec3(.12,.16,.17)*smoothstep(.76,.99,cos(r.y*14.+r.x*3.))*(1.-dusk)*tileFade;
- outgoingLight=mix(outgoingLight,sky*(1.-lamps*.72),.53)+mix(vec3(.7,.44,.24),vec3(1.,.55,.2),gold)*glint*(1.-dusk*.85);`
+ outgoingLight=mix(outgoingLight,sky*(1.-lamps*.72),.55)+mix(vec3(.7,.44,.24),vec3(1.,.55,.2),gold)*glint*(1.-dusk*.85);`
      : ""
  }
  vec3 nWorld=inverseTransformDirection(normal,viewMatrix);
@@ -129,12 +404,14 @@ export function finish(kind: "stone" | "glass" | "metal" | "leaf") {
  outgoingLight*=mix(1.,spill.a,ground);
  outgoingLight+=spill.rgb*diffuseColor.rgb*ground*(.19-.15*dusk);
  float cloud=sin(world.x*.39+world.z*.12-breeze*.18)+sin(world.z*.47-breeze*.12)+.39*sin(world.x*.76+world.z*.9+breeze*.15);
- outgoingLight*=1.-.24*smoothstep(.3,1.9,cloud)*(1.-dusk);
+ outgoingLight*=1.-.22*smoothstep(.3,1.9,cloud)*(1.-dusk);
  ${
    kind === "leaf"
      ? `
- float edge=pow(max(dot(-nWorld,sunVector),0.),2.);
- outgoingLight+=diffuseColor.rgb*vec3(.96,1.,.56)*(.052+.38*edge)*(1.-dusk);`
+ float edge=pow(max(dot(-nWorld,sunVector),0.),1.8);
+ float isPink=step(diffuseColor.g*1.12,diffuseColor.r);
+ vec3 sssCol=mix(vec3(.96,1.,.56),vec3(1.,.84,.78),isPink);
+ outgoingLight+=diffuseColor.rgb*sssCol*(.065+.44*edge)*(1.-dusk);`
      : ""
  }
  vec2 lamp=mod(world.xz+vec2(2.32,4.31),4.)-2.;
@@ -151,40 +428,33 @@ export function finish(kind: "stone" | "glass" | "metal" | "leaf") {
   return mat;
 }
 
-import { bounce } from "./bounce";
-export const weather = {
-  sunVector: { value: new T.Vector3() },
-  breeze: { value: 0 },
-  dusk: { value: 0 },
-  gold: { value: 0 },
-  rain: { value: 0 },
-  heat: { value: 0 },
-  occupancy: { value: 0 },
-  shopCount: {value:4},
-  cool: { value: 0 },
-  harborBounce: { value: bounce },
-};
 export function windows() {
   const mat = new T.MeshBasicMaterial();
+  mat.customProgramCacheKey = () => "ultra-interior-windows-v2";
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, weather);
     shader.vertexShader =
-      "varying float unitId;\n" +
+      "varying float unitId; varying vec3 vWinWorld;\n" +
       shader.vertexShader.replace(
         "#include <project_vertex>",
         `
  vec3 apartment=(modelMatrix*instanceMatrix[3]).xyz;
  unitId=fract(sin(dot(apartment,vec3(41.3,7.37,9.19)))*1542.37);
+ vWinWorld=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;
  #include <project_vertex>`,
       );
     shader.fragmentShader =
-      "varying float unitId; uniform float occupancy, cool;\n" +
+      `varying float unitId; varying vec3 vWinWorld;
+ uniform float occupancy, dusk, gold, cool;
+ uniform vec3 sunVector;
+ ` +
+      INTERIOR_WINDOW_GLSL +
       shader.fragmentShader.replace(
         "#include <opaque_fragment>",
         `
- float activeLight=smoothstep(unitId*.85+.015,unitId*.85+.115,occupancy);
- vec3 warm=outgoingLight*mix(1.05,2.38,fract(unitId*12.));
- outgoingLight=mix(vec3(.064,.152,.18)*(.9-.79*occupancy),mix(warm,vec3(.7,1.,1.26),cool*.55),activeLight);
+ vec3 _fn = normalize(cross(dFdx(vWinWorld), dFdy(vWinWorld)) + vec3(1e-5, 0., 0.));
+ vec3 _viewW = normalize(vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]));
+ outgoingLight = interiorWindow(vWinWorld, _fn, _viewW, sunVector, unitId, occupancy, dusk, gold, cool, outgoingLight);
  #include <opaque_fragment>`,
       );
   };

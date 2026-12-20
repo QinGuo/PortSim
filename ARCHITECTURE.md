@@ -48,6 +48,7 @@ tsc --noEmit --strict main.ts  ->  vite build (portsim-inline-glb + vite-plugin-
 - **`1.8.0-x1.3`（任务 B）产物**：`ah_tang_shop.glb`（`471,312 B` / gzip `195,660 B`），`dist/index.html` `1,479,469 B`（gzip `498.68 kB`）。
 - **`1.8.0-x1.4`（任务 C）产物**：`vite.config.js` 同步内联 `ah_tang_shop.glb`（`471,312 B`）与 **`harbor_characters.glb`（`111,404 B` / `108.8 KiB`，1 skin / 17 joints / 4 clips / 0 images）**；`dist/index.html` 为 **`1,656,066 B`**（gzip **`554.59 kB`**），构建耗时 `997 ms`。
 - **`1.8.0-x1.5`（任务 D）产物**：新增内联 **`harbor_landmarks.glb`（`157,460 B` / `153.8 KiB`，20 节点 / 0 images）**，三份运行 GLB 合计 **`740,176 B`（`723 KB`）**；`dist/index.html` 为 **`1,875,487 B`**（gzip **`600.57 kB`**），构建耗时 `~1.05 s`。
+- **`1.8.0-x1.6`（微缩画质登顶专项）产物**：升级 `harbor_landmarks.glb` 至 **5 地标倒角 + 烘焙 AO 合集（`276,464 B` / `270.0 KiB`，24 节点 / 0 images，含八角滨海亭 `Landmark_Pavilion`）**，运行时程序化合成 **`512×512` `microDetailTex`**（`0 B` 包体增量，`+1.33 MB` VRAM）；`dist/index.html` 为 **`2,055,514 B`**（gzip **`667.89 kB`**），构建耗时 `1.05 s`。
 
 ---
 
@@ -144,6 +145,22 @@ tsc --noEmit --strict main.ts  ->  vite build (portsim-inline-glb + vite-plugin-
 
 - **冷启动耗时**：`wallToInteractiveMs = 1,557 ms`（`firstWebglDrawMs = 101 ms`，`DOMContentLoaded = 707 ms`）。
 - 括号内斜体为 `taskd-check.mjs` 独立实时 `bindFramebuffer(null)` 交付帧率采样。
+
+### 4.6 微缩画质登顶专项性能对照（`.sxs/bench-ultra.json`）
+
+采样环境同为 X1 Lite `AMD Radeon 780M`（`DISPLAY=:0`，`--frames 36`）。首轮因 8 团非索引 `Icosahedron(1,2)` 树冠导致平均三角面飙升至 `7.33M`（早餐街 P50 `22.5 ms`），优化为 **6 团索引 `SphereGeometry(1,8,6)` + 10 段索引松冠 + `Icosahedron(0.52,1)` 雕塑礁岩** 后直降 `-61%`：
+
+| 场景 | `1.8.0-x1.5` FPS | **`1.8.0-x1.6` FPS** | `1.8.0-x1.5` GPU P50 | **`1.8.0-x1.6` GPU P50** | 平均三角面 | DRM ΔVRAM |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 桌面 `1280×800` · 节能 · 全景清晨 | `24.7` | **24.4** *(25.0)* | `10.4 ms` | **14.3 ms** | `2.61M` | `+191.2 MB` |
+| 桌面 `1280×800` · 均衡 · 全景清晨 | `49.4` | **49.2** *(50.6)* | `12.1 ms` | **18.7 ms** | `2.73M` | `+227.2 MB` |
+| 桌面 `1280×800` · 高画质 · 全景清晨 | `51.8` | **51.9** *(50.6)* | `16.0 ms` | **17.5 ms** | `2.95M` | `+273.2 MB` |
+| 桌面 `1280×800` · 高画质 · 早餐街 (`2433×1520`) | `53.3` | **51.8** | `17.0 ms` | **18.9 ms** | `2.84M` | **`+440.8 MB`** |
+| 桌面 `1280×800` · 高画质 · 码头雨夜 (`2433×1520`) | `53.5` | **51.7** | `17.6 ms` | **18.6 ms** | `2.76M` | **`+440.8 MB`** |
+| 手机 `390×844` · 均衡 · 竖屏 | `48.6` | **48.2** | `11.8 ms` | **16.5 ms** | `2.71M` | `+195.4 MB` |
+
+- **冷启动耗时**：`wallToInteractiveMs = 1,784 ms`（`firstWebglDrawMs = 165 ms`，`DOMContentLoaded = 804 ms`）。
+- 括号内斜体为 `ultra-check.mjs` 独立实时 `bindFramebuffer(null)` 交付帧率采样。
 
 ---
 
