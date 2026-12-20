@@ -1,3 +1,5 @@
+import { renderHomeBriefing } from "./tutorial.ts";
+
 export interface VoyageInfo {
   mode: number;
   name: string;
@@ -20,16 +22,16 @@ const BASE_META: Omit<VoyageInfo, "badge" | "hasSave" | "active">[] = [
   {
     mode: -1,
     name: "临湾港的六天",
-    tag: "五分钟序章 · 6 天",
+    tag: "新手首推 · 五分钟序章",
     scale: "单港区 12 格",
-    summary: "快速体验货运效率与早餐街夜班烟火气的取舍，支持平行回放与战报分享",
+    summary: "带交互教学引导：在 12 格海湾学会选址邻接、热浪调度与无人码头取舍",
   },
   {
     mode: 0,
     name: "二十日标准局",
-    tag: "主线推荐 · 20 天",
+    tag: "完整主线 · 20 天",
     scale: "四港区 48 格",
-    summary: "建设、法典、灾害预警、三户账本与跟随、公投与六篇街头尾声",
+    summary: "出任临湾市执政官：四港区建设、法典、灾害预警、三户命运与《摇篮协议》公投",
   },
   {
     mode: 1,
@@ -266,6 +268,7 @@ export function renderHomeScreen(
     `<h2>把城市交给机器之前，先去街上看一眼</h2>` +
     `<p>各航程拥有独立浏览器存档，互不覆盖。右侧海港可随时拖动、缩放或巡礼。</p>` +
     `</div>` +
+    renderHomeBriefing() +
     `<div class="home-cta">` +
     continueHtml +
     `<div class="home-featured">` +

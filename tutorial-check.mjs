@@ -1,0 +1,319 @@
+#!/usr/bin/env node
+/**
+ * End-to-end verification & 2x2 visual showcase plate generator for
+ * PortSim 1.8.0-x1.17 (世界观背景介绍、图文指南与交互式分步教学引导).
+ */
+import { chromium } from "playwright-core";
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+
+const DIST = path.resolve("dist/index.html");
+const HOME_URL = pathToFileURL(DIST).href;
+const OUT = path.resolve(".sxs/tutorial");
+const ART_DIR =
+  "/home/x1-lite/.gemini/antigravity/brain/368f2202-a2b2-4c6a-abf8-a9a3f0da0533";
+fs.mkdirSync(OUT, { recursive: true });
+
+async function settleFrames(page, ms = 220) {
+  await page.evaluate(
+    () =>
+      new Promise((r) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => r())),
+      ),
+  );
+  if (ms > 0) await page.waitForTimeout(ms);
+}
+
+async function checkMobileOverflow(page, label) {
+  const m = await page.evaluate(() => {
+    const doc = document.documentElement;
+    const canvas = document.querySelector("canvas");
+    const hs = document.querySelector("#homeScreen");
+    const dlg = document.querySelector("dialog");
+    return {
+      docSw: doc.scrollWidth,
+      docCw: doc.clientWidth,
+      canvasH: canvas ? canvas.getBoundingClientRect().height : 0,
+      hsSw: hs && !hs.hidden ? hs.scrollWidth : 0,
+      hsCw: hs && !hs.hidden ? hs.clientWidth : 0,
+      dlgSw: dlg && dlg.open ? dlg.scrollWidth : 0,
+      dlgCw: dlg && dlg.open ? dlg.clientWidth : 0,
+    };
+  });
+  assert.ok(
+    m.docSw <= m.docCw + 1,
+    `${label}: document overflow ${m.docSw} > ${m.docCw}`,
+  );
+  if (m.hsCw > 0)
+    assert.ok(
+      m.hsSw <= m.hsCw + 1,
+      `${label}: #homeScreen overflow ${m.hsSw} > ${m.hsCw}`,
+    );
+  if (m.dlgCw > 0)
+    assert.ok(
+      m.dlgSw <= m.dlgCw + 1,
+      `${label}: dialog overflow ${m.dlgSw} > ${m.dlgCw}`,
+    );
+  return m;
+}
+
+async function main() {
+  const browser = await chromium.launch({
+    channel: "chrome",
+    headless: false,
+    args: [
+      "--window-position=-2400,-2400",
+      "--enable-gpu",
+      "--ignore-gpu-blocklist",
+      "--use-gl=angle",
+      "--use-angle=gl",
+      "--ozone-platform=x11",
+    ],
+  });
+  const errors = [];
+  try {
+    // 1. Desktop Home Screen -> Worldbuilding Guide Modal -> Guided 6-Day Prologue
+    const ctx = await browser.newContext({
+      viewport: { width: 1280, height: 800 },
+      offline: true,
+      reducedMotion: "reduce",
+    });
+    const p = await ctx.newPage();
+    p.setDefaultTimeout(12000);
+    p.on("pageerror", (e) => errors.push(`desk pageerror: ${e.message}`));
+    p.on("console", (m) => {
+      if (
+        m.type() === "error" ||
+        (m.type() === "warning" && /Shader Error|GL_INVALID/i.test(m.text()))
+      ) {
+        errors.push(`desk console(${m.type()}): ${m.text()}`);
+      }
+    });
+
+    await p.goto(HOME_URL);
+    await p.locator("#homeScreen").waitFor({ state: "visible" });
+    await settleFrames(p, 260);
+    const briefText = await p.locator(".home-brief").innerText();
+    assert.match(briefText, /临湾市执政官/);
+    assert.match(briefText, /留住至少 3 家亮灯的早餐铺/);
+    assert.equal(await p.locator('[data-home-mode="-1"]').count(), 1);
+    assert.equal(await p.locator('[data-home-mode="0"]').count(), 1);
+    assert.equal(await p.locator('[data-home-tutorial="1"]').count(), 1);
+    await p.screenshot({ path: path.join(OUT, "p1-home-brief.png") });
+    console.log("[Home Briefing] PASS: role, 3-step loop & tutorial CTA unique");
+
+    // Open Worldbuilding & Illustrated Guide Modal
+    await p.locator('[data-home-act="guide"]').click();
+    await p.locator("dialog[open]").waitFor({ state: "visible" });
+    await settleFrames(p, 220);
+    const guideImg = await p.evaluate(() => {
+      const imgs = [...document.querySelectorAll("dialog img")];
+      return imgs.map((img) => ({
+        complete: img.complete,
+        nw: img.naturalWidth,
+        nh: img.naturalHeight,
+      }));
+    });
+    assert.ok(guideImg.length >= 7, `Expected banner + 6 avatars, got ${guideImg.length}`);
+    for (const info of guideImg) {
+      assert.ok(info.complete && info.nw > 0, `Image failed to decode: ${JSON.stringify(info)}`);
+    }
+    const dlgText = await p.locator("dialog").innerText();
+    assert.match(dlgText, /《摇篮协议》公投/);
+    assert.match(dlgText, /顶栏四大指标速查/);
+    assert.match(dlgText, /老周与女儿小满/);
+    const guideScrollTop = await p.evaluate(() => document.querySelector("dialog").scrollTop);
+    assert.equal(guideScrollTop, 0, `World Guide modal should open at top, got scrollTop=${guideScrollTop}`);
+    await p.screenshot({ path: path.join(OUT, "p2-world-guide.png") });
+    console.log(`[World Guide Modal] PASS: ${guideImg.length} images decoded, scrollTop=0`);
+
+    // Launch Guided 6-Day Prologue directly from guide modal
+    await p.locator('[data-guide-start="-1"]').click();
+    await p.locator(".tutorial-coach").waitFor({ state: "visible" });
+    await settleFrames(p, 260);
+    assert.equal(await p.locator("main").getAttribute("data-coach-tile"), "6");
+    assert.match(await p.locator(".tutorial-coach").innerText(), /新手引导 1\/5/);
+    assert.ok(await p.locator('[data-id="suggest"].coach-pulse').count());
+    await p.screenshot({ path: path.join(OUT, "p3-prologue-coach.png") });
+
+    // Step 1 -> Step 2 (preview lot 6)
+    await p.locator('[data-id="suggest"]').click();
+    await settleFrames(p, 160);
+    assert.match(await p.locator(".tutorial-coach").innerText(), /新手引导 2\/5/);
+    assert.ok(await p.locator('[data-id="build"].coach-pulse').count());
+
+    // Step 2 -> Step 3 (build)
+    await p.locator('[data-id="build"]').click();
+    await settleFrames(p, 160);
+    assert.match(await p.locator(".tutorial-coach").innerText(), /新手引导 3\/5/);
+    assert.ok(await p.locator('[data-id="next"].coach-pulse').count());
+
+    // Step 3 -> Day 2 Step 4 (settle Day 1)
+    await p.locator('[data-id="next"]').click();
+    await p.locator('[data-id="close"]').click();
+    await settleFrames(p, 180);
+    assert.match(await p.locator(".tutorial-coach").innerText(), /新手引导 4\/5/);
+    assert.ok(await p.locator('[data-id="k3"].coach-pulse').count());
+
+    // Verify zero pollution in portsim-v1 save JSON
+    const rawV1 = await p.evaluate(() => localStorage.getItem("portsim-v1"));
+    assert.ok(rawV1);
+    assert.doesNotMatch(rawV1, /skipPrologue|tutorial/i);
+
+    // Verify skip & restart via pause menu
+    await p.locator('[data-id="skipTutorial"]').click();
+    await settleFrames(p, 120);
+    assert.equal(await p.locator(".tutorial-coach").count(), 0);
+    await p.locator('[data-id="pause"]').click();
+    await p.locator('[data-id="restartTutorial"]').click();
+    await settleFrames(p, 140);
+    assert.equal(await p.locator(".tutorial-coach").count(), 1);
+    console.log("[6-Day Coach] PASS: 1/5 -> 2/5 -> 3/5 -> 4/5 + skip/restart + clean save");
+
+    // 2. 20-Day Standard Game (?mode=0&guide=1)
+    await p.goto(HOME_URL + "?mode=0&guide=1");
+    await p.locator("dialog[open]").waitFor({ state: "visible" });
+    await settleFrames(p, 240);
+    const introText = await p.locator("dialog").innerText();
+    assert.match(introText, /出任临湾市执政官 · 主线简报/);
+    assert.match(introText, /二十日委托/);
+    assert.match(introText, /《摇篮协议》/);
+    await p.locator('[data-cmd="close"]').last().click();
+    await p.locator(".tutorial-coach").waitFor({ state: "visible" });
+    await settleFrames(p, 240);
+    assert.match(await p.locator(".tutorial-coach").innerText(), /执政引导 1\/4/);
+    assert.equal(await p.locator("main").getAttribute("data-coach-tile"), "6");
+
+    // Confirm 12 pins do not overlap left sidebar on widescreen
+    const pinCheck = await p.evaluate(() => {
+      const s = document.querySelector("section").getBoundingClientRect();
+      return [...document.querySelectorAll("[data-tile]")].every((el) => {
+        if (el.hidden) return true;
+        const r = el.getBoundingClientRect();
+        return r.left >= s.left - 2 && r.right <= s.right + 2 && r.top >= s.top - 2 && r.bottom <= s.bottom + 2;
+      });
+    });
+    assert.ok(pinCheck, "Standard widescreen pins must stay clear of left sidebar");
+    await p.screenshot({ path: path.join(OUT, "p4-standard-coach.png") });
+
+    // Build Day 1 lot 6 -> coach advances to 2/4
+    await p.locator('[data-tile="6"]').click();
+    await p.locator('[data-cmd="preview0"]').click();
+    await p.locator('[data-cmd="build"]').click();
+    await settleFrames(p, 160);
+    assert.match(await p.locator(".tutorial-coach").innerText(), /执政引导 2\/4/);
+    const rawStd = await p.evaluate(() => localStorage.getItem("portsim-city-1-0"));
+    assert.ok(rawStd);
+    assert.doesNotMatch(rawStd, /skipStandard|tutorial/i);
+    console.log("[20-Day Standard Coach] PASS: intro + 1/4 -> 2/4 + 12 pins clear + clean save");
+    await ctx.close();
+
+    // 3. Mobile 390x844 & 320x640 zero horizontal overflow & usable canvas height
+    for (const [mw, mh] of [
+      [390, 844],
+      [320, 640],
+    ]) {
+      const mctx = await browser.newContext({
+        viewport: { width: mw, height: mh },
+        offline: true,
+        reducedMotion: "reduce",
+      });
+      const mp = await mctx.newPage();
+      mp.on("pageerror", (e) => errors.push(`m${mw} pageerror: ${e.message}`));
+
+      await mp.goto(HOME_URL);
+      await mp.locator("#homeScreen").waitFor({ state: "visible" });
+      await settleFrames(mp, 160);
+      await checkMobileOverflow(mp, `m${mw} home`);
+
+      await mp.locator('[data-home-act="guide"]').click();
+      await mp.locator("dialog[open]").waitFor({ state: "visible" });
+      await settleFrames(mp, 140);
+      await checkMobileOverflow(mp, `m${mw} guide-modal`);
+
+      await mp.locator('[data-guide-start="-1"]').click();
+      await mp.locator(".tutorial-coach").waitFor({ state: "visible" });
+      await settleFrames(mp, 180);
+      const pm = await checkMobileOverflow(mp, `m${mw} prologue-coach`);
+      assert.ok(
+        pm.canvasH >= 165,
+        `m${mw} prologue canvas too short: ${pm.canvasH}px`,
+      );
+
+      await mp.goto(HOME_URL + "?mode=0&guide=1");
+      await mp.locator('[data-cmd="close"]').last().click();
+      await mp.locator(".tutorial-coach").waitFor({ state: "visible" });
+      await settleFrames(mp, 180);
+      const sm = await checkMobileOverflow(mp, `m${mw} standard-coach`);
+      assert.ok(
+        sm.canvasH >= 165,
+        `m${mw} standard canvas too short: ${sm.canvasH}px`,
+      );
+      console.log(
+        `[Mobile ${mw}×${mh}] PASS: zero overflow, prologue canvas=${Math.round(pm.canvasH)}px, std canvas=${Math.round(sm.canvasH)}px`,
+      );
+      await mctx.close();
+    }
+
+    assert.equal(errors.length, 0, `Errors:\n${errors.join("\n")}`);
+
+    // Build 2x2 showcase plate
+    const py = `
+from pathlib import Path
+from PIL import Image, ImageDraw, ImageFont
+
+OUT = Path("${OUT}")
+FONT = "/usr/share/fonts/google-noto-sans-cjk-vf-fonts/NotoSansCJK-VF.ttc"
+def fnt(sz, bold=False):
+    f = ImageFont.truetype(FONT, sz)
+    if bold and hasattr(f, "set_variation_by_name"):
+        try: f.set_variation_by_name("Bold")
+        except Exception: pass
+    return f
+
+cw, ch = 800, 500
+pad, gap, hdr_h, lbl_h = 28, 22, 86, 34
+W = pad * 2 + cw * 2 + gap
+H = hdr_h + pad + (lbl_h + ch + gap) * 2
+im = Image.new("RGB", (W, H), (14, 24, 32))
+dr = ImageDraw.Draw(im)
+dr.text((pad, 18), "《潮汐：临湾港》1.8.0-x1.17 · 世界观背景介绍与交互式教学引导验收图", fill=(243, 235, 221), font=fnt(27, True))
+dr.text((pad, 56), "首页执政官速览 · 图文世界观与四大指标指南 · 六天序章 1/5–5/5 高亮带教 · 二十日标准局首日执政引导", fill=(158, 198, 206), font=fnt(17))
+
+panels = [
+    ("p1-home-brief.png", "1. 首页航程大厅 · 执政官身份、每日三步与 5 分钟带教入口"),
+    ("p2-world-guide.png", "2. 世界观与新手图解弹窗 · 横幅、四大指标与三户街坊介绍"),
+    ("p3-prologue-coach.png", "3. 六天序章 · 交互式步骤引导（1/5 高亮「试选港边」与 6 号地）"),
+    ("p4-standard-coach.png", "4. 二十日标准局 · 左栏非遮挡执政引导（1/4 全部 12 针零遮挡）"),
+]
+for idx, (fn, title) in enumerate(panels):
+    r, c = idx // 2, idx % 2
+    x = pad + c * (cw + gap)
+    y = hdr_h + r * (lbl_h + ch + gap)
+    dr.text((x, y + 4), title, fill=(116, 206, 202), font=fnt(17, True))
+    src = Image.open(OUT / fn).convert("RGB")
+    im.paste(src.resize((cw, ch), Image.Resampling.LANCZOS), (x, y + lbl_h))
+    dr.rectangle([x, y + lbl_h, x + cw, y + lbl_h + ch], outline=(52, 78, 96), width=2)
+
+out_path = OUT / "onboarding-tutorial-plate.png"
+im.save(out_path, optimize=True)
+print(f"Saved {out_path} ({im.size})")
+`;
+    execFileSync("python3", ["-c", py], { stdio: "inherit" });
+    fs.copyFileSync(
+      path.join(OUT, "onboarding-tutorial-plate.png"),
+      path.join(ART_DIR, "onboarding-tutorial-plate.png"),
+    );
+    console.log("\nALL TUTORIAL & ONBOARDING E2E CHECKS PASSED.");
+  } finally {
+    await browser.close();
+  }
+}
+
+main().catch((err) => {
+  console.error("TUTORIAL CHECK FAILED:", err);
+  process.exit(1);
+});

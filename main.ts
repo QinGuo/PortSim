@@ -25,6 +25,13 @@ import {
   renderHomeHeader,
   renderHomeScreen,
 } from "./home.ts";
+import {
+  computePrologueCoachStep,
+  isTutorialSkipped,
+  renderCoachCard,
+  renderWorldGuideModal,
+  setTutorialSkipped,
+} from "./tutorial.ts";
 import { replay, quotation } from "./replay";
 import { harbor } from "./harbor";
 import { createAudio } from "./audio";
@@ -36,6 +43,19 @@ const params = new URLSearchParams(location.search);
 const hasModeParam = params.has("mode");
 const mode = hasModeParam ? Number(params.get("mode")) : -1;
 const isGovMode = Number.isInteger(mode) && mode >= 0 && mode <= 4;
+if (params.get("guide") === "1") {
+  setTutorialSkipped(isGovMode ? "standard" : "prologue", false);
+  if (typeof globalThis.history !== "undefined" && globalThis.history.replaceState) {
+    const clean = new URLSearchParams(location.search);
+    clean.delete("guide");
+    const qs = clean.toString();
+    globalThis.history.replaceState(
+      null,
+      "",
+      qs ? "?" + qs : location.pathname.split("/").pop() || "./",
+    );
+  }
+}
 const key = "portsim-v1";
 let target = cargoGoal,
   snapshot: State | null = null;
@@ -87,15 +107,21 @@ const desc = [
 const close = () => btn("close", "返回港口", "dark");
 function render() {
   if (isHome) {
+    delete el("main").dataset.coachTile;
     el("main").classList.add("home");
     el("#homeScreen").hidden = false;
     el("header").innerHTML = renderHomeHeader(mute);
     el("#homeScreen").innerHTML = renderHomeScreen();
-    const html = menu === "modes" ? modeMenu() + close() : "";
+    const html =
+      menu === "modes"
+        ? modeMenu() + close()
+        : menu === "worldGuide"
+          ? renderWorldGuideModal("home") + btn("close", "返回首页", "dark")
+          : "";
     modal.innerHTML = html;
-    modal.scrollTop = 0;
     if (html && !modal.open) modal.showModal();
     if (!html) modal.close();
+    modal.scrollTop = 0;
     draw();
     return;
   }
@@ -188,17 +214,30 @@ function render() {
     note = `六天运满 ${target} 批，留住 3 家早餐铺。港边建站每天多运 3 批。`;
   if (used && s.action === 2 && !s.lost && !s.off[2])
     note = "今天结算将撤掉夜班，永久少两家店。现在还可撤销。";
+  const coach =
+    !done && !snapshot && !isTutorialSkipped("prologue")
+      ? computePrologueCoachStep(s, sel, kind, target)
+      : null;
+  if (coach?.tile !== undefined && !el("main").classList.contains("photo"))
+    el("main").dataset.coachTile = String(coach.tile);
+  else delete el("main").dataset.coachTile;
+  const cCls = (id: string, base = "") =>
+    coach?.targetId === id ? (base ? base + " coach-pulse" : "coach-pulse") : base;
   el("footer").innerHTML =
-    `<div class="row"><h2>${first ? "港务委托" : used ? "今日建设完成" : sel >= 0 ? names[kind] : "建设计划"}</h2>${btn("manage", bad ? "⚠ 处理超载" : "运行调度 ›", "link")}</div><p>${note}</p><div class="cards">${names.map((n, k) => btn("k" + k, n + "<em>" + (s.sites[k] >= 0 ? "已建成" : "● " + cost(k, sel)) + "</em>", kind === k ? "selected" : "", used || s.sites[k] >= 0)).join("")}</div><div class="actions">${used ? btn("undo", "撤销") : sel >= 0 ? btn("cancel", "取消") : first ? btn("suggest", "试选港边") : btn("log", "日报")}${sel >= 0 && !used ? btn("build", "确认建设 · " + cost(kind, sel), "primary", !preview) : btn("next", bad ? "调度供给" : "结束今天　+" + r.cargo + " 批", "primary")}</div>`;
+    `${coach ? renderCoachCard(coach, "id") : ""}<div class="row"><h2>${first ? "港务委托" : used ? "今日建设完成" : sel >= 0 ? names[kind] : "建设计划"}</h2>${btn("manage", bad ? "⚠ 处理超载" : "运行调度 ›", cCls("manage", "link"))}</div><p>${note}</p><div class="cards">${names.map((n, k) => btn("k" + k, n + "<em>" + (s.sites[k] >= 0 ? "已建成" : "● " + cost(k, sel)) + "</em>", cCls("k" + k, kind === k ? "selected" : ""), used || s.sites[k] >= 0)).join("")}</div><div class="actions">${used ? btn("undo", "撤销") : sel >= 0 ? btn("cancel", "取消") : first ? btn("suggest", "试选港边", cCls("suggest")) : btn("log", "日报")}${sel >= 0 && !used ? btn("build", "确认建设 · " + cost(kind, sel), cCls("build", "primary"), !preview) : btn("next", bad ? "调度供给" : "结束今天　+" + r.cargo + " 批", cCls("next", "primary"))}</div>`;
   if (done && menu !== "modes" && menu !== "card") menu = "result";
   else if (s.day === 3 && s.tech < 0) menu = "tech";
   let html = "";
   if (menu === "modes") html = modeMenu() + close();
+  if (menu === "worldGuide") html = renderWorldGuideModal("prologue") + close();
   if (menu === "tech")
     html =
       "<h2>第 3 天 · 技术突破</h2><p>昨日装运 " +
       (last ? read(last).cargo : 0) +
       " 批，资金 +40。</p><p>选择一项持续到终局。明天热浪会让供电减少 12，算力不足时可以暂停技术。</p>" +
+      (!isTutorialSkipped("prologue")
+        ? '<p class="coach-tip">💡 教学提示：昨天若升级了电站，推荐选「智能排泊（+2 批）」；若建了无人码头，推荐选「节能冷却（省 4 电）」并在住宅旁补建「街区集市」。</p>'
+        : "") +
       (last ? quotation(last) : "") +
       techs.map((n, i) => btn("t" + i, n + "<br>" + desc[i])).join("");
   if (menu === "manage")
@@ -234,6 +273,10 @@ function render() {
       (saved ? "进度已保存在当前浏览器。" : "当前无法保存。") +
       "</p>" +
       close() +
+      btn("worldGuide", "📖 背景故事与新手指南") +
+      (isTutorialSkipped("prologue")
+        ? btn("restartTutorial", "🎓 重新开启步骤引导")
+        : "") +
       `<a class="home-return" href="${modeHref(null)}">⌂ 返回游戏首页</a>` +
       btn("modes", "切换其他航程") +
       btn("sound", mute ? "开启音效" : "关闭音效") +
@@ -288,9 +331,9 @@ function render() {
     html = `<img class="harborCard" alt="临湾港六日战报" src="${report(canvas, s, target)}"><p>长按图片保存，或点下方下载。</p><div class="row">${btn("download", "下载战报", "primary")}${location.protocol.startsWith("http") ? btn("invite", "复制挑战链接", "dark") : ""}</div><input aria-label="挑战链接" readonly hidden>${btn("close", "返回结局")}`;
   }
   modal.innerHTML = html;
-  modal.scrollTop = 0;
   if (html && !modal.open) modal.showModal();
   if (!html) modal.close();
+  modal.scrollTop = 0;
   draw();
 }
 function choose(k: number) {
@@ -311,6 +354,9 @@ document.onclick = (e) => {
     beep("click");
     if (homeAct === "light") {
       document.querySelector<HTMLButtonElement>('button[aria-label="切换光照"]')?.click();
+    } else if (homeAct === "guide") {
+      menu = "worldGuide";
+      render();
     } else if (homeAct === "tour") {
       if (!el("main").classList.contains("photo")) {
         document.querySelector<HTMLButtonElement>('button[aria-label="观景模式"]')?.click();
@@ -363,9 +409,16 @@ document.onclick = (e) => {
     });
     return;
   }
-  if (["card", "pause", "manage", "log", "restart", "modes"].includes(id)) {
+  if (["card", "pause", "manage", "log", "restart", "modes", "worldGuide"].includes(id)) {
     beep("click");
     menu = id;
+  } else if (id === "skipTutorial") {
+    beep("click");
+    setTutorialSkipped("prologue", true);
+  } else if (id === "restartTutorial") {
+    beep("click");
+    setTutorialSkipped("prologue", false);
+    menu = "";
   } else if (id === "close") {
     beep("click");
     if (menu === "info") auto();

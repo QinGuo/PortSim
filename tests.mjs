@@ -1862,3 +1862,128 @@ test("百炼 cosyvoice-v3-flash 六段离线原声证词格式、音量元数据
   assert.ok(totalChars <= 165000, `voice payload too large: ${totalChars}`);
   assert.equal(renderVoiceButton(99), "");
 });
+
+import {
+  TUTORIAL_STORAGE_KEY,
+  computePrologueCoachStep,
+  computeStandardCoachStep,
+  isTutorialSkipped,
+  renderCoachCard,
+  renderHomeBriefing,
+  renderStandardIntroBriefing,
+  renderWorldGuideModal,
+  setTutorialSkipped,
+  tutorialHref,
+} from "./tutorial.ts";
+
+test("首页世界观速览与新手带教入口不碰撞 data-home-mode，tutorialHref 保留调试参数", () => {
+  const brief = renderHomeBriefing("?shop=fail", "/dist/index.html");
+  assert.match(brief, /你的身份 · 临湾市执政官/);
+  assert.match(brief, /data-home-act="guide"/);
+  assert.match(brief, /data-home-tutorial="1"/);
+  assert.match(brief, /留住至少 3 家亮灯的早餐铺/);
+  assert.doesNotMatch(brief, /data-home-mode=/);
+  assert.equal(
+    tutorialHref(-1, "?shop=fail", "/dist/index.html"),
+    "?shop=fail&mode=-1&guide=1",
+  );
+  assert.equal(
+    tutorialHref(0, "?mode=-1&landmarks=fail", "/dist/index.html"),
+    "?mode=0&landmarks=fail&guide=1",
+  );
+});
+
+test("六天序章状态机覆盖 1/5 至 5/5 全部关键节点（选址/预览/日结/分岔/补建集市/热浪/重启）", () => {
+  const d1 = start();
+  const step1 = computePrologueCoachStep(d1, -1, 0, 82);
+  assert.equal(step1?.badge, "新手引导 1/5");
+  assert.equal(step1?.targetId, "suggest");
+  assert.equal(step1?.tile, 6);
+
+  const step2 = computePrologueCoachStep(d1, 6, 0, 82);
+  assert.equal(step2?.badge, "新手引导 2/5");
+  assert.equal(step2?.targetId, "build");
+  assert.match(step2?.body ?? "", /10 → 13 批/);
+
+  const step2b = computePrologueCoachStep(d1, 9, 0, 82);
+  assert.match(step2b?.body ?? "", /加固费/);
+
+  const d1Built = build(d1, 0, 6);
+  const step3 = computePrologueCoachStep(d1Built, -1, 0, 82);
+  assert.equal(step3?.badge, "新手引导 3/5");
+  assert.equal(step3?.targetId, "next");
+
+  const d2 = advance(d1Built);
+  const step4 = computePrologueCoachStep(d2, -1, 0, 82);
+  assert.equal(step4?.badge, "新手引导 4/5");
+  assert.equal(step4?.targetId, "k3");
+
+  // Automated route: Day 3 market rescue, Day 4 heatwave overload, Day 5 resume reminder
+  let auto = advance(build(d2, 2, 10));
+  auto.tech = 2; // 节能冷却
+  const step5m = computePrologueCoachStep(auto, -1, 1, 82);
+  assert.equal(step5m?.badge, "新手引导 5/5");
+  assert.equal(step5m?.targetId, "k1");
+  assert.equal(step5m?.tile, 4);
+
+  auto = advance(build(auto, 1, 4));
+  const step5h = computePrologueCoachStep(auto, -1, 0, 82);
+  assert.equal(step5h?.targetId, "manage");
+  assert.match(step5h?.title ?? "", /热浪/);
+
+  auto.off[1] = true;
+  auto = advance(auto);
+  const step5r = computePrologueCoachStep(auto, -1, 0, 82);
+  assert.equal(step5r?.targetId, "manage");
+  assert.match(step5r?.title ?? "", /重启/);
+});
+
+test("二十日标准局执政引导与跳过偏好完全独立于游戏存档", () => {
+  const mem = makeMemoryStorage({ "portsim-v1": "{\"s\":1}" });
+  assert.equal(isTutorialSkipped("prologue", mem), false);
+  assert.equal(isTutorialSkipped("standard", mem), false);
+  setTutorialSkipped("prologue", true, mem);
+  assert.equal(isTutorialSkipped("prologue", mem), true);
+  assert.equal(isTutorialSkipped("standard", mem), false);
+  assert.ok(mem.getItem(TUTORIAL_STORAGE_KEY));
+  assert.equal(mem.getItem("portsim-v1"), "{\"s\":1}");
+
+  const c1 = newCity(0, 77);
+  const s1 = computeStandardCoachStep(c1, 0, -1, false, false);
+  assert.equal(s1?.badge, "执政引导 1/4");
+  assert.equal(s1?.tile, 6);
+  const card = renderCoachCard(s1, "cmd");
+  assert.match(card, /data-cmd="worldGuide"/);
+  assert.match(card, /data-cmd="skipTutorial"/);
+
+  c1.used = 6;
+  const s2 = computeStandardCoachStep(c1, 0, -1, false, false);
+  assert.equal(s2?.badge, "执政引导 2/4");
+
+  c1.day = 2;
+  c1.used = -1;
+  assert.equal(computeStandardCoachStep(c1, 0, -1, false, false)?.targetId, "layers");
+  c1.day = 3;
+  assert.match(computeStandardCoachStep(c1, 0, -1, true, false)?.title ?? "", /技术突破/);
+  c1.day = 5;
+  assert.equal(computeStandardCoachStep(c1, 0, -1, false, false), null);
+});
+
+test("世界观图文指南与标准局就任简报正确嵌入横幅与三户头像，且无剧透", () => {
+  const mem = makeMemoryStorage();
+  setTutorialSkipped("prologue", true, mem);
+  setTutorialSkipped("standard", true, mem);
+  const homeGuide = renderWorldGuideModal("home", mem);
+  assert.match(homeGuide, /class="story-banner"/);
+  assert.match(homeGuide, /data-guide-start="-1"/);
+  assert.match(homeGuide, /data-guide-start="0"/);
+  assert.match(homeGuide, /老周与女儿小满/);
+  assert.match(homeGuide, /阿棠与母亲唐姨/);
+  assert.match(homeGuide, /林岚与父亲林伯/);
+  assert.match(homeGuide, /《摇篮协议》公投/);
+
+  assert.match(renderWorldGuideModal("prologue", mem), /data-id="restartTutorial"/);
+  assert.match(renderWorldGuideModal("standard", mem), /data-cmd="restartTutorial"/);
+  assert.match(renderStandardIntroBriefing(), /class="intro-mandate"/);
+  assert.match(renderStandardIntroBriefing(), /320 批/);
+});

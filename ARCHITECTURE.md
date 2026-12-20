@@ -30,7 +30,7 @@
 
 | 分层 | 核心模块 | 职责与边界 |
 | --- | --- | --- |
-| **六天挑战规则与界面** | `game.ts`、`main.ts`、`replay.ts`、`challenge.ts`、`stories.ts` | 核心规则（`read`/`build`/`advance`/`parallel`）、本地存档、1080×1440 战报、分享链接 `#port=`、角色短句。存档键：`portsim-v1` |
+| **六天挑战规则与界面** | `game.ts`、`main.ts`、`replay.ts`、`challenge.ts`、`stories.ts`、`tutorial.ts` | 核心规则（`read`/`build`/`advance`/`parallel`）、本地存档、1080×1440 战报、分享链接 `#port=`、角色短句、世界观图文指南与双模式非遮挡分步教学引导。存档键：`portsim-v1`；教学偏好键：`portsim-tutorial-v1` |
 | **标准局、专题与沙盒** | `society.ts`、`governor.ts`、`hazards.ts`、`sites.ts` | 四区 48 格经济/算力/电力/科研/危机/公投（`economy`/`settle`/`tally`/`surface`）、地形加成、气象预警、四城战役与自由沙盒。存档键：`portsim-city-1-0..4` |
 | **市民家庭、听证与跟随** | `families.ts`、`family-view.ts`、`council.ts`、`council-view.ts`、`walks.ts`、`follow.ts` | 三户人家账本、三份请愿与罢工/罢市/停研、人物日间/跨日行程与镜头跟随 |
 | **三维场景与程序化建模** | `harbor.ts`、`models.ts`、`shop.ts`、`characters.ts`、`landmarks.ts`、`architecture.ts`、`structures.ts`、`coast.ts`、`relief.ts`、`map.ts` | 正交微缩镜头、12 格地块渲染与合批（`Model` + `InstancedMesh`）、**早餐街四店 + 木栈道早市摊位 GLB（`shop.ts`）**、**共用 17 骨骨骼角色与递兔子包（`characters.ts`，零纹理 `COLOR_0`）**、**四大核心地标精模（`landmarks.ts`，零纹理 `COLOR_0`）**、四区天际线与海岸分层礁石高度场（`props.seed = 4099`）、二维兼容模式 |

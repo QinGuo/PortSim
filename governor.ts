@@ -12,6 +12,14 @@ import {
 import { VOICE_CLIPS } from "./voices.ts";
 import { modeHref, recordLastMode, renderModeMenu } from "./home.ts";
 import {
+  computeStandardCoachStep,
+  isTutorialSkipped,
+  renderCoachCard,
+  renderStandardIntroBriefing,
+  renderWorldGuideModal,
+  setTutorialSkipped,
+} from "./tutorial.ts";
+import {
   evaluateEpilogues,
   renderEpilogueModal,
   renderEpiloguePreview,
@@ -253,7 +261,27 @@ export function governor(
                   : c.used >= 0
                     ? blocks[c.grid[c.used]] + "已安排 · 今天还可调度"
                     : "点 ＋ 建设 · 图层可查地形收益");
+    const visiting = page === "visit";
+    const coach =
+      mode === 0 &&
+      !visiting &&
+      !trail &&
+      !done &&
+      !isTutorialSkipped("standard")
+        ? computeStandardCoachStep(c, area, selected, !!tech, !!blocked)
+        : null;
+    if (
+      coach?.tile !== undefined &&
+      page === "" &&
+      layer === 0 &&
+      !get("main").classList.contains("photo")
+    )
+      get("main").dataset.coachTile = String(coach.tile);
+    else delete get("main").dataset.coachTile;
+    const cCls = (id: string, base = "") =>
+      coach?.targetId === id ? (base ? base + " coach-pulse" : "coach-pulse") : base;
     get("footer").innerHTML =
+      (coach ? renderCoachCard(coach, "cmd") : "") +
       '<div class="wards">' +
       areas
         .map((a, i) => button("area" + i, a, i === area ? "dark" : ""))
@@ -261,7 +289,7 @@ export function governor(
       "</div>" +
       row(
         `<b>今日 ${r.cargo} 批 · ${r.stores} 家店</b>`,
-        button("layers", layers[layer], "switch") +
+        button("layers", layers[layer], cCls("layers", "switch")) +
           button("ledger", `收支 ${signed(r.budget)}　›`, "link"),
       ) +
       '<div class="wards">' +
@@ -269,7 +297,7 @@ export function governor(
         ? button(
             "weather",
             "预警",
-            alert && alert.day - c.day <= 1 ? "alert" : "",
+            cCls("weather", alert && alert.day - c.day <= 1 ? "alert" : ""),
           )
         : "") +
       ["调度", "法典", "外交", status, "年鉴"]
@@ -277,7 +305,10 @@ export function governor(
           button(
             ["dispatch", "laws", "trade", "people", "log"][i],
             a,
-            i === 3 && (cases || protests.length) ? "alert" : "",
+            cCls(
+              ["dispatch", "laws", "trade", "people", "log"][i],
+              i === 3 && (cases || protests.length) ? "alert" : "",
+            ),
           ),
         )
         .join("") +
@@ -289,7 +320,9 @@ export function governor(
           )
         : "") +
       '<div class="actions">' +
-      (undo ? button("undo", "撤销建设") : button("guide", "规划建议")) +
+      (undo
+        ? button("undo", "撤销建设")
+        : button("guide", "规划建议", cCls("guide"))) +
       button(
         "next",
         tech
@@ -301,10 +334,9 @@ export function governor(
               : c.day === duration(c)
                 ? "结算全城"
                 : "结束今天　›",
-        "primary",
+        cCls("next", "primary"),
       ) +
       "</div>";
-    const visiting = page === "visit";
     get("main").classList.toggle("visiting", visiting);
     if (visiting) {
       if (c.final < 0) {
@@ -465,8 +497,11 @@ export function governor(
                 "星河洲 · 医疗与云端",
                 "晴沙港 · 居民持股",
               ][c.chapter]
-            : "你的第一座算力站",
+            : mode === 0
+              ? "出任临湾市执政官 · 主线简报"
+              : "你的第一座算力站",
         ) +
+        (mode === 0 ? renderStandardIntroBriefing() : "") +
         (mode === 3
           ? line(
               "本章起点",
@@ -490,15 +525,25 @@ export function governor(
         ) +
         `<p>每天可建设一次。四个港区共享资金、电力和算力，各自计算邻接。调度里可以分配算力或委托 AI。点击上方模式名切换存档。</p>` +
         (mode === 0 ? renderIntroLegacySection(c, loadArchivedLegacy()) : "") +
-        button("close", "接任执政官", "primary");
+        button("worldGuide", "📖 查看详细规则与四大指标图解") +
+        button(
+          "close",
+          mode === 0 ? "接任执政官 · 开始第 1 天" : "接任执政官",
+          "primary",
+        );
       back = false;
     }
+    if (page === "worldGuide") html = renderWorldGuideModal("standard");
     if (page === "modes") html = modeMenu();
     if (page === "pause")
       html =
         title("执政官办公室") +
         recap +
         `<a class="home-return" href="${modeHref(null)}">⌂ 返回游戏首页</a>` +
+        button("worldGuide", "📖 背景故事与新手指南") +
+        (mode === 0 && isTutorialSkipped("standard")
+          ? button("restartTutorial", "🎓 重新开启执政引导")
+          : "") +
         button("modes", "切换模式") +
         button("intro", "查看委托") +
         (mode === 4
@@ -1094,6 +1139,8 @@ export function governor(
         "fresh",
         "reset",
         "modes",
+        "worldGuide",
+        "restartTutorial",
       ].includes(cmd)
     ) {
       audio.stopVoice();
@@ -1374,6 +1421,13 @@ export function governor(
         audio.play("day");
         page = c.day > duration(c) ? "vote" : "report";
       }
+    } else if (cmd === "skipTutorial") {
+      setTutorialSkipped("standard", true);
+    } else if (cmd === "restartTutorial") {
+      setTutorialSkipped("standard", false);
+      page = "";
+    } else if (cmd === "worldGuide") {
+      page = "worldGuide";
     } else page = cmd;
     render();
   }
