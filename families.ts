@@ -1,4 +1,5 @@
 import type { City, economy } from "./society.ts";
+import { leaseLockedHouseholds } from "./foundry.ts";
 export const households = [
   { name: "老周", kin: "和女儿小满", address: "旧港 · 灯塔巷", initial: 24 },
   { name: "阿棠", kin: "和母亲唐姨", address: "南岸 · 榕树里", initial: 18 },
@@ -141,6 +142,35 @@ export function projectFamilies(c: City, r: Economy): Account[] {
         job = "早餐铺罢市";
       }
       if (i === 0 && job === "码头夜班") wage = 0;
+    }
+    if (
+      c.mode === 0 &&
+      c.foundry &&
+      (c.foundry.route !== "balanced" || c.foundry.coopGrants > 0)
+    ) {
+      const f = c.foundry;
+      const locked = f.route === "quota" ? leaseLockedHouseholds(c) : [];
+      if (i === 0) {
+        if (f.route === "quota") {
+          if (locked.includes(households[0].name)) {
+            note += ` 暂住${temporary}，本地节点随租约走，今日暂失社区算力配额。`;
+          } else {
+            wage += 2;
+            note += " 申领到社区算力配额，额外接了 2 份本地测绘小单。";
+          }
+        } else if (f.route === "apprentice") {
+          wage += 2;
+          note += " 带学徒在旧港船坞试制船体，明日去船坞验收。";
+        } else if (f.coopGrants > 0) {
+          wage += f.coopGrants;
+          note += " 船体图纸交由合作社共有，本地修船分成入账。";
+        }
+      } else if (i === 1 && f.route === "quota") {
+        wage += 1;
+        note += " 早市贴出了社区配额公告，排队客流多留了片刻。";
+      } else if (i === 2 && f.route === "central") {
+        note += " 机房优先保集中科研赶单，林岚盯紧负荷表。";
+      }
     }
     const dividend = c.laws[1] ? 6 : 0,
       share = Math.floor(r.shared / 6);

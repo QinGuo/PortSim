@@ -1313,6 +1313,6 @@ main.home .homeBrand small {
     z-index: 2;
   }
   main.visiting:not(.photo) #hint {
-    bottom: 128px;
+    bottom: 164px;
   }
 }

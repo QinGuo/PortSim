@@ -1214,3 +1214,233 @@ test("模式切换菜单保留 6 个 .sail 顺序及返回首页入口，modeHre
   assert.equal(modeHref(null, "?mode=0", "/dist/index.html"), "index.html");
   assert.equal(modeHref(null, "?mode=0&shop=fail", "/dist/index.html"), "?shop=fail");
 });
+
+import {
+  applyBlueprintChoice,
+  computeFoundryVisual,
+  evaluateFoundryDelta,
+  leaseLockedHouseholds,
+  previewFoundrySwitch,
+  renderDockyardFollowupCard,
+  renderFoundryModal,
+  settleFoundryDay,
+} from "./foundry.ts";
+import {
+  applyTreatyMapLens,
+  computeTreatyVisual,
+  inspectCityTreaty,
+  isRenewalWindow,
+  recordTreatyChange,
+  recordTreatyRenewal,
+  renderTradeModal,
+  renderTreatyDetailModal,
+  treatyYearbookSummary,
+} from "./treaties.ts";
+
+test("远期二默认均衡态对经济与视觉保持零增量，且严格隔离于 mode=0", () => {
+  const c0 = newCity(0, 51);
+  const cNoFoundry = { ...structuredClone(c0), foundry: undefined };
+  assert.deepEqual(economy(c0), economy(cNoFoundry));
+  assert.deepEqual(tally(c0), tally(cNoFoundry));
+  assert.equal(computeFoundryVisual(c0, 0), undefined);
+  assert.equal(surface(c0, 0).city.foundry, undefined);
+  assert.deepEqual(
+    evaluateFoundryDelta(c0, {
+      watts: 22,
+      offline: false,
+      local: false,
+      islands: 0,
+      workshops: 0,
+      labs: 0,
+      stations: 0,
+      hasDrill: false,
+      hasExitLaw: false,
+      hasDataLaw: false,
+    }),
+    { watts: 0, output: 0, science: 0, wages: 0, budget: 0, rights: 0, cargo: 0 },
+  );
+  for (const m of [1, 2, 3, 4]) {
+    const cm = newCity(m, 9);
+    assert.equal(cm.foundry, undefined);
+    assert.equal(cm.treaties, undefined);
+    assert.equal(computeFoundryVisual(cm, 0), undefined);
+    assert.equal(computeTreatyVisual(cm, 0), undefined);
+  }
+});
+
+test("远期二同图切换社区配额、学徒试船与集中赶单均可解释，独家调度断供风险可由本地备份缓解", () => {
+  const base = newCity(0, 53);
+  base.grid[6] = 6; // workshop
+  base.grid[5] = 10; // lab
+  const baseE = economy(base);
+
+  const quota = structuredClone(base);
+  quota.foundry.route = "quota";
+  const quotaE = economy(quota);
+  assert.equal(quotaE.watts, baseE.watts - 2);
+  assert.equal(quotaE.wages, baseE.wages + 6);
+  assert.equal(quotaE.rights, Math.min(100, baseE.rights + 3));
+
+  const central = structuredClone(base);
+  central.foundry.route = "central";
+  const centralE = economy(central);
+  assert.equal(centralE.science, baseE.science + 8);
+  assert.equal(centralE.cargo, baseE.cargo + 1);
+  assert.equal(centralE.output, baseE.output + 12 + 10);
+
+  const exOff = evaluateFoundryDelta(
+    { ...structuredClone(base), foundry: { ...base.foundry, exclusiveDispatch: true } },
+    { watts: 10, offline: true, local: false, islands: 0, workshops: 1, labs: 1, stations: 0, hasDrill: false, hasExitLaw: false, hasDataLaw: false },
+  );
+  const exSafe = evaluateFoundryDelta(
+    { ...structuredClone(base), foundry: { ...base.foundry, exclusiveDispatch: true } },
+    { watts: 10, offline: true, local: true, islands: 1, workshops: 1, labs: 1, stations: 0, hasDrill: true, hasExitLaw: false, hasDataLaw: false },
+  );
+  assert.ok(exOff.output < exSafe.output);
+  assert.ok(exOff.watts < exSafe.watts);
+
+  const pv = previewFoundrySwitch(base, "apprentice", false);
+  assert.equal(pv.earliestReassignDay, base.day + 1);
+  assert.equal(pv.affectedHouseholds.length, 3);
+  assert.match(pv.delayedOrder, /暂缓/);
+  assert.match(pv.outageRemedy, /分散路线补救/);
+  const html = renderFoundryModal(quota);
+  assert.match(html, /谁能开厂/);
+  assert.match(html, /最早重分配日/);
+});
+
+test("远期二学徒试船结算产出成品船壳或空船架并支持图纸处置，合租房缺授权会暂失节点配额", () => {
+  const c = newCity(0, 57);
+  c.grid[6] = 6;
+  c.foundry.route = "apprentice";
+  const next = settle(c);
+  assert.equal(next.foundry.route, "balanced");
+  assert.equal(next.foundry.trials.length, 1);
+  assert.equal(next.foundry.trials[0].outcome, "hull_ready");
+  assert.equal(computeFoundryVisual(next, 0)?.stage, "hull_ready");
+  assert.match(renderDockyardFollowupCard(next), /成品船壳/);
+
+  const bp = applyBlueprintChoice(next, "license");
+  assert.equal(bp.applied, true);
+  assert.equal(bp.cashDelta, 24);
+  assert.equal(bp.foundry.licensedBlueprints, 1);
+  assert.equal(economy({ ...next, foundry: bp.foundry }).budget, economy(next).budget + 4);
+
+  // Offline Day 8 produces empty_cradle with preserved reason
+  const failCity = newCity(0, 59);
+  failCity.day = 8;
+  failCity.foundry.route = "apprentice";
+  const failedState = settleFoundryDay(failCity, 5, true, false);
+  assert.equal(failedState.trials[0].outcome, "empty_cradle");
+  assert.match(failedState.trials[0].reason, /空船架/);
+  assert.equal(
+    computeFoundryVisual({ ...failCity, foundry: failedState }, 0)?.stage,
+    "empty_cradle",
+  );
+
+  // Lease-bound node access rule (GDD.md:270)
+  const lockedCity = newCity(0, 61);
+  lockedCity.foundry.route = "quota";
+  const fakePrev = projectFamilies(lockedCity, economy(lockedCity));
+  fakePrev[0].address = temporary;
+  lockedCity.log.push({
+    day: 1,
+    cargo: 10,
+    income: 60,
+    output: 100,
+    stores: 4,
+    rights: 75,
+    mood: 60,
+    science: 0,
+    votes: [50, 50, 50, 50, 50, 50],
+    story: "",
+    decision: "",
+    action: "未建设",
+    route: [0, 0, 0, 0, 0, 0],
+    families: fakePrev,
+  });
+  assert.deepEqual(leaseLockedHouseholds(lockedCity), ["老周"]);
+  const fam = projectFamilies(lockedCity, economy(lockedCity));
+  assert.match(fam[0].note, /本地节点随租约走/);
+  lockedCity.laws[8] = true;
+  assert.deepEqual(leaseLockedHouseholds(lockedCity), []);
+});
+
+test("远期三覆盖三城六维条款核查、续约窗口与旧版存档待核实且不改写存档", () => {
+  const c = newCity(0, 67);
+  c.contracts = [1, 1, 1];
+  for (let i = 0; i < 3; i++) {
+    const info = inspectCityTreaty(c, i);
+    assert.ok(info.spec.whySign.length > 6);
+    assert.ok(info.spec.whyRefuse.length > 6);
+    assert.ok(info.spec.beneficiaries.length > 4);
+    assert.ok(info.spec.payerSummary.length > 4);
+    assert.ok(info.spec.dataPortability.length > 4);
+    assert.ok(info.spec.terminator.length > 4);
+    assert.ok(info.servedLots.length >= 1);
+    assert.equal(info.exitCost, 25);
+  }
+  c.laws[8] = true;
+  assert.equal(inspectCityTreaty(c, 0).exitCost, 0);
+  assert.equal(isRenewalWindow(7), true);
+  assert.equal(isRenewalWindow(13), true);
+  assert.equal(isRenewalWindow(8), false);
+
+  const tradeHtml = renderTradeModal(c, -1);
+  for (let i = 0; i < 3; i++)
+    for (let v = 0; v < 3; v++)
+      assert.match(tradeHtml, new RegExp(`data-cmd="deal${i}${v}"`));
+
+  // Legacy save missing treaties displays 待核实 without mutating JSON
+  const legacy = { ...structuredClone(c), treaties: undefined };
+  const snap = JSON.stringify(legacy);
+  assert.match(treatyYearbookSummary(legacy), /待核实/);
+  assert.match(renderTreatyDetailModal(legacy, 0), /待核实/);
+  assert.equal(JSON.stringify(legacy), snap);
+});
+
+test("远期三地图透视区分相邻建筑不同网络，记录签约/续约/迁移/退约/拒签全周期", () => {
+  const c = newCity(0, 71);
+  c.grid[0] = 0; // local compute station
+  c.grid[4] = 5; // hospital adjacent to station 0 -> local dual-net
+  c.grid[6] = 5; // hospital NOT adjacent to station 0 -> Beichen single-net
+  c.contracts = [1, 0, 0];
+  const marks = Array(12).fill("");
+  const links = [];
+  applyTreatyMapLens(c, 0, 0, marks, links);
+  assert.equal(marks[4], "本地双网·不断诊");
+  assert.equal(marks[6], "北辰单网·退约先停");
+  assert.ok(links.length >= 2);
+
+  c.treaties = recordTreatyChange(c, 0, 1, 0);
+  assert.equal(c.treaties.records[0].signedDay, 1);
+  c.day = 7;
+  c.treaties = recordTreatyChange(c, 0, 2, 0);
+  assert.equal(c.treaties.records[0].renewalDecision, "migrated");
+  c.treaties = recordTreatyRenewal(c, 2, "reject");
+  assert.equal(c.treaties.records[2].rejectionCount, 1);
+  c.treaties = recordTreatyChange(c, 0, 0, 25);
+  assert.equal(c.treaties.records[0].exitCount, 1);
+  assert.equal(c.treaties.records[0].exitFeesPaid, 25);
+  assert.equal(computeTreatyVisual(c, 0)?.lensCity, 0);
+});
+
+test("相同低 AI 委托等级下，星河洲退约可因剩余算力为负触发强制配额锁（GDD 12.2）", () => {
+  const unlocked = newCity(0, 73);
+  unlocked.ai = 0;
+  unlocked.contracts = [0, 1, 0];
+  unlocked.levels = [0, 0, 0, 0, 0, 0];
+  const infoFree = inspectCityTreaty(unlocked, 1);
+  assert.equal(infoFree.forcedQuotaLock, false);
+  assert.equal(infoFree.remainingAfterExit, 0);
+
+  const locked = newCity(0, 73);
+  locked.ai = 0;
+  locked.contracts = [0, 1, 0];
+  locked.levels = [0, 8, 0, 0, 0, 0]; // committed 8 research compute on borrowed cloud
+  const infoLocked = inspectCityTreaty(locked, 1);
+  assert.equal(infoLocked.forcedQuotaLock, true);
+  assert.equal(infoLocked.remainingAfterExit, -8);
+  assert.match(infoLocked.exitClassification, /强制配额锁/);
+  assert.equal(computeTreatyVisual(locked, -1)?.alertCity, 1);
+});

@@ -1,5 +1,28 @@
 # 版本记录（CHANGELOG）
 
+## [未发布 / 1.8.0-x1.12] - 2026-12-20
+
+### 新增与升级（远期二 · 谁能开厂 + 远期三 · 谁能退出）
+- **远期二 · 谁能开厂（`foundry.ts` / `society.ts` / `families.ts` / `governor.ts` / `harbor.ts`）**：
+  - 在二十日标准局（`mode === 0`）实现同图可切换的四种投入方向：`常规均衡 / 社区算力配额 / 学徒工坊试船 / 集中科研赶单`，并支持叠加 `独家调度`（省 2 电 / 科研 +3 / 财政 +4 / 自主 −4，断供时影响面放大且可由本地电网/独立电网/演练缓解）。
+  - 严格保持默认均衡态零增量隔离（不改动既有经济、公投及 6 天挑战数值）。
+  - 结算前预览延迟订单、三户家庭影响、最早重分配日与两路断供补救；试船结算产出 `hull_ready`（支持 `公开图纸` / `收授权费 +24` / `交给合作社`）或保留 `empty_cradle` 失败记录，次日复位均衡态并新增旧港船坞现场巡查模式；实现 `旧港 · 渡口合租房` 租约绑定节点提示。
+  - `harbor.ts` 在 `(-0.68, 0.062, 6.18)` 新增三维船架 `ApprenticeSlipwayCradle`（含 `trialWorkRig` / `finishedPrototypeHull` / `emptyCradleTarp` 与公开图纸旗，暴露 `window.__PORTSIM_FOUNDRY_3D__`）。
+- **远期三 · 谁能退出（`treaties.ts` / `society.ts` / `governor.ts` / `harbor.ts`）**：
+  - 用统一六维合同证据模型覆盖 **北辰城（跨海夜诊）**、**星河洲（“牧群”算力与远洋单）** 与 **晴沙港（观影补贴与民生单）**，列明受益地块、实际受益者、实际付款者、数据带走范围、终止权人、接替设施与中断保底及签/拒理由。
+  - 保留原 `[data-cmd="deal00..22"]` 与 `c.contracts` 原收益/日费；新增第 7/13 天续约窗口、签约/续约/迁移/退约/拒签全周期记录与旧档 `待核实` 只读回退。
+  - 支持地图网络透视区分相邻同类建筑归属（如 `本地双网·不断诊` vs `北辰单网·退约先停`），左栏指挥台显示活动透视状态与一键关闭；检出 **`星河洲` 在低 AI 委托（L0）下仍可因退约后余算为负触发强制配额锁**（`GDD.md:284`）。
+  - `harbor.ts` 在 `(7.38, 0.062, -2.38)` 新增三向海缆中继站 `BayTreatyRelayPost`（暴露 `window.__PORTSIM_TREATY_3D__`）。
+- **UI 排版打磨**：修复桌面 `.visiting #hint` 位置（`bottom: 164px`）消除浮动底栏遮挡；六项合同证据核查改为堆叠 `<blockquote>` 消除窄列竖折。
+- `tests.mjs` 新增 6 项单测（合计 **`63/63`**）；新增 `foundry-treaty-check.mjs` 实机 GPU E2E 与 2×2 证据图脚本。
+
+### 验收与性能
+- `npm test` **63/63 PASS**（0.25 s）；`npm run build` PASS（`dist/index.html` **`2,173,902 B`** / gzip **`711.45 kB`**）。
+- 9 机位 SxS 对照（vs `.sxs/before-x1.11`）：**全部 9 个视角 `changed_pct: 0.0`、`luma_diff: 0.0`**。
+- 全部 **14 套** Radeon 780M GPU 套件（`foundry-treaty`、`home`、`epilogue`、`shutdown`、`apex` `24.4 / 50.0 / 49.4 / 46.9 FPS`、`shop`、`taskc`、`smoke`、`CHECK_SHARE`、`standard`、`lighting`、`stills`、`views`、`districts`）**顺序全绿**；`320×640` 双弹窗 `doc: 0, dlg: 0` 零溢出。
+
+---
+
 ## [未发布 / 1.8.0-x1.11] - 2026-12-20
 
 ### 新增与升级（游戏级首页航程大厅与宽屏指挥台体验打磨）

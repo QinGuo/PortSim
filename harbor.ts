@@ -764,6 +764,125 @@ export function harbor(canvas: HTMLCanvasElement) {
     lgScreen,
   );
   scene.add(lotusInGlassProp);
+
+  // 3D Foundry Prop (远期二 · 谁能开厂): Apprentice slipway cradle on open quay (-0.68, 0.062, 6.18).
+  const slipwayCradle = new T.Group();
+  slipwayCradle.name = "ApprenticeSlipwayCradle";
+  slipwayCradle.position.set(-0.68, 0.062, 6.18);
+  slipwayCradle.visible = false;
+  const scTimber = new T.MeshStandardMaterial({ color: 0x8d6342, roughness: 0.85, metalness: 0.04 });
+  const scHullCream = new T.MeshStandardMaterial({ color: 0xf0e6d2, roughness: 0.45, metalness: 0.06 });
+  const scHullTrim = new T.MeshStandardMaterial({ color: 0x2f6d74, roughness: 0.5, metalness: 0.12 });
+  const scTarp = new T.MeshStandardMaterial({ color: 0xc86d51, roughness: 0.88, metalness: 0.0 });
+  const cradleBeaconMat = new T.MeshBasicMaterial({ color: 0x45e6df });
+  const scBase = new T.Mesh(new T.BoxGeometry(0.92, 0.045, 0.44), kSlate);
+  scBase.position.set(0, 0.0225, 0);
+  scBase.receiveShadow = true;
+  slipwayCradle.add(scBase);
+  for (const sx of [-0.30, 0, 0.30]) {
+    const sleeper = new T.Mesh(new T.BoxGeometry(0.08, 0.06, 0.38), scTimber);
+    sleeper.position.set(sx, 0.07, 0);
+    sleeper.castShadow = sleeper.receiveShadow = true;
+    slipwayCradle.add(sleeper);
+    for (const sz of [-0.15, 0.15]) {
+      const chock = new T.Mesh(new T.BoxGeometry(0.06, 0.11, 0.045), scTimber);
+      chock.position.set(sx, 0.125, sz);
+      chock.castShadow = true;
+      slipwayCradle.add(chock);
+    }
+  }
+  const scPost = new T.Mesh(new T.BoxGeometry(0.045, 0.62, 0.045), kTeal);
+  scPost.position.set(-0.42, 0.31, -0.17);
+  scPost.castShadow = true;
+  const scArm = new T.Mesh(new T.BoxGeometry(0.28, 0.035, 0.035), kTeal);
+  scArm.position.set(-0.30, 0.60, -0.17);
+  const scBeacon = new T.Mesh(new T.SphereGeometry(0.048, 12, 10), cradleBeaconMat);
+  scBeacon.position.set(-0.18, 0.56, -0.17);
+  slipwayCradle.add(scPost, scArm, scBeacon);
+
+  const trialWorkRig = new T.Group();
+  for (const rx of [-0.22, 0, 0.22]) {
+    const rib = new T.Mesh(new T.BoxGeometry(0.035, 0.22, 0.26), scTimber);
+    rib.position.set(rx, 0.18, 0);
+    rib.castShadow = true;
+    trialWorkRig.add(rib);
+  }
+  const keelBeam = new T.Mesh(new T.BoxGeometry(0.68, 0.045, 0.06), scTimber);
+  keelBeam.position.set(0, 0.11, 0);
+  const trialLampMat = new T.MeshBasicMaterial({ color: 0xffc65a });
+  const trialLamp = new T.Mesh(new T.BoxGeometry(0.09, 0.06, 0.06), trialLampMat);
+  trialLamp.position.set(0.32, 0.31, 0.16);
+  trialWorkRig.add(keelBeam, trialLamp);
+  trialWorkRig.visible = false;
+  slipwayCradle.add(trialWorkRig);
+
+  const finishedPrototypeHull = new T.Group();
+  const hullBody = new T.Mesh(new T.BoxGeometry(0.68, 0.16, 0.24), scHullCream);
+  hullBody.position.set(0, 0.18, 0);
+  hullBody.castShadow = hullBody.receiveShadow = true;
+  const hullBow = new T.Mesh(new T.ConeGeometry(0.12, 0.22, 4), scHullCream);
+  hullBow.rotation.z = -Math.PI / 2;
+  hullBow.rotation.x = Math.PI / 4;
+  hullBow.position.set(0.45, 0.18, 0);
+  hullBow.castShadow = true;
+  const hullStripe = new T.Mesh(new T.BoxGeometry(0.70, 0.045, 0.252), scHullTrim);
+  hullStripe.position.set(0, 0.22, 0);
+  const cabin = new T.Mesh(new T.BoxGeometry(0.22, 0.13, 0.16), scHullCream);
+  cabin.position.set(-0.08, 0.31, 0);
+  cabin.castShadow = true;
+  const hullFlagPole = new T.Mesh(new T.CylinderGeometry(0.01, 0.01, 0.26, 8), kBrass);
+  hullFlagPole.position.set(-0.08, 0.48, 0);
+  const hullFlag = new T.Mesh(new T.BoxGeometry(0.14, 0.085, 0.015), new T.MeshBasicMaterial({ color: 0x45e6df }));
+  hullFlag.position.set(-0.01, 0.56, 0);
+  finishedPrototypeHull.add(hullBody, hullBow, hullStripe, cabin, hullFlagPole, hullFlag);
+  finishedPrototypeHull.visible = false;
+  slipwayCradle.add(finishedPrototypeHull);
+
+  const emptyCradleTarp = new T.Group();
+  const tarpRoll = new T.Mesh(new T.BoxGeometry(0.54, 0.085, 0.24), scTarp);
+  tarpRoll.position.set(0, 0.12, 0);
+  tarpRoll.rotation.y = 0.08;
+  tarpRoll.castShadow = tarpRoll.receiveShadow = true;
+  const tarpTag = new T.Mesh(new T.BoxGeometry(0.11, 0.14, 0.018), epPaper);
+  tarpTag.position.set(-0.36, 0.26, -0.13);
+  emptyCradleTarp.add(tarpRoll, tarpTag);
+  emptyCradleTarp.visible = false;
+  slipwayCradle.add(emptyCradleTarp);
+  scene.add(slipwayCradle);
+
+  // 3D Treaty Prop (远期三 · 谁能退出): Three-city sea-cable relay post at Lot 3 SE corner (7.38, 0.062, -2.38).
+  const treatyRelayPost = new T.Group();
+  treatyRelayPost.name = "BayTreatyRelayPost";
+  treatyRelayPost.position.set(7.38, 0.062, -2.38);
+  treatyRelayPost.visible = false;
+  const trPlinth = new T.Mesh(new T.CylinderGeometry(0.24, 0.28, 0.11, 8), kSlate);
+  trPlinth.position.set(0, 0.055, 0);
+  trPlinth.castShadow = trPlinth.receiveShadow = true;
+  const trPylon = new T.Mesh(new T.CylinderGeometry(0.065, 0.09, 0.72, 10), kTeal);
+  trPylon.position.set(0, 0.44, 0);
+  trPylon.castShadow = true;
+  const trCap = new T.Mesh(new T.CylinderGeometry(0.16, 0.12, 0.07, 8), kBrass);
+  trCap.position.set(0, 0.81, 0);
+  const trBeaconMats = [
+    new T.MeshBasicMaterial({ color: 0x6c7a89 }),
+    new T.MeshBasicMaterial({ color: 0x6c7a89 }),
+    new T.MeshBasicMaterial({ color: 0x6c7a89 }),
+  ];
+  // 3 directional beacon arms pointing NW (北辰), NE (星河), E (晴沙)
+  const armAngles = [Math.PI * 1.25, Math.PI * 1.75, 0];
+  armAngles.forEach((ang, idx) => {
+    const armGrp = new T.Group();
+    armGrp.position.set(0, 0.62 - idx * 0.11, 0);
+    armGrp.rotation.y = ang;
+    const boom = new T.Mesh(new T.BoxGeometry(0.26, 0.036, 0.036), kSlate);
+    boom.position.set(0.14, 0, 0);
+    const bulb = new T.Mesh(new T.SphereGeometry(0.056, 12, 10), trBeaconMats[idx]);
+    bulb.position.set(0.27, 0.015, 0);
+    armGrp.add(boom, bulb);
+    treatyRelayPost.add(armGrp);
+  });
+  treatyRelayPost.add(trPlinth, trPylon, trCap);
+  scene.add(treatyRelayPost);
   const parent = canvas.parentElement!;
   const lots = Array.from({ length: 12 }, (_, i) => {
     const btn = document.createElement("button");
@@ -1491,6 +1610,59 @@ export function harbor(canvas: HTMLCanvasElement) {
       vassalLot: ep?.vassalLot ?? -1,
       extensionSeal: !!ep?.extensionSeal,
       partitionMap: !!ep?.partitionMap,
+    };
+    const fdVis = s.city?.foundry;
+    slipwayCradle.visible = !!fdVis?.visible;
+    if (fdVis?.visible) {
+      trialWorkRig.visible = fdVis.stage === "trial_running";
+      finishedPrototypeHull.visible = fdVis.stage === "hull_ready";
+      emptyCradleTarp.visible = fdVis.stage === "empty_cradle";
+      hullFlag.visible = fdVis.publicBp;
+      if (fdVis.stage === "trial_running") {
+        cradleBeaconMat.color.setHex(Math.sin(t * 4.5) > 0 ? 0xffc65a : 0xff8c42);
+        trialLampMat.color.setHex(Math.sin(t * 6.0) > -0.1 ? 0xffdf7e : 0xff9b38);
+      } else if (fdVis.stage === "hull_ready") {
+        cradleBeaconMat.color.setHex(0x52e0a4);
+      } else if (fdVis.stage === "empty_cradle") {
+        cradleBeaconMat.color.setHex(Math.sin(t * 3.5) > 0 ? 0xff5f45 : 0xc86d51);
+      } else if (fdVis.stage === "quota_active") {
+        cradleBeaconMat.color.setHex(0x45e6df);
+      } else if (fdVis.stage === "central_rush") {
+        cradleBeaconMat.color.setHex(0xffbe4f);
+      } else {
+        cradleBeaconMat.color.setHex(0x74ceca);
+      }
+    }
+    (window as Window & { __PORTSIM_FOUNDRY_3D__?: object }).__PORTSIM_FOUNDRY_3D__ = {
+      visible: !!fdVis?.visible,
+      stage: fdVis?.stage ?? "hidden",
+      exclusive: !!fdVis?.exclusive,
+      publicBp: !!fdVis?.publicBp,
+      hullVisible: finishedPrototypeHull.visible,
+      emptyTarpVisible: emptyCradleTarp.visible,
+    };
+    const trVis = s.city?.treaty;
+    treatyRelayPost.visible = !!trVis?.visible;
+    if (trVis?.visible) {
+      for (let i = 0; i < 3; i++) {
+        const tier = trVis.tiers[i] ?? 0;
+        const isAlert = trVis.alertCity === i;
+        if (isAlert && Math.sin(t * 5.2) > 0) {
+          trBeaconMats[i].color.setHex(0xff5a42);
+        } else if (tier === 2) {
+          trBeaconMats[i].color.setHex(0x52e0a4);
+        } else if (tier === 1) {
+          trBeaconMats[i].color.setHex(Math.sin(t * 2.4 + i) > -0.3 ? 0xffbe4f : 0xd9922b);
+        } else {
+          trBeaconMats[i].color.setHex(trVis.lensCity === i ? 0x45e6df : 0x6c7a89);
+        }
+      }
+    }
+    (window as Window & { __PORTSIM_TREATY_3D__?: object }).__PORTSIM_TREATY_3D__ = {
+      visible: !!trVis?.visible,
+      lensCity: trVis?.lensCity ?? -1,
+      tiers: trVis?.tiers ?? [0, 0, 0],
+      alertCity: trVis?.alertCity ?? -1,
     };
     film.draw(changed || rise < 1 || (!!shot && !dt));
     const nowWall = performance.now();

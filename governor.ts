@@ -14,6 +14,24 @@ import {
   renderPreVoteStakeCard,
   renderYearbookEpilogueSection,
 } from "./epilogues.ts";
+import {
+  applyBlueprintChoice,
+  defaultFoundry,
+  foundryDaySummary,
+  renderDockyardFollowupCard,
+  renderFoundryModal,
+  type BlueprintChoice,
+  type FoundryRoute,
+} from "./foundry.ts";
+import {
+  isRenewalWindow,
+  recordTreatyChange,
+  recordTreatyRenewal,
+  renderTradeModal,
+  renderTreatyDetailModal,
+  treatyYearbookSummary,
+  type TreatyTier,
+} from "./treaties.ts";
 import { voices, petitions, respond } from "./council.ts";
 import { hearing } from "./council-view.ts";
 import { projectFamilies, households, net } from "./families.ts";
@@ -82,6 +100,8 @@ export function governor(
     member = 0,
     recordDay = 0,
     epiloguePick = -1,
+    treatyFocus = 0,
+    treatyLens = -1,
     muted = false,
     saved = true,
     undo: City | null = null;
@@ -200,17 +220,21 @@ export function governor(
     get("#hint").textContent = !saved
       ? "无法保存，请保持页面打开"
       : blocked ||
-        (protests.length
-          ? protests[0]
-          : cases
-            ? "点「请愿」参加听证"
-            : alert && alert.day - c.day <= 1
-              ? warning + " · 点预警查看应对"
-              : r.heat
-                ? "用电高峰 · 供电减少 12"
-                : c.used >= 0
-                  ? blocks[c.grid[c.used]] + "已安排 · 今天还可调度"
-                  : "点 ＋ 建设 · 图层可查地形收益");
+        (mode === 0 && treatyLens >= 0
+          ? "协定网络透视 · " +
+            cities[treatyLens] +
+            "（标出受益地块与相邻网络差异）"
+          : protests.length
+            ? protests[0]
+            : cases
+              ? "点「请愿」参加听证"
+              : alert && alert.day - c.day <= 1
+                ? warning + " · 点预警查看应对"
+                : r.heat
+                  ? "用电高峰 · 供电减少 12"
+                  : c.used >= 0
+                    ? blocks[c.grid[c.used]] + "已安排 · 今天还可调度"
+                    : "点 ＋ 建设 · 图层可查地形收益");
     get("footer").innerHTML =
       '<div class="wards">' +
       areas
@@ -240,6 +264,12 @@ export function governor(
         )
         .join("") +
       "</div>" +
+      (mode === 0 && treatyLens >= 0
+        ? row(
+            "网络透视 · " + cities[treatyLens],
+            button("mapTreaty" + treatyLens, "关闭透视", "dark"),
+          )
+        : "") +
       '<div class="actions">' +
       (undo ? button("undo", "撤销建设") : button("guide", "规划建议")) +
       button(
@@ -259,29 +289,50 @@ export function governor(
     const visiting = page === "visit";
     get("main").classList.toggle("visiting", visiting);
     if (visiting) {
-      const dawn = morning(c);
-      const epCue = epEval?.active
-        ? ` · 街头留痕：《${epEval.active.title}》${epEval.active.objectName}`
-        : epEval?.resolutionVisit
-          ? ` · ${epEval.resolutionVisit.lens}`
-          : "";
-      get("#goal").textContent = "公投次日 · " + finalOptions[c.final];
-      get("#hint").textContent = "实体街区预计营业 " + dawn.stores + " 家" + epCue;
-      get("footer").innerHTML =
-        '<div class="wards">' +
-        areas
-          .map((a, i) => button("visitArea" + i, a, i === area ? "dark" : ""))
-          .join("") +
-        "</div>" +
-        row(
-          "留在实体城市 " + dawn.stays + "% · 供能 " + dawn.service + "%",
-          (mode === 0
-            ? button(
-                "epilogue",
-                epEval?.active ? "尾声 · " + epEval.active.title : "次日回访",
-              ) + button("dossier", "停机卷宗")
-            : "") + button("result", "返回结局", "dark"),
-        );
+      if (c.final < 0) {
+        const latestTrial = c.foundry?.trials.at(-1);
+        get("#goal").textContent = "旧港船坞 · 现场巡查";
+        get("#hint").textContent = latestTrial
+          ? latestTrial.outcome === "hull_ready"
+            ? "成品船壳停放中 · " + latestTrial.reason
+            : "空船架记录 · " + latestTrial.reason
+          : "正在查看社区算力配额与学徒工坊船架";
+        get("footer").innerHTML =
+          '<div class="wards">' +
+          areas
+            .map((a, i) => button("visitArea" + i, a, i === area ? "dark" : ""))
+            .join("") +
+          "</div>" +
+          row(
+            "第 " + c.day + " 天 · 余电 " + r.watts,
+            button("foundry", "开厂与试船") +
+              button("close", "返回港区管理", "dark"),
+          );
+      } else {
+        const dawn = morning(c);
+        const epCue = epEval?.active
+          ? ` · 街头留痕：《${epEval.active.title}》${epEval.active.objectName}`
+          : epEval?.resolutionVisit
+            ? ` · ${epEval.resolutionVisit.lens}`
+            : "";
+        get("#goal").textContent = "公投次日 · " + finalOptions[c.final];
+        get("#hint").textContent = "实体街区预计营业 " + dawn.stores + " 家" + epCue;
+        get("footer").innerHTML =
+          '<div class="wards">' +
+          areas
+            .map((a, i) => button("visitArea" + i, a, i === area ? "dark" : ""))
+            .join("") +
+          "</div>" +
+          row(
+            "留在实体城市 " + dawn.stays + "% · 供能 " + dawn.service + "%",
+            (mode === 0
+              ? button(
+                  "epilogue",
+                  epEval?.active ? "尾声 · " + epEval.active.title : "次日回访",
+                ) + button("dossier", "停机卷宗")
+              : "") + button("result", "返回结局", "dark"),
+          );
+      }
     }
     const policy = (k: number) =>
       button(
@@ -479,6 +530,8 @@ export function governor(
         html += button("people", "走访街坊");
       if (mode === 0 && selected === 3 && c.day >= 8)
         html += button("dossier", "《谁能停机》调查卷宗", "dark");
+      if (mode === 0 && (k === 6 || k === 10 || selected === 10))
+        html += button("foundry", "《谁能开厂》算力与工坊");
       if (c.used !== -1) html += "<p>今日已施工，可以先撤销建设。</p>";
       else
         html += options
@@ -600,6 +653,9 @@ export function governor(
           .join("") +
         "</div>" +
         (c.ai >= 1 ? button("guide", "查看建议") : "") +
+        (mode === 0
+          ? button("foundry", "《谁能开厂》算力配额与试船", "primary")
+          : "") +
         button("facilities", "管理全城设施");
     }
     if (page === "facilities")
@@ -633,18 +689,23 @@ export function governor(
         acts.map((_, i) => policy(i)).join("");
     if (page === "trade")
       html =
-        title("海湾协定") +
-        line(
-          "临湾市 · 对外事务",
-          "普通合约在云端中断日失效，降低自主权。加签本地托管每天多付 6，断网可用。解除普通合约需 25 迁移费，有退出权可免。",
-        ) +
-        cities
-          .map(
-            (n, i) =>
-              `<h3>${n}</h3><p>${deals[i]}</p><div class="wards">${["退出", "普通", "本地托管"].map((a, v) => button("deal" + i + v, a, c.contracts[i] === v ? "dark" : "", c.contracts[i] === 1 && v !== 1 && !c.laws[8] && c.cash < 25)).join("")}</div>`,
-          )
-          .join("") +
-        `<p>预计日收支 ${signed(r.budget)} · 剩余算力 ${r.remaining}</p>`;
+        mode === 0
+          ? renderTradeModal(c, treatyLens)
+          : title("海湾协定") +
+            line(
+              "临湾市 · 对外事务",
+              "普通合约在云端中断日失效，降低自主权。加签本地托管每天多付 6，断网可用。解除普通合约需 25 迁移费，有退出权可免。",
+            ) +
+            cities
+              .map(
+                (n, i) =>
+                  `<h3>${n}</h3><p>${deals[i]}</p><div class="wards">${["退出", "普通", "本地托管"].map((a, v) => button("deal" + i + v, a, c.contracts[i] === v ? "dark" : "", c.contracts[i] === 1 && v !== 1 && !c.laws[8] && c.cash < 25)).join("")}</div>`,
+              )
+              .join("") +
+            `<p>预计日收支 ${signed(r.budget)} · 剩余算力 ${r.remaining}</p>`;
+    if (page === "foundry" && mode === 0) html = renderFoundryModal(c);
+    if (page === "treatyDetail" && mode === 0)
+      html = renderTreatyDetailModal(c, treatyFocus, treatyLens);
     if (page === "ledger")
       html =
         title("一批货的钱去了哪里") +
@@ -672,6 +733,7 @@ export function governor(
           .map(([k, v]) => row(String(k), "<b>" + v + "</b>"))
           .join("") +
         "<p>税后留存利润的 15% 再投资，每累计 150 增加 1 批运力，最多增加 6 批。工资、分红和平台订单形成购买力，夜班变化直接影响客流。</p>" +
+        (mode === 0 ? button("foundry", "查看算力配额与试船账本") : "") +
         button("laws", "调整收益分配");
     if (page === "family" && families) {
       const history = c.log.flatMap((l) =>
@@ -741,6 +803,11 @@ export function governor(
         (families ? button("people", "回看三户人家", "primary") : "") +
         (mode === 0 && c.day >= 8
           ? button("dossier", "《谁能停机》调查卷宗")
+          : "") +
+        (mode === 0
+          ? button("foundry", "《谁能开厂》算力与试船记录") +
+            line("开厂与试船摘要", foundryDaySummary(c)) +
+            line("三城协定摘要", treatyYearbookSummary(c))
           : "") +
         (epEval ? renderYearbookEpilogueSection(c, epEval) : "") +
         recap +
@@ -816,6 +883,11 @@ export function governor(
         (news ? line("市民来信", news) : "") +
         (mode === 0 && (c.day === 9 || c.day === 15)
           ? renderFollowupCard(c) + button("dossier", "查看《谁能停机》卷宗")
+          : "") +
+        (mode === 0 ? renderDockyardFollowupCard(c) : "") +
+        (mode === 0 && isRenewalWindow(c.day)
+          ? line("今日海湾协定续约窗口", "第 " + c.day + " 天可复核三城合约的接替设施、退出成本与强制配额风险。") +
+            button("trade", "前往《谁能退出》复核窗口")
           : "") +
         (cases || protests.length ? button("council", "前往听证会") : "") +
         (last.weather ? line("昨日灾情", last.weather) : "") +
@@ -918,7 +990,12 @@ export function governor(
       modal.scrollTop =
         modal.dataset.page === page && page !== "family" ? scroll : 0;
     modal.dataset.page = page;
-    const surfaceView = surface(c, trail?.area ?? area, trail ? 0 : layer);
+    const surfaceView = surface(
+      c,
+      trail?.area ?? area,
+      trail ? 0 : layer,
+      trail ? -1 : treatyLens,
+    );
     if (trail && surfaceView.city) {
       surfaceView.city.follow = trail;
       surfaceView.city.walkers = [trail];
@@ -991,6 +1068,8 @@ export function governor(
       layer = 0;
       selected = -1;
       epiloguePick = -1;
+      treatyFocus = 0;
+      treatyLens = -1;
       page = "intro";
     } else if (cmd === "preview") {
       preview = id;
@@ -1028,8 +1107,53 @@ export function governor(
     else if (cmd === "deal") {
       const i = Math.floor(id / 10),
         v = id % 10;
-      if (c.contracts[i] === 1 && v !== 1 && !c.laws[8]) c.cash -= 25;
+      const fee = c.contracts[i] === 1 && v !== 1 && !c.laws[8] ? 25 : 0;
+      if (fee) c.cash -= fee;
       c.contracts[i] = v;
+      if (mode === 0) {
+        c.treaties = recordTreatyChange(c, i, v as TreatyTier, fee);
+      }
+    } else if (cmd === "foundry" && mode === 0) {
+      page = "foundry";
+    } else if (cmd === "foundryRoute" && mode === 0) {
+      const routes: FoundryRoute[] = ["balanced", "quota", "apprentice", "central"];
+      c.foundry ??= defaultFoundry();
+      c.foundry.route = routes[id] ?? "balanced";
+      page = "foundry";
+    } else if (cmd === "foundryExclusive" && mode === 0) {
+      c.foundry ??= defaultFoundry();
+      c.foundry.exclusiveDispatch = !c.foundry.exclusiveDispatch;
+      page = "foundry";
+    } else if (cmd === "blueprint" && mode === 0) {
+      const choicesBP: BlueprintChoice[] = ["public", "license", "coop"];
+      const res = applyBlueprintChoice(c, choicesBP[id] ?? "public");
+      c.foundry = res.foundry;
+      c.cash += res.cashDelta;
+      page = "foundry";
+    } else if (cmd === "inspectFoundry" && mode === 0) {
+      area = 0;
+      layer = 0;
+      selected = -1;
+      page = "visit";
+    } else if (cmd === "exitPreview" && mode === 0) {
+      treatyFocus = Math.max(0, Math.min(2, id));
+      page = "treatyDetail";
+    } else if (cmd === "renewTreaty" && mode === 0) {
+      const ci = Math.max(0, Math.min(2, id));
+      c.treaties = recordTreatyRenewal(c, ci, "renew");
+      treatyFocus = ci;
+      page = "treatyDetail";
+    } else if (cmd === "rejectTreaty" && mode === 0) {
+      const ci = Math.max(0, Math.min(2, id));
+      c.treaties = recordTreatyRenewal(c, ci, "reject");
+      treatyFocus = ci;
+      page = "treatyDetail";
+    } else if (cmd === "mapTreaty" && mode === 0) {
+      const ci = Math.max(0, Math.min(2, id));
+      treatyLens = treatyLens === ci ? -1 : ci;
+      layer = 0;
+      selected = -1;
+      page = "";
     } else if (cmd === "more" || cmd === "less")
       c.levels[id] += cmd === "more" ? 4 : -4;
     else if (cmd === "suggest")

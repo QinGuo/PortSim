@@ -7,6 +7,19 @@ import {
   type ShutdownDossier,
 } from "./shutdown.ts";
 import { computeEpilogueVisual } from "./epilogues.ts";
+import {
+  computeFoundryVisual,
+  defaultFoundry,
+  evaluateFoundryDelta,
+  settleFoundryDay,
+  type FoundryState,
+} from "./foundry.ts";
+import {
+  applyTreatyMapLens,
+  computeTreatyVisual,
+  defaultTreaties,
+  type TreatyLedger,
+} from "./treaties.ts";
 import { review, voices, trustVote, type Voice } from "./council.ts";
 import { projectFamilies, type Account } from "./families.ts";
 import { forecast, upcoming } from "./hazards.ts";
@@ -200,6 +213,8 @@ export function newCity(mode = 0, seed = 1, chapter = 0) {
     capital: 0,
     investigated: false,
     dossier: (mode === 0 ? defaultDossier() : undefined) as ShutdownDossier | undefined,
+    foundry: (mode === 0 ? defaultFoundry() : undefined) as FoundryState | undefined,
+    treaties: (mode === 0 ? defaultTreaties() : undefined) as TreatyLedger | undefined,
   };
 }
 export type City = ReturnType<typeof newCity>;
@@ -345,7 +360,7 @@ export function economy(c: City) {
   }
   terrain.power -= hazard.cooling;
   terrain.cargo -= hazard.bridge;
-  const watts =
+  const baseWatts =
     22 -
     hazard.grid +
     terrain.power +
@@ -362,6 +377,19 @@ export function economy(c: City) {
     count(13) -
     t(4) * 2 -
     (research >= 12 ? t(3) * 2 : 0);
+  const fd = evaluateFoundryDelta(c, {
+    watts: baseWatts,
+    offline,
+    local,
+    islands,
+    workshops: count(6),
+    labs,
+    stations,
+    hasDrill: !!t(11) || law[9],
+    hasExitLaw: law[8],
+    hasDataLaw: law[6],
+  });
+  const watts = baseWatts + fd.watts;
   const links = areas.filter((_, a) => next(a * 12 + port, 0)).length;
   const creative = g.filter(
     (k, i) => k === 4 && next(i, 7) && next(i, 8),
@@ -392,19 +420,22 @@ export function economy(c: City) {
       Math.floor(traffic / 4) * (1 + 2 * t(6)) +
       Math.floor(c.capital / 150) -
       (offline && d[1] === 0 ? 3 : 0) -
-      (incident(c) === 3 && d[3] === 0 ? 2 : 0),
+      (incident(c) === 3 && d[3] === 0 ? 2 : 0) +
+      fd.cargo,
   );
   const output =
     10 * cargo +
     factories * (24 + 24 * t(0)) +
     Math.min(factories, has(11, 0)) * 24 +
     startups * 12 +
-    count(6) * 8;
+    count(6) * 8 +
+    fd.output;
   const wages =
     Math.round(jobs * 0.75) +
     4 * has(0, 8) +
     people * (1 + t(1) + 2 * t(7)) +
-    startups * 4;
+    startups * 4 +
+    fd.wages;
   const profit = Math.max(0, output - wages - 10);
   const shared = Math.floor(
     profit *
@@ -433,7 +464,8 @@ export function economy(c: City) {
       labs * 5 * t(9) +
       g.filter((k, i) => k === 10 && adj(i).some((j) => clusters.has(j)))
         .length *
-        6,
+        6 +
+      fd.science,
   );
   const care = clamp(
     48 +
@@ -454,7 +486,8 @@ export function economy(c: City) {
       (d[2] === 1 ? 15 : 0) -
       (d[3] === 1 ? 15 : 0) -
       c.contracts.filter((x) => x === 1).length * 6 +
-      (d[3] === 2 ? 8 : 0),
+      (d[3] === 2 ? 8 : 0) +
+      fd.rights,
   );
   const mood = clamp(
     45 +
@@ -482,7 +515,8 @@ export function economy(c: City) {
     3 * t(9) -
     5 * t(11) -
     (d[0] === 0 ? 4 : 0) -
-    sum(law.map((x, i) => (x ? [0, 18, 12, 0, 0, 0, 0, 6, 5, 8][i] : 0)));
+    sum(law.map((x, i) => (x ? [0, 18, 12, 0, 0, 0, 0, 6, 5, 8][i] : 0))) +
+    fd.budget;
   const council = review(c, { absent, trained, stores });
   const votes = [
     70 + (80 - jobs) * 0.6 - income * 0.3,
@@ -650,8 +684,10 @@ export function settle(c: City) {
           " · " +
           events[incident(c)][2 + c.decisions[incident(c)]],
   };
+  const hotCapLoss = r.hazard.event?.kind === "hot" && r.hazard.capacity > 0;
   return {
     ...c,
+    foundry: settleFoundryDay(c, r.watts, r.offline, hotCapLoss),
     log: [...c.log, entry],
     lost: r.absent,
     refused: [],
@@ -746,7 +782,12 @@ export function plan(c: City) {
     }
   return null;
 }
-export function surface(c: City, area: number, layer = 0): State {
+export function surface(
+  c: City,
+  area: number,
+  layer = 0,
+  treatyLens = -1,
+): State {
   const r = economy(c),
     base = area * 12,
     g = c.grid.slice(base, base + 12);
@@ -832,6 +873,9 @@ export function surface(c: City, area: number, layer = 0): State {
     const risk = forecast(c, upcoming(c)?.day);
     for (let i = 0; i < 12; i++) marks[i] = risk.marks[base + i] || "";
   }
+  if (c.mode === 0 && treatyLens >= 0) {
+    applyTreatyMapLens(c, area, treatyLens, marks, links);
+  }
   // Sustained prosperity funds extensions. A single preview cannot add a floor.
   const prosperity = c.log
     .slice(-6)
@@ -869,6 +913,8 @@ export function surface(c: City, area: number, layer = 0): State {
     active: r.active[base + port] && c.final !== 0,
     shutdown: computeShutdownVisual(c, area),
     epilogue: computeEpilogueVisual(c, area),
+    foundry: computeFoundryVisual(c, area),
+    treaty: computeTreatyVisual(c, treatyLens),
   };
   return view;
 }

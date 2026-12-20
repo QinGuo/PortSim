@@ -41,6 +41,8 @@ export function start() {
           marks: string[];
           shutdown?: import("./shutdown.ts").ShutdownVisualState;
           epilogue?: import("./epilogues.ts").EpilogueVisualState;
+          foundry?: import("./foundry.ts").FoundryVisualState;
+          treaty?: import("./treaties.ts").TreatyVisualState;
         },
     day: 1,
     cash: 320,
