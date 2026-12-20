@@ -1,32 +1,31 @@
 # 《潮汐：临湾港》（PortSim）当前进度
 
 > 最后更新：`2026-12-20`  
-> 当前版本：**`1.8.0-x1.21`（基于本地标签 `v1.0.0-rc1`，新增口述故事背景播放器、实时分句字幕与低文字新手引导）**（已完成阶段三任务 A–D、画质冲顶 `1.8.0-x1.6/x1.7`、**`GDD.md` 第 14 节远期一至五全部 `5/5` 闭环**、**`12.2 / 13.1` 五次危机完整取证链与甲乙街电梯反例**、**实时三维首页航程大厅 + 轻文字图文指南 + 六航程对比表 + 双模式交互式教学引导**、**百炼 6 头像 + 9 事件/公投横幅 + 6 街头尾声插画 + 10 段 `cosyvoice-v3-flash` 离线语音（6 段取证 + `28.7 s` 故事背景口述 + 3 段三户自述）**、**远景隔海三城 3D 天际线**、**微距红砖/混凝土/烤漆精准掩码** 及 **发布说明/速查卡/外部试玩验收包**）  
+> 当前版本：**`1.8.0-x1.22`（基于本地标签 `v1.0.0-rc1`，已完成专项 A「看得见的命运」剧场化叙事包）**（已完成阶段三任务 A–D、画质冲顶 `1.8.0-x1.6/x1.7`、**`GDD.md` 第 14 节远期一至五全部 `5/5` 闭环**、**`12.2 / 13.1` 五次危机完整取证链与甲乙街电梯反例**、**实时三维首页航程大厅 + 轻文字图文指南 + 口述故事背景与实时字幕 + 3 秒精简战报与一键切镜现场**、**百炼 6 头像 + 9 事件/公投横幅 + 6 街头尾声插画 + 12 段 `cosyvoice-v3-flash` 离线语音（6 取证 + `28.7 s` 背景口述 + 3 三户自述 + 2 第 20 天公投交锋）**、**远景隔海三城 3D 天际线**、**微距红砖/混凝土/烤漆精准掩码** 及 **发布说明/速查卡/外部试玩验收包**）  
 > 工作主机：X1 Lite（`AMD Ryzen 7 255` / `AMD Radeon 780M` / Fedora 45 / Node `24.22.3` / Blender `5.3.0`）
 
 ---
 
-## 1. 本轮完成状态（`1.8.0-x1.21`：口述故事背景、实时字幕与低文字新手引导）
+## 1. 本轮完成状态（`1.8.0-x1.22`：专项 A ·「看得见的命运」剧场化叙事包）
 
-- [x] **百炼 `cosyvoice-v3-flash` 背景故事口述（`tools/visual/gen_voices.py` / `voices.ts`）**：修复 `welcome_harbor` 文本变更缓存失效问题，重新合成 `28.7 s` 温暖口述（`longanli_v3`、`maxDb=-4.1 dB`、`24 kHz 16 kbps` 单声道 MP3、`57,408 B` / Base64 `76,567` 字符），涵盖清晨五点半老周与阿棠、无人码头与外城算力冲击、第 20 天 AI 托管公投与执政官双底线；导出 `ORAL_STORY_CUES`、`oralStoryCueAt` 与零闪烁 `syncOralStoryDom`。
-- [x] **音频播放进度回调（`audio.ts`）**：新增 `voiceProgress()` 与 `ontimeupdate` 进度钩子，驱动字幕与进度条同步更新并在停播/出错/结束时清理。
-- [x] **全入口去长文 & 一键听背景（`tutorial.ts` / `home.ts` / `main.ts` / `governor.ts` / `style.css`）**：
-  - **首页航程大厅**：移除 4 行长段落，替换为林岚圆形头像 + **`🔊 听林岚口述故事背景（29s）`** 按钮（`data-home-act="storyVoice"`）+ 实时字幕/进度条 + 单行双底线提示条；从首页开听后再点「📖 图解指南」可无缝接力播放。
-  - **图解指南弹窗 & 二十日标准局首日 `intro`**：移除成段文字墙，改为「一、三句话看懂背景与底线」视觉条 + 折起 `<details class="oral-transcript">` 文字稿兜底（重绘保留展开态）；精简四大指标/每日三步/三户简介文案；`mode === 0` 移除重复 `recap`/`portraitQuote` 段落。
-  - **局内新手引导条**：内置 **`🔊 听背景`** / **`⏹ 停止`** 按钮（`coachStory`，与弹窗 `playWelcome` 解耦不冲突）及实时字幕条。
-- [x] **发行校验同步**：更新 `RELEASE_NOTES.md` 与 `docs/PLAYTEST_KIT.md` 产物 SHA-256 及 `welcome_harbor` 参数。
+- [x] **3 秒精简战报与焦点卡（`theatre.ts` / `governor.ts` / `style.css`）**：将标准局 `report` 从 8 段堆叠表单升级为「双目标进度条 + 单张街头焦点卡（搬迁 > 罢工 > 夜班变局 > 灾情 > 清晨街角）+ 1 行可点击三户结余胶囊 + 1 行明日预告」，完整保留 `[9, 12, 15, 18]` 回访卡、船坞回访、续约窗口、听证入口与 `/昨日灾情/` 兜底条。
+- [x] **`🎥 去街上看这一幕` 一键切镜跟随（`walks.ts` / `follow.ts` / `governor.ts`）**：`Walk` 新增可选 `returnLabel` 与 `initialPhase`；从日报焦点卡直达 3D 实时街景跟踪（搬迁/罢工/夜班变局/灾后现场），顶栏按钮切为 **`返回战报`** 并无缝回到日报弹窗。
+- [x] **全程《摇篮协议》托管风向微反馈（`theatre.ts` / `governor.ts`）**：`computeCustodyPulse` 以只读方式在战报卡（前日涨跌 + 变动最大群体 + 分区准备 3 胶囊）、`市政法典`（开关实时变化）、`算力调度`（标明 AI 委托 `+5%/级`）及危机提案弹窗中持续展示托管意愿。
+- [x] **第 20 天公投正反双原声交锋（`tools/visual/gen_voices.py` / `voices.ts` / `theatre.ts`）**：合成 `vote_oldzhou`（`longanyun_v3`，`4.92 s` / `9,840 B`）与 `vote_passenger`（`longyumi_v3`，`3.31 s` / `6,624 B`）（`index: 104..105`），渲染 `.vote-duel` 对峙卡片，支持互斥播停及表决/关窗/静音瞬时截停。
 
 ---
 
-## 2. 自动化测试验收结果（`1.8.0-x1.21`）
+## 2. 自动化测试验收结果（`1.8.0-x1.22`）
 
 | 测试项 | 运行环境 | 结果 | 耗时 / 指标 | 覆盖内容 |
 | --- | --- | :---: | ---: | --- |
-| `npm test` | Node `24.22.3` | **PASS (84/84)** | 0.28 s | 含口述音频体积/分句字幕/首页与引导条解耦/`oral-transcript` 单测 |
-| `npm run build` | Node `24.22.3` | **PASS** | 1.17 s | `dist/index.html` **`2,880,163 B`** / gzip **`1,207,375 B`**（`+49,563 B`）；`PortSim-1.8.0.zip` **`1,207,516 B`** 仅含 `index.html` |
-| `tutorial-check.mjs` | Radeon 780M (`DISPLAY=:0`) | **PASS** | — | 首页一键口述+字幕、图解折叠文字稿与开态保留、4 段 MP3 解码（`28.7 / 8.69 / 8.35 / 9.84 s`）、引导条 `coachStory`、三视口 6 标题全单行零溢出（`390×844` 画布 `391/420px`、`320×640` `200/242px`） |
-| `home-check` / `smoke` / `standard` / `finale-check` / `forensic-voice-check` | Radeon 780M (`DISPLAY=:0`) | **PASS (5/5)** | — | 实时首页、双路线、20 日标准局（`seed=42`）、远景三城横幅、6/6 取证原声解码全部通过 |
-| 9 机位 SxS 对照 | Radeon 780M (`DISPLAY=:0`) | **PASS** | 9 机位 | **全部 8 个三维机位 `changed_pct: 0.0`、`luma_diff: 0.0`**；仅 `ui-portrait` 体现新版轻文字首页 |
+| `npm test` | Node `24.22.3` | **PASS (87/87)** | 0.29 s | 新增 3 项（公投双原声、焦点卡优先级与灾情兜底、托管风向只读追踪） |
+| `npm run build` | Node `24.22.3` | **PASS** | 1.19 s | `dist/index.html` **`2,916,220 B`** / gzip **`1,225,148 B`**（`+36,057 B`）；`PortSim-1.8.0.zip` **`1,225,247 B`** 仅含 `index.html` |
+| `theatre-check.mjs` | Radeon 780M (`DISPLAY=:0`) | **PASS** | — | 精简战报、`witness0`/`witnessMove0` 与 `返回战报`、法典/调度实时反馈、双公投 MP3 解码（`4.92/3.31 s`）、互斥播停及 `320×640` 零溢出 |
+| 8 套核心 GPU 回归 | Radeon 780M (`DISPLAY=:0`) | **PASS (8/8)** | — | `standard` / `shutdown-check` / `forensic-voice-check` / `foundry-treaty-check` / `finale-check` / `tutorial-check` / `home-check` / `smoke` 全绿 |
+| 9 机位 SxS 对照 | Radeon 780M (`DISPLAY=:0`) | **PASS** | 9 机位 | **全部 8 个三维机位 `changed_pct: 0.0`、`luma_diff: 0.0`**（仅 `ui-portrait` `25.19%` 体现 `x1.21` 轻文字首页） |
+
+> 注：旧历史对照脚本 `families.mjs` / `resilience.mjs` / `walks.mjs` 依赖交接包外缺失的 `.sxs/{families,resilience,walk}/v13..v16.html` 基线快照，本机无法直接执行。
 
 ---
 

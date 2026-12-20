@@ -2120,3 +2120,105 @@ test("图文指南弹窗含精简防孤行标题、六种航程对比折叠表�
   assert.match(html, /mode=1/);
   assert.match(html, /mode=4/);
 });
+
+import {
+  VOTE_VOICE_BASE_ID,
+  VOTE_VOICE_CLIPS,
+  renderVoteVoiceButton,
+} from "./voices.ts";
+import {
+  computeCustodyPulse,
+  renderCompactDailyReport,
+  renderLawsCustodyPreview,
+  selectDailySpotlight,
+} from "./theatre.ts";
+
+test("百炼 cosyvoice-v3-flash 第 20 天公投交锋原声格式达标且独立编号不干扰既有音频", () => {
+  assert.equal(VOICE_CLIPS.length, 6);
+  assert.equal(WELCOME_VOICE_CLIP.index, 100);
+  assert.equal(CAST_VOICE_CLIPS.length, 3);
+  assert.equal(VOTE_VOICE_CLIPS.length, 2);
+  const expectedIds = ["vote_oldzhou", "vote_passenger"];
+  const expectedTags = ["老周发问", "乘客追问"];
+  for (let i = 0; i < 2; i++) {
+    const clip = VOTE_VOICE_CLIPS[i];
+    assert.equal(clip.id, expectedIds[i]);
+    assert.equal(clip.index, VOTE_VOICE_BASE_ID + i);
+    assert.equal(clip.model, "cosyvoice-v3-flash");
+    assert.ok(clip.dataUri.startsWith("data:audio/mpeg;base64,"));
+    assert.ok(clip.durationSec >= 2.5 && clip.durationSec <= 12);
+    assert.ok(clip.dataUri.length <= 25000, `${clip.id} too large: ${clip.dataUri.length}`);
+    assert.match(renderVoteVoiceButton(i, -1), new RegExp(`data-cmd="playVote${i}"`));
+    assert.match(renderVoteVoiceButton(i, -1), new RegExp(`▶ 听${expectedTags[i]}`));
+    assert.match(renderVoteVoiceButton(i, clip.index), new RegExp(`⏹ 停止${expectedTags[i]}`));
+  }
+  assert.equal(renderVoteVoiceButton(9), "");
+});
+
+test("剧场化日报焦点优先级（搬家 > 罢工 > 夜班变局 > 灾情 > 日常）且保留灾情兜底条", () => {
+  let c = newCity(0, 42);
+  c.grid[6] = 0;
+  c.grid[10] = 2;
+  c.levels[0] = 8;
+  c = settle(c);
+  const sShift = selectDailySpotlight(c, true, [false, false, false]);
+  assert.equal(sShift?.badge, "⚙ 夜班与岗位变局");
+  assert.equal(sShift?.witnessCmd, "witness0");
+
+  // Simulate disaster day coinciding with default street moment
+  const weatherCity = structuredClone(c);
+  weatherCity.log[weatherCity.log.length - 1].weather = "台风封桥 · 供电 −4";
+  weatherCity.log[weatherCity.log.length - 1].families[0].job = "码头夜班";
+  const sWeather = selectDailySpotlight(weatherCity, true, [false, false, false]);
+  assert.equal(sWeather?.badge, "⛈ 昨日灾情");
+  assert.equal(sWeather?.isWeather, true);
+
+  // Strike beats night shift & weather, and report MUST still include 昨日灾情 fallback strip
+  const strikeCity = structuredClone(weatherCity);
+  const reportHtml = renderCompactDailyReport({
+    c: strikeCity,
+    canFollow: true,
+    activeProtests: [true, false, false],
+    news: "",
+    cases: 0,
+    protestCount: 1,
+    budget: 20,
+    heat: false,
+    hasTech: false,
+    activeVoiceId: -1,
+  });
+  assert.match(reportHtml, /✊ 街头集体行动/);
+  assert.match(reportHtml, /witnessToday0/);
+  assert.match(reportHtml, /昨日灾情/);
+  assert.match(reportHtml, /昨日家庭结余/);
+
+  // Relocation beats strike
+  const moveCity = structuredClone(strikeCity);
+  moveCity.log.push(structuredClone(moveCity.log[0]));
+  moveCity.log[1].day = 2;
+  moveCity.log[1].families[0].address = "旧港 · 渡口合租房";
+  const sMove = selectDailySpotlight(moveCity, true, [true, false, false]);
+  assert.equal(sMove?.badge, "🏠 街坊搬迁");
+  assert.equal(sMove?.witnessCmd, "witnessMove0");
+});
+
+test("公投托管风向追踪只读计算准确且随法典/AI委托实时变化", () => {
+  const base = newCity(0, 42);
+  const snap = JSON.stringify(base);
+  const withDividend = structuredClone(base);
+  withDividend.laws[1] = true;
+  withDividend.laws[8] = true;
+  withDividend.grid[3] = 3;
+  const withAi = structuredClone(base);
+  withAi.ai = 4;
+
+  const pBase = computeCustodyPulse(base, economy(base).votes);
+  const pAi = computeCustodyPulse(withAi, economy(withAi).votes);
+  assert.ok(pAi.today > pBase.today, `Expected AI L4 (${pAi.today}) > L0 (${pBase.today})`);
+
+  const lawsHtml = renderLawsCustodyPreview(withDividend, economy(withDividend).votes);
+  assert.match(lawsHtml, /今日托管意愿/);
+  assert.match(lawsHtml, /电网 1\/2/);
+  assert.match(lawsHtml, /退出法典 ✓/);
+  assert.equal(JSON.stringify(base), snap);
+});

@@ -12,10 +12,19 @@ import {
 import {
   CAST_VOICE_CLIPS,
   VOICE_CLIPS,
+  VOTE_VOICE_CLIPS,
   WELCOME_VOICE_CLIP,
   WELCOME_VOICE_ID,
   syncOralStoryDom,
 } from "./voices.ts";
+import {
+  pendingIssueShortTitle,
+  renderCompactDailyReport,
+  renderDispatchAiCustodyHint,
+  renderIssueCustodyBadge,
+  renderLawsCustodyPreview,
+  renderVoteDuelSection,
+} from "./theatre.ts";
 import { modeHref, recordLastMode, renderModeMenu } from "./home.ts";
 import {
   computeStandardCoachStep,
@@ -146,6 +155,7 @@ export function governor(
     treatyFocus = 0,
     treatyLens = -1,
     lookCity = -1,
+    walkReturn: "family" | "report" = "family",
     muted = false,
     saved = true,
     undo: City | null = null;
@@ -199,6 +209,14 @@ export function governor(
       (page === "walk" || page === "relocate") && account
         ? itinerary(c, account, member, page === "relocate")
         : undefined;
+    if (trail && walkReturn === "report") {
+      trail.returnLabel = "返回战报";
+      trail.initialPhase =
+        typeof matchMedia !== "undefined" &&
+        matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? 0.23
+          : 0.08;
+    }
     get("main").classList.toggle("tracking", !!trail);
     const ask = issue(c),
       pending =
@@ -769,7 +787,9 @@ export function governor(
         `<p>运行 ${r.active.filter(Boolean).length} 座无人港 · 余电 ${r.watts} · 自主权 ${r.rights}</p>` +
         (c.ai === 1 ? button("suggest", "套用今日配额建议", "primary") : "") +
         button("zero", "清空手动配额") +
-        '<h2>AI 委托</h2><p>高等级包含低等级权限。L4 按工业、医疗、交通、科研、社区、文娱排序。L5 在你未施工时自动落实建议。</p><div class="pairs">' +
+        '<h2>AI 委托</h2>' +
+        (mode === 0 ? renderDispatchAiCustodyHint(c.ai, r.votes) : "") +
+        '<p>高等级包含低等级权限。L4 按工业、医疗、交通、科研、社区、文娱排序。L5 在你未施工时自动落实建议。</p><div class="pairs">' +
         delegates
           .map((a, i) =>
             button("ai" + i, "L" + i + " " + a, i === c.ai ? "dark" : ""),
@@ -808,6 +828,7 @@ export function governor(
                 .map((a, i) => households[i].name + " " + signed(net(a)))
                 .join("　"),
             ) +
+            (mode === 0 ? renderLawsCustodyPreview(c, r.votes) : "") +
             "</div>"
           : "") +
         acts.map((_, i) => policy(i)).join("");
@@ -977,6 +998,9 @@ export function governor(
       html =
         title(ask.lines[0]) +
         eventBannerImg(ask.e) +
+        (mode === 0
+          ? renderIssueCustodyBadge(c, r.votes, r.rights, r.care)
+          : "") +
         "<p>" +
         ask.lines[1] +
         "</p>" +
@@ -1010,34 +1034,19 @@ export function governor(
         "<p>确认后立即生效。第三项需满足所列条件，且电力和算力不能超配。</p>";
     }
     if (page === "report" && last)
-      html =
-        title("昨日 · " + last.action) +
-        `<p>装运 ${last.cargo} 批 · 营业 ${last.stores} 家 · 收入 ${last.income}</p>` +
-        (news ? line("市民来信", news) : "") +
-        (mode === 0 && [9, 12, 15, 18].includes(c.day)
-          ? renderFollowupCard(c, audio.activeVoiceId()) + button("dossier", "查看《谁能停机》卷宗")
-          : "") +
-        (mode === 0 ? renderDockyardFollowupCard(c) : "") +
-        (mode === 0 && isRenewalWindow(c.day)
-          ? line("今日海湾协定续约窗口", "第 " + c.day + " 天可复核三城合约的接替设施、退出成本与强制配额风险。") +
-            button("trade", "前往《谁能退出》复核窗口")
-          : "") +
-        (cases || protests.length ? button("council", "前往听证会") : "") +
-        (last.weather ? line("昨日灾情", last.weather) : "") +
-        (alert && alert.day - c.day <= 2
-          ? line(warning, risk.summary + "<br>" + alert.tip)
-          : "") +
-        portraitQuote("港湾电台", last.story) +
-        (last.families
-          ? line(
-              "昨日家庭结余",
-              last.families
-                .map((a, i) => households[i].name + " " + signed(net(a)))
-                .join("　"),
-            )
-          : "") +
-        `<p>${tech ? "今天有技术突破。" : pending ? ask!.lines[1] : r.heat ? "今天电网供给减少 12。" : c.day === 3 ? "明日用电高峰。" : "今日预计财政 " + signed(r.budget)}</p>` +
-        button("close", "开始第 " + c.day + " 天", "primary");
+      html = renderCompactDailyReport({
+        c,
+        canFollow,
+        activeProtests: groups.map((v) => !!v.strike),
+        news: news ?? "",
+        cases,
+        protestCount: protests.length,
+        budget: r.budget,
+        heat: r.heat,
+        hasTech: !!tech,
+        pendingIssueTitle: pending ? pendingIssueShortTitle(c) : undefined,
+        activeVoiceId: audio.activeVoiceId(),
+      });
     if (page === "report") back = false;
     if (page === "vote") {
       back = false;
@@ -1051,8 +1060,7 @@ export function governor(
         ) +
         `<h2>${t.support}% 支持托管</h2>` +
         factions.map((n, i) => row(n, "<b>" + t.votes[i] + "%</b>")).join("") +
-        line("老周", "我替这座城上了三十年夜班。现在我想休息，你为什么不许？") +
-        line("渡轮乘客", "我投了反对票。明天早上，渡轮还开吗？") +
+        renderVoteDuelSection(audio.activeVoiceId()) +
         (mode === 0 ? renderPreVoteOpinionsDisclosure(c) : "") +
         (mode === 0 ? renderPreVoteStakeCard(c) : "") +
         (mode === 0 ? button("dossier", "《谁能停机》调查卷宗", "dark") : "") +
@@ -1174,7 +1182,8 @@ export function governor(
       cmd !== "playVoice" &&
       cmd !== "playWelcome" &&
       cmd !== "coachStory" &&
-      cmd !== "playCast"
+      cmd !== "playCast" &&
+      cmd !== "playVote"
     )
       audio.play("click");
     if (
@@ -1201,6 +1210,9 @@ export function governor(
         "pause",
         "worldGuide",
         "restartTutorial",
+        "witness",
+        "witnessMove",
+        "witnessToday",
       ].includes(cmd)
     ) {
       audio.stopVoice();
@@ -1215,11 +1227,33 @@ export function governor(
     } else if (cmd === "playCast") {
       const clip = CAST_VOICE_CLIPS[id];
       if (clip) audio.playVoice(clip.index, clip.dataUri, () => render());
+    } else if (cmd === "playVote") {
+      const clip = VOTE_VOICE_CLIPS[id];
+      if (clip) audio.playVoice(clip.index, clip.dataUri, () => render());
     } else if (cmd === "playVoice") {
       const clip = VOICE_CLIPS[id];
       if (clip) audio.playVoice(id, clip.dataUri, () => render());
-    } else if ((cmd === "walk" || cmd === "relocate") && mode === 0) page = cmd;
-    else if (cmd === "returnFamily") page = "family";
+    } else if ((cmd === "walk" || cmd === "relocate") && mode === 0) {
+      walkReturn = "family";
+      page = cmd;
+    } else if (
+      (cmd === "witness" ||
+        cmd === "witnessMove" ||
+        cmd === "witnessToday") &&
+      mode === 0
+    ) {
+      member = Math.max(0, Math.min(2, id));
+      recordDay = cmd === "witnessToday" ? 0 : (c.log.at(-1)?.day ?? 0);
+      walkReturn = "report";
+      page = cmd === "witnessMove" ? "relocate" : "walk";
+    } else if (cmd === "returnFamily") {
+      if (walkReturn === "report") {
+        walkReturn = "family";
+        page = "report";
+      } else {
+        page = "family";
+      }
+    }
     else if (cmd === "respond") {
       c = respond(c, id);
       page = "council";
@@ -1257,6 +1291,7 @@ export function governor(
       page = "";
       lookCity = -1;
       selected = -1;
+      walkReturn = "family";
     } else if (cmd === "audio") {
       muted = !muted;
       audio.setMuted(muted);
@@ -1280,6 +1315,7 @@ export function governor(
       treatyFocus = 0;
       treatyLens = -1;
       lookCity = -1;
+      walkReturn = "family";
       page = "intro";
     } else if (cmd === "preview") {
       preview = id;

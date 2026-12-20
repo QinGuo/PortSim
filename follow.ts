@@ -13,6 +13,7 @@ export function followControls(parent: HTMLElement, refresh: () => void) {
   ) as NodeListOf<HTMLButtonElement>;
   const label = ui.querySelector("b")!,
     location = ui.querySelector("span")!;
+  const backBtn = ui.querySelector<HTMLButtonElement>('[data-cmd="returnFamily"]')!;
   let walk: Walk | undefined,
     phase = 0,
     playing = false;
@@ -50,7 +51,8 @@ export function followControls(parent: HTMLElement, refresh: () => void) {
     }
     if (next !== walk) {
       walk = next;
-      phase = 0;
+      phase = next.initialPhase ?? 0;
+      backBtn.textContent = next.returnLabel ?? "返回手记";
       playing = !reduced.matches;
       ui.querySelector("small")!.textContent =
         "第 " + next.day + " 天　/　当前街景";

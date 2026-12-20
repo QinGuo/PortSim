@@ -1,5 +1,25 @@
 # 版本记录（CHANGELOG）
 
+## [未发布 / 1.8.0-x1.22] - 2026-12-20
+
+### 新增与升级（专项 A ·「看得见的命运」剧场化叙事包）
+- **3 秒精简战报与焦点卡（`theatre.ts` / `governor.ts` / `style.css`）**：
+  - 将标准局每日结算 `report` 重塑为「双目标进度条 + 单张街头焦点卡（搬迁 > 罢工 > 夜班变局 > 灾情 > 清晨街角）+ 1 行可点击三户结余胶囊 + 1 行明日预告」，同时完整保留 `[9, 12, 15, 18]` 回访卡、船坞回访、续约窗口、听证入口与 `/昨日灾情/` 兜底条。
+- **`🎥 去街上看这一幕` 一键切镜跟随（`walks.ts` / `follow.ts` / `governor.ts`）**：
+  - `Walk` 新增可选 `returnLabel` 与 `initialPhase`；日报焦点卡按钮直达对应街区 3D 实时跟随，顶栏返回按钮动态显示 **`返回战报`** 并回到日报。
+- **全程《摇篮协议》托管风向微反馈（`theatre.ts` / `governor.ts`）**：
+  - `computeCustodyPulse` 以只读方式在日报（前日涨跌、变动最大群体与分区准备 3 胶囊）、`市政法典`（开关实时变化）、`算力调度`（标明 AI 委托 `+5%/级`）与危机提案弹窗中持续展示托管意愿。
+- **第 20 天公投双原声交锋（`tools/visual/gen_voices.py` / `voices.ts` / `theatre.ts`）**：
+  - 复用 `cosyvoice-v3-flash` 合成 `vote_oldzhou`（`longanyun_v3`，`4.92 s` / `9,840 B`）与 `vote_passenger`（`longyumi_v3`，`3.31 s` / `6,624 B`）（`index: 104..105`），以 `.vote-duel` 对峙卡片呈现，支持互斥播停及表决/关窗/静音瞬时截停。
+- `tests.mjs` 新增 3 项单测（合计 **`87/87`**）；新增 Radeon 780M 实机验证与 2×2 拼图脚本 `theatre-check.mjs`。
+
+### 验收与性能
+- `npm test` **87/87 PASS**（`0.29 s`）；`npm run build` **PASS**（`dist/index.html` **`2,916,220 B`** / gzip **`1,225,148 B`**，较上版 **`+36,057 B` / `+35.21 KiB`**；`PortSim-1.8.0.zip` **`1,225,247 B`**，SHA-256 `74c2d1db8afdd03bcc480a208bd39878639809d0eeb34d94f99a5d5492d0c1f6`）。
+- Radeon 780M 实机回归：`theatre-check` / `standard` / `shutdown-check` / `forensic-voice-check` / `foundry-treaty-check` / `finale-check` / `tutorial-check` / `home-check` / `smoke` **9/9 全绿**；公投双 MP3 解码峰值 `0.489 / 0.532`，`320×640` 日报/公投零溢出。
+- 9 机位 SxS 对照：**全部 8 个三维机位 `changed_pct: 0.0`、`luma_diff: 0.0`**（仅 `ui-portrait` `25.19%` 反映 `x1.21` 轻文字首页）。
+
+---
+
 ## [未发布 / 1.8.0-x1.21] - 2026-12-20
 
 ### 新增与升级（口述故事背景、实时分句字幕与低文字新手引导）

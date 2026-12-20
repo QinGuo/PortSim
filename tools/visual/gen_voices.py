@@ -136,6 +136,31 @@ CAST_CLIPS = [
     },
 ]
 
+VOTE_CLIPS = [
+    {
+        "index": 104,
+        "id": "vote_oldzhou",
+        "shortTitle": "老周发问",
+        "speaker": "老周 · 三十年夜班港工",
+        "label": "老周公投发问",
+        "voice": "longanyun_v3",
+        "fallback": ("longtian_v3", 0.95),
+        "rate": 0.95,
+        "text": "我替这座城上了三十年夜班。现在我想休息，你为什么不许？",
+    },
+    {
+        "index": 105,
+        "id": "vote_passenger",
+        "shortTitle": "乘客追问",
+        "speaker": "早班渡轮常客 · 留守市民",
+        "label": "渡轮乘客追问",
+        "voice": "longyumi_v3",
+        "fallback": ("longxiaochun_v3", 0.96),
+        "rate": 0.96,
+        "text": "我投了反对票。明天早上，渡轮还开吗？",
+    },
+]
+
 
 def synthesize(clip: dict, raw_path: Path) -> str:
     attempts = [(clip["voice"], clip["rate"]), clip["fallback"]]
@@ -342,6 +367,46 @@ def main() -> None:
                 break
         cast_results.append(c_res)
 
+    vote_results = []
+    for v_clip in VOTE_CLIPS:
+        v_raw = RAW_DIR / f"{v_clip['id']}_raw.mp3"
+        v_txt = RAW_DIR / f"{v_clip['id']}_raw.txt"
+        v_text_clean = v_clip["text"].strip()
+        v_cache_valid = (
+            v_raw.is_file()
+            and v_raw.stat().st_size > 1000
+            and v_txt.is_file()
+            and v_txt.read_text(encoding="utf-8").strip() == v_text_clean
+        )
+        if v_cache_valid:
+            print(f"[CACHE] {v_clip['id']} raw={v_raw.stat().st_size} B")
+            v_voice = v_clip["voice"]
+        else:
+            v_voice = synthesize(v_clip, v_raw)
+            v_txt.write_text(v_text_clean, encoding="utf-8")
+        v_out = RAW_DIR / f"{v_clip['id']}.mp3"
+        v_dur, v_db = normalize(v_raw, v_out, "20k")
+        v_bytes = v_out.read_bytes()
+        v_uri = f"data:audio/mpeg;base64,{base64.b64encode(v_bytes).decode('ascii')}"
+        print(f"[NORMALIZE VOTE] {v_clip['id']} dur={v_dur:.2f}s maxDb={v_db} uri_len={len(v_uri)} chars")
+        vote_results.append(
+            {
+                "index": v_clip["index"],
+                "id": v_clip["id"],
+                "shortTitle": v_clip["shortTitle"],
+                "speaker": v_clip["speaker"],
+                "label": v_clip["label"],
+                "transcript": v_clip["text"],
+                "model": MODEL,
+                "voice": v_voice,
+                "durationSec": round(v_dur, 1),
+                "maxDb": v_db,
+                "rawBytes": len(v_bytes),
+                "bitrate": "20k",
+                "dataUri": v_uri,
+            }
+        )
+
     lines = [
         "export interface VoiceClip {",
         "  index: number;",
@@ -469,7 +534,42 @@ def main() -> None:
             "  const active = activeVoiceId === clip.index;",
             "  const who = CAST_SHORT_NAMES[castIndex] ?? clip.label;",
             "  const stateText = active ? `⏹ 停止${who}自述` : `▶ 听${who}自述`;",
-            '  return `<button type="button" data-${attr}="playCast${castIndex}" class="voice-chip voice-chip-sm${active ? " dark" : ""}">${stateText}（${clip.durationSec.toFixed(1)}s）</button>`;',
+            "  return `<button type=\"button\" data-${attr}=\"playCast${castIndex}\" class=\"voice-chip voice-chip-sm${active ? \" dark\" : \"\"}\">${stateText}（${clip.durationSec.toFixed(1)}s）</button>`;",
+            "}",
+            "",
+            f"export const VOTE_VOICE_BASE_ID = {vote_results[0]['index']};",
+            "",
+            "export const VOTE_VOICE_CLIPS: readonly VoiceClip[] = [",
+        ]
+    )
+    for vr in vote_results:
+        lines.append("  {")
+        lines.append(f"    index: {vr['index']},")
+        lines.append(f"    id: {json.dumps(vr['id'], ensure_ascii=False)},")
+        lines.append(f"    speaker: {json.dumps(vr['speaker'], ensure_ascii=False)},")
+        lines.append(f"    label: {json.dumps(vr['label'], ensure_ascii=False)},")
+        lines.append(f"    transcript: {json.dumps(vr['transcript'], ensure_ascii=False)},")
+        lines.append(f"    model: {json.dumps(vr['model'], ensure_ascii=False)},")
+        lines.append(f"    voice: {json.dumps(vr['voice'], ensure_ascii=False)},")
+        lines.append(f"    durationSec: {vr['durationSec']},")
+        lines.append(f"    dataUri: {json.dumps(vr['dataUri'])},")
+        lines.append("  },")
+    lines.extend(
+        [
+            "];",
+            "",
+            'const VOTE_SHORT_LABELS = ["老周发问", "乘客追问"] as const;',
+            "",
+            "export function renderVoteVoiceButton(",
+            "  voteIndex: number,",
+            "  activeVoiceId = -1,",
+            "): string {",
+            "  const clip = VOTE_VOICE_CLIPS[voteIndex];",
+            '  if (!clip) return "";',
+            "  const active = activeVoiceId === clip.index;",
+            "  const tag = VOTE_SHORT_LABELS[voteIndex] ?? clip.label;",
+            "  const stateText = active ? `⏹ 停止${tag}` : `▶ 听${tag}`;",
+            '  return `<button type="button" data-cmd="playVote${voteIndex}" class="voice-chip voice-chip-sm${active ? " dark" : ""}">${stateText}（${clip.durationSec.toFixed(1)}s）</button>`;',
             "}",
             "",
         ]
@@ -482,6 +582,10 @@ def main() -> None:
     cast_summary = [
         {"id": cr["id"], "voice": cr["voice"], "bitrate": cr["bitrate"], "dur": cr["durationSec"], "maxDb": cr["maxDb"], "bytes": cr["rawBytes"], "uriLen": len(cr["dataUri"])}
         for cr in cast_results
+    ]
+    vote_summary = [
+        {"id": vr["id"], "voice": vr["voice"], "bitrate": vr["bitrate"], "dur": vr["durationSec"], "maxDb": vr["maxDb"], "bytes": vr["rawBytes"], "uriLen": len(vr["dataUri"])}
+        for vr in vote_results
     ]
     print(
         json.dumps(
@@ -499,6 +603,7 @@ def main() -> None:
                     "uriLen": len(w_result["dataUri"]),
                 },
                 "cast": cast_summary,
+                "vote": vote_summary,
                 "tsBytes": OUT_TS.stat().st_size,
             },
             ensure_ascii=False,

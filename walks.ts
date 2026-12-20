@@ -17,6 +17,8 @@ export type Walk = {
   start: number;
   end: number;
   kit: number;
+  returnLabel?: string;
+  initialPhase?: number;
 };
 export function itinerary(
   c: City,

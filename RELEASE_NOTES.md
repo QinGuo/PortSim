@@ -1,6 +1,6 @@
 # 《潮汐：临湾港》（PortSim）`1.0.0-rc1` 发布候选说明
 
-> **构建号**：`1.8.0-x1.21`（本地基线标签 `v1.0.0-rc1`）  
+> **构建号**：`1.8.0-x1.22`（本地基线标签 `v1.0.0-rc1`）  
 > **发布日期**：`2026-12-20`  
 > **构建主机**：X1 Lite（`AMD Ryzen 7 255` / `AMD Radeon 780M` / Fedora 45 / Node `24.22.3` / Blender `5.3.0`）  
 > **交付性质**：单文件离线可玩 Release Candidate（内部与受邀外部试玩用；**未推送远程仓库、未公开发布**）
@@ -11,8 +11,8 @@
 
 | 产物 | 路径 | 字节数 | Gzip 体积 | SHA-256 | 说明 |
 | --- | --- | ---: | ---: | --- | --- |
-| 离线单文件构建 | `dist/index.html` | `2,880,163 B` | `1,207,375 B`（Vite `1,207.13 kB`） | `2b7e6112fbb3e7a1cc0e6994ef6199434c9f24f91a23e8d4ec5e774700c3dd17` | 内联全部 JS/CSS、3 件 GLB、21 张 WebP 与 10 段 MP3 |
-| 独立发行压缩包 | `PortSim-1.8.0.zip`（未入库） | `1,207,516 B` | — | `a1a062ddbdb508ad8efd33fa55330354aab136210b1d1d1ef26284a12e6ac68b` | 经 `unzip -l` 核验：**仅含 `index.html`（1 个文件）**，不含本地报告/源码/测试脚本 |
+| 离线单文件构建 | `dist/index.html` | `2,916,220 B` | `1,225,148 B`（Vite `1,227.37 kB`） | `1d70e200c96bc6aa59ebacd8fd6d071fa70eb3fc911f51320fb310c8b8952068` | 内联全部 JS/CSS、3 件 GLB、21 张 WebP 与 12 段 MP3 |
+| 独立发行压缩包 | `PortSim-1.8.0.zip`（未入库） | `1,225,247 B` | — | `74c2d1db8afdd03bcc480a208bd39878639809d0eeb34d94f99a5d5492d0c1f6` | 经 `unzip -l` 核验：**仅含 `index.html`（1 个文件）**，不含本地报告/源码/测试脚本 |
 
 校验命令（Linux / macOS）：
 
@@ -84,7 +84,7 @@ sha256sum dist/index.html PortSim-1.8.0.zip
 - **危机事件与公投横幅（`banners.ts` `BANNERS`，9 张，JSON `219,112` 字符）**：5 次危机事件 + 4 项公投决议。
 - **街头尾声插画（`banners.ts` `EPILOGUE_BANNERS`，6 张，JSON `87,831` 字符）**：全部 6 篇街头尾声。
 
-### 百炼离线原声（`voices.ts`，`cosyvoice-v3-flash`，24 kHz 20 kbps 单声道 MP3，共 10 段）
+### 百炼离线原声（`voices.ts`，`cosyvoice-v3-flash`，24 kHz 单声道 MP3，共 12 段）
 
 | 分组 | 编号 | 文件 ID | 音色 | 时长 | 原始大小 | data URI 字符数 |
 | --- | :---: | --- | --- | ---: | ---: | ---: |
@@ -98,6 +98,8 @@ sha256sum dist/index.html PortSim-1.8.0.zip
 | 三户自述 | `101` | `cast_zhou` | `longanyun_v3` | `8.7 s` | `17,376 B` | `23,191` |
 | 三户自述 | `102` | `cast_tang` | `longxiaochun_v3` | `8.4 s` | `16,704 B` | `22,295` |
 | 三户自述 | `103` | `cast_lin` | `longanli_v3` | `9.8 s` | `19,680 B` | `26,263` |
+| 公投交锋 | `104` | `vote_oldzhou` | `longanyun_v3` | `4.9 s` | `9,840 B` | `13,143` |
+| 公投交锋 | `105` | `vote_passenger` | `longyumi_v3` | `3.3 s` | `6,624 B` | `8,855` |
 
 > 原图与原始音频仅保留在本地 `.gitignore` 忽略目录 `art/source/{textures,portraits,banners,voices}/` 中，不入库、不随发行包分发。
 
@@ -135,7 +137,7 @@ sha256sum dist/index.html PortSim-1.8.0.zip
 
 1. **5 名真人双盲可读性测试**：使用 `three-mornings-blind-sheet.png` 在未见标签条件下完成判读，核对营业店数、停业店定位与夜班/住户客流辨识率。
 2. **新手首玩理解与节奏校准**：观察 3–5 名新玩家在不看文档情况下完成六天序章（目标 `3–5 min`）与进入二十日标准局首日（目标 `15–20 min` 全程节奏）的卡点。
-3. **多平台与移动端 10 分钟压测**：覆盖 macOS Safari/Chrome、iOS Safari、Android Chrome 及微信/小红书内置 WebView 的 WebGL 2 加载、发热降频、低帧率自动降档看门狗与全部 10 段离线 MP3 解码播放。
+3. **多平台与移动端 10 分钟压测**：覆盖 macOS Safari/Chrome、iOS Safari、Android Chrome 及微信/小红书内置 WebView 的 WebGL 2 加载、发热降频、低帧率自动降档看门狗与全部 12 段离线 MP3 解码播放。
 
 > 若以上三项无阻塞性缺陷，即可零改动或经微调后升格为 `v1.0.0` 正式版。
 
