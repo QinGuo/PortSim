@@ -46,6 +46,7 @@ export const quality = [
     shadow: 768,
     interval: 0.22,
     ms: 28,
+    samples: 0,
   },
   {
     name: "均衡",
@@ -55,15 +56,27 @@ export const quality = [
     shadow: 1536,
     interval: 0.1,
     ms: 14,
+    samples: 0,
   },
   {
     name: "高画质",
-    ratio: 2.35,
-    pixels: 3700000,
-    mirror: 0.58,
+    ratio: 2.25,
+    pixels: 3300000,
+    mirror: 0.54,
     shadow: 2048,
     interval: 0.065,
     ms: 0,
+    samples: 2,
+  },
+  {
+    name: "极致",
+    ratio: 2.45,
+    pixels: 3800000,
+    mirror: 0.65,
+    shadow: 2560,
+    interval: 0.05,
+    ms: 0,
+    samples: 4,
   },
 ];
 export const clockLabel = (hour: number) => {

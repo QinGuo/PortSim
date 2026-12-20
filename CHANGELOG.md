@@ -1,5 +1,25 @@
 # 版本记录（CHANGELOG）
 
+## [未发布 / 1.8.0-x1.7] - 2026-12-19
+
+### 新增与升级（WebGL 2 极限画质冲顶与全硬件自适应护航专项）
+- **四档画质隔离与自适应守护（`daylight.ts` / `controls.ts` / `harbor.ts` / `style.css` / `shop.ts`）**：新增第 4 档 **`极致`**（`pixels: 880k / 2.05M / 3.30M / 3.80M`、`shadow: 768 / 1536 / 2048 / 2560`、`samples: 0 / 0 / 2 / 4`）；实现 `state.locked` 用户锁档保护、移动端/低内存识别、软件 WebGL 自动降级、`?autoguard=slow` 确定性看门狗与 `window.__PORTSIM_QUALITY_GUARD__` 遥测。
+- **硬件块压缩 `DXT5_1024` 四带建筑 PBR Trim Atlas（`trim-atlas.ts` / `finishes.ts` / `landmarks.ts`）**：零外部贴图离线合成釉青瓦筒瓦、波纹集装箱钢、清水混凝土拼缝/拉结孔与铆接船壳钢四带图集，内联 DXT5 (BC3) 块压缩（`1.33 MB` VRAM，无 `s3tc` 时回退 `RGBA8_512` `1.33 MB`）；在 `normal_fragment_maps` 末端加入 Kaplanyan 几何高光 AA（`dFdx(normal)/dFdy(normal)`）。
+- **HDR `2× / 4× MSAA`、半分辨率双边 GTAO 与屏幕空间太阳接触阴影（`optics.ts`）**：开启 `target.resolveDepthBuffer = true`；`节能/均衡` 零额外开销；`高画质` 启用 6 步接触阴影；`极致` 懒分配半分辨率 `aoRawRT / aoBlurRT` 执行 4 方向×3 步 GTAO + 10 步接触阴影 + 3×3 深度双边降噪。
+- **比尔-朗伯透明浅海与 3D 泡沫圈（`coast.ts` / `finishes.ts` / `optics.ts` / `harbor.ts`）**：海床保留至 `y > -1.42` 并投影 3D 焦散；`shore` 升级为 `225×225 RGBAFormat` 障碍距离场；水体叠加波浪折射、动态弧首货轮 `shipHullSDF` 泡沫圈与深海/外海不透明封边。
+- **微缩合金车模、圆润行人、集装箱锁件、货轮与列车（`street.ts` / `waterfront.ts` / `models.ts` / `harbor.ts`）**：`street.ts` 升级 PBR `MeshStandardMaterial`、扩容缓冲加越界保护、圆柱四肢与圆角鞋、斜窗/后视镜/格栅/涂装腰线车模（受 `精模店面 / 原版方块` 切换）；集装箱补齐角件/门锁杆/箱号条；货轮增白色水线条/锚链孔/驾驶翼护栏/旋转雷达；列车增双色腰线与首尾 LED 牌。
+- 新增 `apex-check.mjs`、`tools/visual/capture-apex.mjs` 与 `tools/visual/make_apex_plates.py`，更新 `tools/visual/bench.mjs` 增加两项 `极致` 基准场景。
+
+### 验收与性能
+- `npm test` **43/43 PASS**（0.19 s）；`npm run build` PASS（`dist/index.html` **`2,080,021 B`** / gzip **`677.22 kB`**）。
+- `apex-check.mjs`（`DXT5_1024`, `maxSamples=8`, 过曝 **`0.0003% / 0.0076%`**, `?autoguard=slow` 与锁档保护）、`ultra/taskd/taskc/shop-check.mjs` 与全部 7 套 Radeon 780M E2E 脚本 **全绿**；零着色器错误、零 `GL_INVALID_OPERATION` 反馈环。
+- Radeon 780M GPU 基准（`.sxs/bench-apex.json`）：冷启 `2,210 ms`；`节能 25.1`（`13.6 ms`）/ `均衡 49.3`（`12.8 ms`）/ `高画质 51.6`（`12.9 ms`）/ **`极致全景 59.9 FPS`**（`18.9 ms`）/ **`极致早餐街 52.9 FPS`**（`24.4 ms`, `3.80 MP`）/ `手机竖屏 51.9 FPS`。
+
+### 变更范围说明
+- 本轮 **未改动任何游戏规则（`game.ts` / `society.ts`）、经济数值与 `portsim-v1` / `portsim-city-1-*` 存档格式**。
+
+---
+
 ## [未发布 / 1.8.0-x1.6] - 2026-12-19
 
 ### 新增与升级（微缩画质登顶专项 · Ultra Miniature Polish）

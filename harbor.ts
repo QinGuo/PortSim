@@ -8,6 +8,7 @@ import {streetLife} from "./life";
 import { street } from "./street";
 import { waterfront } from "./waterfront";
 import { optics } from "./optics";
+import { shipMotion } from "./motion.ts";
 import { clearActiveAhTangShop, clearActiveBoardwalkStalls, getShopAssetMode, isAhTangShopReady, onAhTangShopReady, syncAhTangShop } from "./shop";
 import { onCharactersReady, syncCharacters } from "./characters";
 import { clearLotLandmarks, isLandmarksReady, onLandmarksReady, syncLandmarks } from "./landmarks";
@@ -58,7 +59,16 @@ export function harbor(canvas: HTMLCanvasElement) {
   const rim = new T.DirectionalLight(0xffdcba, 0.34);
   rim.position.set(-10, 9, -10);
   scene.add(rim);
-  const film = optics(renderer, scene, camera);
+  const isCoarseMobile =
+    matchMedia("(pointer: coarse)").matches ||
+    /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  const film = optics(renderer, scene, camera, isCoarseMobile);
+  let unmaskedRenderer = "";
+  try {
+    const gl = renderer.getContext();
+    const dbg = gl.getExtension("WEBGL_debug_renderer_info");
+    if (dbg) unmaskedRenderer = String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || "");
+  } catch {}
   const turbines = [9.6, 12.4, 15.2].map((x) => {
     const m = new Model();
     for (let i = 0; i < 3; i++) {
@@ -137,6 +147,7 @@ export function harbor(canvas: HTMLCanvasElement) {
       ),
     );
   }
+  beacon.renderOrder = 4;
   scene.add(beacon);
   // Soft additive halos on the lighthouse, streetlamps, boardwalk and breakfast lanterns.
   const haloSpecs: [number, number, number, number, number][] = [
@@ -233,6 +244,7 @@ export function harbor(canvas: HTMLCanvasElement) {
     trainModel.part(cx, 0.28, 0, 1.72, 0.56, 0.56, cream, 1);
     trainModel.part(cx, 0.32, 0, 1.74, 0.23, 0.58, glass, 1);
     trainModel.part(cx, 0.11, 0, 1.74, 0.085, 0.58, coral);
+    trainModel.part(cx, 0.175, 0, 1.742, 0.028, 0.584, mint);
     for (const side of [-1, 1]) {
       for (let q = -3; q <= 3; q++) {
         trainModel.part(
@@ -242,19 +254,15 @@ export function harbor(canvas: HTMLCanvasElement) {
           0.15,
           0.145,
           0.019,
-          0xffda94,
+          (q + j) % 3 === 0 ? 0xffe4ad : 0xffd282,
           10,
         );
       }
-      trainModel.part(
-        cx - 0.5,
-        0.27,
-        0.3 * side,
-        0.18,
-        0.41,
-        0.021,
-        cream,
-      );
+      // Silver sliding passenger door frames & seam
+      for (const dx of [-0.5, 0.5]) {
+        trainModel.part(cx + dx, 0.27, 0.3 * side, 0.20, 0.42, 0.020, 0xcad6d2);
+        trainModel.part(cx + dx, 0.27, 0.304 * side, 0.014, 0.41, 0.016, ink);
+      }
     }
     // Under-car bogies & steel wheels.
     for (const bx of [-0.52, 0.52]) {
@@ -292,12 +300,14 @@ export function harbor(canvas: HTMLCanvasElement) {
   trainModel.part(headX + 0.19, 0.32, 0, 0.28, 0.17, 0.48, glass, 1, 0, 0, -0.34);
   for (const side of [-1, 1])
     trainModel.part(headX + 0.38, 0.16, side * 0.17, 0.04, 0.06, 0.08, 0xffeaa8, 12);
+  trainModel.part(headX + 0.31, 0.36, 0, 0.035, 0.045, 0.22, 0x74ceca, 10);
   const tailX = -0.86;
   trainModel.part(tailX - 0.16, 0.22, 0, 0.44, 0.42, 0.53, cream, 1, 0, 0, 0.26);
   trainModel.part(tailX - 0.28, 0.11, 0, 0.28, 0.1, 0.54, coral, 1);
   trainModel.part(tailX - 0.19, 0.32, 0, 0.28, 0.17, 0.48, glass, 1, 0, 0, 0.34);
   for (const side of [-1, 1])
     trainModel.part(tailX - 0.38, 0.16, side * 0.17, 0.04, 0.06, 0.08, 0xff4028, 12);
+  trainModel.part(tailX - 0.31, 0.36, 0, 0.035, 0.045, 0.22, 0xff9d5c, 10);
   const train = trainModel.finish();
   scene.add(train);
   // Bobbing channel marker buoys framing the shipping lane.
@@ -437,6 +447,21 @@ export function harbor(canvas: HTMLCanvasElement) {
     if(lastState)updateLife(lastState,lastTime)
     film.draw(true);
   });
+  panel.guardStats.maxSamples = film.maxSafeSamples;
+  panel.guardStats.compressedTrimFormat = film.trimFormat;
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  const forceSlowGuard = new URLSearchParams(location.search).get("autoguard") === "slow";
+  if (
+    !panel.state.locked &&
+    !reducedMotion.matches &&
+    /SwiftShader|llvmpipe|Software/i.test(unmaskedRenderer)
+  ) {
+    panel.autoDowngrade("software-webgl", 0);
+  }
+  let lastWallMs = 0;
+  let slowFrames = 0;
+  let slowSumMs = 0;
+  let guardCooldownUntil = 0;
   onAhTangShopReady(() => {
     stateKey = "";
     skylineArea = -2;
@@ -515,16 +540,17 @@ export function harbor(canvas: HTMLCanvasElement) {
     renderer.setPixelRatio(
       Math.min(
         q.ratio,
-        Math.max(level === 2 ? 2 : 1.5, devicePixelRatio),
+        Math.max(level >= 3 ? 2.35 : level >= 2 ? 2 : 1.5, devicePixelRatio),
         Math.sqrt(q.pixels / (width * height)),
       ),
     );
     renderer.setSize(width, height, false);
     film.detail.value = level;
-    if (sun.shadow.mapSize.x !== q.shadow) {
+    const shadowSize = Math.min(q.shadow, renderer.capabilities.maxTextureSize);
+    if (sun.shadow.mapSize.x !== shadowSize) {
       sun.shadow.map?.dispose();
       sun.shadow.map = null;
-      sun.shadow.mapSize.set(q.shadow, q.shadow);
+      sun.shadow.mapSize.set(shadowSize, shadowSize);
     }
     project();
   }
@@ -944,6 +970,8 @@ export function harbor(canvas: HTMLCanvasElement) {
     turbines.forEach((g, i) => (g.rotation.z = t * 0.77 + i));
     beacon.rotation.y = t * 0.52;
     film.time.value = t;
+    const sm = shipMotion(t);
+    film.shipPose.value.set(sm.x, sm.y, sm.z, Math.min(1, sm.speed));
     film.animateCoast(t,s.city?.closed)
     lastState=s;
     updateLife(s,t);
@@ -959,6 +987,29 @@ export function harbor(canvas: HTMLCanvasElement) {
     skiff.position.y = -0.61 + Math.sin(t * 1.65 + 1.9) * 0.03;
     skiff.rotation.z = Math.cos(t * 1.4) * 0.06;
     film.draw(changed || rise < 1 || (!!shot && !dt));
+    const nowWall = performance.now();
+    if (!panel.state.locked && !reducedMotion.matches && nowWall >= guardCooldownUntil) {
+      if (forceSlowGuard) {
+        slowFrames++;
+        slowSumMs += 48;
+      } else if (t > 1.2 && lastWallMs > 0) {
+        const dWall = nowWall - lastWallMs;
+        if (dWall > 0 && dWall < 250) {
+          slowFrames++;
+          slowSumMs += dWall;
+        }
+      }
+      if (slowFrames >= 18) {
+        if (slowSumMs / slowFrames > 41.5 && panel.state.level > 0) {
+          panel.autoDowngrade("low-fps");
+          resize();
+        }
+        slowFrames = 0;
+        slowSumMs = 0;
+        guardCooldownUntil = nowWall + 2500;
+      }
+    }
+    lastWallMs = nowWall;
   }
   let prior: {hour:number; speed:number; zoom:number; yaw:number; focus:T.Vector3} | undefined;
   function recall(day:State|null){

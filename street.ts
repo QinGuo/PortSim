@@ -4,7 +4,8 @@ import { circuit, cycle, ease, traffic } from "./motion.ts";
 import { cream, ink, coral, amber, mint } from "./models";
 import { commutePose, type streetLife } from "./life";
 import { isCharacterRigReady } from "./characters";
-import { isAhTangShopReady } from "./shop";
+import { getShopAssetMode, isAhTangShopReady } from "./shop";
+import { illumination, weather } from "./finishes";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
 type QueueStats = {
@@ -40,14 +41,39 @@ const skin = [0xf9bb86, 0xcf885e, 0xffd7ac, 0x98553a];
 const rubber = 0x222838;
 // Each animated part writes into one of a few shared GPU buffers.
 export function street(scene: T.Scene) {
-  const basic = new T.MeshLambertMaterial();
+  const basic = new T.MeshStandardMaterial({ roughness: 0.42, metalness: 0.08 });
+  basic.customProgramCacheKey = () => "street-pbr-v3";
+  basic.onBeforeCompile = (shader) => {
+    shader.uniforms.lamps = illumination;
+    Object.assign(shader.uniforms, weather);
+    shader.vertexShader =
+      "varying vec3 vStW;\n" +
+      shader.vertexShader.replace(
+        "#include <project_vertex>",
+        `vStW=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;\n#include <project_vertex>`,
+      );
+    shader.fragmentShader =
+      `uniform float lamps, dusk, cool;
+ uniform sampler2D harborBounce;
+ varying vec3 vStW;
+ ` +
+      shader.fragmentShader.replace(
+        "#include <opaque_fragment>",
+        `vec4 stSp=texture2D(harborBounce,vStW.xz/32.+.5);
+ float stG=exp(-.95*max(vStW.y,0.));
+ outgoingLight*=mix(1.,stSp.a,stG*0.42);
+ outgoingLight+=stSp.rgb*diffuseColor.rgb*stG*(0.14-0.10*dusk);
+ outgoingLight+=mix(vec3(1.,.48,.14),vec3(.6,.86,1.),cool*.45)*lamps*0.24*exp(-1.3*max(vStW.y,0.))*(diffuseColor.rgb+0.12);
+ #include <opaque_fragment>`,
+      );
+  };
   const lit = new T.MeshBasicMaterial();
   const batches = [
-    new T.InstancedMesh(new T.BoxGeometry(), basic, 3000),
-    new T.InstancedMesh(new T.SphereGeometry(0.5, 8, 6), basic, 590),
-    new T.InstancedMesh(new T.CylinderGeometry(0.5, 0.5, 1, 10), basic, 180),
-    new T.InstancedMesh(new RoundedBoxGeometry(1, 1, 1, 1, 0.19), basic, 220),
-    new T.InstancedMesh(new T.BoxGeometry(), lit, 220),
+    new T.InstancedMesh(new T.BoxGeometry(), basic, 3600),
+    new T.InstancedMesh(new T.SphereGeometry(0.5, 10, 8), basic, 1100),
+    new T.InstancedMesh(new T.CylinderGeometry(0.5, 0.5, 1, 12), basic, 1400),
+    new T.InstancedMesh(new RoundedBoxGeometry(1, 1, 1, 2, 0.18), basic, 1200),
+    new T.InstancedMesh(new T.BoxGeometry(), lit, 480),
   ];
   batches.forEach((m, k) => {
     m.frustumCulled = false;
@@ -152,7 +178,9 @@ export function street(scene: T.Scene) {
     ry = 0,
   ) {
     const batch = batches[k],
-      i = batch.count++;
+      i = batch.count;
+    if (i >= batch.instanceMatrix.count) return;
+    batch.count = i + 1;
     local.position.set(x, y, z);
     local.rotation.set(rx, ry, rz, "YXZ");
     local.scale.set(w, h, d);
@@ -301,47 +329,47 @@ export function street(scene: T.Scene) {
         kneeY = (ankleY + hip) * 0.5 + (bend * ankleX) / reach;
       const z = side * 0.028;
       part(
-        0,
+        2,
         kneeX * 0.5,
         (hip + kneeY) * 0.5,
         z,
-        0.039,
-        0.081,
-        0.042,
+        0.041,
+        0.083,
+        0.044,
         pants,
         Math.atan2(kneeX, hip - kneeY),
       );
       part(
-        0,
+        2,
         (kneeX + ankleX) * 0.5,
         (kneeY + ankleY) * 0.5,
         z,
-        0.034,
-        0.081,
         0.036,
+        0.083,
+        0.038,
         pants,
         Math.atan2(ankleX - kneeX, kneeY - ankleY),
       );
       part(
-        0,
+        3,
         ankleX + 0.011,
         ankleY - 0.006,
         z,
-        0.062,
-        0.025,
-        0.042,
+        0.064,
+        0.026,
+        0.044,
         i % 3 ? cream : rubber,
         -lift * 0.24,
       );
       const arm = -side * swing * 0.047;
       part(
-        0,
+        2,
         arm * 0.5,
         hip + 0.068,
         side * 0.067,
-        0.032,
-        0.083,
-        0.032,
+        0.034,
+        0.085,
+        0.034,
         shirt,
         Math.atan2(arm, 0.071),
       );
@@ -413,6 +441,7 @@ export function street(scene: T.Scene) {
             i % 8
           ];
     place(x, -0.034, z, angle);
+    const hdVeh = getShopAssetMode() === "hd";
     part(3, 0, 0.137, 0, len, 0.162, width, c);
     part(0, 0, 0.062, 0, len * 0.89, 0.04, width * 0.87, ink);
     if (bus) {
@@ -433,23 +462,69 @@ export function street(scene: T.Scene) {
           );
         }
       part(4, len * 0.491, 0.335, 0, 0.012, 0.04, 0.19, amber);
+      if (hdVeh) {
+        // Two-tone coastal livery beltline, angled windshield, wing mirrors, bumper & rear engine louver slats.
+        for (const side of [-1, 1]) {
+          part(0, 0, 0.168, side * (width * 0.502), len * 0.94, 0.032, 0.008, cream);
+          part(3, len * 0.43, 0.255, side * (width * 0.57), 0.046, 0.062, 0.038, ink);
+          part(0, len * 0.43, 0.265, side * (width * 0.525), 0.055, 0.014, 0.075, ink);
+        }
+        part(3, len * 0.486, 0.278, 0, 0.048, 0.156, width * 0.92, night > 0.4 ? 0xffe4aa : 0x5c8c96, 0.10);
+        part(0, len * 0.504, 0.092, 0, 0.022, 0.038, width * 0.96, 0xcad6d2);
+        part(0, -len * 0.504, 0.092, 0, 0.022, 0.038, width * 0.96, 0xcad6d2);
+        for (let lv = 0; lv < 3; lv++)
+          part(0, -len * 0.501, 0.16 + lv * 0.024, 0, 0.012, 0.011, width * 0.62, 0x202d38);
+      }
     } else if (van) {
       part(3, -0.144, 0.281, 0, 0.52, 0.324, width, cream);
-      part(3, 0.249, 0.246, 0, 0.24, 0.148, width * 0.93, ink);
+      part(3, 0.249, 0.246, 0, 0.24, 0.148, width * 0.93, ink, hdVeh ? -0.14 : 0);
       part(0, 0.242, 0.333, 0, 0.252, 0.033, width, c);
       for (const side of [-1, 1]) {
         part(0, -0.145, 0.27, side * width * 0.5, 0.486, 0.043, 0.01, c);
         part(0, -0.209, 0.33, side * width * 0.5, 0.113, 0.058, 0.012, coral);
+        if (hdVeh) {
+          // Wing mirrors, sliding-door rail & handle
+          part(3, 0.29, 0.232, side * (width * 0.555), 0.048, 0.036, 0.046, ink);
+          part(0, -0.09, 0.185, side * (width * 0.505), 0.34, 0.012, 0.01, ink);
+          part(0, 0.04, 0.17, side * (width * 0.508), 0.046, 0.016, 0.012, cream);
+        }
+      }
+      if (hdVeh) {
+        // Rear double-door seam, step bumper & front trim
+        part(0, -0.408, 0.255, 0, 0.012, 0.27, 0.012, ink);
+        part(0, -len * 0.502, 0.09, 0, 0.032, 0.032, width * 0.94, 0xcad6d2);
+        part(0, len * 0.502, 0.09, 0, 0.022, 0.032, width * 0.92, 0xcad6d2);
       }
     } else {
-      part(3, -0.025, 0.236, 0, 0.419, 0.157, width * 0.9, ink);
-      part(3, -0.026, 0.306, 0, 0.349, 0.039, width * 0.89, c);
+      if (hdVeh) {
+        // Sloped die-cast sedan/taxi greenhouse + windshield + rear fastback glass
+        part(3, -0.025, 0.234, 0, 0.38, 0.148, width * 0.89, ink);
+        part(3, 0.155, 0.232, 0, 0.145, 0.132, width * 0.85, night > 0.4 ? 0x6f8fa2 : 0x567e8a, -0.46);
+        part(3, -0.205, 0.232, 0, 0.14, 0.132, width * 0.84, 0x3b5968, 0.48);
+        part(3, -0.026, 0.304, 0, 0.33, 0.042, width * 0.87, c);
+        part(0, len * 0.502, 0.115, 0, 0.016, 0.022, width * 0.72, 0xcad6d2);
+        part(0, len * 0.503, 0.088, 0, 0.018, 0.028, width * 0.92, 0xcad6d2);
+        part(0, -len * 0.503, 0.088, 0, 0.018, 0.028, width * 0.92, 0xcad6d2);
+      } else {
+        part(3, -0.025, 0.236, 0, 0.419, 0.157, width * 0.9, ink);
+        part(3, -0.026, 0.306, 0, 0.349, 0.039, width * 0.89, c);
+      }
       for (const side of [-1, 1]) {
         part(0, -0.024, 0.252, side * 0.132, 0.023, 0.122, 0.01, c);
         part(0, 0.151, 0.237, side * 0.158, 0.053, 0.028, 0.042, c);
         part(0, 0, 0.163, side * 0.147, 0.56, 0.025, 0.005, taxi ? ink : cream);
+        if (hdVeh) {
+          for (const axle of [-1, 1])
+            part(2, axle * len * 0.312, 0.105, side * width * 0.455, 0.165, 0.034, 0.165, ink, 0, Math.PI / 2);
+        }
       }
-      if (taxi) part(4, 0, 0.352, 0, 0.085, 0.05, 0.119, 0xffcf41);
+      if (taxi) {
+        part(4, 0, 0.352, 0, 0.085, 0.05, 0.119, 0xffcf41);
+        if (hdVeh) {
+          for (const side of [-1, 1])
+            part(0, 0, 0.352, side * 0.064, 0.072, 0.046, 0.014, ink);
+        }
+      }
     }
     for (const side of [-1, 1]) {
       part(

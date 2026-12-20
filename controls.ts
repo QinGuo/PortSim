@@ -2,19 +2,64 @@ import { clockLabel, quality } from "./daylight";
 import { cycle } from "./motion.ts";
 import { getShopAssetMode, setShopAssetMode } from "./shop";
 
+export type QualityGuardStats = {
+  initialLevel: number;
+  activeLevel: number;
+  locked: boolean;
+  autoDowngraded: boolean;
+  downgradeCount: number;
+  reason: string;
+  maxSamples: number;
+  isMobile: boolean;
+  compressedTrimFormat: string;
+};
+
+declare global {
+  interface Window {
+    __PORTSIM_QUALITY_GUARD__?: QualityGuardStats;
+  }
+}
+
 export function lightingPanel(parent: HTMLElement, refresh: () => void) {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const isMobile =
+    matchMedia("(pointer: coarse)").matches ||
+    /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  const devMem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
   const state = {
     hour: 7.5,
     speed: reduced.matches ? 0 : 180,
     level: 1,
+    locked: false,
     playing: false,
     rain: false,
   };
   try {
-    const saved = Number(localStorage.getItem("portsim-quality") ?? 1);
-    if (quality[saved]) state.level = saved;
+    const rawSaved = localStorage.getItem("portsim-quality");
+    if (rawSaved !== null) {
+      const saved = Number(rawSaved);
+      if (quality[saved]) {
+        state.level = saved;
+        state.locked = true;
+      }
+    } else if (devMem !== undefined && devMem <= 2) {
+      state.level = 0;
+    }
   } catch {}
+  const guardStats: QualityGuardStats = {
+    initialLevel: state.level,
+    activeLevel: state.level,
+    locked: state.locked,
+    autoDowngraded: false,
+    downgradeCount: 0,
+    reason: devMem !== undefined && devMem <= 2 && !state.locked ? "low-memory" : "",
+    maxSamples: 0,
+    isMobile,
+    compressedTrimFormat: "pending",
+  };
+  if (typeof window !== "undefined") {
+    window.__PORTSIM_QUALITY_GUARD__ = guardStats;
+  }
   const panel = document.createElement("div");
   panel.className = "lighting";
   panel.hidden = true;
@@ -86,18 +131,21 @@ export function lightingPanel(parent: HTMLElement, refresh: () => void) {
     });
     weatherButtons.push(b);
   });
-  quality.forEach(({ name }, i) =>
-    qualityButtons.push(
-      add("levels", name, () => {
-        state.level = i;
-        try {
-          localStorage.setItem("portsim-quality", String(i));
-        } catch {}
-        sync();
-        refresh();
-      }),
-    ),
-  );
+  quality.forEach(({ name }, i) => {
+    const b = add("levels", name, () => {
+      state.level = i;
+      state.locked = true;
+      guardStats.activeLevel = i;
+      guardStats.locked = true;
+      try {
+        localStorage.setItem("portsim-quality", String(i));
+      } catch {}
+      sync();
+      refresh();
+    });
+    if (i === 3) b.title = "桌面级 4× MSAA + 半分辨率 GTAO + 接触阴影";
+    qualityButtons.push(b);
+  });
   ["精模店面", "原版方块"].forEach((label, i) =>
     modelButtons.push(
       add("models", label, () => {
@@ -165,6 +213,22 @@ export function lightingPanel(parent: HTMLElement, refresh: () => void) {
   motion();
   return {
     state,
+    guardStats,
+    autoDowngrade(reason: string, targetLevel?: number) {
+      if (state.locked || state.level <= 0) return false;
+      const next =
+        targetLevel !== undefined
+          ? Math.max(0, Math.min(state.level - 1, targetLevel))
+          : state.level - 1;
+      if (next >= state.level) return false;
+      state.level = next;
+      guardStats.activeLevel = next;
+      guardStats.autoDowngraded = true;
+      guardStats.downgradeCount++;
+      guardStats.reason = reason;
+      sync();
+      return true;
+    },
     stop,
     open() {
       panel.hidden = !panel.hidden;

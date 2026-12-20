@@ -2,6 +2,7 @@ import * as T from "three";
 import { quality } from "./daylight";
 import { weather } from "./finishes";
 import { shoreline } from "./coast";
+import { initArchTrimTexture } from "./trim-atlas";
 
 const noise = `
 float hash(vec2 p){vec3 a=fract(p.xyx*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
@@ -11,19 +12,27 @@ export function optics(
   renderer: T.WebGLRenderer,
   scene: T.Scene,
   camera: T.OrthographicCamera,
+  isMobile = false,
 ) {
+  const { texture: trimTex, format: trimFormat } = initArchTrimTexture(renderer, isMobile);
+  weather.archTrim.value.dispose();
+  weather.archTrim.value = trimTex;
   let coast = shoreline();
   scene.add(coast.land);
   const mirror = camera.clone(),
     reflected = new T.WebGLRenderTarget(1, 1);
   const hdr = renderer.extensions.has("EXT_color_buffer_float");
+  const maxSafeSamples = isMobile
+    ? Math.min(2, renderer.capabilities.maxSamples || 0)
+    : renderer.capabilities.maxSamples || 0;
   renderer.toneMapping = T.AgXToneMapping;
   renderer.toneMappingExposure = 1.6;
   const target = new T.WebGLRenderTarget(1, 1, {
-    samples: hdr ? 0 : 2,
+    samples: 0,
     type: hdr ? T.HalfFloatType : T.UnsignedByteType,
     depthTexture: new T.DepthTexture(1, 1),
   });
+  target.resolveDepthBuffer = true;
   if (!hdr) target.texture.colorSpace = T.SRGBColorSpace;
   const mist = { value: 0 },
     detail = { value: 1 },
@@ -33,8 +42,11 @@ export function optics(
   const night = { value: 0 },
     gold = { value: 0 },
     tint = { value: new T.Color() },
-    time = { value: 0 };
+    time = { value: 0 },
+    shipPose = { value: new T.Vector4(1.84, -0.58, 7.28, 0) };
   const water = new T.ShaderMaterial({
+    transparent: true,
+    depthWrite: true,
     uniforms: {
       time,
       tint,
@@ -48,12 +60,22 @@ export function optics(
       mirrorVP: { value: new T.Matrix4() },
       rain: weather.rain,
       heat: weather.heat,
+      shipPose,
     },
     vertexShader: `varying vec3 pos;uniform mat4 mirrorVP; varying vec2 uvMirror;
  void main(){pos=(modelMatrix*vec4(position,1.)).xyz;uvMirror=(mirrorVP*vec4(pos,1.)).xy*.5+.5;gl_Position=projectionMatrix*viewMatrix*vec4(pos,1.);}`,
     fragmentShader: `varying vec3 pos;varying vec2 uvMirror;
- uniform float time,night,gold,rain,heat,area;uniform vec3 tint,sunVector;uniform float mist;uniform sampler2D shore,reflection;
+ uniform float time,night,gold,rain,heat,area;uniform vec3 tint,sunVector;uniform vec4 shipPose;uniform float mist;uniform sampler2D shore,reflection;
  ${noise}
+ float shipHullSDF(vec2 p, vec2 c){
+ vec2 q=p-c;
+ // Curved-bow harbor cargo vessel footprint (~4.36 x 1.22).
+ float bowTaper=mix(1.,0.22,smoothstep(0.65,2.18,q.x));
+ float sternTaper=mix(1.,0.52,smoothstep(-1.45,-2.16,q.x));
+ float halfB=0.61*bowTaper*sternTaper;
+ vec2 d=vec2(abs(q.x)-2.16,abs(q.y)-halfB);
+ return length(max(d,0.))+min(max(d.x,d.y),0.);
+ }
  float waveH(vec2 p,float t,float micro){
  vec2 q=vec2(p.x-p.y,p.x+p.y);
  float w=sin(q.y*1.45+t*.85+sin(q.x*.65)*.8)*.032;
@@ -89,16 +111,27 @@ export function optics(
  float ripple=noise(q*vec2(.73,4.3)-time*.51);
  float swell=noise(q*.54+time*.21);
  float coast=length(max(abs(pos.xz)-vec2(8.22,6.21),0.));
- float depth=1.5-texture2D(shore,pos.xz/44.+.5).r*2.;
+ vec4 rawShore=texture2D(shore,pos.xz/44.+.5);
+ float rawDepth=1.5-rawShore.r*2.;
+ // Wave-refracted seabed coordinates for crisp underwater reef contours & caustics.
+ vec2 refrXZ=pos.xz+N.xz*clamp(rawDepth*0.32,0.0,0.15);
+ vec4 refrShore=texture2D(shore,refrXZ/44.+.5);
+ float depth=1.5-refrShore.r*2.;
+ float obstProx=rawShore.b;
  float shelf=1.-smoothstep(.01,1.48,depth);
- float reefN=noise(pos.xz*.58+vec2(2.4,-1.7))*.6+noise(pos.xz*1.45-vec2(4.1,3.2))*.4;
- float headland=exp(-dot(pos.xz-vec2(-2.6,10.65),pos.xz-vec2(-2.6,10.65))/12.5)+exp(-dot(pos.xz-vec2(10.8,6.8),pos.xz-vec2(10.8,6.8))/16.);
+ float reefN=noise(refrXZ*.58+vec2(2.4,-1.7))*.6+noise(refrXZ*1.45-vec2(4.1,3.2))*.4+refrShore.g*.18;
+ float headland=exp(-dot(refrXZ-vec2(-2.6,10.65),refrXZ-vec2(-2.6,10.65))/12.5)+exp(-dot(refrXZ-vec2(10.8,6.8),refrXZ-vec2(10.8,6.8))/16.);
  float reefMask=smoothstep(.46,.76,reefN+headland*.26)*smoothstep(.04,.22,depth)*(1.-smoothstep(.45,1.25,depth));
  float foamNoise=noise(pos.xz*2.6+time*vec2(.19,-.14))*.6+noise(pos.xz*5.8-time*.22)*.4;
  float waveFront1=1.-smoothstep(.005,.07,abs(depth-.045-.052*sin(2.1*time+swell*8.5)+.044*(foamNoise-.5)));
  float waveFront2=(1.-smoothstep(.004,.058,abs(depth-.18-.04*sin(1.7*time+swell*7.+1.8)+.036*(foamNoise-.5))))*.42;
  float reefSurf=smoothstep(.58,.80,reefN+headland*.24)*(1.-smoothstep(.03,.12,abs(depth-.28-.045*sin(1.85*time+reefN*9.))))*smoothstep(.24,.82,foamNoise+.12)*.46;
- float foam=(waveFront1+waveFront2)*smoothstep(.22,.82,foamNoise+.12)+reefSurf;
+ // Dynamic 3D geometry-intersection foam collar around rocks, reefs, piers, buoys, skiff & moving cargo ship.
+ float rockCollar=smoothstep(0.18,0.88,obstProx)*smoothstep(0.24,0.82,foamNoise+0.16)*(0.55+0.45*sin(obstProx*14.-time*2.8));
+ float hullD=shipHullSDF(pos.xz,shipPose.xz);
+ float hullCollar=(1.-smoothstep(-0.04,0.34,hullD))*smoothstep(0.18,0.78,foamNoise+0.20)*(0.68+0.32*sin(hullD*18.-time*3.2));
+ float hullAO=1.-smoothstep(-0.06,0.58,hullD);
+ float foam=(waveFront1+waveFront2)*smoothstep(.22,.82,foamNoise+.12)+reefSurf+rockCollar*.62+hullCollar*.82;
  float wash=exp(-coast*2.9);
  float beach=step(1.5,area)*step(area,2.5)*smoothstep(8.,9.,pos.x);
  float river=step(.5,area)*step(area,1.5)*smoothstep(8.,9.,-pos.x);
@@ -125,9 +158,9 @@ export function optics(
  float reflWeight=clamp(mix(.44,.80,fresnel)+.18*ripple+.12*night,0.,.92);
  waterCol=mix(waterCol,vec3(.19,.76,.62),beach*shelf*.54);
  waterCol=mix(waterCol,vec3(.055,.39,.34),river*.58);
- vec3 base=waterCol*tint;
+ vec3 base=waterCol*tint*(1.-hullAO*0.30);
  vec3 color=mix(base,skyRefl,clamp(fresnel*.48,.03,.30)*(1.-mirror.a));
- color=mix(color,mirror.rgb,mirror.a*reflWeight);
+ color=mix(color,mirror.rgb,mirror.a*reflWeight*(1.-hullAO*0.35));
  // Cellular breaking surf lace + subtle capillary diamond micro-normal facets.
  float cap1=noise(q*vec2(5.2,22.)+time*vec2(1.1,1.4));
  float cap2=noise(q*vec2(9.6,34.)-time*vec2(1.3,.9));
@@ -158,15 +191,23 @@ export function optics(
  }
  float foamLace=smoothstep(.26,.78,foamNoise)*(.68+.32*sin(depth*42.-time*3.2));
  vec3 foamCol=mix(mix(vec3(.96,1.,.91),vec3(1.,.85,.66),gold*.68),vec3(.18,.40,.68),night);
- color+=foamCol*(foam*foamLace*.66+.28*glint*(.45+.55*micro)+wash*.14*foamNoise+dropRing*.34);
+ float foamTotal=foam*foamLace*.66+wash*.16*foamNoise;
+ color+=foamCol*(foamTotal+.28*glint*(.45+.55*micro)+dropRing*.34);
  float veil=noise(pos.xz*.25+time*vec2(.041,-.018))+.34*noise(pos.xz*.78-time*.025);
  color=mix(color,mix(vec3(.88,.82,.695),vec3(.10,.18,.36),night),mist*.12*smoothstep(.58,1.18,veil));
- gl_FragColor=vec4(color,1.);
+ // Physical Beer-Lambert shallow shoreline transparency revealing submerged 3D reefs & caustics.
+ float dEff=max(rawDepth,depth);
+ float shallowAlpha=smoothstep(0.0,0.026,dEff)*(0.22+0.78*(1.0-exp(-max(rawDepth,0.0)*4.4)));
+ float deepOpaque=smoothstep(0.42,0.68,dEff);
+ float outerSea=smoothstep(20.2,21.8,max(abs(pos.x),abs(pos.z)));
+ float alpha=clamp(max(shallowAlpha+foamTotal*0.82+fresnel*0.34*smoothstep(0.0,0.04,max(rawDepth,0.0)),max(deepOpaque,outerSea)),0.0,1.0);
+ gl_FragColor=vec4(color,alpha);
  }`,
   });
   const sea = new T.Mesh(new T.PlaneGeometry(200, 200), water);
   sea.rotation.x = -Math.PI / 2;
   sea.position.y = -0.63;
+  sea.renderOrder = -10;
   scene.add(sea);
   // Multi-level Dual-Filter Kawase Bloom (up to 4 mip levels in HDR linear space).
   const post = new T.Scene(),
@@ -261,7 +302,129 @@ export function optics(
   const bloomQuad = new T.Mesh(quadGeo, prefilterMat);
   bloomScene.add(bloomQuad);
 
-  // Apply lens softness, contact AO, coastal height fog and HDR bloom.
+  // Tier-3 (极致) Half-Resolution Bilateral GTAO + 10-Step View-Space Sun Contact Shadows.
+  // Sized to 1x1 whenever detail < 3 so lower tiers pay 0 MB VRAM and 0 GPU time.
+  const makeAoRT = () =>
+    new T.WebGLRenderTarget(1, 1, {
+      type: T.UnsignedByteType,
+      format: T.RGBAFormat,
+      depthBuffer: false,
+      stencilBuffer: false,
+      minFilter: T.LinearFilter,
+      magFilter: T.LinearFilter,
+    });
+  const aoRawRT = makeAoRT();
+  const aoBlurRT = makeAoRT();
+  const orthoHalf = { value: new T.Vector2(11, 11) };
+  const sunViewDir = { value: new T.Vector3(0, 0.7, 0.7) };
+  const aoPixel = { value: new T.Vector2(1, 1) };
+
+  const gtaoMat = new T.ShaderMaterial({
+    depthTest: false,
+    depthWrite: false,
+    uniforms: {
+      depthMap: { value: target.depthTexture },
+      aoPixel,
+      orthoHalf,
+      sunViewDir,
+      depthNear,
+      depthSpan,
+    },
+    vertexShader: `varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+    fragmentShader: `varying vec2 v;
+ uniform sampler2D depthMap;
+ uniform vec2 aoPixel, orthoHalf;
+ uniform vec3 sunViewDir;
+ uniform float depthNear, depthSpan;
+ float linZ(vec2 uv){return depthNear+texture2D(depthMap,clamp(uv,vec2(.001),vec2(.999))).x*depthSpan;}
+ vec3 viewPos(vec2 uv, float z){return vec3((uv*2.-1.)*orthoHalf,-z);}
+ float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(0.06711056,0.00583715))));}
+ void main(){
+   float z=linZ(v);
+   vec3 P=viewPos(v,z);
+   float zL=linZ(v-vec2(aoPixel.x,0.)), zR=linZ(v+vec2(aoPixel.x,0.));
+   float zD=linZ(v-vec2(0.,aoPixel.y)), zU=linZ(v+vec2(0.,aoPixel.y));
+   vec3 dX = abs(zR-z)<abs(z-zL) ? viewPos(v+vec2(aoPixel.x,0.),zR)-P : P-viewPos(v-vec2(aoPixel.x,0.),zL);
+   vec3 dY = abs(zU-z)<abs(z-zD) ? viewPos(v+vec2(0.,aoPixel.y),zU)-P : P-viewPos(v-vec2(0.,aoPixel.y),zD);
+   vec3 N = normalize(cross(dX,dY)+vec3(0.,0.,1e-5));
+   if(N.z<0.) N=-N;
+   // 4-direction x 3-step Horizon-Based GTAO jittered with Interleaved Gradient Noise.
+   float j = ign(gl_FragCoord.xy);
+   float aoSum = 0.;
+   for(int d=0; d<4; d++){
+     float ang = (float(d) + j) * 0.78539816;
+     vec2 dir = vec2(cos(ang), sin(ang));
+     float maxCosH = 0.08;
+     for(int s=1; s<=3; s++){
+       float frac = float(s) / 3.0;
+       float rad = 0.14 + frac * 0.62;
+       vec2 suv = clamp(v + dir * (rad * 0.5 / max(orthoHalf, vec2(0.5))), vec2(.001), vec2(.999));
+       float sz = linZ(suv);
+       vec3 dV = viewPos(suv, sz) - P;
+       float dist = length(dV);
+       if(dist > 0.018 && dist < 1.35){
+         float h = dot(N, dV / dist) - 0.10;
+         float atten = 1. - smoothstep(0.32, 1.35, dist);
+         maxCosH = max(maxCosH, h * atten);
+       }
+     }
+     aoSum += clamp(maxCosH, 0., 1.);
+   }
+   float ao = clamp(aoSum * 0.25 * 1.18, 0., 0.72);
+   // 10-step View-Space Sun Contact Shadow ray-march catching _Detail rails, tires & eaves.
+   vec3 sDir = normalize(sunViewDir);
+   vec2 sStepUV = sDir.xy / max(orthoHalf * 2.0, vec2(1.0));
+   float cs = 0.;
+   for(int k=1; k<=10; k++){
+     float dist = 0.025 + float(k) * 0.049;
+     vec2 suv = v + sStepUV * dist;
+     if(suv.x<0.002||suv.x>0.998||suv.y<0.002||suv.y>0.998) break;
+     float rayZ = -(P.z + sDir.z * dist);
+     float sceneZ = linZ(suv);
+     float dz = rayZ - sceneZ;
+     if(dz > 0.018 && dz < 0.36){
+       cs = max(cs, (1. - float(k) / 11.0) * smoothstep(0.018, 0.065, dz) * (1. - smoothstep(0.20, 0.36, dz)));
+     }
+   }
+   float zn = clamp((z - depthNear) / max(depthSpan, 1.), 0., 1.);
+   gl_FragColor = vec4(ao, cs, zn, 1.);
+ }`,
+  });
+
+  const aoBlurMat = new T.ShaderMaterial({
+    depthTest: false,
+    depthWrite: false,
+    uniforms: {
+      aoTex: { value: aoRawRT.texture },
+      aoPixel,
+    },
+    vertexShader: `varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+    fragmentShader: `varying vec2 v;
+ uniform sampler2D aoTex;
+ uniform vec2 aoPixel;
+ void main(){
+   vec4 c = texture2D(aoTex, v);
+   float cz = c.b;
+   vec2 sum = c.rg * 2.0;
+   float wSum = 2.0;
+   for(int iy=-1; iy<=1; iy++){
+     for(int ix=-1; ix<=1; ix++){
+       if(ix==0 && iy==0) continue;
+       vec4 s = texture2D(aoTex, clamp(v + vec2(float(ix), float(iy)) * aoPixel * 1.35, vec2(.001), vec2(.999)));
+       float dz = abs(s.b - cz);
+       float w = exp(-dz * dz * 18000.0);
+       sum += s.rg * w;
+       wSum += w;
+     }
+   }
+   gl_FragColor = vec4(sum / max(wSum, 1e-4), cz, 1.);
+ }`,
+  });
+  const aoScene = new T.Scene();
+  const aoQuad = new T.Mesh(quadGeo, gtaoMat);
+  aoScene.add(aoQuad);
+
+  // Apply lens softness, contact AO/GTAO, contact shadows, coastal height fog and HDR bloom.
   const pixel = { value: new T.Vector2() };
   const invVP = new T.Matrix4();
   const grade = new T.ShaderMaterial({
@@ -271,7 +434,10 @@ export function optics(
       source: { value: target.texture },
       depthMap: { value: target.depthTexture },
       bloomTex: { value: upTargets[0].texture },
+      aoMap: { value: aoBlurRT.texture },
       invVP: { value: invVP },
+      orthoHalf,
+      sunViewDir,
       pixel,
       mist,
       detail,
@@ -286,7 +452,7 @@ export function optics(
       sunVector: weather.sunVector,
     },
     vertexShader: `varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}`,
-    fragmentShader: `varying vec2 v; uniform vec2 pixel;uniform sampler2D source,depthMap,bloomTex;uniform mat4 invVP;uniform vec3 sunVector;uniform float gold,night,rain,heat,detail,mist,time,focusDepth,depthNear,depthSpan;
+    fragmentShader: `varying vec2 v; uniform vec2 pixel, orthoHalf;uniform sampler2D source,depthMap,bloomTex,aoMap;uniform mat4 invVP;uniform vec3 sunVector, sunViewDir;uniform float gold,night,rain,heat,detail,mist,time,focusDepth,depthNear,depthSpan;
  ${noise}
  void main(){
  // Subtle heatwave air refraction on Day 4 heatwave.
@@ -325,7 +491,30 @@ export function optics(
  }
  float aoMask=clamp((contactNear*.62+contactFar*.34)/taps,0.,.44);
  vec3 aoTint=mix(vec3(.85,.91,.98),vec3(1.),1.-aoMask);
- col=mix(col,soft/max(softW,.0001),blur*.81)*(1.-aoMask*.92)*aoTint;
+ float contactSh=0.;
+ if(detail>2.5){
+   // 极致 (Tier 3): combine half-resolution bilateral GTAO + 10-step sun contact shadow
+   vec2 gTap=texture2D(aoMap,uv).rg;
+   aoMask=clamp(max(aoMask*0.65,gTap.r*0.72),0.,0.52);
+   aoTint=mix(vec3(.78,.87,.97),vec3(1.),1.-aoMask);
+   contactSh=gTap.g*0.38*(1.-night*0.78)*(1.-rain*0.45);
+ }else if(detail>1.5){
+   // 高画质 (Tier 2): fast 6-step screen-space sun contact shadow
+   vec3 sDir=normalize(sunViewDir);
+   vec2 sStep=sDir.xy/max(orthoHalf*2.,vec2(1.));
+   float cs=0.;
+   for(int k=1;k<=6;k++){
+     float dist=0.035+float(k)*0.068;
+     vec2 suv=uv+sStep*dist;
+     if(suv.x<.002||suv.x>.998||suv.y<.002||suv.y>.998)break;
+     float rayZ=z-sDir.z*dist;
+     float sZ=depthNear+texture2D(depthMap,suv).x*depthSpan;
+     float dz=rayZ-sZ;
+     if(dz>.022&&dz<.34)cs=max(cs,(1.-float(k)/7.)*smoothstep(.022,.07,dz)*(1.-smoothstep(.20,.34,dz)));
+   }
+   contactSh=cs*0.30*(1.-night*0.80)*(1.-rain*0.45);
+ }
+ col=mix(col,soft/max(softW,.0001),blur*.81)*(1.-aoMask*.92)*aoTint*(1.-contactSh);
  // Calibrated linear HDR Bloom before AgX tone mapping (restrained night halos).
  col+=texture2D(bloomTex,uv).rgb*(.19+.17*night+.11*gold+.11*rain);
  // Exact world-space height fog hugging low-lying bay, coves and distant valleys.
@@ -394,11 +583,20 @@ export function optics(
     if (previous !== detail.value) {
       previous = detail.value;
       target.dispose();
-      target.samples = hdr || detail.value === 0 ? 0 : 2;
+      target.samples = Math.min(settings.samples, maxSafeSamples);
+      target.resolveDepthBuffer = true;
       dirty = true;
     }
     depthNear.value = camera.near;
     depthSpan.value = camera.far - camera.near;
+    orthoHalf.value.set(
+      (camera.right - camera.left) * 0.5,
+      (camera.top - camera.bottom) * 0.5,
+    );
+    sunViewDir.value
+      .copy(weather.sunVector.value)
+      .transformDirection(camera.matrixWorldInverse)
+      .normalize();
 
     renderer.getDrawingBufferSize(size);
     if (dirty || target.width !== size.x || target.height !== size.y) {
@@ -407,6 +605,17 @@ export function optics(
         Math.ceil(size.x * settings.mirror),
         Math.ceil(size.y * settings.mirror),
       );
+      if (detail.value >= 3) {
+        const aw = Math.max(1, Math.floor(size.x / 2));
+        const ah = Math.max(1, Math.floor(size.y / 2));
+        aoRawRT.setSize(aw, ah);
+        aoBlurRT.setSize(aw, ah);
+        aoPixel.value.set(1 / aw, 1 / ah);
+      } else {
+        aoRawRT.setSize(1, 1);
+        aoBlurRT.setSize(1, 1);
+        aoPixel.value.set(1, 1);
+      }
       downTargets.forEach((rt, idx) => {
         const div = 1 << (idx + 1);
         rt.setSize(
@@ -448,6 +657,16 @@ export function optics(
       .invert();
     renderer.setRenderTarget(target);
     renderer.render(scene, camera);
+
+    // Run Half-Resolution Bilateral GTAO + 10-step Contact Shadow pass strictly on Tier 3 (极致).
+    if (detail.value >= 3) {
+      aoQuad.material = gtaoMat;
+      renderer.setRenderTarget(aoRawRT);
+      renderer.render(aoScene, screen);
+      aoQuad.material = aoBlurMat;
+      renderer.setRenderTarget(aoBlurRT);
+      renderer.render(aoScene, screen);
+    }
 
     // Run Dual-Filter Kawase Bloom mip pyramid.
     const levels = detail.value === 0 ? 2 : detail.value === 1 ? 3 : 4;
@@ -503,5 +722,8 @@ export function optics(
     detail,
     mist,
     focusDepth,
+    shipPose,
+    trimFormat,
+    maxSafeSamples,
   };
 }

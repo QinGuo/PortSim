@@ -1,5 +1,6 @@
 import * as T from "three";
 import { bounce } from "./bounce";
+import { createPlaceholderTrim } from "./trim-atlas";
 
 export const illumination = { value: 0.05 };
 
@@ -103,6 +104,7 @@ export const weather = {
   cool: { value: 0 },
   harborBounce: { value: bounce },
   microDetail: { value: microDetailTex },
+  archTrim: { value: createPlaceholderTrim() as T.Texture },
 };
 
 // Shared GLSL snippet for true 3D Orthographic Ray-Box Interior Mapping + Glass Fresnel.
@@ -187,7 +189,7 @@ export function finish(kind: "stone" | "glass" | "metal" | "leaf") {
     roughness: { stone: 0.85, glass: 0.16, metal: 0.34, leaf: 0.90 }[kind],
     metalness: kind === "metal" ? 0.48 : kind === "glass" ? 0.20 : 0,
   });
-  mat.customProgramCacheKey = () => "ultra-v2-" + kind;
+  mat.customProgramCacheKey = () => "ultra-v3-" + kind;
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.lamps = illumination;
     Object.assign(shader.uniforms, weather);
@@ -214,11 +216,22 @@ export function finish(kind: "stone" | "glass" | "metal" | "leaf") {
     shader.fragmentShader =
       `uniform float shopCount,lamps,breeze,dusk,gold,rain,heat,cool;
  uniform vec3 sunVector;
- uniform sampler2D harborBounce, microDetail;
+ uniform sampler2D harborBounce, microDetail, archTrim;
  varying vec3 world;
  varying float vShade;
  float grain(vec3 p){
  p=fract(p*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
+ vec4 sampleTrim(float band, float u, float v){
+ float vIn = band * 0.25 + 0.015 + fract(v) * 0.22;
+ return texture2D(archTrim, vec2(u, vIn));
+ }
+ float waterCaustic(vec2 p, float t){
+ vec2 a=p*2.15+vec2(t*.21,-t*.16);
+ vec2 b=p*3.05-vec2(t*.17,t*.23);
+ float c1=abs(sin(a.x+sin(a.y*1.25+t*.45))*cos(a.y+cos(a.x*1.12-t*.35)));
+ float c2=abs(sin(b.x*1.18-cos(b.y+t*.38))*cos(b.y*1.08+sin(b.x-t*.29)));
+ return pow(clamp(1.-min(c1,c2),0.,1.),4.0);
+ }
  vec3 microPerturb(vec3 nView, vec3 wPos, vec3 nWorld, float microFade, float amp, float grainMul){
  vec3 w = pow(abs(nWorld), vec3(4.));
  w /= max(w.x + w.y + w.z, 1e-4);
@@ -305,6 +318,11 @@ export function finish(kind: "stone" | "glass" | "metal" | "leaf") {
  // Deep wet coastal band on seawalls/pilings
  wetness = (1. - smoothstep(-0.56, -0.14, world.y)) * step(-0.90, world.y);
  diffuseColor.rgb *= mix(1., 0.68, wetness);
+ // Board-formed concrete joints & form-tie dimples on tall vertical ivory walls
+ float concreteMask = wall * smoothstep(0.18, 0.55, world.y) * step(0.45, diffuseColor.r) * (1. - brick) * microFade;
+ vec4 trimConc = sampleTrim(2., (world.x + world.z) * 0.55, world.y * 0.55);
+ diffuseColor.rgb *= mix(1., 0.88 + 0.24 * trimConc.a, concreteMask * 0.55);
+ microGroove += (trimConc.a - 0.85) * concreteMask * 0.42;
 
  // Asphalt roads: richer slate-charcoal mineral depth + rain puddle sheen
  float isRoad = step(-0.12, world.y) * step(world.y, 0.0) * step(abs(world.x), 8.35) * step(abs(world.z), 6.35) * step(diffuseColor.r, diffuseColor.b);
@@ -356,11 +374,13 @@ export function finish(kind: "stone" | "glass" | "metal" | "leaf") {
  }`
      : kind === "metal"
        ? `
- roughnessFactor=clamp(.24+.32*mTap.b+(rNoise-.5)*.10*microFade,.22,.58);`
+ vec4 _mTrim = sampleTrim(3., (world.x + world.z) * 0.85, world.y * 0.85);
+ roughnessFactor=clamp(mix(.24+.32*mTap.b,.22+.36*_mTrim.b,.55*microFade)+(rNoise-.5)*.10*microFade,.20,.62);`
        : kind === "leaf"
          ? `roughnessFactor=clamp(.76+.20*mTap.a,.68,.95);`
          : ""
- }`,
+ }
+ // Kaplanyan geometric specular AA runs at the end of normal_fragment_maps.`,
         )
         .replace(
           "#include <normal_fragment_maps>",
@@ -373,11 +393,20 @@ export function finish(kind: "stone" | "glass" | "metal" | "leaf") {
  normal = grooveBump(-vViewPosition, normal, microGroove, 0.048 * microFade);`
      : kind === "metal"
        ? `
- normal = microPerturb(normal, world, _nw, microFade, 0.06, 0.14);`
+ normal = microPerturb(normal, world, _nw, microFade, 0.06, 0.14);
+ vec4 _mt = sampleTrim(3., (world.x + world.z) * 0.85, world.y * 0.85);
+ normal = normalize(normal + mat3(viewMatrix) * vec3((_mt.r - 0.5) * 0.16, (_mt.g - 0.5) * 0.10, (_mt.r - 0.5) * 0.08) * microFade);`
        : kind === "leaf"
          ? `
  normal = microPerturb(normal, world, _nw, microFade, 0.12, 0.02);`
          : ""
+ }
+ ${
+   kind !== "leaf"
+     ? `vec3 _dNdx = dFdx(normal); vec3 _dNdy = dFdy(normal);
+ float _nVar = min(2.0 * max(dot(_dNdx, _dNdx), dot(_dNdy, _dNdy)), 0.16);
+ roughnessFactor = sqrt(clamp(roughnessFactor * roughnessFactor + _nVar, 0.02, 1.0));`
+     : ""
  }`,
         )
         .replace(
@@ -422,6 +451,14 @@ export function finish(kind: "stone" | "glass" | "metal" | "leaf") {
  cafe*=1.+.20*max(0.,shopCount-4.);
  float porch=exp(-2.1*pow(abs(world.x+4.46),2.))*step(abs(world.z-4.),1.59);
  outgoingLight+=mix(vec3(1.,.45,.105),vec3(.6,.86,1.),cool*.47)*lamps*(street*.62+quay*.18+cafe*.44+porch*.46)*exp(-1.22*abs(world.y))*(diffuseColor.rgb+.18);
+ // Submerged 3D reefs, rocks and seawall footings receive shallow turquoise attenuation & solar caustics.
+ if(world.y<-0.63){
+   float subDepth=clamp(-0.63-world.y,0.,0.95);
+   float subFade=smoothstep(0.95,0.02,subDepth);
+   float caus=waterCaustic(world.xz-sunVector.xz*subDepth*0.55,breeze)*subFade*(1.-dusk*0.88);
+   outgoingLight=mix(outgoingLight,vec3(0.05,0.34,0.38),subDepth*0.62);
+   outgoingLight+=vec3(0.48,0.95,0.82)*caus*0.36;
+ }
  #include <opaque_fragment>`,
         );
   };

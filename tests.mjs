@@ -105,11 +105,16 @@ test("日落后住户逐渐开灯，凌晨亮灯率下降", () => {
   assert.ok(daylight(19).night > daylight(18 + 1 / 3).night);
   assert.ok(daylight(5.5).mist > daylight(13).mist);
 });
-test("三档画质依次增加像素预算、反射精度和阴影分辨率", () => {
-  for (const key of ["pixels", "ratio", "mirror", "shadow"])
-    assert.ok(
-      quality[0][key] < quality[1][key] && quality[1][key] < quality[2][key],
-    );
+test("四档画质依次增加像素预算、反射精度、阴影分辨率和 MSAA 采样", () => {
+  assert.equal(quality.length, 4);
+  for (const key of ["pixels", "ratio", "mirror", "shadow"]) {
+    for (let i = 0; i < quality.length - 1; i++)
+      assert.ok(quality[i][key] < quality[i + 1][key], `${key} tier ${i} < ${i + 1}`);
+  }
+  assert.deepEqual(
+    quality.map((q) => q.samples),
+    [0, 0, 2, 4],
+  );
 });
 
 import { success, parallel, cargoGoal } from "./game.ts";

@@ -77,7 +77,7 @@ function hookLandmarkLighting(mat: T.MeshStandardMaterial, key: string) {
   mat.envMapIntensity = 0.88;
   mat.roughness = 0.64;
   mat.metalness = 0.08;
-  mat.customProgramCacheKey = () => "landmark-ultra-v2-" + key;
+  mat.customProgramCacheKey = () => "landmark-ultra-v3-" + key;
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.lamps = illumination;
     Object.assign(shader.uniforms, weather);
@@ -89,8 +89,12 @@ function hookLandmarkLighting(mat: T.MeshStandardMaterial, key: string) {
       );
     shader.fragmentShader =
       `uniform float lamps,breeze,dusk,gold,rain,cool;
- uniform sampler2D harborBounce, microDetail;
+ uniform sampler2D harborBounce, microDetail, archTrim;
  varying vec3 vLmWorld;
+ vec4 lmTrim(float band, float u, float v){
+ float vIn = band * 0.25 + 0.015 + fract(v) * 0.22;
+ return texture2D(archTrim, vec2(u, vIn));
+ }
  vec3 lmMicroPerturb(vec3 nView, vec3 wPos, vec3 nWorld, float mFade){
  vec3 w = pow(abs(nWorld), vec3(4.));
  w /= max(w.x + w.y + w.z, 1e-4);
@@ -111,19 +115,47 @@ function hookLandmarkLighting(mat: T.MeshStandardMaterial, key: string) {
  float lmFade=1.-smoothstep(.016,.088,lmPx);
  vec4 lmTap=texture2D(microDetail,vLmWorld.xz*0.9+vLmWorld.y*0.6);
  diffuseColor.rgb*=1.+(lmTap.a-.5)*.08*lmFade;
+ vec3 _lmGn = normalize(cross(dFdx(vLmWorld), dFdy(vLmWorld)) + vec3(0., 1e-5, 0.));
+ float _lmSlope = step(0.24, _lmGn.y) * (1. - smoothstep(0.88, 0.96, _lmGn.y));
+ float _isTealRoof = step(diffuseColor.r * 1.05, diffuseColor.g) * step(0.14, diffuseColor.b);
+ float _isCoralRoof = step(0.28, diffuseColor.r) * step(diffuseColor.g * 1.25, diffuseColor.r);
+ float _isRoofTile = _lmSlope * max(_isTealRoof, _isCoralRoof);
+ float _isConcWall = (1. - smoothstep(0.22, 0.55, _lmGn.y)) * step(0.42, diffuseColor.r) * step(0.40, diffuseColor.g) * step(0.35, diffuseColor.b);
+ float _isMetalLouv = (1. - _isRoofTile) * (1. - _isConcWall) * step(0.10, diffuseColor.b) * step(diffuseColor.r, 0.28);
+ // Band 0: glazed ceramic roof tile scallops oriented down-slope around pavilion / cottage roofs
+ vec2 _rHoriz = normalize(vec2(_lmGn.x, _lmGn.z) + vec2(1e-4, 0.));
+ vec2 _rTang = vec2(-_rHoriz.y, _rHoriz.x);
+ float _ru = dot(vLmWorld.xz, _rTang) * 1.65;
+ float _rv = vLmWorld.y * 1.85;
+ vec4 _roofT = lmTrim(0., _ru, _rv);
+ diffuseColor.rgb *= mix(1., 0.72 + 0.48 * _roofT.a, _isRoofTile * lmFade);
+ // Band 2: board-formed concrete & form-tie dimples on cooling towers / ivory apartments
+ vec4 _concT = lmTrim(2., (vLmWorld.x + vLmWorld.z) * 0.52, vLmWorld.y * 0.52);
+ diffuseColor.rgb *= mix(1., 0.86 + 0.24 * _concT.a, _isConcWall * lmFade * 0.65);
+ // Band 3: riveted steel / compute louver sheen
+ vec4 _metT = lmTrim(3., (vLmWorld.x + vLmWorld.z) * 0.9, vLmWorld.y * 0.9);
+ diffuseColor.rgb *= mix(1., 0.88 + 0.22 * _metT.a, _isMetalLouv * lmFade * 0.55);
  if(vLmWorld.y<.14&&rain>.01){diffuseColor.rgb*=1.-.13*rain;}`,
         )
         .replace(
           "#include <roughnessmap_fragment>",
           `#include <roughnessmap_fragment>
  roughnessFactor=clamp(.42+.32*lmTap.a,.38,.76);
+ roughnessFactor=mix(roughnessFactor,0.18+0.22*_roofT.b,_isRoofTile*lmFade);
+ roughnessFactor=mix(roughnessFactor,0.68+0.20*_concT.b,_isConcWall*lmFade*0.5);
+ roughnessFactor=mix(roughnessFactor,0.22+0.30*_metT.b,_isMetalLouv*lmFade*0.65);
  if(vLmWorld.y<.14&&rain>.01){roughnessFactor=mix(roughnessFactor,.22,rain*.7);}`,
         )
         .replace(
           "#include <normal_fragment_maps>",
           `#include <normal_fragment_maps>
  vec3 _lmNw = normalize(inverseTransformDirection(normal, viewMatrix));
- normal = lmMicroPerturb(normal, vLmWorld, _lmNw, lmFade);`,
+ normal = lmMicroPerturb(normal, vLmWorld, _lmNw, lmFade);
+ vec2 _tDelta = (_roofT.rg - 0.5) * 0.42 * _isRoofTile + (_concT.rg - 0.5) * 0.16 * _isConcWall + (_metT.rg - 0.5) * 0.20 * _isMetalLouv;
+ normal = normalize(normal + mat3(viewMatrix) * vec3(_tDelta.x, _tDelta.y * 0.65, _tDelta.x * 0.45) * lmFade);
+ vec3 _ldNdx=dFdx(normal); vec3 _ldNdy=dFdy(normal);
+ float _lVar=min(2.0*max(dot(_ldNdx,_ldNdx),dot(_ldNdy,_ldNdy)),0.16);
+ roughnessFactor=sqrt(clamp(roughnessFactor*roughnessFactor+_lVar,0.02,1.0));`,
         )
         .replace(
           "#include <opaque_fragment>",

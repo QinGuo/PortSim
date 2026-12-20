@@ -120,8 +120,19 @@ function container(c: number) {
       m.part(-0.253 + i * 0.084, 0.177, side * 0.227, 0.019, 0.313, 0.014, c);
     for (const y of [0.025, 0.323])
       m.part(0, y, side * 0.227, 0.61, 0.024, 0.024, ink);
+    // Crisp white shipping-code plaque stripe on upper side flank
+    m.part(-0.14, 0.275, side * 0.232, 0.16, 0.032, 0.008, cream);
+    // Twin vertical silver door locking bars on each end
     for (const z of [-0.12, 0.12])
       m.part(side * 0.299, 0.179, z, 0.013, 0.297, 0.02, cream);
+    for (const z of [-0.06, 0.06])
+      m.part(side * 0.304, 0.179, z, 0.010, 0.285, 0.010, 0xcad6d2);
+    // Dark steel corner twist-lock castings
+    for (const cx of [-0.298, 0.298]) {
+      for (const cy of [0.022, 0.334]) {
+        m.part(cx, cy, side * 0.225, 0.034, 0.034, 0.034, 0x202b36);
+      }
+    }
   }
   return m.finish();
 }
@@ -289,6 +300,7 @@ function steam(scene: T.Scene) {
   });
   const mesh = new T.InstancedMesh(geo, mat, 72);
   mesh.frustumCulled = false;
+  mesh.renderOrder = 3;
   scene.add(mesh);
   return (t: number, count: number, volume:number) => {
     mat.uniforms.volume.value=volume;
@@ -388,6 +400,7 @@ export function waterfront(scene: T.Scene) {
   const ship = vessel(),
     birds = gulls(scene),
     puffs = steam(scene);
+  const shipRadar = ship.getObjectByName("ShipRadar");
   const cranes = [gantry(scene, 0), gantry(scene, 1)];
   const wakeMat = new T.ShaderMaterial({
     transparent: true,
@@ -430,10 +443,12 @@ export function waterfront(scene: T.Scene) {
   });
   const wake = new T.Mesh(new T.PlaneGeometry(8.8, 3.2), wakeMat);
   wake.rotation.x = -Math.PI / 2;
+  wake.renderOrder = 2;
   scene.add(ship, wake);
   return (t: number, s: State,volume:number) => {
     const motion = shipMotion(t);
     ship.position.set(motion.x, motion.y, motion.z);
+    if (shipRadar) shipRadar.rotation.y = t * 2.6;
     wake.visible = motion.speed > 0.03;
     wakeMat.uniforms.clock.value = t;
     wakeMat.uniforms.speed.value = Math.min(1, motion.speed);

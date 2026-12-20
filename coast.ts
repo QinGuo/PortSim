@@ -11,7 +11,10 @@ export function shoreline(area = -1) {
   terrain.rotateX(-Math.PI / 2);
   const vertices = terrain.attributes.position;
   const colors = [],
-    depth = new Uint8Array(vertices.count),
+    depth = new Float32Array(vertices.count),
+    seabedVar = new Float32Array(vertices.count),
+    obstacle = new Float32Array(vertices.count),
+    sandbar = new Float32Array(vertices.count),
     props = new Model();
   const stone = new T.Color(0x84756b),
     pale = new T.Color(0xffdfad);
@@ -25,7 +28,10 @@ export function shoreline(area = -1) {
       z = vertices.getZ(i),
       h = elevation(x, z, area);
     vertices.setY(i, h - 0.63);
-    depth[i] = Math.round(255 * T.MathUtils.clamp((h + 1.5) / 2, 0, 1));
+    depth[i] = T.MathUtils.clamp((h + 1.5) / 2, 0, 1);
+    const micro = 0.5 + 0.5 * Math.sin(x * 3.1 + z * 2.7) * Math.cos(z * 4.3 - x * 1.9);
+    seabedVar[i] = T.MathUtils.clamp(micro, 0, 1);
+    sandbar[i] = T.MathUtils.clamp(1 - T.MathUtils.smoothstep(h, -0.58, 0.08), 0, 1) * T.MathUtils.smoothstep(h, -1.18, -0.52);
     const c = wet
       .clone()
       .lerp(sand, T.MathUtils.smoothstep(h, -0.06, 0.17))
@@ -61,12 +67,12 @@ export function shoreline(area = -1) {
     const a = indices[i],
       b = indices[i + 1],
       c = indices[i + 2];
-    if (Math.max(vertices.getY(a), vertices.getY(b), vertices.getY(c)) > -0.64)
+    if (Math.max(vertices.getY(a), vertices.getY(b), vertices.getY(c)) > -1.42)
       visible.push(a, b, c);
   }
   terrain.setIndex(visible);
   const landMat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.94, metalness: 0 });
-  landMat.customProgramCacheKey = () => "ultra-terrain-v2";
+  landMat.customProgramCacheKey = () => "ultra-terrain-v3";
   landMat.onBeforeCompile = (shader) => {
     shader.uniforms.lamps = illumination;
     Object.assign(shader.uniforms, weather);
@@ -78,8 +84,16 @@ export function shoreline(area = -1) {
       );
     shader.fragmentShader =
       `uniform float breeze, dusk, gold, rain, cool, lamps;
+ uniform vec3 sunVector;
  uniform sampler2D harborBounce, microDetail;
  varying vec3 vLandW;
+ float _subCaustic(vec2 p, float t){
+ vec2 a=p*2.15+vec2(t*.21,-t*.16);
+ vec2 b=p*3.05-vec2(t*.17,t*.23);
+ float c1=abs(sin(a.x+sin(a.y*1.25+t*.45))*cos(a.y+cos(a.x*1.12-t*.35)));
+ float c2=abs(sin(b.x*1.18-cos(b.y+t*.38))*cos(b.y*1.08+sin(b.x-t*.29)));
+ return pow(clamp(1.-min(c1,c2),0.,1.),4.0);
+ }
  ` +
       shader.fragmentShader
         .replace(
@@ -110,7 +124,10 @@ export function shoreline(area = -1) {
           `#include <normal_fragment_maps>
  vec2 _tgn=(tTap.rg*2.-1.)*.13*tFade;
  float _sRip=sin(vLandW.z*18.+vLandW.x*4.)*.045*(1.-smoothstep(-.48,-.12,vLandW.y))*step(-.70,vLandW.y)*tFade;
- normal=normalize(normal+mat3(viewMatrix)*vec3(_tgn.x,tSlope*(tStrata.b-.5)*.16*tFade,_tgn.y+_sRip));`,
+ normal=normalize(normal+mat3(viewMatrix)*vec3(_tgn.x,tSlope*(tStrata.b-.5)*.16*tFade,_tgn.y+_sRip));
+ vec3 _tdNdx=dFdx(normal); vec3 _tdNdy=dFdy(normal);
+ float _tVar=min(2.0*max(dot(_tdNdx,_tdNdx),dot(_tdNdy,_tdNdy)),0.16);
+ roughnessFactor=sqrt(clamp(roughnessFactor*roughnessFactor+_tVar,0.02,1.0));`,
         )
         .replace(
           "#include <opaque_fragment>",
@@ -118,6 +135,14 @@ export function shoreline(area = -1) {
  outgoingLight*=mix(1.,tSpill.a,.45);
  float tCloud=sin(vLandW.x*.39+vLandW.z*.12-breeze*.18)+sin(vLandW.z*.47-breeze*.12)+.39*sin(vLandW.x*.76+vLandW.z*.9+breeze*.15);
  outgoingLight*=1.-.22*smoothstep(.3,1.9,tCloud)*(1.-dusk);
+ // Animated 3D solar caustics & shallow turquoise absorption on the real submerged sandy seabed.
+ if(vLandW.y<-0.63){
+   float sD=clamp(-0.63-vLandW.y,0.,0.95);
+   float sF=smoothstep(0.95,0.02,sD);
+   float sC=_subCaustic(vLandW.xz-sunVector.xz*sD*0.52,breeze)*sF*(1.-dusk*0.88);
+   outgoingLight=mix(outgoingLight,vec3(0.08,0.44,0.46),clamp(sD*0.72,0.,0.76));
+   outgoingLight+=vec3(0.50,0.96,0.82)*sC*0.44;
+ }
  #include <opaque_fragment>`,
         );
   };
@@ -208,10 +233,41 @@ export function shoreline(area = -1) {
       else props.part(x, h - 0.62, z, s, 0.48 * s, s * 0.76, 0x668e45, 3, 0, i);
     }
   }
-  const mask = new T.DataTexture(depth, size + 1, size + 1, T.RedFormat);
-  mask.magFilter = mask.minFilter = T.LinearFilter;
-  mask.needsUpdate = true;
+  const stride = size + 1;
+  const stampObstacle = (ox: number, oz: number, radius: number, elevBias = -1) => {
+    const pad = radius + 0.44;
+    const gx0 = Math.max(0, Math.floor(((ox - pad) / extent + 0.5) * size));
+    const gx1 = Math.min(size, Math.ceil(((ox + pad) / extent + 0.5) * size));
+    const gz0 = Math.max(0, Math.floor(((oz - pad) / extent + 0.5) * size));
+    const gz1 = Math.min(size, Math.ceil(((oz + pad) / extent + 0.5) * size));
+    for (let gz = gz0; gz <= gz1; gz++) {
+      const z = (gz / size - 0.5) * extent;
+      for (let gx = gx0; gx <= gx1; gx++) {
+        const x = (gx / size - 0.5) * extent;
+        const d = Math.hypot(x - ox, z - oz) - radius;
+        if (d < 0.44) {
+          const idx = gz * stride + gx;
+          const prox = d <= 0 ? 1 : 1 - d / 0.44;
+          if (prox > obstacle[idx]) obstacle[idx] = prox;
+          if (elevBias > 0 && d <= 0.08) {
+            const eNorm = T.MathUtils.clamp((elevBias + 1.5) / 2, 0, 1);
+            if (eNorm > depth[idx]) depth[idx] = eNorm;
+          }
+        }
+      }
+    }
+  };
   const tick = coastalStructures(area, props, land);
+  // Stamp static harbor seawall perimeter, lighthouse terrace, moored skiff, buoys & area 3 bridge piers.
+  stampObstacle(-2.6, 10.65, 0.72, 0.2);
+  stampObstacle(-0.25, 10.45, 0.36, -0.05);
+  stampObstacle(-5.65, 9.85, 0.24, -0.05);
+  stampObstacle(4.45, 9.95, 0.24, -0.05);
+  if (area === 3) {
+    stampObstacle(10.49, 2.0, 0.65, 0.25);
+    stampObstacle(15.91, 2.0, 0.65, 0.25);
+    stampObstacle(18.8, 2.0, 0.78, 0.25);
+  }
   // Layered coastal basalt & tidal reef clusters around headlands (isolated PRNG seed).
   props.seed = 4099;
   const reefCols = [0x3c484e, 0x4b575b, 0x5c6662, 0x4a5f53];
@@ -257,6 +313,8 @@ export function shoreline(area = -1) {
         props.rand() * Math.PI,
         (props.rand() - 0.5) * 0.18,
       );
+      const topH = yBase + tall * 0.45 + 0.63;
+      stampObstacle(rx, rz, Math.max(w, d) * 0.38, topH > -0.18 ? topH : -1);
       if (r % 3 === 0) {
         props.part(
           rx + (props.rand() - 0.5) * 0.12,
@@ -273,6 +331,17 @@ export function shoreline(area = -1) {
       }
     }
   }
+  const maskData = new Uint8Array(vertices.count * 4);
+  for (let i = 0; i < vertices.count; i++) {
+    const o = i * 4;
+    maskData[o] = Math.round(depth[i] * 255);
+    maskData[o + 1] = Math.round(seabedVar[i] * 255);
+    maskData[o + 2] = Math.round(obstacle[i] * 255);
+    maskData[o + 3] = Math.round(sandbar[i] * 255);
+  }
+  const mask = new T.DataTexture(maskData, stride, stride, T.RGBAFormat, T.UnsignedByteType);
+  mask.magFilter = mask.minFilter = T.LinearFilter;
+  mask.needsUpdate = true;
   land.add(props.finish());
   function dispose() {
     land.traverse((o) => {

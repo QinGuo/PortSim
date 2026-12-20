@@ -133,9 +133,9 @@ const stats: ShopStats = {
 window.__PORTSIM_SHOP_STATS__ = stats;
 
 function computeLod(zoom: number, qualityLevel: number) {
-  return zoom >= 1.85 && (qualityLevel >= 1 || zoom >= 2.5)
+  return zoom >= (qualityLevel >= 3 ? 1.45 : 1.85) && (qualityLevel >= 1 || zoom >= 2.5)
     ? 0
-    : zoom >= 1.18 || qualityLevel === 2
+    : zoom >= 1.18 || qualityLevel >= 2
       ? 1
       : 2;
 }

@@ -440,6 +440,9 @@ aside button:last-child {
   grid-template-columns: repeat(3, 1fr);
   margin-bottom: 8px;
 }
+.lighting .levels {
+  grid-template-columns: repeat(4, 1fr);
+}
 .lighting .models {
   grid-template-columns: repeat(2, 1fr);
 }

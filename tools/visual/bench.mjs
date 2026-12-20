@@ -354,6 +354,8 @@ async function runProfile(distPath, useGpu, frames) {
           { label: "桌面1280×800 · 高画质 · 全景清晨", vp: { width: 1280, height: 800 }, dpr: 1, q: "高画质", stop: null, light: "清晨", rain: false },
           { label: "桌面1280×800 · 高画质 · 早餐街", vp: { width: 1280, height: 800 }, dpr: 1, q: "高画质", stop: "早餐街", light: "清晨", rain: false },
           { label: "桌面1280×800 · 高画质 · 码头雨夜", vp: { width: 1280, height: 800 }, dpr: 1, q: "高画质", stop: "码头", light: "夜晚", rain: true },
+          { label: "桌面1280×800 · 极致 · 全景清晨", vp: { width: 1280, height: 800 }, dpr: 1, q: "极致", stop: null, light: "清晨", rain: false },
+          { label: "桌面1280×800 · 极致 · 早餐街", vp: { width: 1280, height: 800 }, dpr: 1, q: "极致", stop: "早餐街", light: "清晨", rain: false },
           { label: "手机390×844 · 均衡 · 竖屏", vp: { width: 390, height: 844 }, dpr: 1, q: "均衡", stop: null, light: "清晨", rain: false },
         ]
       : [

@@ -1452,7 +1452,12 @@ export function vessel() {
   bootHull.material = clay.clone();
   (bootHull.material as T.MeshStandardMaterial).color.setHex(coral);
   bootHull.castShadow = bootHull.receiveShadow = true;
-  g.add(mainHull, bootHull);
+  // Crisp white Plimsoll waterline stripe between anti-fouling red boot and navy hull.
+  const stripeHull = new T.Mesh(hullGeometry(2.185, 0.615, 0.032), clay);
+  stripeHull.position.y = 0.095;
+  stripeHull.material = clay.clone();
+  (stripeHull.material as T.MeshStandardMaterial).color.setHex(cream);
+  g.add(mainHull, bootHull, stripeHull);
 
   const m = new Model(),
     p = m.part.bind(m);
@@ -1460,10 +1465,13 @@ export function vessel() {
   p(-0.18, 0.38, 0, 3.35, 0.06, 1.08, cream, 1);
   p(1.52, 0.44, 0, 0.82, 0.14, 0.72, cream, 1);
   p(1.88, 0.5, 0, 0.28, 0.18, 0.36, ink, 1);
-  // Bulbous bow nose & twin bow anchors.
+  // Bulbous bow nose & twin bow anchors with hawsepipe pockets.
   p(2.2, -0.02, 0, 0.28, 0.18, 0.2, coral, 2, 0, 0, Math.PI / 2);
   for (const side of [-1, 1]) {
     p(1.68, 0.26, side * 0.46, 0.14, 0.14, 0.05, ink);
+    p(1.68, 0.26, side * 0.485, 0.06, 0.06, 0.025, 0x1b222a, 2, Math.PI / 2);
+    // Bridge wing safety rail bars.
+    p(-1.42, 1.27, side * 0.61, 0.72, 0.026, 0.026, cream);
     // Black rubber pier fenders along the side hull.
     for (let f = 0; f < 4; f++)
       p(-1.1 + f * 0.72, 0.16, side * 0.635, 0.14, 0.16, 0.045, 0x222838, 2, Math.PI / 2);
@@ -1499,10 +1507,17 @@ export function vessel() {
       );
   for (let i = -2; i <= 2; i++)
     p(-1.01, 1.13, i * 0.18, 0.03, 0.15, 0.03, cream);
-  // Radar & signal mast.
+  // Radar & signal mast (rotating radar scanner bar mounted separately).
   p(-1.2, 1.62, 0, 0.044, 0.72, 0.044, ink);
   p(-1.2, 1.88, 0, 0.04, 0.045, 0.66, cream);
   p(-1.2, 2.0, 0, 0.09, 0.09, 0.09, 0xffdf80, 12);
+  const radarScanner = new T.Mesh(
+    new T.BoxGeometry(0.055, 0.036, 0.46),
+    new T.MeshStandardMaterial({ color: cream, roughness: 0.35, metalness: 0.2 }),
+  );
+  radarScanner.name = "ShipRadar";
+  radarScanner.position.set(-1.2, 1.94, 0);
+  g.add(radarScanner);
   // Foremast at the bow.
   p(1.56, 0.88, 0, 0.036, 0.78, 0.036, cream);
   p(1.56, 1.28, 0, 0.075, 0.075, 0.075, 0xffe49c, 12);
