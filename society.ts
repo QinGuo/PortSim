@@ -20,6 +20,10 @@ import {
   defaultTreaties,
   type TreatyLedger,
 } from "./treaties.ts";
+import {
+  evaluateLegacyDelta,
+  type InheritedLegacy,
+} from "./legacy.ts";
 import { review, voices, trustVote, type Voice } from "./council.ts";
 import { projectFamilies, type Account } from "./families.ts";
 import { forecast, upcoming } from "./hazards.ts";
@@ -215,6 +219,7 @@ export function newCity(mode = 0, seed = 1, chapter = 0) {
     dossier: (mode === 0 ? defaultDossier() : undefined) as ShutdownDossier | undefined,
     foundry: (mode === 0 ? defaultFoundry() : undefined) as FoundryState | undefined,
     treaties: (mode === 0 ? defaultTreaties() : undefined) as TreatyLedger | undefined,
+    inheritance: undefined as InheritedLegacy | undefined,
   };
 }
 export type City = ReturnType<typeof newCity>;
@@ -389,7 +394,8 @@ export function economy(c: City) {
     hasExitLaw: law[8],
     hasDataLaw: law[6],
   });
-  const watts = baseWatts + fd.watts;
+  const ld = evaluateLegacyDelta(c, stations);
+  const watts = baseWatts + fd.watts + ld.watts;
   const links = areas.filter((_, a) => next(a * 12 + port, 0)).length;
   const creative = g.filter(
     (k, i) => k === 4 && next(i, 7) && next(i, 8),
@@ -397,7 +403,8 @@ export function economy(c: City) {
   const startups = has(4, 0) + creative + count(12) + (d[4] === 1 ? 1 : 0);
   const trained =
     Number(law[9]) * Math.min(retired * 8, 4 + stations * 2 + labs * 2) +
-    (d[4] === 0 ? 5 : d[4] === 2 ? 8 : 0);
+    (d[4] === 0 ? 5 : d[4] === 2 ? 8 : 0) +
+    ld.trained;
   const jobs = Math.max(
     0,
     80 -
@@ -516,7 +523,8 @@ export function economy(c: City) {
     5 * t(11) -
     (d[0] === 0 ? 4 : 0) -
     sum(law.map((x, i) => (x ? [0, 18, 12, 0, 0, 0, 0, 6, 5, 8][i] : 0))) +
-    fd.budget;
+    fd.budget +
+    ld.budget;
   const council = review(c, { absent, trained, stores });
   const votes = [
     70 + (80 - jobs) * 0.6 - income * 0.3,
@@ -787,6 +795,7 @@ export function surface(
   area: number,
   layer = 0,
   treatyLens = -1,
+  lookCity = -1,
 ): State {
   const r = economy(c),
     base = area * 12,
@@ -915,6 +924,7 @@ export function surface(
     epilogue: computeEpilogueVisual(c, area),
     foundry: computeFoundryVisual(c, area),
     treaty: computeTreatyVisual(c, treatyLens),
+    lookCity: c.mode === 0 && lookCity >= 0 ? lookCity : -1,
   };
   return view;
 }

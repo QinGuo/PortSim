@@ -24,6 +24,18 @@ import {
   type FoundryRoute,
 } from "./foundry.ts";
 import { householdAvatarPair, portraitQuote } from "./portraits.ts";
+import { eventBannerImg, voteBannerImg } from "./banners.ts";
+import {
+  INHERITANCE_ORDER,
+  applyInheritance,
+  clearArchivedLegacy,
+  legacySummaryLine,
+  loadArchivedLegacy,
+  renderIntroLegacySection,
+  renderResultLegacySection,
+  saveArchivedLegacy,
+} from "./legacy.ts";
+import { DISTANT_CITY_POSES } from "./distant-poses.ts";
 import {
   isRenewalWindow,
   recordTreatyChange,
@@ -103,6 +115,7 @@ export function governor(
     epiloguePick = -1,
     treatyFocus = 0,
     treatyLens = -1,
+    lookCity = -1,
     muted = false,
     saved = true,
     undo: City | null = null;
@@ -291,24 +304,41 @@ export function governor(
     get("main").classList.toggle("visiting", visiting);
     if (visiting) {
       if (c.final < 0) {
-        const latestTrial = c.foundry?.trials.at(-1);
-        get("#goal").textContent = "旧港船坞 · 现场巡查";
-        get("#hint").textContent = latestTrial
-          ? latestTrial.outcome === "hull_ready"
-            ? "成品船壳停放中 · " + latestTrial.reason
-            : "空船架记录 · " + latestTrial.reason
-          : "正在查看社区算力配额与学徒工坊船架";
-        get("footer").innerHTML =
-          '<div class="wards">' +
-          areas
-            .map((a, i) => button("visitArea" + i, a, i === area ? "dark" : ""))
-            .join("") +
-          "</div>" +
-          row(
-            "第 " + c.day + " 天 · 余电 " + r.watts,
-            button("foundry", "开厂与试船") +
-              button("close", "返回港区管理", "dark"),
-          );
+        if (lookCity >= 0 && lookCity <= 2) {
+          const pose = DISTANT_CITY_POSES[lookCity];
+          get("#goal").textContent = "隔海远眺 · " + pose.name;
+          get("#hint").textContent = pose.landmark;
+          get("footer").innerHTML =
+            '<div class="wards">' +
+            DISTANT_CITY_POSES.map((p, i) =>
+              button("lookCity" + i, p.name, i === lookCity ? "dark" : ""),
+            ).join("") +
+            "</div>" +
+            row(
+              "海湾四城 · 远景地标",
+              button("trade", "海湾协定") +
+                button("close", "返回临湾港", "dark"),
+            );
+        } else {
+          const latestTrial = c.foundry?.trials.at(-1);
+          get("#goal").textContent = "旧港船坞 · 现场巡查";
+          get("#hint").textContent = latestTrial
+            ? latestTrial.outcome === "hull_ready"
+              ? "成品船壳停放中 · " + latestTrial.reason
+              : "空船架记录 · " + latestTrial.reason
+            : "正在查看社区算力配额与学徒工坊船架";
+          get("footer").innerHTML =
+            '<div class="wards">' +
+            areas
+              .map((a, i) => button("visitArea" + i, a, i === area ? "dark" : ""))
+              .join("") +
+            "</div>" +
+            row(
+              "第 " + c.day + " 天 · 余电 " + r.watts,
+              button("foundry", "开厂与试船") +
+                button("close", "返回港区管理", "dark"),
+            );
+        }
       } else {
         const dawn = morning(c);
         const epCue = epEval?.active
@@ -450,11 +480,12 @@ export function governor(
               )
             : "") +
         recap +
-        line(
+        portraitQuote(
           "林岚 · 值班工程师",
           "点码头旁的 ＋ 建算力站，每天能多运三批。换到住宅旁，街坊就能接单。第 4 天供电减少 12。",
         ) +
         `<p>每天可建设一次。四个港区共享资金、电力和算力，各自计算邻接。调度里可以分配算力或委托 AI。点击上方模式名切换存档。</p>` +
+        (mode === 0 ? renderIntroLegacySection(c, loadArchivedLegacy()) : "") +
         button("close", "接任执政官", "primary");
       back = false;
     }
@@ -739,6 +770,9 @@ export function governor(
           .map(([k, v]) => row(String(k), "<b>" + v + "</b>"))
           .join("") +
         "<p>税后留存利润的 15% 再投资，每累计 150 增加 1 批运力，最多增加 6 批。工资、分红和平台订单形成购买力，夜班变化直接影响客流。</p>" +
+        (mode === 0 && c.inheritance
+          ? line("跨季传承账目", legacySummaryLine(c))
+          : "") +
         (mode === 0 ? button("foundry", "查看算力配额与试船账本") : "") +
         button("laws", "调整收益分配");
     if (page === "family" && families) {
@@ -813,7 +847,8 @@ export function governor(
         (mode === 0
           ? button("foundry", "《谁能开厂》算力与试船记录") +
             line("开厂与试船摘要", foundryDaySummary(c)) +
-            line("三城协定摘要", treatyYearbookSummary(c))
+            line("三城协定摘要", treatyYearbookSummary(c)) +
+            line("跨季传承", legacySummaryLine(c))
           : "") +
         (epEval ? renderYearbookEpilogueSection(c, epEval) : "") +
         recap +
@@ -854,6 +889,7 @@ export function governor(
     if (page === "issue" && ask) {
       html =
         title(ask.lines[0]) +
+        eventBannerImg(ask.e) +
         "<p>" +
         ask.lines[1] +
         "</p>" +
@@ -916,6 +952,7 @@ export function governor(
       back = false;
       html =
         title("最后一次公投") +
+        voteBannerImg(t.support >= 50 ? 0 : 1) +
         recap +
         line(
           "摇篮协议",
@@ -948,8 +985,10 @@ export function governor(
     }
     if (page === "result") {
       back = false;
+      if (mode === 0 && c.final >= 0) saveArchivedLegacy(c);
       html =
         title(t.path + "之城") +
+        voteBannerImg(c.final) +
         line(
           (t.score ? "委托达成" : "委托未达成") + " · " + finalOptions[c.final],
           [
@@ -962,6 +1001,7 @@ export function governor(
         recap +
         `<p>托管支持率 ${t.support}% · ${c.final < 2 ? ((c.final === 0) === t.support >= 50 ? "尊重多数选择" : "推翻多数选择") : "保留协商"}</p>` +
         (epEval ? renderEpiloguePreview(epEval) : "") +
+        (mode === 0 ? renderResultLegacySection(c) : "") +
         (mode === 3 && t.score && c.chapter < 3
           ? button("chapter", "进入下一城", "primary")
           : "") +
@@ -1001,6 +1041,7 @@ export function governor(
       trail?.area ?? area,
       trail ? 0 : layer,
       trail ? -1 : treatyLens,
+      trail ? -1 : lookCity,
     );
     if (trail && surfaceView.city) {
       surfaceView.city.follow = trail;
@@ -1043,20 +1084,25 @@ export function governor(
         : [...c.tech, id];
     else if (cmd === "visitArea") {
       area = id;
+      lookCity = -1;
     } else if (cmd === "visit") {
       layer = 0;
+      lookCity = -1;
       page = "visit";
       selected = -1;
     } else if (cmd === "layer") {
       layer = id;
+      lookCity = -1;
       page = "";
       selected = -1;
     } else if (cmd === "area") {
       area = id;
+      lookCity = -1;
       page = "";
       selected = -1;
     } else if (cmd === "close") {
       page = "";
+      lookCity = -1;
       selected = -1;
     } else if (cmd === "audio") {
       muted = !muted;
@@ -1076,6 +1122,7 @@ export function governor(
       epiloguePick = -1;
       treatyFocus = 0;
       treatyLens = -1;
+      lookCity = -1;
       page = "intro";
     } else if (cmd === "preview") {
       preview = id;
@@ -1139,11 +1186,44 @@ export function governor(
     } else if (cmd === "inspectFoundry" && mode === 0) {
       area = 0;
       layer = 0;
+      lookCity = -1;
       selected = -1;
       page = "visit";
+    } else if (cmd === "lookCity" && mode === 0) {
+      lookCity = Math.max(0, Math.min(2, id));
+      selected = -1;
+      layer = 0;
+      page = "visit";
+    } else if (cmd === "applyHeir" && mode === 0 && c.day === 1 && c.used === -1) {
+      const archived = loadArchivedLegacy();
+      const kind = INHERITANCE_ORDER[id] ?? "blueprint";
+      c = applyInheritance(newCity(0, c.seed), kind, archived);
+      undo = null;
+      page = "intro";
+    } else if (cmd === "clearHeir" && mode === 0 && c.day === 1 && c.used === -1) {
+      c = newCity(0, c.seed);
+      undo = null;
+      page = "intro";
+    } else if (cmd === "launchHeir" && mode === 0) {
+      const archived = saveArchivedLegacy(c);
+      const kind = INHERITANCE_ORDER[id] ?? "blueprint";
+      c = applyInheritance(newCity(0, seed()), kind, archived);
+      undo = null;
+      area = 0;
+      layer = 0;
+      selected = -1;
+      epiloguePick = -1;
+      treatyFocus = 0;
+      treatyLens = -1;
+      lookCity = -1;
+      page = "intro";
     } else if (cmd === "exitPreview" && mode === 0) {
+      lookCity = -1;
       treatyFocus = Math.max(0, Math.min(2, id));
       page = "treatyDetail";
+    } else if (cmd === "trade") {
+      lookCity = -1;
+      page = "trade";
     } else if (cmd === "renewTreaty" && mode === 0) {
       const ci = Math.max(0, Math.min(2, id));
       c.treaties = recordTreatyRenewal(c, ci, "renew");
@@ -1157,6 +1237,7 @@ export function governor(
     } else if (cmd === "mapTreaty" && mode === 0) {
       const ci = Math.max(0, Math.min(2, id));
       treatyLens = treatyLens === ci ? -1 : ci;
+      lookCity = -1;
       layer = 0;
       selected = -1;
       page = "";

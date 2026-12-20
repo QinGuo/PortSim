@@ -56,6 +56,7 @@ tsc --noEmit --strict main.ts  ->  vite build (portsim-inline-glb + vite-plugin-
 - **`1.8.0-x1.11`（实时三维首页航程大厅与宽屏桌面布局）产物**：新增 `home.ts`（`inspectVoyages` / `renderHomeScreen` / `renderModeMenu` / `modeHref`），将根路径 `/` 升级为全屏实时三维海港标题页与航程大厅（按用户指令由「初次直进六天」升级为「首页自选主线/序章/战役/专题/沙盒 + 继续上次航程」），并增加 `>= 980px` 宽屏左栏指挥台；`dist/index.html` 为 **`2,143,562 B`**（gzip **`699.69 kB`**，较上版 `+4.49 kB`），构建耗时 `1.07 s`。
 - **`1.8.0-x1.12`（远期二 · 谁能开厂 + 远期三 · 谁能退出）产物**：新增 `foundry.ts`（同图配额/试船/集中赶单、独家调度、图纸处置、租约绑定节点，默认均衡态零增量隔离）与 `treaties.ts`（三城六维取证合同、续约窗口、地图网络透视、低 AI 强制配额锁、旧档 `待核实` 只读回退），并在 `harbor.ts` 新增 `ApprenticeSlipwayCradle` 与 `BayTreatyRelayPost`（默认隐藏保证既有 9 机位 `0.0` 像素漂移）；`dist/index.html` 为 **`2,173,902 B`**（gzip **`711.45 kB`**，较上版 `+30,340 B`），构建耗时 `1.14 s`。
 - **`1.8.0-x1.13`（百炼六位主要人物头像系统）产物**：新增 `tools/visual/gen_portraits.py`（调用本机已认证百炼 `qwen-image-3.0-pro` + 概念图 `02.png` 风格参考，原图存 `.gitignore` 的 `art/source/portraits/`）与 `portraits.ts`（内联 6 张 `160×160` WebP，共 **`30,492 B` / `29.8 KiB`**），无缝接入 `replay.ts` / `family-view.ts` / `council-view.ts` / `governor.ts` / `epilogues.ts`；`dist/index.html` 为 **`2,217,401 B`**（gzip **`745.38 kB`**，较上版 `+43,499 B`），构建耗时 `1.13 s`。
+- **`1.8.0-x1.14`（远期五收官 + 9 张百炼故事横幅 + 远景隔海三城 3D 天际线）产物**：新增 `legacy.ts`（三类跨季传承与附带义务、`portsim-legacy-v1` 归档、空白新档零增量）、`banners.ts`（经 `bailian-game-art` 生成并审阅定稿 9 张 `480×270` WebP，共 **`164,036 B` / `160.2 KiB`**）及 `distant-cities.ts` / `distant-poses.ts`（北辰 12 冷却塔、星河 28 段莫比乌斯塔、晴沙双水帘瀑布塔，默认视角隐藏零漂移）；`dist/index.html` 为 **`2,450,213 B`**（gzip **`919.83 kB`**，低于 `950 kB` 目标），构建耗时 `1.12 s`。
 
 ---
 

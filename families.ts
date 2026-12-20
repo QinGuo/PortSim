@@ -33,7 +33,12 @@ export function projectFamilies(c: City, r: Economy): Account[] {
     const prev = previous?.[i];
     const opening = prev?.balance ?? initial;
     const trained =
-      i === 0 && !!(prev?.trained || (r.absent[0] && r.trained > 0));
+      i === 0 &&
+      !!(
+        prev?.trained ||
+        c.inheritance?.kind === "apprentice" ||
+        (r.absent[0] && r.trained > 0)
+      );
     let job = "",
       note = "",
       wage = 0,
@@ -170,6 +175,15 @@ export function projectFamilies(c: City, r: Economy): Account[] {
         note += " 早市贴出了社区配额公告，排队客流多留了片刻。";
       } else if (i === 2 && f.route === "central") {
         note += " 机房优先保集中科研赶单，林岚盯紧负荷表。";
+      }
+    }
+    if (c.day === 1 && c.inheritance) {
+      if (i === 0 && c.inheritance.kind === "apprentice") {
+        note += " 小满把旧月票收进书包，老周带着上一季的维修班底直接上白班。";
+      } else if (i === 1 && c.inheritance.kind === "blueprint") {
+        note += " 公开船体总图挂上了旧港工坊墙面，合作社街坊早起前来对图。";
+      } else if (i === 2 && c.inheritance.kind === "treaty") {
+        note += " 林岚把上一季续签的跨城长约备忘录压在调度台玻璃下，盯紧第 7 天锁定期。";
       }
     }
     const dividend = c.laws[1] ? 6 : 0,

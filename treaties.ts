@@ -1,4 +1,5 @@
 import { areas, cities, deals, economy, type City } from "./society.ts";
+import { isTreatyExitLockedByLegacy } from "./legacy.ts";
 
 export type TreatyTier = 0 | 1 | 2;
 export type RenewalDecision = "none" | "renewed" | "migrated" | "rejected";
@@ -501,7 +502,7 @@ export function renderTradeModal(c: City, treatyLens = -1): string {
           : `签约日：${info.record?.signedDay ? "第 " + info.record.signedDay + " 天" : "未签"} · 复核：${RENEWAL_NAMES[info.record?.renewalDecision ?? "none"]}`;
         return (
           `<h3>${n} · ${info.spec.offerTitle}</h3>` +
-          `<p>${deals[i]}<br><small>${info.networkSummary} · ${info.exitClassification}<br>${recText}</small></p>` +
+          `<p>${deals[i]}<br><small>${info.networkSummary} · ${info.exitClassification}<br>${recText}${isTreatyExitLockedByLegacy(c, i) ? "<br>传承长约锁定期至第 7 天（立《迁移与退出》可提前解约）" : ""}</small></p>` +
           `<div class="wards">` +
           ["退出", "普通", "本地托管"]
             .map((a, v) =>
@@ -509,7 +510,8 @@ export function renderTradeModal(c: City, treatyLens = -1): string {
                 "deal" + i + v,
                 a,
                 c.contracts[i] === v ? "dark" : "",
-                c.contracts[i] === 1 && v !== 1 && !c.laws[8] && c.cash < 25,
+                (v === 0 && isTreatyExitLockedByLegacy(c, i)) ||
+                  (c.contracts[i] === 1 && v !== 1 && !c.laws[8] && c.cash < 25),
               ),
             )
             .join("") +
@@ -521,7 +523,8 @@ export function renderTradeModal(c: City, treatyLens = -1): string {
             treatyLens === i ? "关闭地图网络标注" : "地图查看受益与网络",
             treatyLens === i ? "dark" : "",
           ) +
-          `</div>`
+          `</div>` +
+          btn("lookCity" + i, "远眺" + n + "天际线")
         );
       })
       .join("") +
@@ -579,6 +582,7 @@ export function renderTreatyDetailModal(
       treatyLens === cityIdx ? "关闭地图网络标注" : "在三维地图点亮相邻网络差异",
       "primary",
     ) +
+    btn("lookCity" + cityIdx, "隔海远眺" + s.name + "天际线") +
     btn("trade", "返回海湾协定总览") +
     `<p>预计日收支 ${signed(r.budget)} · 剩余算力 ${r.remaining}</p>`
   );

@@ -1,5 +1,6 @@
 import { areas, type City } from "./society.ts";
 import { households, temporary } from "./families.ts";
+import { isExclusiveLockedByLegacy } from "./legacy.ts";
 
 export type FoundryRoute = "balanced" | "quota" | "apprentice" | "central";
 export type BlueprintChoice = "public" | "license" | "coop";
@@ -534,13 +535,20 @@ export function renderFoundryModal(c: City): string {
       .join("") +
     `</div>` +
     line(ROUTE_LABELS[f.route], ROUTE_BRIEFS[f.route]) +
-    btn(
-      "foundryExclusive",
-      f.exclusiveDispatch
-        ? "解除集中独家调度（恢复自主权 +4）"
-        : "签署集中独家调度（余电 +2 / 科研 +3 / 财政 +4 / 断供放大）",
-      f.exclusiveDispatch ? "dark" : "",
-    ) +
+    (isExclusiveLockedByLegacy(c)
+      ? btn(
+          "foundryExclusive",
+          "公开船图传承期：不可签独家调度",
+          "",
+          true,
+        )
+      : btn(
+          "foundryExclusive",
+          f.exclusiveDispatch
+            ? "解除集中独家调度（恢复自主权 +4）"
+            : "签署集中独家调度（余电 +2 / 科研 +3 / 财政 +4 / 断供放大）",
+          f.exclusiveDispatch ? "dark" : "",
+        )) +
     `<h2>结算前交换预览</h2>` +
     row(
       "余电 / 产值 / 科研",

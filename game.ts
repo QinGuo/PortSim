@@ -43,6 +43,7 @@ export function start() {
           epilogue?: import("./epilogues.ts").EpilogueVisualState;
           foundry?: import("./foundry.ts").FoundryVisualState;
           treaty?: import("./treaties.ts").TreatyVisualState;
+          lookCity?: number;
         },
     day: 1,
     cash: 320,

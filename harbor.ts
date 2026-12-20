@@ -12,6 +12,7 @@ import { shipMotion } from "./motion.ts";
 import { clearActiveAhTangShop, clearActiveBoardwalkStalls, getShopAssetMode, isAhTangShopReady, onAhTangShopReady, syncAhTangShop } from "./shop";
 import { onCharactersReady, syncCharacters } from "./characters";
 import { clearLotLandmarks, isLandmarksReady, onLandmarksReady, syncLandmarks } from "./landmarks";
+import { DISTANT_CITY_POSES, createDistantCities } from "./distant-cities";
 import * as T from "three";
 import {
   Model,
@@ -54,7 +55,10 @@ export function harbor(canvas: HTMLCanvasElement) {
   sun.shadow.bias = -0.00025;
   sun.shadow.normalBias = 0.028;
   let skyline = city(), skylineArea=-1;
-  scene.add(sun, sky, skyline);
+  const distantCities = createDistantCities();
+  distantCities.group.visible = false;
+  let activeLookCity = -1;
+  scene.add(sun, sun.target, sky, skyline, distantCities.group);
   const setSky = studioSky(renderer, scene);
   const rim = new T.DirectionalLight(0xffdcba, 0.34);
   rim.position.set(-10, 9, -10);
@@ -1176,7 +1180,13 @@ export function harbor(canvas: HTMLCanvasElement) {
     rim.intensity = (1 - night) * 0.24 + gold * 0.29 + 0.1;
     sun.color.copy(skyAt.key);
     sun.intensity = skyAt.power * (1.04 - 0.16 * night);
-    sun.position.copy(dir).multiplyScalar(24);
+    if (activeLookCity >= 0) {
+      sun.target.position.copy(focus);
+      sun.position.copy(dir).multiplyScalar(24).add(focus);
+    } else {
+      sun.target.position.set(0, 0, 0);
+      sun.position.copy(dir).multiplyScalar(24);
+    }
     sun.shadow.radius = 1.4 + 1.62 * (1 - dir.y);
     film.tint.value.copy(skyAt.sea);
     film.night.value = night;
@@ -1664,7 +1674,43 @@ export function harbor(canvas: HTMLCanvasElement) {
       tiers: trVis?.tiers ?? [0, 0, 0],
       alertCity: trVis?.alertCity ?? -1,
     };
-    film.draw(changed || rise < 1 || (!!shot && !dt));
+    const nextLook = s.city?.lookCity ?? -1;
+    let skylineChanged = false;
+    if (nextLook !== activeLookCity) {
+      activeLookCity = nextLook;
+      if (activeLookCity >= 0 && activeLookCity <= 2) {
+        const pose = DISTANT_CITY_POSES[activeLookCity];
+        panel.stop();
+        focus.set(pose.focus[0], pose.focus[1], pose.focus[2]);
+        yaw = pose.yaw;
+        zoom = pose.zoom;
+        distantCities.group.visible = true;
+      } else {
+        distantCities.group.visible = false;
+        focus.set(0, 0.48, 0);
+        yaw = Math.PI / 4;
+        zoom = 1;
+      }
+      light();
+      project();
+      skylineChanged = true;
+    }
+    if (activeLookCity >= 0) {
+      distantCities.update(
+        t,
+        film.night.value,
+        (s.city?.treaty?.tiers ?? [0, 0, 0]) as [number, number, number],
+      );
+    }
+    (window as Window & { __PORTSIM_SKYLINE_3D__?: object }).__PORTSIM_SKYLINE_3D__ = {
+      lookCity: activeLookCity,
+      visible: distantCities.group.visible,
+      coolingTowers: distantCities.stats.coolingTowers,
+      mobiusSegments: distantCities.stats.mobiusSegments,
+      waterfallStreams: distantCities.stats.waterfallStreams,
+      focus: [focus.x, focus.y, focus.z],
+    };
+    film.draw(changed || skylineChanged || rise < 1 || (!!shot && !dt));
     const nowWall = performance.now();
     if (!panel.state.locked && !reducedMotion.matches && nowWall >= guardCooldownUntil) {
       if (forceSlowGuard) {

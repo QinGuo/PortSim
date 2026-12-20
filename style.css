@@ -1337,6 +1337,24 @@ main.home .homeBrand small {
   color: #96602e;
   font-size: 12px;
 }
+.story-banner {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 12px;
+  display: block;
+  margin: 8px 0 12px;
+  box-shadow: 0 4px 14px #162a3324;
+  border: 1px solid #e7dec8;
+  background: #f0e6d2;
+}
+.legacy-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 10px 0 12px;
+}
 
 /* Mac mini Widescreen Desktop Command Layout for In-Game Modes */
 @media (min-width: 980px) {

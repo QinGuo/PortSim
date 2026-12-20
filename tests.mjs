@@ -1521,3 +1521,145 @@ test("人物头像无缝接入六天对白、三户人家、家庭手记、听�
   assert.match(epHtml, /epilogue-lead/);
   assert.match(epHtml, /avatar-pair/);
 });
+
+import {
+  LEGACY_STORAGE_KEY,
+  applyInheritance,
+  clearArchivedLegacy,
+  evaluateLegacyDelta,
+  extractArchivedLegacy,
+  isExclusiveLockedByLegacy,
+  isTreatyExitLockedByLegacy,
+  loadArchivedLegacy,
+  renderIntroLegacySection,
+  renderResultLegacySection,
+  saveArchivedLegacy,
+} from "./legacy.ts";
+import { BANNERS, eventBannerImg, voteBannerImg } from "./banners.ts";
+import { DISTANT_CITY_POSES } from "./distant-poses.ts";
+
+test("远期五空白新档保持绝对零增量，且严格隔离于 mode=0", () => {
+  const c0 = newCity(0, 91);
+  assert.equal(c0.inheritance, undefined);
+  assert.deepEqual(evaluateLegacyDelta(c0, 0), { budget: 0, watts: 0, trained: 0 });
+  assert.deepEqual(evaluateLegacyDelta(c0, 2), { budget: 0, watts: 0, trained: 0 });
+  assert.equal(isExclusiveLockedByLegacy(c0), false);
+  assert.equal(isTreatyExitLockedByLegacy(c0, 0), false);
+  assert.equal(extractArchivedLegacy(c0), null);
+  for (const m of [1, 2, 3, 4]) {
+    const cm = newCity(m, 91);
+    assert.equal(applyInheritance(cm, "blueprint").inheritance, undefined);
+  }
+});
+
+test("远期五三类传承均附带明确赠予与义务，且支持存档往返与清除", () => {
+  const done = ratify(
+    finishCity(newCity(0, 93), (st) => {
+      if (st.day === 1) {
+        st.cash = 600;
+        st.grid[3] = 3;
+        st.contracts = [0, 2, 0]; // 星河洲 highest tier
+      }
+    }),
+    1,
+  );
+  const mem = makeMemoryStorage();
+  const arch = saveArchivedLegacy(done, mem);
+  assert.ok(arch);
+  assert.equal(arch.treatyCity, 1);
+  assert.ok(mem.getItem(LEGACY_STORAGE_KEY));
+  assert.deepEqual(loadArchivedLegacy(mem), arch);
+
+  // Blueprint inheritance: Lot 6 pre-built workshop, publicBp=1, upkeep -3, exclusive locked
+  const bp = applyInheritance(newCity(0, 101), "blueprint", arch);
+  assert.equal(bp.grid[6], 6);
+  assert.equal(bp.foundry.publicBlueprints, 1);
+  assert.equal(isExclusiveLockedByLegacy(bp), true);
+  assert.equal(evaluateLegacyDelta(bp, 0).budget, -3);
+  assert.equal(economy(bp).budget, economy({ ...structuredClone(bp), inheritance: undefined }).budget - 3);
+
+  // Treaty inheritance: city 1 active + cash +35, exit locked until Day 7 without laws[8]
+  const tr = applyInheritance(newCity(0, 102), "treaty", arch);
+  assert.equal(tr.contracts[1], 1);
+  assert.equal(tr.cash, 335);
+  assert.equal(isTreatyExitLockedByLegacy(tr, 1), true);
+  assert.equal(isTreatyExitLockedByLegacy({ ...structuredClone(tr), day: 7 }, 1), false);
+  assert.equal(isTreatyExitLockedByLegacy({ ...structuredClone(tr), laws: tr.laws.map((v, i) => (i === 8 ? true : v)) }, 1), false);
+
+  // Apprentice inheritance: trained +6, budget -4, watts +2 (or +1 with active station), Old Zhou starts trained
+  const ap = applyInheritance(newCity(0, 103), "apprentice", arch);
+  assert.equal(evaluateLegacyDelta(ap, 0).watts, 2);
+  assert.equal(evaluateLegacyDelta(ap, 1).watts, 1);
+  assert.equal(evaluateLegacyDelta(ap, 0).trained, 6);
+  assert.equal(evaluateLegacyDelta(ap, 0).budget, -4);
+  assert.equal(projectFamilies(ap, economy(ap))[0].trained, true);
+
+  assert.match(renderResultLegacySection(done), /launchHeir0/);
+  assert.match(renderIntroLegacySection(bp, arch), /clearHeir/);
+  clearArchivedLegacy(mem);
+  assert.equal(loadArchivedLegacy(mem), null);
+});
+
+test("百炼生成九张事件与公投横幅插画均为紧凑 WebP data URI 且可正确渲染", () => {
+  const keys = Object.keys(BANNERS);
+  assert.equal(keys.length, 9);
+  for (const k of keys) {
+    assert.ok(BANNERS[k].startsWith("data:image/webp;base64,"));
+    assert.ok(BANNERS[k].length < 45000, `${k} too large: ${BANNERS[k].length}`);
+  }
+  for (let e = 0; e < 5; e++) {
+    assert.match(eventBannerImg(e), /class="story-banner"/);
+    assert.match(eventBannerImg(e), /aria-hidden="true"/);
+  }
+  for (let v = 0; v < 4; v++) {
+    assert.match(voteBannerImg(v), /class="story-banner"/);
+    assert.match(voteBannerImg(v), /aria-hidden="true"/);
+  }
+  assert.equal(eventBannerImg(9), "");
+  assert.equal(voteBannerImg(9), "");
+});
+
+test("远景隔海三城定位坐标与海湾四城设定完整且互不重叠", () => {
+  assert.equal(DISTANT_CITY_POSES.length, 3);
+  assert.deepEqual(
+    DISTANT_CITY_POSES.map((p) => p.name),
+    ["北辰城", "星河洲", "晴沙港"],
+  );
+  // Every distant city sits well outside the main 16x12 playable harbor frustum
+  for (const p of DISTANT_CITY_POSES) {
+    assert.ok(Math.hypot(p.focus[0], p.focus[2]) > 28, `${p.name} too close to origin`);
+  }
+});
+
+test("跨季传承在标准局中与远期二/三兼容，不破坏既有公投计票逻辑", () => {
+  const base = newCity(0, 107);
+  const bp = applyInheritance(base, "blueprint", {
+    version: 1,
+    seed: 93,
+    path: "自主共同体",
+    final: 3,
+    cargo: 340,
+    stores: 4,
+    treatyCity: 0,
+    publicBlueprints: 1,
+    trainedCount: 3,
+  });
+  const modalHtml = renderFoundryModal(bp);
+  assert.match(modalHtml, /公开船图传承期：不可签独家调度/);
+  const tr = applyInheritance(base, "treaty", {
+    version: 1,
+    seed: 93,
+    path: "共享繁荣",
+    final: 1,
+    cargo: 330,
+    stores: 4,
+    treatyCity: 0,
+    publicBlueprints: 0,
+    trainedCount: 0,
+  });
+  const tradeHtml = renderTradeModal(tr, -1);
+  assert.match(tradeHtml, /传承长约锁定期至第 7 天/);
+  assert.match(tradeHtml, /lookCity0/);
+  assert.match(tradeHtml, /lookCity1/);
+  assert.match(tradeHtml, /lookCity2/);
+});
