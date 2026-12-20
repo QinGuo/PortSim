@@ -18,6 +18,13 @@ import {
   type State,
 } from "./game.ts";
 import { governor, modeMenu } from "./governor";
+import { modes } from "./society.ts";
+import {
+  modeHref,
+  recordLastMode,
+  renderHomeHeader,
+  renderHomeScreen,
+} from "./home.ts";
 import { replay, quotation } from "./replay";
 import { harbor } from "./harbor";
 import { createAudio } from "./audio";
@@ -25,7 +32,10 @@ import { paint } from "./map.ts";
 const canvas = document.querySelector("canvas")!,
   modal = document.querySelector("dialog")!;
 const el = (q: string) => document.querySelector<HTMLElement>(q)!;
-const mode = Number(new URLSearchParams(location.search).get("mode") ?? -1);
+const params = new URLSearchParams(location.search);
+const hasModeParam = params.has("mode");
+const mode = hasModeParam ? Number(params.get("mode")) : -1;
+const isGovMode = Number.isInteger(mode) && mode >= 0 && mode <= 4;
 const key = "portsim-v1";
 let target = cargoGoal,
   snapshot: State | null = null;
@@ -48,6 +58,12 @@ try {
   saved = false;
 }
 const rival = invitation(location.hash);
+const isHome = !isGovMode && !hasModeParam && !rival;
+document.title = isHome
+  ? "潮汐：临湾港"
+  : isGovMode
+    ? "潮汐：临湾港 · " + modes[mode]
+    : "潮汐：临湾港 · 临湾港的六天";
 let previous = "";
 let erected = -1000;
 let sel = -1,
@@ -70,6 +86,21 @@ const desc = [
 ];
 const close = () => btn("close", "返回港口", "dark");
 function render() {
+  if (isHome) {
+    el("main").classList.add("home");
+    el("#homeScreen").hidden = false;
+    el("header").innerHTML = renderHomeHeader(mute);
+    el("#homeScreen").innerHTML = renderHomeScreen();
+    const html = menu === "modes" ? modeMenu() + close() : "";
+    modal.innerHTML = html;
+    modal.scrollTop = 0;
+    if (html && !modal.open) modal.showModal();
+    if (!html) modal.close();
+    draw();
+    return;
+  }
+  el("main").classList.remove("home");
+  el("#homeScreen").hidden = true;
   try {
     localStorage.setItem(
       key,
@@ -90,7 +121,7 @@ function render() {
     ["♥", "民意", r.mood + "%", "#eb7068"],
   ];
   el("header").innerHTML =
-    `<div class="row"><svg width="45" height="44" viewBox="0 0 46 44"><circle cx="23" cy="20" r="17" fill="#ffb447"/><path d="M2 25h42M6 32h34M13 39h20" stroke="#19647a" stroke-width="4" stroke-linecap="round"/></svg><div class="homeBrand"><h1>临湾港</h1><small><button data-id="modes">标准局 / 更多 ﹀</button></small></div><div class="day">第 <b>${Math.min(s.day, 6)}</b> / 6 天</div>${btn("pause", "Ⅱ")}</div><div class="stats">${stats.map(([a, b, v, col]) => `<div><span><i style="color:${col}">${a}</i>${b}</span><b class="${Number(v) < 0 ? "warn" : ""}">${v}</b></div>`).join("")}</div>`;
+    `<div class="row"><svg width="45" height="44" viewBox="0 0 46 44"><circle cx="23" cy="20" r="17" fill="#ffb447"/><path d="M2 25h42M6 32h34M13 39h20" stroke="#19647a" stroke-width="4" stroke-linecap="round"/></svg><div class="homeBrand"><h1>临湾港</h1><small><button data-id="modes">首页 / 切换航程 ﹀</button></small></div><div class="day">序章 · 第 <b>${Math.min(s.day, 6)}</b> / 6 天</div>${btn("pause", "Ⅱ")}</div><div class="stats">${stats.map(([a, b, v, col]) => `<div><span><i style="color:${col}">${a}</i>${b}</span><b class="${Number(v) < 0 ? "warn" : ""}">${v}</b></div>`).join("")}</div>`;
   el("#goal").innerHTML =
     `<span>装运 <b>${s.total}</b> / ${target} 批</span><span>早餐铺 <b>${r.stores}</b> / 3 家</span>`;
   el("#hint").textContent = !saved
@@ -203,6 +234,8 @@ function render() {
       (saved ? "进度已保存在当前浏览器。" : "当前无法保存。") +
       "</p>" +
       close() +
+      `<a class="home-return" href="${modeHref(null)}">⌂ 返回游戏首页</a>` +
+      btn("modes", "切换其他航程") +
       btn("sound", mute ? "开启音效" : "关闭音效") +
       btn("restart", "重新开始");
   if (menu === "restart")
@@ -247,7 +280,7 @@ function render() {
         ? "早餐铺不足 3 家。在住宅旁建集市，记得在热浪后恢复营业。"
         : "",
     ].join("");
-    html = `<small>潮汐　/　临湾港的六天</small><h2>${win ? "委托达成" : "委托未达成"} · ${r.lost ? "无人码头" : "夜班仍在"}</h2><div class="number">${s.total} 批 · ${r.stores} 家店</div>${last ? quotation(last) : ""}<p>${tips || (r.lost ? "无人码头每天多运 5 批，夜班撤掉后少了两家店。" : "夜班工人还在。换成无人码头，早餐街会怎样？")}</p>${rival || previous ? "<p>" + (rival || previous) + "</p>" : ""}<p>${techs[s.tech]}　·　民意 ${r.mood}%　·　目标 ${target} 批 / 3 家</p>${history.length === 6 ? btn("replay", "六日回放 · 对比平行选择", "dark") : ""}${btn("card", "保存战报 · 邀朋友挑战", "primary")}${btn("reset", "同图再试一次")}${btn("modes", "进入标准局")}`;
+    html = `<small>潮汐　/　临湾港的六天</small><h2>${win ? "委托达成" : "委托未达成"} · ${r.lost ? "无人码头" : "夜班仍在"}</h2><div class="number">${s.total} 批 · ${r.stores} 家店</div>${last ? quotation(last) : ""}<p>${tips || (r.lost ? "无人码头每天多运 5 批，夜班撤掉后少了两家店。" : "夜班工人还在。换成无人码头，早餐街会怎样？")}</p>${rival || previous ? "<p>" + (rival || previous) + "</p>" : ""}<p>${techs[s.tech]}　·　民意 ${r.mood}%　·　目标 ${target} 批 / 3 家</p>${history.length === 6 ? btn("replay", "六日回放 · 对比平行选择", "dark") : ""}${btn("card", "保存战报 · 邀朋友挑战", "primary")}${btn("reset", "同图再试一次")}<a class="home-return primary-return" href="${modeHref(0)}">进入主线 · 二十日标准局（四港区） ›</a>${btn("modes", "进入标准局")}`;
   }
   if (menu === "card") {
     if (view) view.capture();
@@ -270,6 +303,23 @@ function auto() {
   sel = -1;
 }
 document.onclick = (e) => {
+  const homeAct = (e.target as HTMLElement).closest<HTMLElement>(
+    "[data-home-act]",
+  )?.dataset.homeAct;
+  if (homeAct) {
+    sound.unlock();
+    beep("click");
+    if (homeAct === "light") {
+      document.querySelector<HTMLButtonElement>('button[aria-label="切换光照"]')?.click();
+    } else if (homeAct === "tour") {
+      if (!el("main").classList.contains("photo")) {
+        document.querySelector<HTMLButtonElement>('button[aria-label="观景模式"]')?.click();
+      }
+      const cinema = document.querySelector<HTMLButtonElement>(".cinema");
+      if (cinema && !document.querySelector(".touring")) cinema.click();
+    }
+    return;
+  }
   const id = (e.target as HTMLElement).closest("button")?.dataset.id;
   if (!id) return;
   sound.unlock();
@@ -402,7 +452,7 @@ canvas.onclick = (e) => {
   selectTile(i);
 };
 function selectTile(i: number) {
-  if (snapshot || i < 0) return;
+  if (isHome || snapshot || i < 0) return;
   if (cityPick) return cityPick(i);
   beep();
   if (i === home || i === shops) {
@@ -460,7 +510,8 @@ function frame(now: number) {
 }
 requestAnimationFrame(frame);
 let cityPick: ((i: number) => void) | undefined;
-if (Number.isInteger(mode) && mode >= 0 && mode <= 4) {
+if (isGovMode) {
+  el("#homeScreen").hidden = true;
   cityPick = governor(
     mode,
     (next, pick) => {
@@ -472,6 +523,7 @@ if (Number.isInteger(mode) && mode >= 0 && mode <= 4) {
     sound,
   );
 } else {
+  if (!isHome) recordLastMode(-1);
   auto();
   render();
 }

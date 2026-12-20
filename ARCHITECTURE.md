@@ -53,6 +53,7 @@ tsc --noEmit --strict main.ts  ->  vite build (portsim-inline-glb + vite-plugin-
 - **`1.8.0-x1.8`（远期一 · 谁能停机）产物**：新增 `shutdown.ts` 调查与证据引擎（标准局第 4/8/9/14/15/20 天全链路，旧档标 `待核实`，未查电表不剧透）及 `harbor.ts` 地块 3 三维配电室现场证据柜（`SubstationInspectionKiosk`）；`dist/index.html` 为 **`2,098,943 B`**（gzip **`684.66 kB`**，较上版 `+7.44 kB`），构建耗时 `1.04 s`。
 - **`1.8.0-x1.9`（远期四 · 谁还留在岸上）产物**：新增 `epilogues.ts` 街头尾声与四项公投次日回访引擎（《昂贵的自由》《数字附庸》，与 `t.path` 解耦、支持年鉴多地点翻阅、旧档只读回退）及 `harbor.ts` 四件微缩三维道具（`AhTangNewPriceBoard`、`PriorityPowerQueueTerminal`、`ExtensionSealSheet`、`PartitionDualGridMap`）；`dist/index.html` 为 **`2,114,948 B`**（gzip **`690.17 kB`**，较上版 `+5.51 kB`），构建耗时 `1.15 s`。
 - **`1.8.0-x1.10`（远期四 · 全六篇街头尾声闭环）产物**：补齐其余四篇街头尾声（《美丽新动物园》《玻璃全景监狱》《赛博九龙城寨》《玻璃棺里的食莲人》）、三户家庭优先路由、两列 `.pairs` 网格切换及 4 件新增三维道具（`SimulatedSeawallPod`、`PublicNoticeAndQueueDispenser`、`BlueprintCrateAndLampWall`、`LateFerryEpisodeShelter`）；`dist/index.html` 为 **`2,129,630 B`**（gzip **`695.20 kB`**，较上版 `+5.03 kB`），构建耗时 `1.04 s`。
+- **`1.8.0-x1.11`（实时三维首页航程大厅与宽屏桌面布局）产物**：新增 `home.ts`（`inspectVoyages` / `renderHomeScreen` / `renderModeMenu` / `modeHref`），将根路径 `/` 升级为全屏实时三维海港标题页与航程大厅（按用户指令由「初次直进六天」升级为「首页自选主线/序章/战役/专题/沙盒 + 继续上次航程」），并增加 `>= 980px` 宽屏左栏指挥台；`dist/index.html` 为 **`2,143,562 B`**（gzip **`699.69 kB`**，较上版 `+4.49 kB`），构建耗时 `1.07 s`。
 
 ---
 

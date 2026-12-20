@@ -867,3 +867,452 @@ main.tracking {max-width:none; min-height:0}
 .harborCard {display:block;width:100%;max-height:54dvh;object-fit:contain;user-select:auto;-webkit-touch-callout:default}
 .harborCard ~ input {width:100%;padding:8px;border:1px solid #167670;border-radius:8px;font-size:16px}
 .harborCard ~ .row button {padding:12px 9px;font-size:14px}
+
+/* ====== 1.8.0-x1.11: Live-3D Home Voyage Hub & Widescreen Desktop Layout ====== */
+main.home:not(.photo) :is(footer, #goal, #hint, .pin) {
+  display: none;
+}
+main.home.photo .home-screen {
+  display: none !important;
+}
+.home-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.home-header-actions button {
+  padding: 6px 10px;
+  font-size: 12px;
+  border-radius: 999px;
+  background: #17556812;
+  color: #164857;
+  font-weight: 600;
+  white-space: nowrap;
+}
+main.home .homeBrand h1 {
+  font-size: 18px;
+  letter-spacing: 1px;
+}
+main.home .homeBrand small {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 0.6px;
+  margin-top: 2px;
+}
+.home-screen {
+  z-index: 2;
+  background: #fffcf1;
+  color: #173f50;
+  padding: 14px 16px max(16px, env(safe-area-inset-bottom));
+  border-radius: 22px 22px 0 0;
+  box-shadow: 0 -8px 28px #0a26342e;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  max-height: 60dvh;
+}
+.sail {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  text-align: left;
+  padding: 11px 14px;
+}
+.sail small {
+  display: block;
+  font-size: 11px;
+  line-height: 1.4;
+  letter-spacing: 0.2px;
+  opacity: 0.88;
+}
+.home-hub {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.home-eyebrow {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.4px;
+  color: #1b7e81;
+  margin-bottom: 3px;
+}
+.home-hero h2 {
+  font-size: 18px;
+  line-height: 1.28;
+  color: #133c4c;
+  margin: 0 0 3px;
+}
+.home-hero p {
+  font-size: 12px;
+  line-height: 1.42;
+  color: #4d6b73;
+}
+.home-continue {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-decoration: none;
+  background: linear-gradient(125deg, #175568, #1a7a7d);
+  color: #fffaf0;
+  border-radius: 14px;
+  padding: 10px 13px;
+  box-shadow: 0 6px 18px #11435138;
+  margin-bottom: 8px;
+}
+.home-continue b {
+  display: block;
+  font-size: 14px;
+  line-height: 1.3;
+}
+.home-continue small {
+  display: block;
+  font-size: 11px;
+  color: #c8f0eb;
+  margin-top: 2px;
+}
+.home-continue span {
+  font-size: 13px;
+  font-weight: 700;
+  background: #ffbe51;
+  color: #3f2b0d;
+  border-radius: 999px;
+  padding: 6px 11px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.home-featured {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 7px;
+}
+.home-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-decoration: none;
+  border-radius: 14px;
+  padding: 10px 13px;
+  color: #163d4d;
+  border: 1px solid #dfd7c0;
+  background: #fff9ea;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+.home-card:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px #1237451e;
+}
+.home-card.featured-main {
+  background: linear-gradient(155deg, #fff6df, #fdebd0);
+  border-color: #ebb96b;
+}
+.home-card.featured-prologue {
+  background: linear-gradient(155deg, #effaf7, #e4f4f1);
+  border-color: #9ad1ca;
+}
+.home-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.home-tag {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  color: #98562b;
+  background: #ffca6a45;
+  padding: 2px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.featured-prologue .home-tag {
+  color: #136d6b;
+  background: #77d4cc38;
+}
+.home-badge {
+  font-size: 10px;
+  color: #546e75;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.home-badge.live {
+  color: #0e6f68;
+  font-weight: 700;
+}
+.home-card h3 {
+  margin: 1px 0 0;
+  font-size: 16px;
+  color: #133c4c;
+}
+.home-card p {
+  font-size: 12px;
+  line-height: 1.45;
+  color: #46636c;
+}
+.home-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 2px;
+  font-size: 11px;
+  color: #5f7880;
+}
+.home-card-foot b {
+  color: #b45828;
+  font-size: 12px;
+}
+.featured-prologue .home-card-foot b {
+  color: #14706e;
+}
+.home-section-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  color: #5a747c;
+  margin-bottom: 6px;
+}
+.home-more-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+.home-mini-card {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  text-decoration: none;
+  background: #f5f2e6;
+  border: 1px solid #e0d9c5;
+  border-radius: 12px;
+  padding: 7px 10px;
+  color: #173f50;
+  min-width: 0;
+}
+.home-mini-card:hover {
+  background: #efeadd;
+}
+.home-mini-card h4 {
+  margin: 0;
+  font-size: 13px;
+  color: #133c4c;
+}
+.home-mini-card .home-tag {
+  font-size: 9.5px;
+  color: #215b67;
+  background: #17556814;
+}
+.home-mini-card .home-badge {
+  white-space: normal;
+  line-height: 1.3;
+}
+.home-tools {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding-top: 2px;
+}
+.home-tools button {
+  padding: 10px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 12px;
+  background: #17556812;
+  color: #154958;
+  border: 1px solid #1755681f;
+}
+.home-tools button:hover {
+  background: #17556820;
+}
+.home-return {
+  display: block;
+  text-align: center;
+  text-decoration: none;
+  margin: 10px 0 6px;
+  padding: 11px 14px;
+  border-radius: 13px;
+  font-size: 13px;
+  font-weight: 700;
+  background: #17556814;
+  color: #154958;
+  border: 1px solid #17556828;
+}
+.home-return.primary-return {
+  background: linear-gradient(125deg, #ffbe51, #f3a63b);
+  color: #3f2b0d;
+  border-color: #df942b;
+}
+
+@media (max-width: 360px) {
+  .home-header-actions button {
+    padding: 5px 7px;
+    font-size: 11px;
+  }
+  main.home .homeBrand h1 {
+    font-size: 15px;
+  }
+  .home-screen {
+    padding: 12px 12px max(12px, env(safe-area-inset-bottom));
+    max-height: 64dvh;
+  }
+  .home-hero h2 {
+    font-size: 17px;
+  }
+  .home-continue {
+    padding: 10px 11px;
+  }
+  .home-continue b {
+    font-size: 13px;
+  }
+}
+
+/* Tablet / Desktop Home Screen: Full-bleed live 3D harbor + floating glass title hub */
+@media (min-width: 760px) {
+  main.home:not(.photo) {
+    max-width: none;
+    width: 100%;
+    height: 100dvh;
+    min-height: 0;
+    position: relative;
+    display: block;
+  }
+  main.home:not(.photo) section {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100dvh;
+  }
+  main.home:not(.photo) canvas {
+    inset: 0;
+    height: 100%;
+  }
+  main.home:not(.photo) header {
+    position: absolute;
+    top: 16px;
+    left: 18px;
+    width: min(468px, calc(100vw - 36px));
+    border-radius: 18px;
+    padding: 12px 16px;
+    background: #fffcf1eb;
+    backdrop-filter: blur(16px);
+    box-shadow: 0 8px 28px #0a222c38;
+    z-index: 3;
+  }
+  main.home:not(.photo) .home-screen {
+    position: absolute;
+    top: 84px;
+    left: 18px;
+    bottom: 16px;
+    max-height: none;
+    width: min(468px, calc(100vw - 36px));
+    border-radius: 22px;
+    padding: 15px 18px;
+    background: #fffcf1ed;
+    backdrop-filter: blur(18px);
+    border: 1px solid #fffdf5c0;
+    box-shadow: 0 14px 40px #0a222c3d;
+    z-index: 2;
+  }
+  main.home:not(.photo) aside {
+    right: 18px;
+    bottom: 18px;
+  }
+  main.home:not(.photo) .lighting {
+    left: calc(50% + 220px);
+    max-width: calc(100vw - 520px);
+  }
+}
+
+/* Mac mini Widescreen Desktop Command Layout for In-Game Modes */
+@media (min-width: 980px) {
+  main:not(.photo):not(.replaying):not(.home):not(.visiting):not(.tracking) {
+    max-width: none;
+    width: 100%;
+    height: 100dvh;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 420px 1fr;
+    grid-template-rows: auto 1fr;
+    background: #123847;
+    box-shadow: none;
+  }
+  main:not(.photo):not(.replaying):not(.home):not(.visiting):not(.tracking) header {
+    grid-column: 1;
+    grid-row: 1;
+    border-radius: 0;
+    border-right: 1px solid #dfd8c2;
+    border-bottom: 1px solid #eae3cf;
+    box-shadow: none;
+    padding: 16px 20px 14px;
+  }
+  main:not(.photo):not(.replaying):not(.home):not(.visiting):not(.tracking) footer {
+    grid-column: 1;
+    grid-row: 2;
+    border-radius: 0;
+    border-right: 1px solid #dfd8c2;
+    box-shadow: none;
+    overflow-y: auto;
+    padding: 16px 20px 22px;
+  }
+  main:not(.photo):not(.replaying):not(.home):not(.visiting):not(.tracking) section {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    height: 100dvh;
+    min-height: 0;
+  }
+  main:not(.photo):not(.replaying):not(.home):not(.visiting):not(.tracking) canvas {
+    inset: 0;
+    height: 100%;
+  }
+  main:not(.photo):not(.replaying):not(.home):not(.visiting):not(.tracking) #goal {
+    top: 16px;
+  }
+  main:not(.photo):not(.replaying):not(.home):not(.visiting):not(.tracking) #hint {
+    bottom: 16px;
+  }
+  main:not(.photo):not(.replaying):not(.home):not(.visiting):not(.tracking) aside {
+    right: 16px;
+    bottom: 16px;
+  }
+  /* Full-screen harbor during post-vote street visit & citizen follow tracking */
+  main.visiting:not(.photo),
+  main.tracking:not(.photo) {
+    max-width: none;
+    width: 100%;
+    height: 100dvh;
+    min-height: 0;
+    position: relative;
+    display: block;
+    box-shadow: none;
+  }
+  main.visiting:not(.photo) section,
+  main.tracking:not(.photo) section {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100dvh;
+  }
+  main.visiting:not(.photo) canvas,
+  main.tracking:not(.photo) canvas {
+    inset: 0;
+    height: 100%;
+  }
+  main.visiting:not(.photo) footer {
+    position: absolute;
+    left: 50%;
+    bottom: 16px;
+    transform: translateX(-50%);
+    width: min(560px, calc(100vw - 32px));
+    border-radius: 22px;
+    box-shadow: 0 10px 32px #081e2852;
+    z-index: 2;
+  }
+  main.visiting:not(.photo) #hint {
+    bottom: 128px;
+  }
+}

@@ -1164,3 +1164,53 @@ test("多篇尾声并存时三户家庭优先路由准确，两列网格渲染�
   assert.equal(computeEpilogueVisual(multi, 1)?.digitalVassal, true);
   assert.equal(computeEpilogueVisual(multi, 1)?.lotusInGlass, false);
 });
+
+import { inspectVoyages, modeHref, renderModeMenu } from "./home.ts";
+function makeMemoryStorage(initial = {}) {
+  const map = new Map(Object.entries(initial));
+  return {
+    get length() { return map.size; },
+    clear() { map.clear(); },
+    getItem(k) { return map.has(k) ? map.get(k) : null; },
+    key(i) { return [...map.keys()][i] ?? null; },
+    removeItem(k) { map.delete(k); },
+    setItem(k, v) { map.set(k, String(v)); },
+  };
+}
+
+test("首页航程检测准确识别六种模式存档进度与「继续上次航程」，且不改写存档 JSON", () => {
+  const empty = inspectVoyages(makeMemoryStorage());
+  assert.equal(empty.items.length, 6);
+  assert.equal(empty.continueVoyage, null);
+  assert.equal(empty.items.find((v) => v.mode === 0)?.badge, "新航程 · 完整主线");
+  assert.equal(empty.items.find((v) => v.mode === -1)?.badge, "新航程 · 入门切片");
+
+  const stdSave = JSON.stringify({ c: { day: 7, used: -1, final: -1, log: [{ day: 1 }] } });
+  const sixSave = JSON.stringify({ s: { day: 7, action: -1, total: 86 }, history: [1, 2, 3, 4, 5, 6] });
+  const campSave = JSON.stringify({ c: { day: 4, chapter: 2, used: -1, final: -1, log: [] } });
+  const mem = makeMemoryStorage({
+    "portsim-city-1-0": stdSave,
+    "portsim-v1": sixSave,
+    "portsim-city-1-3": campSave,
+    "portsim-last-mode": "0",
+  });
+  const rep = inspectVoyages(mem);
+  assert.equal(rep.continueVoyage?.mode, 0);
+  assert.equal(rep.items.find((v) => v.mode === 0)?.badge, "进行中 · 第 7 / 20 天");
+  assert.equal(rep.items.find((v) => v.mode === -1)?.badge, "已通关 · 86 批");
+  assert.equal(rep.items.find((v) => v.mode === 3)?.badge, "第 3/4 章 · 第 4/10 天");
+  assert.equal(mem.getItem("portsim-city-1-0"), stdSave);
+  assert.equal(mem.getItem("portsim-v1"), sixSave);
+});
+
+test("模式切换菜单保留 6 个 .sail 顺序及返回首页入口，modeHref 保留调试参数", () => {
+  const html = renderModeMenu(makeMemoryStorage({ "portsim-city-1-0": JSON.stringify({ c: { day: 12, final: -1, log: [] } }) }));
+  const sails = [...html.matchAll(/class="sail"/g)];
+  assert.equal(sails.length, 6);
+  assert.match(html, /进行中 · 第 12 \/ 20 天/);
+  assert.match(html, /class="home-return"/);
+  assert.equal(modeHref(-1, "?shop=fail", "/dist/index.html"), "?shop=fail&mode=-1");
+  assert.equal(modeHref(0, "?mode=-1&landmarks=fail", "/dist/index.html"), "?mode=0&landmarks=fail");
+  assert.equal(modeHref(null, "?mode=0", "/dist/index.html"), "index.html");
+  assert.equal(modeHref(null, "?mode=0&shop=fail", "/dist/index.html"), "?shop=fail");
+});

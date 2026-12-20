@@ -130,7 +130,10 @@ try {
   await p.getByLabel("关闭光照设置", { exact: true }).click();
   console.log("UI toggle verified (4 shops + stalls, save untouched)");
 
-  // --- Scenario 1: Day 1 build compute station at tile 6 (4 open, dock workers) ---
+  // --- Scenario 1: Enter 6-day prologue from Home Screen & build compute station at tile 6 (4 open, dock workers) ---
+  await p.locator('[data-home-mode="-1"]').click();
+  await p.locator('[data-id="suggest"]').waitFor({ state: "visible" });
+  await waitShopStatus(p, "ready");
   await p.locator('[data-id="suggest"]').click();
   await p.locator('[data-id="build"]').click();
   await p.locator('[data-id="undo"]').click();
@@ -311,7 +314,7 @@ try {
   });
   const failPageErrors = [];
   pFail.on("pageerror", (e) => failPageErrors.push(e.message));
-  await pFail.goto(distUrl + "?shop=fail");
+  await pFail.goto(distUrl + "?mode=-1&shop=fail");
   await pFail.locator("[data-tile]").first().waitFor({ state: "attached" });
   const failSt = await waitShopStatus(pFail, "fallback");
   assert.equal(failSt.status, "fallback");

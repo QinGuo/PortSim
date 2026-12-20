@@ -6,6 +6,7 @@ import {
   renderDossierModal,
   renderFollowupCard,
 } from "./shutdown.ts";
+import { modeHref, recordLastMode, renderModeMenu } from "./home.ts";
 import {
   evaluateEpilogues,
   renderEpilogueModal,
@@ -63,20 +64,14 @@ const row = (a: string, b: string) =>
 const line = (name: string, text: string) =>
   `<blockquote><strong>${name}</strong>${text}</blockquote>`;
 const signed = (n: number) => (n > 0 ? "+" + n : String(n));
-export const modeMenu = () =>
-  `<small>PORTSIM　/　临湾市</small><h2>选择航程</h2><p>各模式独立存档，点击可续玩。</p>` +
-  ["临湾港的六天", ...modes]
-    .map(
-      (name, i) =>
-        `<a class="sail" href="?mode=${i - 1}">${name}<small>${["6 天 · 入门", "20 天 · 城市与文明", "8 天 · 守住医院", "8 天 · 分享红利", "4 章 · 每章 10 天", "不限天数"][i]}</small></a>`,
-    )
-    .join("");
+export const modeMenu = () => renderModeMenu();
 const seed = () => Math.floor(Math.random() * 100000) + 1;
 export function governor(
   mode: number,
   display: (state: State, sel: number) => void,
   audio: ReturnType<typeof import("./audio").createAudio>,
 ) {
+  recordLastMode(mode);
   const key = "portsim-city-1-" + mode;
   let c = newCity(mode, seed()),
     area = 0,
@@ -411,6 +406,7 @@ export function governor(
       html =
         title("执政官办公室") +
         recap +
+        `<a class="home-return" href="${modeHref(null)}">⌂ 返回游戏首页</a>` +
         button("modes", "切换模式") +
         button("intro", "查看委托") +
         (mode === 4

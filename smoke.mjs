@@ -23,6 +23,10 @@ try {
   await p.goto(
     web ? "https://play.test/" : pathToFileURL("dist/index.html").href,
   );
+  await p.locator("#homeScreen").waitFor({ state: "visible" });
+  assert.match(await p.locator("#homeScreen").innerText(), /二十日标准局/);
+  await p.locator('[data-home-mode="-1"]').click();
+  await p.locator('[data-id="suggest"]').waitFor({ state: "visible" });
   const click = (id) => p.locator('[data-id="' + id + '"]').click();
   const take = async (i) => {
     await p.locator('[data-tile="' + i + '"]').tap();
