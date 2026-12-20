@@ -6,6 +6,13 @@ import {
   renderDossierModal,
   renderFollowupCard,
 } from "./shutdown.ts";
+import {
+  evaluateEpilogues,
+  renderEpilogueModal,
+  renderEpiloguePreview,
+  renderPreVoteStakeCard,
+  renderYearbookEpilogueSection,
+} from "./epilogues.ts";
 import { voices, petitions, respond } from "./council.ts";
 import { hearing } from "./council-view.ts";
 import { projectFamilies, households, net } from "./families.ts";
@@ -79,6 +86,7 @@ export function governor(
     preview = -1,
     member = 0,
     recordDay = 0,
+    epiloguePick = -1,
     muted = false,
     saved = true,
     undo: City | null = null;
@@ -120,6 +128,10 @@ export function governor(
       .join("<br>");
     const families =
       mode === 0 ? (done ? last?.families : projectFamilies(c, r)) : undefined;
+    const epEval =
+      mode === 0 && c.final >= 0
+        ? evaluateEpilogues(c, member, epiloguePick)
+        : null;
     const canFollow = !!document.querySelector("section.three");
     const account =
       c.log.find((l) => l.day === recordDay)?.families?.[member] ??
@@ -253,8 +265,13 @@ export function governor(
     get("main").classList.toggle("visiting", visiting);
     if (visiting) {
       const dawn = morning(c);
+      const epCue = epEval?.active
+        ? ` · 街头留痕：《${epEval.active.title}》${epEval.active.objectName}`
+        : epEval?.resolutionVisit
+          ? ` · ${epEval.resolutionVisit.lens}`
+          : "";
       get("#goal").textContent = "公投次日 · " + finalOptions[c.final];
-      get("#hint").textContent = "实体街区预计营业 " + dawn.stores + " 家";
+      get("#hint").textContent = "实体街区预计营业 " + dawn.stores + " 家" + epCue;
       get("footer").innerHTML =
         '<div class="wards">' +
         areas
@@ -263,8 +280,12 @@ export function governor(
         "</div>" +
         row(
           "留在实体城市 " + dawn.stays + "% · 供能 " + dawn.service + "%",
-          (mode === 0 ? button("dossier", "停机卷宗") : "") +
-            button("result", "返回结局", "dark"),
+          (mode === 0
+            ? button(
+                "epilogue",
+                epEval?.active ? "尾声 · " + epEval.active.title : "次日回访",
+              ) + button("dossier", "停机卷宗")
+            : "") + button("result", "返回结局", "dark"),
         );
     }
     const policy = (k: number) =>
@@ -725,6 +746,7 @@ export function governor(
         (mode === 0 && c.day >= 8
           ? button("dossier", "《谁能停机》调查卷宗")
           : "") +
+        (epEval ? renderYearbookEpilogueSection(c, epEval) : "") +
         recap +
         "<p>科技 · " +
         (c.tech.map((i) => technologies[i][0]).join("、") || "第 3 天解锁") +
@@ -758,6 +780,8 @@ export function governor(
           .join("");
     if (page === "dossier" && mode === 0)
       html = renderDossierModal(c, area);
+    if (page === "epilogue" && mode === 0 && epEval)
+      html = renderEpilogueModal(c, epEval);
     if (page === "issue" && ask) {
       html =
         title(ask.lines[0]) +
@@ -827,6 +851,7 @@ export function governor(
         factions.map((n, i) => row(n, "<b>" + t.votes[i] + "%</b>")).join("") +
         line("老周", "我替这座城上了三十年夜班。现在我想休息，你为什么不许？") +
         line("渡轮乘客", "我投了反对票。明天早上，渡轮还开吗？") +
+        (mode === 0 ? renderPreVoteStakeCard(c) : "") +
         (mode === 0 ? button("dossier", "《谁能停机》调查卷宗", "dark") : "") +
         finalOptions
           .map((a, i) =>
@@ -862,6 +887,7 @@ export function governor(
         ) +
         recap +
         `<p>托管支持率 ${t.support}% · ${c.final < 2 ? ((c.final === 0) === t.support >= 50 ? "尊重多数选择" : "推翻多数选择") : "保留协商"}</p>` +
+        (epEval ? renderEpiloguePreview(epEval) : "") +
         (mode === 3 && t.score && c.chapter < 3
           ? button("chapter", "进入下一城", "primary")
           : "") +
@@ -872,6 +898,14 @@ export function governor(
             ) + button("again", "从第一章重新远航")
           : "") +
         button("visit", "重返街头 · 公投次日", "primary") +
+        (epEval
+          ? button(
+              "epilogue",
+              epEval.active
+                ? "街头尾声 · 《" + epEval.active.title + "》"
+                : "公投次日回访手记",
+            )
+          : "") +
         (mode === 0 ? button("dossier", "《谁能停机》调查卷宗") : "") +
         (families ? button("people", "三户人家 · 二十天手记") : "") +
         button("log", "回看年鉴") +
@@ -918,6 +952,7 @@ export function governor(
       page = "council";
     } else if (cmd === "family" || cmd === "switchFamily") {
       member = id;
+      epiloguePick = -1;
       if (cmd === "family") recordDay = 0;
       page = "family";
     } else if (cmd === "record") {
@@ -959,6 +994,7 @@ export function governor(
       area = 0;
       layer = 0;
       selected = -1;
+      epiloguePick = -1;
       page = "intro";
     } else if (cmd === "preview") {
       preview = id;
@@ -1043,8 +1079,22 @@ export function governor(
       c = decide(c, id);
       page = "";
       undo = null;
+    } else if (cmd === "epilogue" && mode === 0) {
+      page = "epilogue";
+    } else if ((cmd === "pickEpilogue" || cmd === "openEpilogue") && mode === 0) {
+      epiloguePick = id;
+      page = "epilogue";
+    } else if (cmd === "visitObject" && mode === 0) {
+      const target = evaluateEpilogues(c, member, epiloguePick).active;
+      if (target) {
+        area = target.area;
+        selected = target.lot;
+      }
+      layer = 0;
+      page = "visit";
     } else if (cmd === "end") {
       c = ratify(c, id);
+      epiloguePick = -1;
       page = "result";
       audio.play("win");
     } else if (cmd === "next") {

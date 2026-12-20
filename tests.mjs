@@ -847,3 +847,172 @@ test("调查线严格隔离于标准局 mode=0，其他模式与 3D 状态机准
   assert.equal(computeShutdownVisual(after, 0).stage, "isolated_safe");
   assert.equal(computeShutdownVisual(after, 0).sealKind, "audit");
 });
+
+import {
+  evaluateEpilogues,
+  computeEpilogueVisual,
+  renderEpilogueModal,
+  renderYearbookEpilogueSection,
+  renderPreVoteStakeCard,
+} from "./epilogues.ts";
+
+test("相同发展方向（t.path）因真实经历不同，可分别触发《昂贵的自由》《数字附庸》或均不触发", () => {
+  // All three cities follow 共享繁荣 (laws[1]+laws[2] dominate route score), proving zero 1:1 coupling with t.path.
+  const aRaw = finishCity(newCity(0, 17), (c) => {
+    if (c.day === 1) {
+      c.cash = 600;
+      c.grid[3] = 3;
+      c.laws[1] = true;
+      c.laws[2] = true;
+      c.laws[8] = true;
+      c.laws[7] = true;
+    }
+  });
+  const cityA = ratify(aRaw, 2);
+
+  // Run B: no island grid + ordinary external cloud + Day 8 优先港口 / 批准托管
+  const bRaw = finishCity(newCity(0, 17), (c) => {
+    if (c.day === 1) {
+      c.cash = 600;
+      c.laws[1] = true;
+      c.laws[2] = true;
+      c.contracts = [0, 1, 0];
+    }
+  });
+  const cityB = ratify({ ...bRaw, decisions: [bRaw.decisions[0], 1, bRaw.decisions[2], bRaw.decisions[3], bRaw.decisions[4]] }, 1);
+
+  // Run C: local island grid without 迁移与退出, no ordinary contract, no lost priority
+  const cRaw = finishCity(newCity(0, 17), (c) => {
+    if (c.day === 1) {
+      c.cash = 600;
+      c.grid[3] = 3;
+      c.laws[1] = true;
+      c.laws[2] = true;
+      c.laws[7] = true;
+    }
+  });
+  const cityC = ratify(cRaw, 1);
+
+  // All three converge on the exact same development path (共享繁荣)
+  assert.equal(tally(cityA).path, "共享繁荣");
+  assert.equal(tally(cityB).path, "共享繁荣");
+  assert.equal(tally(cityC).path, "共享繁荣");
+
+  const evA = evaluateEpilogues(cityA, 1);
+  const evB = evaluateEpilogues(cityB, 2);
+  const evC = evaluateEpilogues(cityC, 1);
+  assert.deepEqual(evA.list.map((e) => e.id), ["costly_freedom"]);
+  assert.deepEqual(evB.list.map((e) => e.id), ["digital_vassal"]);
+  assert.deepEqual(evC.list, []);
+  assert.equal(evC.active, null);
+  assert.match(renderEpilogueModal(cityC, evC), /没有触发/);
+  assert.match(renderPreVoteStakeCard(aRaw), /同意托管者/);
+  assert.match(renderPreVoteStakeCard(aRaw), /反对者仍依赖/);
+});
+
+test("多篇尾声同时成立时按回访家庭优先选择，年鉴支持翻看且每段可追溯至决定与结果", () => {
+  const raw = finishCity(newCity(0, 19), (c) => {
+    if (c.day === 1) {
+      c.grid[3] = 3; // Old Harbor island grid
+      c.grid[12] = 4; // District 1 (学园湾) university with NO island grid
+      c.laws[8] = true; // 迁移与退出
+      c.contracts = [0, 1, 0]; // ordinary public cloud contract
+      c.cash = 500;
+    }
+  });
+  // Simulate Day 14 continuing to run externally (distinct from safe stop) while keeping District 0 island + exit
+  const both = ratify({ ...raw, decisions: [raw.decisions[0], 1, raw.decisions[2], 1, raw.decisions[4]] }, 2);
+  const evAhTang = evaluateEpilogues(both, 1);
+  const evLinLan = evaluateEpilogues(both, 2);
+  assert.equal(evAhTang.list.length, 2);
+  assert.equal(evAhTang.primary?.id, "costly_freedom");
+  assert.equal(evLinLan.primary?.id, "digital_vassal");
+  assert.equal(evLinLan.primary?.area, 1);
+  assert.equal(evLinLan.primary?.lot, 0);
+  // Every epilogue traces to concrete decisions & settled metrics
+  for (const ep of evAhTang.list) {
+    assert.equal(ep.paragraphs.length, 3);
+    assert.equal(ep.traces.length, 3);
+    for (const tr of ep.traces) {
+      assert.ok(tr.decision.length > 4 && tr.result.length > 4);
+    }
+  }
+  const yb = renderYearbookEpilogueSection(both, evAhTang);
+  assert.match(yb, /昂贵的自由/);
+  assert.match(yb, /数字附庸/);
+  assert.match(yb, /openEpilogue0/);
+  assert.match(yb, /openEpilogue1/);
+  // 3D visual flags isolate per district
+  assert.equal(computeEpilogueVisual(both, 0)?.costlyFreedom, true);
+  assert.equal(computeEpilogueVisual(both, 0)?.digitalVassal, false);
+  assert.equal(computeEpilogueVisual(both, 1)?.costlyFreedom, false);
+  assert.equal(computeEpilogueVisual(both, 1)?.digitalVassal, true);
+  assert.equal(computeEpilogueVisual(both, 0)?.extensionSeal, true);
+});
+
+test("旧版存档缺失 families 记录时回退现行结局且不补写尾声、不改写存档", () => {
+  const full = ratify(
+    finishCity(newCity(0, 23), (c) => {
+      if (c.day === 1) c.grid[3] = 3;
+      if (c.day === 2) {
+        c.laws[8] = true;
+        c.laws[7] = true;
+      }
+    }),
+    1,
+  );
+  const old = JSON.parse(JSON.stringify(full));
+  for (const row of old.log) {
+    delete row.families;
+    delete row.evidence;
+  }
+  const snapshot = JSON.stringify(old);
+  const ev = evaluateEpilogues(old, 1);
+  assert.equal(ev.isLegacySave, true);
+  assert.deepEqual(ev.list, []);
+  assert.equal(ev.active, null);
+  assert.ok(ev.resolutionVisit);
+  assert.match(renderEpilogueModal(old, ev), /旧版存档/);
+  assert.equal(JSON.stringify(old), snapshot);
+});
+
+test("四项公投决议均提供明确区分实际账目与次日估算的回访卡，且尾声严格隔离于 mode=0", () => {
+  const base = finishCity(newCity(0, 29), (c) => {
+    if (c.day === 1) {
+      c.grid[3] = 3;
+      c.grid[15] = 3; // second island for 分区共存
+      c.laws[8] = true;
+      c.cash = 600;
+    }
+  });
+  const beforeVotes = tally(base).votes;
+  const beforeEcon = economy(base).budget;
+  const titles = new Set();
+  const lenses = new Set();
+  for (const opt of [0, 1, 2, 3]) {
+    const done = ratify(structuredClone(base), opt);
+    const ev = evaluateEpilogues(done, 1);
+    const rv = ev.resolutionVisit;
+    assert.ok(rv);
+    titles.add(rv.title);
+    lenses.add(rv.lens);
+    assert.match(rv.settledLedger, /二十日实际账目/);
+    assert.match(rv.morningProjection, /公投次日估算/);
+    const dawn = morning(done);
+    assert.ok(rv.morningProjection.includes(`${dawn.stays}%`));
+    assert.ok(rv.morningProjection.includes(`${dawn.service}%`));
+    assert.equal(computeEpilogueVisual(done, 0)?.partitionMap, opt === 3);
+    assert.equal(computeEpilogueVisual(done, 0)?.extensionSeal, opt === 2);
+  }
+  assert.equal(titles.size, 4);
+  assert.equal(lenses.size, 4);
+  assert.deepEqual(tally(base).votes, beforeVotes);
+  assert.equal(economy(base).budget, beforeEcon);
+  // Strictly isolated to mode=0 post-vote
+  assert.equal(computeEpilogueVisual(base, 0), undefined);
+  for (const mode of [1, 2, 3, 4]) {
+    const cm = newCity(mode, 7);
+    assert.equal(computeEpilogueVisual(cm, 0), undefined);
+    assert.equal(surface(cm, 0).city.epilogue, undefined);
+  }
+});

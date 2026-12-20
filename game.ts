@@ -40,6 +40,7 @@ export function start() {
           links: [number, number, number][];
           marks: string[];
           shutdown?: import("./shutdown.ts").ShutdownVisualState;
+          epilogue?: import("./epilogues.ts").EpilogueVisualState;
         },
     day: 1,
     cash: 320,

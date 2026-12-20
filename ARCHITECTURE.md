@@ -51,6 +51,7 @@ tsc --noEmit --strict main.ts  ->  vite build (portsim-inline-glb + vite-plugin-
 - **`1.8.0-x1.6`（微缩画质登顶专项）产物**：升级 `harbor_landmarks.glb` 至 **5 地标倒角 + 烘焙 AO 合集（`276,464 B` / `270.0 KiB`，24 节点 / 0 images，含八角滨海亭 `Landmark_Pavilion`）**，运行时程序化合成 **`512×512` `microDetailTex`**（`0 B` 包体增量，`+1.33 MB` VRAM）；`dist/index.html` 为 **`2,055,514 B`**（gzip **`667.89 kB`**），构建耗时 `1.05 s`。
 - **`1.8.0-x1.7`（WebGL 2 极限与全硬件自适应护航）产物**：新增 `trim-atlas.ts`（离线合成 `1024×1024` 含 mipmap 的 **`S3TC/DXT5`** 四带建筑图集，实机显存 `1.33 MB`，移动端/无 `s3tc` 回退 `RGBA8_512` `1.33 MB`），扩展四档画质（`节能 / 均衡 / 高画质 / 极致`）与自动降档看门狗，启用 `HalfFloat 2×/4× MSAA`、半分辨率双边 GTAO + 10 步接触阴影及比尔-朗伯透明浅海折射；`dist/index.html` 为 **`2,080,021 B`**（gzip **`677.22 kB`**，较上版仅 `+9.33 kB`），构建耗时 `1.02 s`。
 - **`1.8.0-x1.8`（远期一 · 谁能停机）产物**：新增 `shutdown.ts` 调查与证据引擎（标准局第 4/8/9/14/15/20 天全链路，旧档标 `待核实`，未查电表不剧透）及 `harbor.ts` 地块 3 三维配电室现场证据柜（`SubstationInspectionKiosk`）；`dist/index.html` 为 **`2,098,943 B`**（gzip **`684.66 kB`**，较上版 `+7.44 kB`），构建耗时 `1.04 s`。
+- **`1.8.0-x1.9`（远期四 · 谁还留在岸上）产物**：新增 `epilogues.ts` 街头尾声与四项公投次日回访引擎（《昂贵的自由》《数字附庸》，与 `t.path` 解耦、支持年鉴多地点翻阅、旧档只读回退）及 `harbor.ts` 四件微缩三维道具（`AhTangNewPriceBoard`、`PriorityPowerQueueTerminal`、`ExtensionSealSheet`、`PartitionDualGridMap`）；`dist/index.html` 为 **`2,114,948 B`**（gzip **`690.17 kB`**，较上版 `+5.51 kB`），构建耗时 `1.15 s`。
 
 ---
 

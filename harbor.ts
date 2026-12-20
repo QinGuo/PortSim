@@ -439,7 +439,117 @@ export function harbor(canvas: HTMLCanvasElement) {
     auditSealPlaque,
     manualWrenchRack,
   );
+  // Post-vote Resolution Prop: Stamped short-term contract sheet pressed over unbroken meter seal (延期谈判).
+  const extensionSealSheet = new T.Group();
+  extensionSealSheet.name = "ExtensionSealSheet";
+  extensionSealSheet.position.set(-0.11, 0.56, 0.215);
+  extensionSealSheet.visible = false;
+  const exPaper = new T.Mesh(new T.BoxGeometry(0.16, 0.13, 0.014), kCream);
+  const exHeader = new T.Mesh(new T.BoxGeometry(0.13, 0.025, 0.018), kTeal);
+  exHeader.position.y = 0.04;
+  const exStamp = new T.Mesh(new T.CylinderGeometry(0.028, 0.028, 0.018, 12), new T.MeshStandardMaterial({ color: 0xc93b2b, roughness: 0.55 }));
+  exStamp.rotation.x = Math.PI / 2;
+  exStamp.position.set(0.035, -0.025, 0.006);
+  extensionSealSheet.add(exPaper, exHeader, exStamp);
+  kiosk.add(extensionSealSheet);
   scene.add(kiosk);
+
+  // 3D Street Epilogue Prop A: 《昂贵的自由》 Ah Tang's new price board & old meal-voucher drawer box.
+  const epWood = new T.MeshStandardMaterial({ color: 0x8f5f3b, roughness: 0.72 });
+  const epCoral = new T.MeshStandardMaterial({ color: coral, roughness: 0.48 });
+  const epSlate = new T.MeshStandardMaterial({ color: 0x26323f, roughness: 0.62 });
+  const epPaper = new T.MeshStandardMaterial({ color: 0xfbf4e4, roughness: 0.85 });
+  const costlyFreedomProp = new T.Group();
+  costlyFreedomProp.name = "AhTangNewPriceBoard";
+  costlyFreedomProp.position.set(-2.52, 0.062, -2.34);
+  costlyFreedomProp.visible = false;
+  const aFront = new T.Mesh(new T.BoxGeometry(0.28, 0.42, 0.032), epWood);
+  aFront.position.set(0, 0.21, 0.05);
+  aFront.rotation.x = -0.18;
+  aFront.castShadow = aFront.receiveShadow = true;
+  const aBack = new T.Mesh(new T.BoxGeometry(0.28, 0.42, 0.032), epWood);
+  aBack.position.set(0, 0.21, -0.05);
+  aBack.rotation.x = 0.18;
+  aBack.castShadow = aBack.receiveShadow = true;
+  const aBoard = new T.Mesh(new T.BoxGeometry(0.23, 0.30, 0.016), epPaper);
+  aBoard.position.set(0, 0.23, 0.068);
+  aBoard.rotation.x = -0.18;
+  const aHeader = new T.Mesh(new T.BoxGeometry(0.24, 0.06, 0.022), epCoral);
+  aHeader.position.set(0, 0.35, 0.050);
+  aHeader.rotation.x = -0.18;
+  const aLine1 = new T.Mesh(new T.BoxGeometry(0.16, 0.02, 0.020), epSlate);
+  aLine1.position.set(-0.01, 0.26, 0.068);
+  aLine1.rotation.x = -0.18;
+  const aLine2 = new T.Mesh(new T.BoxGeometry(0.14, 0.02, 0.020), epSlate);
+  aLine2.position.set(-0.02, 0.20, 0.079);
+  aLine2.rotation.x = -0.18;
+  const aHingeL = new T.Mesh(new T.BoxGeometry(0.035, 0.025, 0.05), kBrass);
+  aHingeL.position.set(-0.10, 0.42, 0);
+  const aHingeR = new T.Mesh(new T.BoxGeometry(0.035, 0.025, 0.05), kBrass);
+  aHingeR.position.set(0.10, 0.42, 0);
+  // Compact wooden drawer box containing stacked old-price meal vouchers beside the A-frame.
+  const vBox = new T.Mesh(new T.BoxGeometry(0.22, 0.10, 0.16), epWood);
+  vBox.position.set(0.29, 0.05, 0.02);
+  vBox.castShadow = vBox.receiveShadow = true;
+  const vDrawer = new T.Mesh(new T.BoxGeometry(0.18, 0.065, 0.10), new T.MeshStandardMaterial({ color: 0xa9744d, roughness: 0.68 }));
+  vDrawer.position.set(0.29, 0.048, 0.075);
+  const vKnob = new T.Mesh(new T.SphereGeometry(0.016, 8, 6), kBrass);
+  vKnob.position.set(0.29, 0.048, 0.132);
+  const vCoupons = new T.Mesh(new T.BoxGeometry(0.12, 0.022, 0.07), epPaper);
+  vCoupons.position.set(0.29, 0.088, 0.065);
+  costlyFreedomProp.add(aFront, aBack, aBoard, aHeader, aLine1, aLine2, aHingeL, aHingeR, vBox, vDrawer, vKnob, vCoupons);
+  scene.add(costlyFreedomProp);
+
+  // 3D Street Epilogue Prop B: 《数字附庸》 priority-power application terminal & queue-ticket printer.
+  const digitalVassalProp = new T.Group();
+  digitalVassalProp.name = "PriorityPowerQueueTerminal";
+  digitalVassalProp.position.set(1.34, 0.062, -2.38);
+  digitalVassalProp.visible = false;
+  const dvBase = new T.Mesh(new T.BoxGeometry(0.42, 0.07, 0.34), kSlate);
+  dvBase.position.y = 0.035;
+  dvBase.castShadow = dvBase.receiveShadow = true;
+  const dvPost = new T.Mesh(new T.BoxGeometry(0.32, 0.56, 0.24), epSlate);
+  dvPost.position.y = 0.35;
+  dvPost.castShadow = dvPost.receiveShadow = true;
+  const dvCap = new T.Mesh(new T.BoxGeometry(0.36, 0.05, 0.28), kTeal);
+  dvCap.position.y = 0.65;
+  const dvScreen = new T.Mesh(new T.BoxGeometry(0.22, 0.16, 0.02), new T.MeshBasicMaterial({ color: 0x3ec5c0 }));
+  dvScreen.position.set(0, 0.49, 0.125);
+  const dvSlot = new T.Mesh(new T.BoxGeometry(0.18, 0.032, 0.04), kSlate);
+  dvSlot.position.set(0, 0.32, 0.13);
+  const vassalSlipPivot = new T.Group();
+  vassalSlipPivot.position.set(0, 0.315, 0.148);
+  const vassalSlip = new T.Mesh(new T.BoxGeometry(0.13, 0.21, 0.008), epPaper);
+  vassalSlip.position.set(0, -0.105, 0.02);
+  vassalSlipPivot.add(vassalSlip);
+  const vassalLampMat = new T.MeshBasicMaterial({ color: 0x22efea });
+  const dvLamp = new T.Mesh(new T.CylinderGeometry(0.042, 0.048, 0.08, 10), vassalLampMat);
+  dvLamp.position.set(0.10, 0.71, 0);
+  digitalVassalProp.add(dvBase, dvPost, dvCap, dvScreen, dvSlot, vassalSlipPivot, dvLamp);
+  scene.add(digitalVassalProp);
+
+  // Post-vote Resolution Prop: Dual overlapping grid maps at ferry pier apron (分区共存).
+  const partitionMapStand = new T.Group();
+  partitionMapStand.name = "PartitionDualGridMap";
+  partitionMapStand.position.set(0.68, 0.062, 5.56);
+  partitionMapStand.visible = false;
+  const pmLegL = new T.Mesh(new T.BoxGeometry(0.04, 0.56, 0.04), kSlate);
+  pmLegL.position.set(-0.24, 0.28, 0);
+  const pmLegR = new T.Mesh(new T.BoxGeometry(0.04, 0.56, 0.04), kSlate);
+  pmLegR.position.set(0.24, 0.28, 0);
+  const pmFrame = new T.Mesh(new T.BoxGeometry(0.58, 0.36, 0.04), kCream);
+  pmFrame.position.set(0, 0.44, 0);
+  pmFrame.castShadow = true;
+  const pmMapA = new T.Mesh(new T.BoxGeometry(0.26, 0.24, 0.015), kOrange);
+  pmMapA.position.set(-0.08, 0.44, 0.022);
+  const pmMapB = new T.Mesh(new T.BoxGeometry(0.26, 0.24, 0.015), new T.MeshStandardMaterial({ color: 0x22b8cf, roughness: 0.4, transparent: true, opacity: 0.78 }));
+  pmMapB.position.set(0.08, 0.44, 0.032);
+  const pmCardPost = new T.Mesh(new T.BoxGeometry(0.08, 0.28, 0.08), kTeal);
+  pmCardPost.position.set(0.40, 0.14, 0.04);
+  const pmCardPad = new T.Mesh(new T.BoxGeometry(0.11, 0.025, 0.11), kBrass);
+  pmCardPad.position.set(0.40, 0.29, 0.04);
+  partitionMapStand.add(pmLegL, pmLegR, pmFrame, pmMapA, pmMapB, pmCardPost, pmCardPad);
+  scene.add(partitionMapStand);
   const parent = canvas.parentElement!;
   const lots = Array.from({ length: 12 }, (_, i) => {
     const btn = document.createElement("button");
@@ -1107,6 +1217,30 @@ export function harbor(canvas: HTMLCanvasElement) {
       sealKind: sd?.sealKind ?? "none",
       rosterPosted: sd?.rosterPosted ?? false,
       sharedWarning: sd?.sharedWarning ?? false,
+    };
+    const ep = s.city?.epilogue;
+    costlyFreedomProp.visible = !!ep?.costlyFreedom;
+    digitalVassalProp.visible = !!ep?.digitalVassal;
+    extensionSealSheet.visible = !!ep?.extensionSeal;
+    partitionMapStand.visible = !!ep?.partitionMap;
+    if (ep?.digitalVassal) {
+      const vl = ep.vassalLot;
+      digitalVassalProp.position.set(
+        4 * ((vl % 4) - 1.5) + 1.34,
+        0.062,
+        4 * (Math.floor(vl / 4) - 1) + 1.62,
+      );
+      vassalSlipPivot.rotation.x = -0.32 + Math.sin(t * 2.4) * 0.05;
+      vassalLampMat.color.setHex(Math.sin(t * 3.8) > 0 ? 0x22efea : 0xffbe4f);
+    }
+    (window as Window & { __PORTSIM_EPILOGUE_3D__?: object }).__PORTSIM_EPILOGUE_3D__ = {
+      active: !!ep,
+      resolution: ep?.resolution ?? -1,
+      costlyFreedom: !!ep?.costlyFreedom,
+      digitalVassal: !!ep?.digitalVassal,
+      vassalLot: ep?.vassalLot ?? -1,
+      extensionSeal: !!ep?.extensionSeal,
+      partitionMap: !!ep?.partitionMap,
     };
     film.draw(changed || rise < 1 || (!!shot && !dt));
     const nowWall = performance.now();

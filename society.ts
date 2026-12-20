@@ -6,6 +6,7 @@ import {
   type DayEvidence,
   type ShutdownDossier,
 } from "./shutdown.ts";
+import { computeEpilogueVisual } from "./epilogues.ts";
 import { review, voices, trustVote, type Voice } from "./council.ts";
 import { projectFamilies, type Account } from "./families.ts";
 import { forecast, upcoming } from "./hazards.ts";
@@ -867,6 +868,7 @@ export function surface(c: City, area: number, layer = 0): State {
     area,
     active: r.active[base + port] && c.final !== 0,
     shutdown: computeShutdownVisual(c, area),
+    epilogue: computeEpilogueVisual(c, area),
   };
   return view;
 }
