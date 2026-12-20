@@ -8,10 +8,11 @@ import {
   type State,
 } from "./game.ts";
 import { voice } from "./stories.ts";
+import { portraitQuote } from "./portraits.ts";
 
 export function quotation(day: State) {
   const { who, words } = voice(day);
-  return `<blockquote><strong>${who}</strong>${words}</blockquote>`;
+  return portraitQuote(who, words);
 }
 
 export function replay(

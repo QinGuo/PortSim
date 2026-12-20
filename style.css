@@ -1228,6 +1228,116 @@ main.home .homeBrand small {
   }
 }
 
+/* Character portraits (Bailian miniature diorama style) */
+.avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 2px solid #fff8ea;
+  box-shadow: 0 3px 10px #192d3624;
+  background: #f0e6d2;
+}
+.avatar-sm {
+  width: 34px;
+  height: 34px;
+}
+.avatar-pair {
+  position: relative;
+  display: inline-block;
+  width: 60px;
+  height: 52px;
+  flex-shrink: 0;
+}
+.avatar-pair .avatar-lead {
+  width: 46px;
+  height: 46px;
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.avatar-pair .avatar-kin {
+  width: 30px;
+  height: 30px;
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  border-width: 2px;
+}
+.avatar-pair-lg {
+  width: 72px;
+  height: 60px;
+}
+.avatar-pair-lg .avatar-lead {
+  width: 54px;
+  height: 54px;
+}
+.avatar-pair-lg .avatar-kin {
+  width: 36px;
+  height: 36px;
+}
+.quote-avatar {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+}
+.quote-avatar .quote-body {
+  min-width: 0;
+  flex: 1;
+}
+.governor dialog .household.has-avatar {
+  grid-template-columns: 60px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+.household.has-avatar .household-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.household.has-avatar .household-meta strong,
+.household.has-avatar .household-meta small {
+  overflow-wrap: anywhere;
+}
+.family-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.family-banner h2 {
+  margin: 2px 0 0;
+}
+.case-who {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.epilogue-lead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 0;
+  background: #f6edd8;
+  border-left: 3px solid #f1a448;
+  padding: 10px 12px;
+  border-radius: 0 12px 12px 0;
+}
+.epilogue-lead > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: 13px;
+}
+.epilogue-lead strong {
+  color: #96602e;
+  font-size: 12px;
+}
+
 /* Mac mini Widescreen Desktop Command Layout for In-Game Modes */
 @media (min-width: 980px) {
   main:not(.photo):not(.replaying):not(.home):not(.visiting):not(.tracking) {

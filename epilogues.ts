@@ -10,6 +10,7 @@ import {
   type City,
 } from "./society.ts";
 import { households } from "./families.ts";
+import { householdAvatarPair } from "./portraits.ts";
 
 export type EpilogueId =
   | "costly_freedom"
@@ -778,10 +779,7 @@ export function renderEpilogueModal(
   if (ev.active) {
     const ep = ev.active;
     const owner = households[ep.household]?.name ?? "街坊";
-    html += line(
-      `${ep.locationLabel} · 关联家庭：${owner}`,
-      `回访物件：<b>${ep.objectName}</b>`,
-    );
+    html += `<div class="epilogue-lead">${householdAvatarPair(ep.household)}<div><strong>${ep.locationLabel} · 关联家庭：${owner}</strong><span>回访物件：<b>${ep.objectName}</b></span></div></div>`;
     html += ep.paragraphs.map((p) => `<p>${p}</p>`).join("");
     html +=
       "<h3>可追溯因果链</h3>" +

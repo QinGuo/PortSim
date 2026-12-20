@@ -1444,3 +1444,80 @@ test("相同低 AI 委托等级下，星河洲退约可因剩余算力为负触�
   assert.match(infoLocked.exitClassification, /强制配额锁/);
   assert.equal(computeTreatyVisual(locked, -1)?.alertCity, 1);
 });
+
+import {
+  PORTRAITS,
+  HOUSEHOLD_PORTRAITS,
+  speakerPortraitId,
+  avatarImg,
+  householdAvatarPair,
+  portraitQuote,
+} from "./portraits.ts";
+import { quotation } from "./replay.ts";
+import { familyCards, accountPage } from "./family-view.ts";
+import { hearing } from "./council-view.ts";
+
+test("百炼生成六位主要人物头像均为紧凑 WebP data URI 且匹配全部角色名", () => {
+  const ids = ["zhou", "tang", "lin", "xiaoman", "tangyi", "linbo"];
+  for (const id of ids) {
+    const uri = PORTRAITS[id];
+    assert.ok(typeof uri === "string" && uri.startsWith("data:image/webp;base64,"));
+    assert.ok(uri.length > 2000 && uri.length < 14000, `${id} len=${uri.length}`);
+  }
+  assert.deepEqual(HOUSEHOLD_PORTRAITS, [
+    ["zhou", "xiaoman"],
+    ["tang", "tangyi"],
+    ["lin", "linbo"],
+  ]);
+  assert.equal(speakerPortraitId("老周 · 码头工人"), "zhou");
+  assert.equal(speakerPortraitId("阿棠 · 早餐铺老板"), "tang");
+  assert.equal(speakerPortraitId("林岚 · 电力工程师"), "lin");
+  assert.equal(speakerPortraitId("小满翻过旧月票"), "xiaoman");
+  assert.equal(speakerPortraitId("唐姨在后厨揉面"), "tangyi");
+  assert.equal(speakerPortraitId("林伯坐早班船"), "linbo");
+  assert.equal(speakerPortraitId("无人值守港口"), null);
+  assert.match(avatarImg("zhou"), /aria-hidden="true"/);
+  assert.match(householdAvatarPair(1), /avatar-lead.*avatar-kin/);
+  assert.match(portraitQuote("阿棠", "刚出锅"), /quote-avatar/);
+});
+
+test("人物头像无缝接入六天对白、三户人家、家庭手记、听证会与街头尾声且不改可见文本", () => {
+  const qHtml = quotation(start());
+  assert.match(qHtml, /data:image\/webp;base64,/);
+  assert.match(qHtml, /quote-avatar/);
+
+  const c = newCity(0, 81);
+  const fams = projectFamilies(c, economy(c));
+  const cardsHtml = familyCards(fams, true);
+  assert.match(cardsHtml, /has-avatar/);
+  assert.equal((cardsHtml.match(/avatar-pair/g) ?? []).length, 3);
+  assert.match(cardsHtml, /data-cmd="family0"/);
+  assert.match(cardsHtml, /data-cmd="family1"/);
+  assert.match(cardsHtml, /data-cmd="family2"/);
+
+  const accHtml = accountPage(fams.slice(0, 1).map((a) => ({ ...a })), 0, 1, true);
+  assert.match(accHtml, /family-banner/);
+  assert.match(accHtml, /avatar-pair-lg/);
+
+  // Trigger a petition for 林岚 (ai=3 without audit) and check hearing avatar
+  const cPet = { ...newCity(0, 83), ai: 3 };
+  const settledPet = settle(cPet);
+  const hearHtml = hearing(settledPet, false);
+  assert.match(hearHtml, /case-who/);
+  assert.match(hearHtml, /data:image\/webp;base64,/);
+
+  // Check epilogue modal lead avatar pair
+  const raw = finishCity(newCity(0, 85), (st) => {
+    if (st.day === 1) {
+      st.cash = 600;
+      st.grid[3] = 3;
+      st.laws[8] = true;
+    }
+  });
+  const done = ratify(raw, 1);
+  const ev = evaluateEpilogues(done, 1);
+  assert.ok(ev.active);
+  const epHtml = renderEpilogueModal(done, ev);
+  assert.match(epHtml, /epilogue-lead/);
+  assert.match(epHtml, /avatar-pair/);
+});

@@ -1,4 +1,5 @@
 import { households, net, type Account } from "./families.ts";
+import { householdAvatarPair } from "./portraits.ts";
 const delta = (n: number) => (n > 0 ? "+" + n : String(n));
 export const funds = (n: number) => (n < 0 ? "欠款 " + -n : "存款 " + n);
 export function familyCards(rows: Account[], preview: boolean) {
@@ -7,7 +8,7 @@ export function familyCards(rows: Account[], preview: boolean) {
     rows
       .map(
         (a, i) =>
-          `<button class="household" data-cmd="family${i}"><strong>${households[i].name} · ${a.job}</strong><b>${delta(net(a))} ›</b><small>${a.address}　${funds(a.balance)}</small><small>${a.change || a.note}</small></button>`,
+          `<button class="household has-avatar" data-cmd="family${i}">${householdAvatarPair(i)}<span class="household-meta"><strong>${households[i].name} · ${a.job}</strong><small>${a.address}　${funds(a.balance)}</small><small>${a.change || a.note}</small></span><b>${delta(net(a))} ›</b></button>`,
       )
       .join("") +
     "</div><p>" +
@@ -37,7 +38,7 @@ export function accountPage(
   const select = (index: number, label: string) =>
     `<button data-cmd="record${history[index]?.day ?? 0}" ${history[index] ? "" : "disabled"}>${label}</button>`;
   return `<div class="account">
- <small>临湾市　/　家庭手记</small><h2>${person.name}${person.kin}</h2>
+ <div class="family-banner">${householdAvatarPair(who, "avatar-pair avatar-pair-lg")}<div><small>临湾市　/　家庭手记</small><h2>${person.name}${person.kin}</h2></div></div>
  <div class="wards">${households.map((h, j) => `<button data-cmd="switchFamily${j}" class="${j === who ? "dark" : ""}">${h.name}</button>`).join("")}</div>
  <h3>${a.job}　·　${a.address}</h3>
  <div class="account-total"><strong>${funds(a.balance)}</strong><span>当日结余 ${delta(net(a))}</span></div>

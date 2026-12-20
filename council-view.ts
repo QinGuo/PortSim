@@ -1,5 +1,8 @@
 import { demands, petitions, respond, voices, trustVote } from "./council.ts";
 import { economy, factions, type City } from "./society.ts";
+import { avatarImg, type PortraitId } from "./portraits.ts";
+
+const PETITION_AVATARS: readonly PortraitId[] = ["zhou", "tang", "lin"];
 
 const signed = (x: number) => (x > 0 ? "+" + x : String(x));
 export function hearing(c: City, done: boolean) {
@@ -40,7 +43,7 @@ export function hearing(c: City, done: boolean) {
         : v.due === c.day
           ? "今天截止"
           : "第 " + v.due + " 天截止";
-      return `<article class="case"><div class="case-title"><b>${p.name} · ${p.title}</b><span>${status}</span></div>
+      return `<article class="case"><div class="case-title"><span class="case-who">${avatarImg(PETITION_AVATARS[i] ?? "zhou", "avatar avatar-sm")}<b>${p.name} · ${p.title}</b></span><span>${status}</span></div>
  <p>“${p.request}”</p><p>${p.other}</p>
  ${
    v.strike

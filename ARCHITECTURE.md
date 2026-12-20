@@ -55,6 +55,7 @@ tsc --noEmit --strict main.ts  ->  vite build (portsim-inline-glb + vite-plugin-
 - **`1.8.0-x1.10`（远期四 · 全六篇街头尾声闭环）产物**：补齐其余四篇街头尾声（《美丽新动物园》《玻璃全景监狱》《赛博九龙城寨》《玻璃棺里的食莲人》）、三户家庭优先路由、两列 `.pairs` 网格切换及 4 件新增三维道具（`SimulatedSeawallPod`、`PublicNoticeAndQueueDispenser`、`BlueprintCrateAndLampWall`、`LateFerryEpisodeShelter`）；`dist/index.html` 为 **`2,129,630 B`**（gzip **`695.20 kB`**，较上版 `+5.03 kB`），构建耗时 `1.04 s`。
 - **`1.8.0-x1.11`（实时三维首页航程大厅与宽屏桌面布局）产物**：新增 `home.ts`（`inspectVoyages` / `renderHomeScreen` / `renderModeMenu` / `modeHref`），将根路径 `/` 升级为全屏实时三维海港标题页与航程大厅（按用户指令由「初次直进六天」升级为「首页自选主线/序章/战役/专题/沙盒 + 继续上次航程」），并增加 `>= 980px` 宽屏左栏指挥台；`dist/index.html` 为 **`2,143,562 B`**（gzip **`699.69 kB`**，较上版 `+4.49 kB`），构建耗时 `1.07 s`。
 - **`1.8.0-x1.12`（远期二 · 谁能开厂 + 远期三 · 谁能退出）产物**：新增 `foundry.ts`（同图配额/试船/集中赶单、独家调度、图纸处置、租约绑定节点，默认均衡态零增量隔离）与 `treaties.ts`（三城六维取证合同、续约窗口、地图网络透视、低 AI 强制配额锁、旧档 `待核实` 只读回退），并在 `harbor.ts` 新增 `ApprenticeSlipwayCradle` 与 `BayTreatyRelayPost`（默认隐藏保证既有 9 机位 `0.0` 像素漂移）；`dist/index.html` 为 **`2,173,902 B`**（gzip **`711.45 kB`**，较上版 `+30,340 B`），构建耗时 `1.14 s`。
+- **`1.8.0-x1.13`（百炼六位主要人物头像系统）产物**：新增 `tools/visual/gen_portraits.py`（调用本机已认证百炼 `qwen-image-3.0-pro` + 概念图 `02.png` 风格参考，原图存 `.gitignore` 的 `art/source/portraits/`）与 `portraits.ts`（内联 6 张 `160×160` WebP，共 **`30,492 B` / `29.8 KiB`**），无缝接入 `replay.ts` / `family-view.ts` / `council-view.ts` / `governor.ts` / `epilogues.ts`；`dist/index.html` 为 **`2,217,401 B`**（gzip **`745.38 kB`**，较上版 `+43,499 B`），构建耗时 `1.13 s`。
 
 ---
 

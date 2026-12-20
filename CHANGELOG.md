@@ -1,5 +1,19 @@
 # 版本记录（CHANGELOG）
 
+## [未发布 / 1.8.0-x1.13] - 2026-12-20
+
+### 新增与升级（百炼生图六位主要人物头像系统）
+- **百炼风格一致性生成管线（`tools/visual/gen_portraits.py`）**：复用本机 `shu` 已认证的百炼 CLI（`qwen-image-3.0-pro`），基于概念图 `docs/concepts/harbor/02.png` 裁剪参考图一次生成全 **6 位主要人物与家属**（老周、阿棠、林岚、小满、唐姨、林伯）的手工微缩黏土风半身头像；`art/source/portraits/` 已加入 `.gitignore`，运行时压缩为 `160×160` WebP（6 张共 **`30,492 B` / `29.8 KiB`**）内联至 `portraits.ts`。
+- **全游戏人物入口无缝接入（`replay.ts` / `family-view.ts` / `council-view.ts` / `governor.ts` / `epilogues.ts` / `style.css`）**：接入六天序章全部引用卡/简报/日报/结局/平行回放、标准局「三户人家」主副叠合双头像、「家庭手记」双头像抬头、「市民听证会」请愿卡、街区人物卡、港湾电台及六篇街头尾声抬头；所有头像设 `alt="" aria-hidden="true"`，零改动既有可见文本与选择器。
+- `tests.mjs` 新增 2 项单测（合计 **`65/65`**）；新增 `portrait-check.mjs` 实机头像解码、移动端零溢出与 2×2 验收图脚本。
+
+### 验收与性能
+- `npm test` **65/65 PASS**（0.27 s）；`npm run build` PASS（`dist/index.html` **`2,217,401 B`** / gzip **`745.38 kB`**）。
+- 9 机位 SxS 对照（vs `.sxs/before-x1.12`）：**全部 9 个视角 `changed_pct: 0.0`、`luma_diff: 0.0`**。
+- `portrait-check.mjs` + 全部 **14 套** Radeon 780M GPU 套件（合计 **15/15**）**顺序全绿**；`apex-check` 实测 `25.0 / 50.0 / 54.9 / 46.9 FPS`；`320×640` 双页面 `doc: 0, dlg: 0` 零溢出。
+
+---
+
 ## [未发布 / 1.8.0-x1.12] - 2026-12-20
 
 ### 新增与升级（远期二 · 谁能开厂 + 远期三 · 谁能退出）

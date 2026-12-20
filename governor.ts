@@ -23,6 +23,7 @@ import {
   type BlueprintChoice,
   type FoundryRoute,
 } from "./foundry.ts";
+import { householdAvatarPair, portraitQuote } from "./portraits.ts";
 import {
   isRenewalWindow,
   recordTreatyChange,
@@ -391,6 +392,7 @@ export function governor(
     if (page === "resident") {
       const who = [10, 1, 3].indexOf(selected);
       html =
+        `<div class="family-banner">${householdAvatarPair(who)}<div>` +
         title(
           families
             ? households[who].name + " · " + families[who].job
@@ -398,7 +400,11 @@ export function governor(
                 who
               ],
         ) +
-        line(areas[area], citizen(c, who)) +
+        `</div></div>` +
+        portraitQuote(
+          areas[area] + " · " + households[who].name,
+          citizen(c, who),
+        ) +
         "<p>" +
         [
           `全城岗位 ${r.jobs} · 转岗 ${r.trained} · 分配收益 ${r.shared}`,
@@ -894,7 +900,7 @@ export function governor(
         (alert && alert.day - c.day <= 2
           ? line(warning, risk.summary + "<br>" + alert.tip)
           : "") +
-        line("港湾电台", last.story) +
+        portraitQuote("港湾电台", last.story) +
         (last.families
           ? line(
               "昨日家庭结余",
