@@ -2,7 +2,7 @@ import * as T from "three";
 import {skylineBlock,waterfrontHomes,accents,commons} from "./architecture"
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { home, port, shops, power, read, type State } from "./game.ts";
-import { createAhTangShop, isAhTangShopReady } from "./shop";
+import { createBoardwalkStalls, createBreakfastStreet, isAhTangShopReady } from "./shop";
 
 function softCrown() {
   const geo = new T.IcosahedronGeometry(0.5, 2);
@@ -368,9 +368,9 @@ export class Model {
     p(x + 0.58, 2, z + 0.3, 0.025, 0.22, 0.4, glass);
   }
   market(s: number, area = -1, skipHero = false) {
+    if (skipHero) return;
     const p=this.part.bind(this);
     for (let j = 0; j < 4; j++) {
-      if (skipHero && j === 2) continue;
       const x = ((j % 2) - 0.5) * 1.45,
         z = (Math.floor(j / 2) - 0.5) * 1.52,
         open = j < s;
@@ -767,8 +767,8 @@ export function district(
     m.market(stores, s.city?.area, useHero);
     const out = m.finish();
     if (useHero) {
-      const hero = createAhTangShop(stores > 2);
-      if (hero) out.add(hero);
+      const streetGroup = createBreakfastStreet(stores);
+      if (streetGroup) out.add(streetGroup);
     }
     return out;
   }
@@ -938,8 +938,15 @@ export function district(
     p(-1.26, 3.55, -0.95, 0.11, 0.11, 0.11, active ? coral : ink, 12);
   }
   if(i===home){
+    const overflow = Math.max(0, read(s).stores - 4);
+    const hdStalls = isAhTangShopReady() ? createBoardwalkStalls(overflow) : null;
+    if (hdStalls) {
+      const out = m.finish();
+      out.add(hdStalls);
+      return out;
+    }
     // Pop-up stalls along the harbour promenade, one for each overflow business.
-    for(let n=0;n<read(s).stores-4;n++){
+    for(let n=0;n<overflow;n++){
       const x=-.93+n*.92,z=2.19
       p(x,.2,z,.69,.34,.32,cream,1)
       for(const sign of [-1,1]){

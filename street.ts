@@ -5,6 +5,31 @@ import { cream, ink, coral, amber, mint } from "./models";
 import { commutePose, type streetLife } from "./life";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
+type QueueStats = {
+  crowdKind: "workers" | "market" | "group" | "residents";
+  totalCustomers: number;
+  shopQueues: [number, number, number, number];
+  stallCustomers: number;
+  workerCountInQueue: number;
+  basketResidentCountInQueue: number;
+};
+
+declare global {
+  interface Window {
+    __PORTSIM_QUEUE_STATS__?: QueueStats;
+  }
+}
+
+const queueStats: QueueStats = {
+  crowdKind: "workers",
+  totalCustomers: 0,
+  shopQueues: [0, 0, 0, 0],
+  stallCustomers: 0,
+  workerCountInQueue: 0,
+  basketResidentCountInQueue: 0,
+};
+if (typeof window !== "undefined") window.__PORTSIM_QUEUE_STATS__ = queueStats;
+
 const palette = [
   0xf86245, 0xffae24, 0x2a8fa4, 0x164564, 0xf8ecd4, 0xb64f6f, 0x498c64,
   0xebb983,
@@ -141,12 +166,26 @@ export function street(scene: T.Scene) {
     t: number,
     worker = false,
     rain = 0,
-    kit=-1,
+    kit = -1,
+    role: "" | "dock_lead" | "dock" | "basket" | "child" | "group" | "resident" = "",
   ) {
     const gait = (dist * 2 * Math.PI) / stride,
       swing = Math.cos(gait) * energy;
-    const shirt = kit>=0?[0xed7723,0xd94838,0x12999a,0x657894,0x236aa0,0xffbb14,0x82466f,0x577461][kit]:worker ? amber : palette[i % 8],
-      pants = i % 3 ? 0x25445b : 0x674e41;
+    const isDockRole = role === "dock" || role === "dock_lead";
+    const marketPalette = [0x498c64, 0xd96846, 0xf2e4c9, 0x3b7b92, 0xc98a5b];
+    const shirt =
+      kit >= 0
+        ? [0xed7723, 0xd94838, 0x12999a, 0x657894, 0x236aa0, 0xffbb14, 0x82466f, 0x577461][kit]
+        : isDockRole
+          ? 0x1e3852
+          : role === "basket" || role === "child"
+            ? marketPalette[i % marketPalette.length]
+            : role === "group"
+              ? [0x3d8a86, 0x52968e, 0xe8d9be][i % 3]
+              : worker
+                ? amber
+                : palette[i % 8];
+    const pants = isDockRole ? 0x1b3047 : i % 3 ? 0x25445b : 0x674e41;
     const hip = 0.146 + 0.009 * Math.cos(2 * gait) * energy;
     const head = hip + 0.166 + 0.002 * Math.sin(t * 2 + i);
     const hair = [0x342633, 0x76452e, 0x272e3a, 0x563e33][i % 4],
@@ -156,29 +195,68 @@ export function street(scene: T.Scene) {
     part(1, 0.003, head + 0.031, 0, 0.117, 0.068, 0.111, hair);
     for (const side of [-1, 1])
       part(0, 0.058, head + 0.007, side * 0.021, 0.011, 0.012, 0.009, 0x412826);
-    if(kit>=0){
-      const helmet=kit===0||kit===2||kit===4
-      if(helmet){
-        const hat=kit===2?cream:amber
-        part(1,.003,head+.048,0,.132,.093,.136,hat)
-        part(2,.017,head+.028,0,.15,.015,.145,hat)
-        part(0,.022,head+.081,0,.067,.016,.014,cream)
-        part(0,0,hip+.043,0,.089,.018,.118,0xffed98)
-        for(const side of [-1,1])part(0,.044,hip+.082,side*.029,.009,.081,.014,cream)
-        part(0,-.046,hip+.085,0,.026,.055,.088,ink)
-      }else if(kit===1||kit===6){
-        part(1,-.043,head+.048,0,.085,.077,.092,kit===1?0x452322:0x919088)
-        part(0,.048,hip+.051,0,.013,.119,.094,cream)
-        part(0,.058,hip+.026,0,.009,.034,.065,coral)
-        part(2,0,head+.031,0,.123,.021,.12,kit===1?coral:cream)
-      }else if(kit===5){
-        part(3,-.05,hip+.057,0,.062,.1,.095,coral)
-        for(const side of [-1,1])part(1,-.02,head+.031,.058*side,.063,.064,.063,hair)
-      }else{
-        part(1,0,head+.035,0,.12,.068,.115,kit===7?0xb5b0aa:0x344656)
-        part(0,.06,head+.003,0,.012,.012,.086,ink)
+    if (kit >= 0) {
+      const helmet = kit === 0 || kit === 2 || kit === 4;
+      if (helmet) {
+        const hat = kit === 2 ? cream : amber;
+        part(1, 0.003, head + 0.048, 0, 0.132, 0.093, 0.136, hat);
+        part(2, 0.017, head + 0.028, 0, 0.15, 0.015, 0.145, hat);
+        part(0, 0.022, head + 0.081, 0, 0.067, 0.016, 0.014, cream);
+        part(0, 0, hip + 0.043, 0, 0.089, 0.018, 0.118, 0xffed98);
+        for (const side of [-1, 1])
+          part(0, 0.044, hip + 0.082, side * 0.029, 0.009, 0.081, 0.014, cream);
+        part(0, -0.046, hip + 0.085, 0, 0.026, 0.055, 0.088, ink);
+      } else if (kit === 1 || kit === 6) {
+        part(1, -0.043, head + 0.048, 0, 0.085, 0.077, 0.092, kit === 1 ? 0x452322 : 0x919088);
+        part(0, 0.048, hip + 0.051, 0, 0.013, 0.119, 0.094, cream);
+        part(0, 0.058, hip + 0.026, 0, 0.009, 0.034, 0.065, coral);
+        part(2, 0, head + 0.031, 0, 0.123, 0.021, 0.12, kit === 1 ? coral : cream);
+      } else if (kit === 5) {
+        part(3, -0.05, hip + 0.057, 0, 0.062, 0.1, 0.095, coral);
+        for (const side of [-1, 1])
+          part(1, -0.02, head + 0.031, 0.058 * side, 0.063, 0.064, 0.063, hair);
+      } else {
+        part(1, 0, head + 0.035, 0, 0.12, 0.068, 0.115, kit === 7 ? 0xb5b0aa : 0x344656);
+        part(0, 0.06, head + 0.003, 0, 0.012, 0.012, 0.086, ink);
       }
-    }else if (i % 4 === 0 || worker) {
+    } else if (isDockRole) {
+      // Harbor-navy night-shift worker: hi-vis reflective bands + bright yellow safety helmet
+      part(0, 0, hip + 0.048, 0, 0.091, 0.018, 0.12, 0xffe885);
+      for (const side of [-1, 1])
+        part(0, 0.043, hip + 0.082, side * 0.029, 0.01, 0.079, 0.015, cream);
+      if (role === "dock_lead") {
+        // Lead worker tucks yellow helmet under arm and carries kraft bunny-bun bag
+        part(1, 0.015, hip + 0.022, -0.084, 0.092, 0.082, 0.092, 0xffb81c);
+        part(3, 0.064, hip + 0.016, 0.062, 0.068, 0.094, 0.052, 0xc89a64);
+        part(0, 0.098, hip + 0.02, 0.062, 0.012, 0.042, 0.026, cream);
+      } else {
+        part(1, 0.003, head + 0.049, 0, 0.136, 0.092, 0.138, 0xffb81c);
+        part(2, 0.018, head + 0.029, 0, 0.156, 0.015, 0.15, 0xffb81c);
+        part(0, -0.049, hip + 0.062, 0, 0.032, 0.064, 0.09, ink);
+      }
+    } else if (role === "basket") {
+      // Market resident: wide-brim woven straw sun hat with coral band + bamboo produce basket
+      part(2, 0.005, head + 0.037, 0, 0.215, 0.014, 0.215, 0xe8c17a);
+      part(1, 0.004, head + 0.056, 0, 0.122, 0.056, 0.122, 0xe8c17a);
+      part(2, 0.004, head + 0.046, 0, 0.126, 0.016, 0.126, coral);
+      // Bamboo market basket held at right side with leafy green & coral produce tops
+      part(3, 0.022, hip - 0.026, 0.098, 0.098, 0.088, 0.078, 0xd4964a);
+      part(0, 0.022, hip + 0.03, 0.098, 0.014, 0.052, 0.078, 0x8f5b3a);
+      part(1, 0.012, hip + 0.022, 0.092, 0.056, 0.046, 0.046, 0x62a854);
+      part(1, 0.044, hip + 0.024, 0.106, 0.044, 0.042, 0.042, coral);
+    } else if (role === "child") {
+      // Accompanied child with twin hair buns and coral schoolbag (03.png panel 3)
+      for (const side of [-1, 1])
+        part(1, -0.022, head + 0.032, 0.058 * side, 0.06, 0.062, 0.06, hair);
+      part(3, -0.052, hip + 0.058, 0, 0.062, 0.1, 0.094, coral);
+    } else if (role === "group") {
+      // Community group-buy shopper carrying mint-teal insulated bag (zero helmet!)
+      part(3, 0.024, hip - 0.02, 0.095, 0.086, 0.096, 0.064, 0x5ec4bc);
+      part(0, 0.024, hip + 0.036, 0.095, 0.012, 0.036, 0.048, cream);
+    } else if (role === "resident") {
+      // General civilian carrying cream canvas tote
+      part(3, 0.02, hip - 0.022, 0.092, 0.074, 0.088, 0.054, 0xf4ead5);
+    } else if (i % 4 === 0 || worker) {
       const hat = worker ? 0xffb616 : palette[(i + 3) % 8];
       part(1, 0.009, head + 0.044, 0, 0.128, 0.058, 0.126, hat);
       part(0, 0.065, head + 0.032, 0, 0.077, 0.012, 0.113, hat);
@@ -186,20 +264,13 @@ export function street(scene: T.Scene) {
       part(1, -0.049, head + 0.006, 0, 0.057, 0.086, 0.067, hair);
     else if (i % 5 === 0)
       part(0, 0.061, head + 0.008, 0, 0.012, 0.021, 0.081, ink);
-    if (worker) {
-      part(0, 0.002, hip + 0.043, 0, 0.088, 0.018, 0.118, cream);
-    } else if (i % 2) {
-      part(
-        0,
-        -0.054,
-        hip + 0.062,
-        0,
-        0.049,
-        0.097,
-        0.091,
-        palette[(i + 2) % 8],
-      );
-      part(0, -0.08, hip + 0.043, 0, 0.016, 0.045, 0.07, ink);
+    if (!role && kit < 0) {
+      if (worker) {
+        part(0, 0.002, hip + 0.043, 0, 0.088, 0.018, 0.118, cream);
+      } else if (i % 2) {
+        part(0, -0.054, hip + 0.062, 0, 0.049, 0.097, 0.091, palette[(i + 2) % 8]);
+        part(0, -0.08, hip + 0.043, 0, 0.016, 0.045, 0.07, ink);
+      }
     }
     for (const side of [-1, 1]) {
       const phase = cycle(gait / (2 * Math.PI) + (side === 1 ? 0 : 0.5), 1);
@@ -696,24 +767,107 @@ export function street(scene: T.Scene) {
         rain,
       );
     }
-    // Idle weight shifts keep the queue clear of the traffic lane.
-    for (let i = 0; i < life.customers; i++) {
-      const side = life.stores === 3 ? 0 : i % 2;
+    // Strict closed-shop queue routing (closed shop j >= life.stores ALWAYS gets 0 customers)
+    // and live-state crowd distinction (workers vs market basket residents vs group-buy shoppers).
+    const stallCap = Math.max(0, life.stores - 4);
+    const stallCust = Math.min(stallCap, Math.max(0, life.customers - 4));
+    const streetCust = life.customers - stallCust;
+    const shopQueues: [number, number, number, number] = [0, 0, 0, 0];
+    let workerCountInQueue = 0;
+    let basketResidentCountInQueue = 0;
+
+    for (let i = 0; i < streetCust; i++) {
       const step = cycle(t / 5.4 + i * 0.017, 1);
       const shuffle = ease(step, 0.55, 0.78) - ease(step, 0.78, 1);
-      const col = life.stores === 3 ? i : Math.floor(i / 2);
-      const x = -3.23 + side * 1.45 + col * 0.283 + 0.045 * shuffle;
       const moving = step > 0.55;
-      if (!clear(x, -2.35)) continue;
-      place(
-        x,
-        0.073,
-        -2.35 + 0.022 * Math.cos(i + t),
-        -Math.PI * 0.5 + 0.2 * Math.sin(i + t),
-        0.96,
-      );
-      walker(i + 51, shuffle * 0.06, 0.23, moving ? 0.3 : 0, t, false, rain);
+      let x = -3.14, z = -2.38, heading = -Math.PI * 0.5, scale = 0.96, targetShop = 2;
+
+      if (life.stores >= 4) {
+        if (i < 6) {
+          // Distribute front 6 evenly across j=2 (阿棠早点) and j=3 (临湾云吞)
+          const side = i % 2;
+          const col = Math.floor(i / 2);
+          targetShop = side === 0 ? 2 : 3;
+          x = (side === 0 ? -3.14 : -1.69) + col * 0.28 + 0.03 * shuffle;
+          z = -2.38 + 0.016 * Math.cos(i + t);
+          heading = -Math.PI * 0.5 + 0.14 * Math.sin(i + t);
+        } else {
+          const extra = i - 6;
+          targetShop = 1;
+          x = -0.34;
+          z = -4.92 + extra * 0.32 + 0.03 * shuffle;
+          heading = Math.PI;
+        }
+      } else if (life.stores === 3) {
+        // Shop j=3 MUST get 0 customers! Queue stays strictly under reopened j=2 (x <= -2.38)
+        if (i < 4) {
+          targetShop = 2;
+          x = -3.16 + i * 0.26 + 0.025 * shuffle;
+          z = -2.38 + 0.015 * Math.cos(i + t);
+          heading = -Math.PI * 0.5 + 0.14 * Math.sin(i + t);
+        } else {
+          const extra = i - 4;
+          targetShop = 1;
+          x = -0.34;
+          z = -4.76 + extra * 0.32;
+          heading = Math.PI;
+        }
+      } else if (life.stores === 2) {
+        // Both front shops j=2 and j=3 get 0 customers! Any active customer goes to j=1 East counter
+        targetShop = 1;
+        x = -0.34;
+        z = -4.92 + i * 0.32;
+        heading = Math.PI;
+      } else {
+        targetShop = 0;
+        x = -3.66;
+        z = -4.76 + i * 0.30;
+        heading = 0;
+      }
+
+      if (!clear(x, z)) continue;
+      let role: "dock_lead" | "dock" | "basket" | "child" | "group" | "resident" = "resident";
+      if (!life.lost && i < 4) {
+        role = i === 0 ? "dock_lead" : "dock";
+        workerCountInQueue++;
+      } else if (life.marketOn && (life.lost || i >= 4)) {
+        role = i === 2 ? "child" : "basket";
+        if (role === "child") scale = 0.74;
+        basketResidentCountInQueue++;
+      } else if (life.groupBuyOn) {
+        role = "group";
+      } else {
+        role = "resident";
+      }
+
+      shopQueues[targetShop]++;
+      place(x, 0.073, z, heading, scale);
+      walker(i + 51, shuffle * 0.06, 0.23, moving ? 0.3 : 0, t, false, rain, -1, role);
     }
+
+    // Route overflow customers to active boardwalk stalls on Lot 8 (home promenade)
+    let placedStallCust = 0;
+    for (let n = 0; n < stallCust; n++) {
+      const sx = -6.93 + n * 0.92;
+      const sz = 6.62;
+      if (!clear(sx, sz)) continue;
+      const role: "basket" | "group" | "resident" = life.marketOn
+        ? "basket"
+        : life.groupBuyOn
+          ? "group"
+          : "resident";
+      if (role === "basket") basketResidentCountInQueue++;
+      placedStallCust++;
+      place(sx, 0.069, sz, -Math.PI * 0.5 + 0.12 * Math.sin(n + t), 0.96);
+      walker(92 + n, 0, 0.23, 0, t, false, rain, -1, role);
+    }
+
+    queueStats.crowdKind = life.crowdKind;
+    queueStats.totalCustomers = shopQueues[0] + shopQueues[1] + shopQueues[2] + shopQueues[3] + placedStallCust;
+    queueStats.shopQueues = shopQueues;
+    queueStats.stallCustomers = placedStallCust;
+    queueStats.workerCountInQueue = workerCountInQueue;
+    queueStats.basketResidentCountInQueue = basketResidentCountInQueue;
     for (let j = 0; j < life.workers; j++) {
       if (!clear(0.57 + j * 0.61, 5.53)) continue;
       place(0.57 + j * 0.61, 0.069, 5.53, 1.1 + 0.32 * Math.sin(j + t), 1.02);

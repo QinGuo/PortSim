@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
- * Deterministic multi-state closeup capture for Ah Tang's corner breakfast shop (Lot 1, j=2).
- * Uses real AMD Radeon 780M hardware acceleration on DISPLAY=:0.
+ * Deterministic multi-state capture for Phase 3 Task B: "Three Mornings" (同一条街的三个早晨).
+ * Captures all 4 GDD Section 06 scenarios, boardwalk overflow stalls, night open/closed,
+ * and front-shop closeup on real AMD Radeon 780M hardware acceleration (DISPLAY=:0).
  */
 import { chromium } from "playwright-core";
 import fs from "node:fs";
@@ -10,7 +11,7 @@ import { pathToFileURL } from "node:url";
 
 function parseArgs(argv) {
   const args = {
-    out: ".sxs/shop-after",
+    out: ".sxs/taskb-after",
     dist: "dist/index.html",
     width: 1280,
     height: 800,
@@ -29,76 +30,169 @@ function parseArgs(argv) {
 
 const SHOTS = [
   {
-    id: "closeup-morning-open4",
-    label: "角铺近景 · 清晨 07:30 · 四店全开",
+    id: "street-morning1-workers4",
+    label: "早晨一 · 6号站保留夜班 · 四店全开（工装队伍）",
     light: "清晨",
-    stores: 4,
-    mode: "closeup",
-  },
-  {
-    id: "closeup-morning-closed2",
-    label: "角铺近景 · 清晨 07:30 · 撤班两店（停业落门）",
-    light: "清晨",
-    stores: 2,
-    mode: "closeup",
-  },
-  {
-    id: "closeup-morning-reopen3",
-    label: "角铺近景 · 清晨 07:30 · 集市三店（重开）",
-    light: "清晨",
-    stores: 3,
-    mode: "closeup",
-  },
-  {
-    id: "closeup-sunset-open4",
-    label: "角铺近景 · 落日 18:20 · 四店全开",
-    light: "落日",
-    stores: 4,
-    mode: "closeup",
-  },
-  {
-    id: "closeup-night-open4",
-    label: "角铺近景 · 夜晚 22:00 · 四店全开",
-    light: "夜晚",
-    stores: 4,
-    mode: "closeup",
-  },
-  {
-    id: "closeup-night-closed2",
-    label: "角铺近景 · 夜晚 22:00 · 撤班两店（熄灯）",
-    light: "夜晚",
-    stores: 2,
-    mode: "closeup",
-  },
-  {
-    id: "street-morning-open4",
-    label: "早餐街 · 清晨 07:30 · 四店全开",
-    light: "清晨",
-    stores: 4,
+    stop: "早餐街",
     mode: "street",
+    state: {
+      day: 1,
+      cash: 220,
+      total: 0,
+      sites: [6, -1, -1, -1],
+      off: [false, false, false, false],
+      tech: -1,
+      lost: false,
+      action: -1,
+    },
   },
-];
-
-function makeSave(stores) {
-  // Challenge state matching canonical 4 / 2 / 3 store configurations
-  const base = {
-    s: {
+  {
+    id: "street-morning2-closed2",
+    label: "早晨二 · 无人码头首次日结 · 两店营业（两店关闭）",
+    light: "清晨",
+    stop: "早餐街",
+    mode: "street",
+    state: {
       day: 3,
       cash: 220,
       total: 31,
-      sites: [6, stores === 3 ? 4 : -1, stores === 4 ? -1 : 10, -1],
+      sites: [6, -1, 10, -1],
       off: [false, false, false, false],
       tech: 2,
-      lost: stores !== 4,
+      lost: true,
       action: -1,
     },
+  },
+  {
+    id: "street-morning3-market3",
+    label: "早晨三 · 4号集市在运 · 第三店重开（提篮住户）",
+    light: "清晨",
+    stop: "早餐街",
+    mode: "street",
+    state: {
+      day: 3,
+      cash: 220,
+      total: 31,
+      sites: [6, 4, 10, -1],
+      off: [false, false, false, false],
+      tech: 2,
+      lost: true,
+      action: -1,
+    },
+  },
+  {
+    id: "street-morning4a-heatwave2",
+    label: "热浪日 · 暂停集市 · 3→2",
+    light: "清晨",
+    stop: "早餐街",
+    mode: "street",
+    state: {
+      day: 4,
+      cash: 260,
+      total: 49,
+      sites: [6, 4, 10, -1],
+      off: [false, true, false, false],
+      tech: 2,
+      lost: true,
+      action: -1,
+    },
+  },
+  {
+    id: "street-morning4b-resumed3",
+    label: "热浪后 · 重启集市 · 2→3（夜班未复职）",
+    light: "清晨",
+    stop: "早餐街",
+    mode: "street",
+    state: {
+      day: 5,
+      cash: 300,
+      total: 67,
+      sites: [6, 4, 10, -1],
+      off: [false, false, false, false],
+      tech: 2,
+      lost: true,
+      action: -1,
+    },
+  },
+  {
+    id: "closeup-morning-reopen3",
+    label: "前街近景 · 3号店关 / 阿棠店重开（提篮住户）",
+    light: "清晨",
+    stop: "早餐街",
+    mode: "closeup",
+    state: {
+      day: 3,
+      cash: 220,
+      total: 31,
+      sites: [6, 4, 10, -1],
+      off: [false, false, false, false],
+      tech: 2,
+      lost: true,
+      action: -1,
+    },
+  },
+  {
+    id: "street-night-open4",
+    label: "夜晚 22:00 · 四店全开",
+    light: "夜晚",
+    stop: "早餐街",
+    mode: "street",
+    state: {
+      day: 1,
+      cash: 220,
+      total: 0,
+      sites: [6, -1, -1, -1],
+      off: [false, false, false, false],
+      tech: -1,
+      lost: false,
+      action: -1,
+    },
+  },
+  {
+    id: "street-night-closed2",
+    label: "夜晚 22:00 · 撤班两店（停业全黑）",
+    light: "夜晚",
+    stop: "早餐街",
+    mode: "street",
+    state: {
+      day: 3,
+      cash: 220,
+      total: 31,
+      sites: [6, -1, 10, -1],
+      off: [false, false, false, false],
+      tech: 2,
+      lost: true,
+      action: -1,
+    },
+  },
+  {
+    id: "boardwalk-morning-stalls6",
+    label: "住宅外侧木栈道 · 7家营业（3座溢出摊位）",
+    light: "清晨",
+    stop: "街坊",
+    mode: "boardwalk",
+    state: {
+      day: 5,
+      cash: 180,
+      total: 52,
+      sites: [9, 4, -1, 3],
+      off: [false, false, false, false],
+      tech: 1,
+      lost: false,
+      action: -1,
+    },
+  },
+];
+
+function makeSave(state) {
+  return JSON.stringify({
+    s: state,
     history: [],
     mute: true,
     target: 82,
     map: 1,
     seed: 43,
-  };
-  return JSON.stringify(base);
+  });
 }
 
 async function settle(page, ms = 260) {
@@ -148,18 +242,18 @@ async function main() {
     });
 
     const url = pathToFileURL(distPath).href;
-    let lastStores = -1;
+    let lastSaveKey = "";
 
     for (const shot of SHOTS) {
-      if (shot.stores !== lastStores) {
+      const savePayload = makeSave(shot.state);
+      if (savePayload !== lastSaveKey) {
         await page.goto(url);
         await page.evaluate((payload) => {
           localStorage.setItem("portsim-v1", payload);
-        }, makeSave(shot.stores));
+        }, savePayload);
         await page.goto(url);
         await page.locator("canvas").waitFor({ state: "visible" });
         await page.locator("[data-tile]").first().waitFor({ state: "attached" });
-        // Wait briefly for async GLB decode if present
         await page.evaluate(async () => {
           for (let i = 0; i < 40; i++) {
             const st = window.__PORTSIM_SHOP_STATS__;
@@ -168,30 +262,33 @@ async function main() {
           }
         });
         await page.getByLabel("观景模式", { exact: true }).click();
-        // Set quality once per reload
         await page.getByLabel("切换光照", { exact: true }).click();
         await page.locator(".lighting .levels button").filter({ hasText: args.quality }).click();
         await page.getByLabel("关闭光照设置", { exact: true }).click();
-        lastStores = shot.stores;
+        lastSaveKey = savePayload;
       }
 
-      // Set lighting moment
       await page.getByLabel("切换光照", { exact: true }).click();
       await page.locator(".lighting .moments button").filter({ hasText: shot.light }).click();
       await page.getByLabel("关闭光照设置", { exact: true }).click();
 
-      // Move camera to exact stop
-      await page.locator("nav.stops button").filter({ hasText: "早餐街" }).click();
+      await page.locator("nav.stops button").filter({ hasText: shot.stop }).click();
+      const cx = args.width / 2, cy = args.height / 2;
       if (shot.mode === "closeup") {
-        // Zoom cleanly to max 4.8 and nudge south-west to frame j=2 counter heroically
         await page.getByLabel("放大", { exact: true }).click();
         await page.getByLabel("放大", { exact: true }).click();
-        const cx = args.width / 2, cy = args.height / 2;
-        await page.mouse.move(cx - 120, cy + 40);
+        await page.mouse.move(cx - 10, cy + 10);
         await page.mouse.down();
-        await page.mouse.move(cx + 8, cy - 34, { steps: 6 });
+        await page.mouse.move(cx - 48, cy + 20, { steps: 6 });
+        await page.mouse.up();
+      } else if (shot.mode === "boardwalk") {
+        await page.getByLabel("放大", { exact: true }).click();
+        await page.mouse.move(cx + 10, cy + 40);
+        await page.mouse.down();
+        await page.mouse.move(cx + 35, cy - 115, { steps: 6 });
         await page.mouse.up();
       }
+
       await settle(page, 260);
       await page.evaluate(() => {
         const s = document.createElement("style");
@@ -204,8 +301,11 @@ async function main() {
       const file = `${shot.id}.png`;
       await page.screenshot({ path: path.join(outDir, file) });
       await page.evaluate(() => document.getElementById("__hide_ui_shot__")?.remove());
-      const shopStats = await page.evaluate(() => window.__PORTSIM_SHOP_STATS__ || null);
-      captured.push({ id: shot.id, label: shot.label, file, shopStats });
+      const telemetry = await page.evaluate(() => ({
+        shop: window.__PORTSIM_SHOP_STATS__ || null,
+        queue: window.__PORTSIM_QUEUE_STATS__ || null,
+      }));
+      captured.push({ id: shot.id, label: shot.label, file, ...telemetry });
       console.log(`captured ${shot.id} (${shot.label})`);
     }
 
@@ -222,7 +322,7 @@ async function main() {
     console.warn("Errors:", errors);
     process.exitCode = 1;
   }
-  console.log(`Saved ${captured.length} shop views to ${outDir}`);
+  console.log(`Saved ${captured.length} views to ${outDir}`);
 }
 
 main().catch((err) => {

@@ -8,7 +8,7 @@ import {streetLife} from "./life";
 import { street } from "./street";
 import { waterfront } from "./waterfront";
 import { optics } from "./optics";
-import { clearActiveAhTangShop, getShopAssetMode, onAhTangShopReady, syncAhTangShop } from "./shop";
+import { clearActiveAhTangShop, clearActiveBoardwalkStalls, getShopAssetMode, isAhTangShopReady, onAhTangShopReady, syncAhTangShop } from "./shop";
 import * as T from "three";
 import {
   Model,
@@ -436,6 +436,7 @@ export function harbor(canvas: HTMLCanvasElement) {
   });
   onAhTangShopReady(() => {
     lots[shops].key = "";
+    lots[home].key = "";
     if (lastState) paint(lastState, -1, 4, lastTime, 1);
   });
   const path = new T.CatmullRomCurve3(
@@ -811,7 +812,7 @@ export function harbor(canvas: HTMLCanvasElement) {
           i === shops || i===home ? stores : 0,
           i===home?s.city?.growth:0,
           slot,
-          i === shops ? getShopAssetMode() : "",
+          i === shops || i === home ? getShopAssetMode() : "",
         ].join(":");
         const pinLabel=()=>{
           if(!s.city)return
@@ -825,6 +826,7 @@ export function harbor(canvas: HTMLCanvasElement) {
         geometryChanged=true;
         lot.key = key;
         if (i === shops) clearActiveAhTangShop();
+        if (i === home) clearActiveBoardwalkStalls();
         root.traverse((o) => {
           if (o instanceof T.InstancedMesh && !o.userData.sharedAsset) o.dispose();
         });
@@ -866,14 +868,22 @@ export function harbor(canvas: HTMLCanvasElement) {
       });
       if(geometryChanged)bake([skyline, ...lots.map((l) => l.root)]);
       rebuildLinks(sel,kind,s.city);
+      const hdStreet = isAhTangShopReady();
       for (let j = 0; j < 4; j++) {
         const sx = -2 + ((j % 2) - 0.5) * 1.45,
           sz = -4 + (Math.floor(j / 2) - 0.5) * 1.52;
         const open = j < stores;
+        const scale = open ? 0.48 + Math.max(0, stores - 4) * 0.055 : 0;
         for (const [dxIdx, dx] of [-0.48, 0.48].entries()) {
           const idx = cafeStart + j * 2 + dxIdx;
-          haloTmp.position.set(sx + dx, 0.6, sz + 0.87);
-          haloTmp.scale.setScalar(open ? 0.48 + Math.max(0,stores-4)*0.055 : 0);
+          if (hdStreet && j === 0) {
+            haloTmp.position.set(sx - 0.80, 0.54, sz + (dxIdx === 0 ? -0.411 : 0.411));
+          } else if (hdStreet && j === 1) {
+            haloTmp.position.set(sx + 0.80, 0.54, sz + (dxIdx === 0 ? -0.411 : 0.411));
+          } else {
+            haloTmp.position.set(sx + dx, 0.54, sz + 0.87);
+          }
+          haloTmp.scale.setScalar(scale);
           haloTmp.updateMatrix();
           halos.setMatrixAt(idx, haloTmp.matrix);
         }

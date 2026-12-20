@@ -1,5 +1,5 @@
 import { cycle, ease } from "./motion.ts";
-import { read, type State } from "./game.ts";
+import { home, near, read, type State } from "./game.ts";
 
 // The same 24-hour curve drives the street, steam and traffic, including frozen photo time.
 export function rhythm(hour: number) {
@@ -23,11 +23,29 @@ export function streetLife(s: State, hour: number) {
   const demand = s.city?.demand ?? 1;
   const activity = Math.min(1, (0.16 + 0.42 * r.day + 0.43 * r.rush) * demand);
   const quiet = lost && stores <= 2;
+  const marketOn = s.city
+    ? s.city.grid.some((k, idx) => !s.city!.paused[idx] && (k === 1 || k === 9 || k === 13))
+    : s.sites[1] >= 0 && !s.off[1];
+  const groupBuyOn = s.city ? false : s.tech === 1 && !s.off[3];
+  const homeHubOn = s.city
+    ? s.city.grid.some((k, idx) => !s.city!.paused[idx] && k === 0 && near(idx, home))
+    : s.sites[0] >= 0 && !s.off[0] && near(s.sites[0], home);
+  const crowdKind: "workers" | "market" | "group" | "residents" = !lost
+    ? "workers"
+    : marketOn
+      ? "market"
+      : groupBuyOn
+        ? "group"
+        : "residents";
   return {
     ...r,
     activity,
     lost,
     stores,
+    marketOn,
+    groupBuyOn,
+    homeHubOn,
+    crowdKind,
     cars: Math.min(12, Math.round(3 + 9 * activity)),
     customers: quiet
       ? 0

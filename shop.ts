@@ -8,6 +8,9 @@ import { illumination, weather } from "./finishes";
 export type ShopAssetMode = "hd" | "legacy";
 
 type ShopHandle = {
+  j: number;
+  name: string;
+  axis: "south" | "east" | "west";
   root: T.Group;
   open: boolean;
   lod: number;
@@ -17,11 +20,29 @@ type ShopHandle = {
   shutter: T.Object3D | null;
   awning: T.Object3D | null;
   propsOpen: T.Object3D | null;
-  lanternL: T.Object3D | null;
-  lanternR: T.Object3D | null;
   interiorGlowMat: T.MeshStandardMaterial | null;
   lanternGlowMat: T.MeshStandardMaterial | null;
-  counterLight: T.PointLight;
+};
+
+type StallHandle = {
+  root: T.Group;
+  lod: number;
+  lod0: T.Object3D | null;
+  lod1: T.Object3D | null;
+  lod2: T.Object3D | null;
+  glowMat: T.MeshStandardMaterial | null;
+};
+
+export type PerShopState = {
+  j: number;
+  name: string;
+  open: boolean;
+  lod: number;
+  emissiveInterior: number;
+  emissiveLantern: number;
+  shutterScaleY: number;
+  awningVisible: boolean;
+  propsVisible: boolean;
 };
 
 type ShopStats = {
@@ -32,12 +53,14 @@ type ShopStats = {
   lod: number;
   open: boolean;
   instances: number;
+  stalls: number;
   nodes: string[];
   emissiveInterior: number;
   emissiveLantern: number;
   shutterScaleY: number;
   awningScaleZ: number;
   propsVisible: boolean;
+  shopStates: PerShopState[];
 };
 
 declare global {
@@ -48,7 +71,21 @@ declare global {
 
 const ASSET_KEY = "portsim-assets";
 const SCALE = 1 / 4.5; // 1.0 m in Blender = 0.222222 Three.js world units
-const SLOT_POS: [number, number, number] = [-0.725, 0.062, 0.76]; // Lot 1 (shops), corner slot j=2
+
+const SHOP_DEFS: {
+  j: number;
+  name: string;
+  rootName: string;
+  prefix: string;
+  lodPrefix: string;
+  axis: "south" | "east" | "west";
+  pos: [number, number, number];
+}[] = [
+  { j: 0, name: "海风粥铺", rootName: "Shop0_Root", prefix: "Shop0_", lodPrefix: "Shop0_", axis: "west", pos: [-0.725, 0.062, -0.76] },
+  { j: 1, name: "潮音豆浆", rootName: "Shop1_Root", prefix: "Shop1_", lodPrefix: "Shop1_", axis: "east", pos: [0.725, 0.062, -0.76] },
+  { j: 2, name: "阿棠早点", rootName: "AhTangShop_Root", prefix: "", lodPrefix: "Shop_", axis: "south", pos: [-0.725, 0.062, 0.76] },
+  { j: 3, name: "临湾云吞", rootName: "Shop3_Root", prefix: "Shop3_", lodPrefix: "Shop3_", axis: "south", pos: [0.725, 0.062, 0.76] },
+];
 
 const params = new URLSearchParams(location.search);
 const forcedParam = params.get("shop");
@@ -63,11 +100,16 @@ if (forcedParam === "legacy") {
 }
 
 let protoScene: T.Group | null = null;
+const protoShops: (T.Object3D | null)[] = [null, null, null, null];
+let protoStall: T.Object3D | null = null;
+
 let loadState: ShopStats["status"] = mode === "legacy" ? "legacy" : "loading";
 let decodeMs = 0;
 let glbBytes = 0;
 let nodeNames: string[] = [];
-let activeHandle: ShopHandle | null = null;
+let activeHandles: ShopHandle[] = [];
+let activeCounterLight: T.PointLight | null = null;
+let activeStalls: StallHandle[] = [];
 let lastSync = { hour: 7.5, night: 0, gold: 0, occupancy: 0.05, zoom: 1, qualityLevel: 1 };
 const listeners = new Set<() => void>();
 
@@ -79,14 +121,24 @@ const stats: ShopStats = {
   lod: 2,
   open: true,
   instances: 0,
+  stalls: 0,
   nodes: [],
   emissiveInterior: 0,
   emissiveLantern: 0,
   shutterScaleY: 0.05,
   awningScaleZ: 1,
   propsVisible: true,
+  shopStates: [],
 };
 window.__PORTSIM_SHOP_STATS__ = stats;
+
+function computeLod(zoom: number, qualityLevel: number) {
+  return zoom >= 1.85 && (qualityLevel >= 1 || zoom >= 2.5)
+    ? 0
+    : zoom >= 1.18 || qualityLevel === 2
+      ? 1
+      : 2;
+}
 
 function publishStats() {
   stats.status = loadState;
@@ -94,15 +146,30 @@ function publishStats() {
   stats.bytes = glbBytes;
   stats.decodeMs = decodeMs;
   stats.nodes = nodeNames;
-  stats.instances = activeHandle ? 1 : 0;
-  if (activeHandle) {
-    stats.lod = activeHandle.lod;
-    stats.open = activeHandle.open;
-    stats.emissiveInterior = activeHandle.interiorGlowMat?.emissiveIntensity ?? 0;
-    stats.emissiveLantern = activeHandle.lanternGlowMat?.emissiveIntensity ?? 0;
-    stats.shutterScaleY = activeHandle.shutter?.scale.y ?? 0;
-    stats.awningScaleZ = activeHandle.awning?.scale.z ?? 0;
-    stats.propsVisible = activeHandle.propsOpen?.visible ?? false;
+  stats.instances = activeHandles.length;
+  stats.stalls = activeStalls.length;
+  stats.shopStates = activeHandles.map((h) => ({
+    j: h.j,
+    name: h.name,
+    open: h.open,
+    lod: h.lod,
+    emissiveInterior: h.interiorGlowMat?.emissiveIntensity ?? 0,
+    emissiveLantern: h.lanternGlowMat?.emissiveIntensity ?? 0,
+    shutterScaleY: h.shutter?.scale.y ?? 0,
+    awningVisible: h.awning?.visible ?? false,
+    propsVisible: h.propsOpen?.visible ?? false,
+  }));
+  const hero = activeHandles.find((h) => h.j === 2) ?? activeHandles[0] ?? null;
+  if (hero) {
+    stats.lod = hero.lod;
+    stats.open = hero.open;
+    stats.emissiveInterior = hero.interiorGlowMat?.emissiveIntensity ?? 0;
+    stats.emissiveLantern = hero.lanternGlowMat?.emissiveIntensity ?? 0;
+    stats.shutterScaleY = hero.shutter?.scale.y ?? 0;
+    stats.awningScaleZ = hero.awning?.visible ? 1 : 0.16;
+    stats.propsVisible = hero.propsOpen?.visible ?? false;
+  } else {
+    stats.lod = computeLod(lastSync.zoom, lastSync.qualityLevel);
   }
 }
 
@@ -185,7 +252,7 @@ function ensureLoaded() {
             obj.geometry.userData.sharedAsset = true;
             const isGlass = obj.name.includes("Glass");
             const isGlow = obj.name.includes("Glow");
-            const isProp = obj.name.includes("Props_OpenOnly");
+            const isProp = obj.name.includes("Props_");
             obj.castShadow = !isGlass && !isGlow && !isProp;
             obj.receiveShadow = !isGlow;
             const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
@@ -210,6 +277,10 @@ function ensureLoaded() {
         });
         nodeNames = found;
         protoScene = root;
+        SHOP_DEFS.forEach((d, idx) => {
+          protoShops[idx] = root.getObjectByName(d.rootName) ?? null;
+        });
+        protoStall = root.getObjectByName("BoardwalkStall_Root") ?? null;
         decodeMs = Number((performance.now() - t0).toFixed(2));
         loadState = "ready";
         notify();
@@ -256,39 +327,51 @@ export function isAhTangShopReady() {
 }
 
 export function clearActiveAhTangShop() {
-  if (activeHandle) {
-    activeHandle.interiorGlowMat?.dispose();
-    activeHandle.lanternGlowMat?.dispose();
-    activeHandle = null;
+  for (const h of activeHandles) {
+    h.interiorGlowMat?.dispose();
+    h.lanternGlowMat?.dispose();
   }
+  activeHandles = [];
+  activeCounterLight = null;
+  publishStats();
+}
+
+export function clearActiveBoardwalkStalls() {
+  for (const st of activeStalls) {
+    st.glowMat?.dispose();
+  }
+  activeStalls = [];
   publishStats();
 }
 
 function applyHandleState(h: ShopHandle) {
   const { night, gold, occupancy, zoom, qualityLevel } = lastSync;
-  const lod =
-    zoom >= 1.85 && (qualityLevel >= 1 || zoom >= 2.5)
-      ? 0
-      : zoom >= 1.18 || qualityLevel === 2
-        ? 1
-        : 2;
+  const lod = computeLod(zoom, qualityLevel);
   h.lod = lod;
   if (h.lod0) h.lod0.visible = lod === 0;
   if (h.lod1) h.lod1.visible = lod === 1;
   if (h.lod2) h.lod2.visible = lod === 2;
 
   if (h.shutter) {
-    // Open tucks corrugated steel shutter into lintel; closed drops flush to ground.
-    h.shutter.scale.y = h.open ? 0.05 : 1.0;
+    if (h.axis === "south") {
+      h.shutter.scale.set(1, h.open ? 0.05 : 1.0, 1);
+    } else {
+      h.shutter.scale.set(1, h.open ? 0.05 : 1.0, 1);
+    }
     h.shutter.visible = !h.open || lod === 0;
   }
   if (h.awning) {
     if (h.open) {
-      h.awning.rotation.x = 0;
+      h.awning.rotation.set(0, 0, 0);
       h.awning.scale.set(1, 1, 1);
     } else {
-      h.awning.rotation.x = 0.58;
-      h.awning.scale.set(1, 0.55, 0.16);
+      if (h.axis === "south") {
+        h.awning.rotation.x = 0.58;
+        h.awning.scale.set(1, 0.55, 0.16);
+      } else {
+        h.awning.rotation.z = h.axis === "east" ? -0.58 : 0.58;
+        h.awning.scale.set(0.16, 0.55, 1);
+      }
     }
     h.awning.visible = h.open;
   }
@@ -296,7 +379,7 @@ function applyHandleState(h: ShopHandle) {
     h.propsOpen.visible = h.open && lod <= 1;
   }
 
-  // Day/night + open/closed lighting (strictly 0 when closed!)
+  // Day/night + open/closed lighting (STRICTLY 0 when closed!)
   const warmth = Math.min(1, night * 1.18 + gold * 0.42);
   if (h.interiorGlowMat) {
     if (h.open) {
@@ -320,59 +403,150 @@ function applyHandleState(h: ShopHandle) {
       h.lanternGlowMat.emissiveIntensity = 0;
     }
   }
-  h.counterLight.intensity =
-    h.open && (zoom > 1.55 || night > 0.08 || gold > 0.15)
-      ? 0.22 + 0.78 * warmth
-      : 0;
-  publishStats();
 }
 
-export function createAhTangShop(open: boolean): T.Group | null {
+function applyCounterLightState() {
+  if (!activeCounterLight) return;
+  const { night, gold, zoom } = lastSync;
+  const warmth = Math.min(1, night * 1.18 + gold * 0.42);
+  const openFront = activeHandles.filter((h) => h.open && (h.j === 2 || h.j === 3));
+  const openAny = activeHandles.filter((h) => h.open);
+  const targets = openFront.length ? openFront : openAny;
+  if (!targets.length || !(zoom > 1.55 || night > 0.08 || gold > 0.15)) {
+    activeCounterLight.intensity = 0;
+    return;
+  }
+  let cx = 0, cz = 0;
+  for (const h of targets) {
+    cx += h.root.position.x + (h.axis === "east" ? 0.55 : h.axis === "west" ? -0.55 : 0);
+    cz += h.root.position.z + (h.axis === "south" ? 0.56 : 0);
+  }
+  activeCounterLight.position.set(cx / targets.length, 0.58, cz / targets.length);
+  activeCounterLight.intensity = 0.24 + 0.78 * warmth;
+}
+
+function applyStallState(st: StallHandle) {
+  const { night, gold, occupancy, zoom, qualityLevel } = lastSync;
+  const lod = computeLod(zoom, qualityLevel);
+  st.lod = lod;
+  if (st.lod0) st.lod0.visible = lod === 0;
+  if (st.lod1) st.lod1.visible = lod === 1;
+  if (st.lod2) st.lod2.visible = lod === 2;
+  if (st.glowMat) {
+    const warmth = Math.min(1, night * 1.18 + gold * 0.42);
+    st.glowMat.color.setHex(0xffd792);
+    st.glowMat.emissive.setHex(0xffb454);
+    st.glowMat.emissiveIntensity = 0.34 + 0.68 * warmth * (0.45 + 0.55 * occupancy);
+  }
+}
+
+export function createBreakfastStreet(stores: number): T.Group | null {
   if (!protoScene || mode !== "hd") return null;
-  const clone = protoScene.clone(true);
-  clone.name = "AhTangCornerShop";
-  clone.position.set(SLOT_POS[0], SLOT_POS[1], SLOT_POS[2]);
-  clone.scale.setScalar(SCALE);
-
-  let interiorGlowMat: T.MeshStandardMaterial | null = null;
-  let lanternGlowMat: T.MeshStandardMaterial | null = null;
-
-  clone.traverse((obj) => {
-    if (obj instanceof T.Mesh && obj.material instanceof T.MeshStandardMaterial) {
-      if (obj.name.includes("Lantern_") && obj.name.includes("Glow")) {
-        if (!lanternGlowMat) lanternGlowMat = obj.material.clone();
-        obj.material = lanternGlowMat;
-      } else if (obj.material.name === "Mat_WarmGlow_Open") {
-        if (!interiorGlowMat) interiorGlowMat = obj.material.clone();
-        obj.material = interiorGlowMat;
-      }
-    }
-  });
-
-  // Short-range shadowless warm counter fill light bathing bunny buns & customer
-  const counterLight = new T.PointLight(0xffcb78, 0.5, 1.38, 2);
-  counterLight.position.set(0, 2.35, 2.55); // Blender (0, -2.55, 2.35) => Three.js (0, 2.35, 2.55)
-  clone.add(counterLight);
-
   clearActiveAhTangShop();
-  activeHandle = {
-    root: clone,
-    open,
-    lod: lastSync.zoom >= 1.85 ? 0 : 2,
-    lod0: clone.getObjectByName("Shop_LOD0") ?? null,
-    lod1: clone.getObjectByName("Shop_LOD1") ?? null,
-    lod2: clone.getObjectByName("Shop_LOD2") ?? null,
-    shutter: clone.getObjectByName("RollerShutter_Pivot") ?? null,
-    awning: clone.getObjectByName("Awning_Pivot") ?? null,
-    propsOpen: clone.getObjectByName("Props_OpenOnly") ?? null,
-    lanternL: clone.getObjectByName("Lantern_L") ?? null,
-    lanternR: clone.getObjectByName("Lantern_R") ?? null,
-    interiorGlowMat,
-    lanternGlowMat,
-    counterLight,
-  };
-  applyHandleState(activeHandle);
-  return clone;
+
+  const group = new T.Group();
+  group.name = "BreakfastStreetHD";
+
+  const handles: ShopHandle[] = [];
+  for (const def of SHOP_DEFS) {
+    const proto = protoShops[def.j];
+    if (!proto) continue;
+    const clone = proto.clone(true) as T.Group;
+    clone.name = def.j === 2 ? "AhTangCornerShop" : `BreakfastShop_${def.j}`;
+    clone.position.set(def.pos[0], def.pos[1], def.pos[2]);
+    clone.scale.setScalar(SCALE);
+
+    let interiorGlowMat: T.MeshStandardMaterial | null = null;
+    let lanternGlowMat: T.MeshStandardMaterial | null = null;
+    clone.traverse((obj) => {
+      if (obj instanceof T.Mesh && obj.material instanceof T.MeshStandardMaterial) {
+        if (obj.name.includes("Lantern") && obj.name.includes("Glow")) {
+          if (!lanternGlowMat) lanternGlowMat = obj.material.clone();
+          obj.material = lanternGlowMat;
+        } else if (obj.material.name === "Mat_WarmGlow_Open") {
+          if (!interiorGlowMat) interiorGlowMat = obj.material.clone();
+          obj.material = interiorGlowMat;
+        }
+      }
+    });
+
+    const handle: ShopHandle = {
+      j: def.j,
+      name: def.name,
+      axis: def.axis,
+      root: clone,
+      open: def.j < stores,
+      lod: computeLod(lastSync.zoom, lastSync.qualityLevel),
+      lod0: clone.getObjectByName(`${def.lodPrefix}LOD0`) ?? null,
+      lod1: clone.getObjectByName(`${def.lodPrefix}LOD1`) ?? null,
+      lod2: clone.getObjectByName(`${def.lodPrefix}LOD2`) ?? null,
+      shutter: clone.getObjectByName(`${def.prefix}RollerShutter_Pivot`) ?? null,
+      awning: clone.getObjectByName(`${def.prefix}Awning_Pivot`) ?? null,
+      propsOpen: clone.getObjectByName(`${def.prefix}Props_OpenOnly`) ?? null,
+      interiorGlowMat,
+      lanternGlowMat,
+    };
+    applyHandleState(handle);
+    handles.push(handle);
+    group.add(clone);
+  }
+
+  // Single shadowless counter fill PointLight across the entire street (NUM_POINT_LIGHTS stays 1!)
+  const counterLight = new T.PointLight(0xffcb78, 0.5, 2.25, 2);
+  activeCounterLight = counterLight;
+  activeHandles = handles;
+  applyCounterLightState();
+  group.add(counterLight);
+
+  publishStats();
+  return group;
+}
+
+export function createBoardwalkStalls(overflowCount: number): T.Group | null {
+  if (!protoStall || mode !== "hd") return null;
+  clearActiveBoardwalkStalls();
+  const count = Math.max(0, Math.min(3, overflowCount));
+  if (count === 0) return null;
+
+  const group = new T.Group();
+  group.name = "BoardwalkStallsHD";
+  const handles: StallHandle[] = [];
+  for (let n = 0; n < count; n++) {
+    const clone = protoStall.clone(true) as T.Group;
+    clone.name = `BoardwalkStall_${n}`;
+    clone.position.set(-0.93 + n * 0.92, 0.03, 2.19);
+    clone.scale.setScalar(SCALE);
+    for (let c = 0; c < 3; c++) {
+      const cp = clone.getObjectByName(`Stall_Canopy_${c}`);
+      if (cp) cp.visible = c === n;
+    }
+    let glowMat: T.MeshStandardMaterial | null = null;
+    clone.traverse((obj) => {
+      if (obj instanceof T.Mesh && obj.material instanceof T.MeshStandardMaterial && obj.material.name === "Mat_WarmGlow_Open") {
+        if (!glowMat) glowMat = obj.material.clone();
+        obj.material = glowMat;
+      }
+    });
+    const st: StallHandle = {
+      root: clone,
+      lod: computeLod(lastSync.zoom, lastSync.qualityLevel),
+      lod0: clone.getObjectByName("Stall_LOD0") ?? null,
+      lod1: clone.getObjectByName("Stall_LOD1") ?? null,
+      lod2: clone.getObjectByName("Stall_LOD2") ?? null,
+      glowMat,
+    };
+    applyStallState(st);
+    handles.push(st);
+    group.add(clone);
+  }
+  activeStalls = handles;
+  publishStats();
+  return group;
+}
+
+// Legacy alias kept for compatibility
+export function createAhTangShop(open: boolean): T.Group | null {
+  return createBreakfastStreet(open ? 4 : 2);
 }
 
 export function syncAhTangShop(
@@ -384,6 +558,8 @@ export function syncAhTangShop(
   qualityLevel: number,
 ) {
   lastSync = { hour, night, gold, occupancy, zoom, qualityLevel };
-  if (activeHandle) applyHandleState(activeHandle);
-  else publishStats();
+  for (const h of activeHandles) applyHandleState(h);
+  applyCounterLightState();
+  for (const st of activeStalls) applyStallState(st);
+  publishStats();
 }

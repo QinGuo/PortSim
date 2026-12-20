@@ -33,8 +33,8 @@
 | **六天挑战规则与界面** | `game.ts`、`main.ts`、`replay.ts`、`challenge.ts`、`stories.ts` | 核心规则（`read`/`build`/`advance`/`parallel`）、本地存档、1080×1440 战报、分享链接 `#port=`、角色短句。存档键：`portsim-v1` |
 | **标准局、专题与沙盒** | `society.ts`、`governor.ts`、`hazards.ts`、`sites.ts` | 四区 48 格经济/算力/电力/科研/危机/公投（`economy`/`settle`/`tally`/`surface`）、地形加成、气象预警、四城战役与自由沙盒。存档键：`portsim-city-1-0..4` |
 | **市民家庭、听证与跟随** | `families.ts`、`family-view.ts`、`council.ts`、`council-view.ts`、`walks.ts`、`follow.ts` | 三户人家账本、三份请愿与罢工/罢市/停研、人物日间/跨日行程与镜头跟随 |
-| **三维场景与程序化建模** | `harbor.ts`、`models.ts`、`shop.ts`、`architecture.ts`、`structures.ts`、`coast.ts`、`relief.ts`、`map.ts` | 正交微缩镜头、12 格地块渲染与合批（`Model` + `InstancedMesh`）、**阿棠早餐铺混合 GLB 样板加载/LOD/回退（`shop.ts`）**、四区天际线与海岸高度场、二维兼容模式（WebGL 2 不可用时降级） |
-| **城市动态与音效** | `life.ts`、`street.ts`、`waterfront.ts`、`motion.ts`、`audio.ts` | 分时客流曲线、行人/车流/信号灯动画、货轮与双吊机装卸、蒸汽/海鸟/汽笛音效 |
+| **三维场景与程序化建模** | `harbor.ts`、`models.ts`、`shop.ts`、`architecture.ts`、`structures.ts`、`coast.ts`、`relief.ts`、`map.ts` | 正交微缩镜头、12 格地块渲染与合批（`Model` + `InstancedMesh`）、**早餐街四店 + 木栈道早市摊位混合 GLB 管线（`shop.ts`，单共享 `PointLight` 维持 `NUM_POINT_LIGHTS === 1`）**、四区天际线与海岸高度场、二维兼容模式（WebGL 2 不可用时降级） |
+| **城市动态与音效** | `life.ts`、`street.ts`、`waterfront.ts`、`motion.ts`、`audio.ts` | 分时客流曲线（`life.ts` 输出实时 `marketOn`/`groupBuyOn`/`homeHubOn`/`crowdKind`）、**按营业店精准路由排队并区分工装工人 / 草帽提篮住户 / 团购居民（`street.ts`）**、货轮与双吊机装卸、蒸汽/海鸟/汽笛音效 |
 | **材质、光照与后处理** | `finishes.ts`、`daylight.ts`、`optics.ts`、`bounce.ts`、`controls.ts` | 程序化 PBR 材质注入（`onBeforeCompile`）、24 小时光照与离线 HDR PMREM 环境图、平面水面倒影、Kawase Bloom、景深/接触 AO/高度雾/AgX；`bounce.ts` 已扩展支持普通 `T.Mesh` 世界 AABB 近地反弹光烘焙。画质偏好键：`portsim-quality`；模型偏好键：`portsim-assets` |
 
 ### 构建与发布管线
@@ -44,7 +44,8 @@ tsc --noEmit --strict main.ts  ->  vite build (portsim-inline-glb + vite-plugin-
 ```
 
 - **`v1.8.0-handover` 基线产物**：`dist/index.html` `723,255 B`（gzip `221.01 kB`），`PortSim-1.8.0.zip` `215 KB`（与交接包 SHA-256 `0008c938dfd54f0380b4615ed3d6ba2204399707327553eb247eecfda06d451e` 逐字节一致）。
-- **`1.8.0-x1.2`（阶段三任务 A）产物**：`vite.config.js` 通过 `portsim-inline-glb` 虚拟模块将 `art/runtime/ah_tang_shop.glb`（`241,328 B`，Meshopt+WebP）以 Base64 内联打包，保障离线 `file://` 直接打开可用。`dist/index.html` 为 **`1,166,689 B`**（gzip **`396,931 B`**），`PortSim-1.8.0.zip` 为 **`397,072 B`（约 `388 KB`）**；构建耗时 `~957 ms`（Vite）。
+- **`1.8.0-x1.2`（阶段三任务 A）产物**：`art/runtime/ah_tang_shop.glb`（`241,328 B`，单铺 `768×768` 图集），`dist/index.html` 为 `1,166,689 B`（gzip `396,931 B`）。
+- **`1.8.0-x1.3`（阶段三任务 B）产物**：`vite.config.js` 通过 `portsim-inline-glb` 内联统一 4 店 + 3 色木栈道早市摊位 GLB（`471,312 B` / gzip `195,660 B`，共享单一 `1024×1024` WebP q=72 + Meshopt 图集，55 必选节点）。`dist/index.html` 为 **`1,479,469 B`**（gzip **`498.68 kB`**），`PortSim-1.8.0.zip` 为 **`496,508 B`（约 `485 KB`）**；构建耗时 `~975 ms`（Vite）。
 
 ---
 
@@ -106,6 +107,25 @@ tsc --noEmit --strict main.ts  ->  vite build (portsim-inline-glb + vite-plugin-
 | 手机 `390×844` · 均衡 · 竖屏 FPS / GPU P50 | `24.3 / 10.9 ms` | `24.6 / 11.0 ms` | **`+0.3 / +0.9%`** |
 
 > **贴图带宽与显存结论**：GLB 内三张 `768×768` WebP 贴图仅占约 `76.8 KB` 磁盘体积，但在 WebGL 上解压为未压缩 RGBA8 + mipmaps 后占用 **`+9.00 MB`** 显存。单间样板完全可控，但确认了阶段 D 全城高精度贴图推广前应启用 **KTX2（UASTC/BC7/ETC1S）**。
+
+### 4.4 阶段 B 四店合集 + 木栈道摊位落地后性能三代对照（`.sxs/bench-task-b.json`）
+
+采样环境同为 X1 Lite `AMD Radeon 780M`（`DISPLAY=:0`，`--frames 30`）：
+
+| 指标 | `v1.8.0` 基线 | Task A（单角铺） | Task B（`1.8.0-x1.3`） | 相对 Task A |
+| --- | ---: | ---: | ---: | ---: |
+| 首次交互耗时 `wallToInteractiveMs` | `816 ms` | `1,232 ms` | `1,257 ms` | `+25 ms` |
+| 初始缓冲 / 纹理 / JS 堆 | `3.59 / 14.99 / 35.57 MB` | `3.65 / 23.99 / 40.15 MB` | `3.74 / 30.99 / 40.15 MB` | `+0.09 / +7.00 / 0 MB` |
+| 桌面节能 · 全景清晨 GPU P50 / 三角面 | `9.3 ms / 1,343,770` | `10.0 ms / 1,340,354` | `10.0 ms / 1,332,000` | **`0.0%`** |
+| 桌面均衡 · 全景清晨 GPU P50 / 三角面 | `10.8 ms / 1,526,123` | `11.9 ms / 1,522,245` | `11.5 ms / 1,512,854` | **`-3.4%`** |
+| 桌面高画质 · 全景清晨 GPU P50 / 三角面 | `14.4 ms / 1,830,174` | `15.4 ms / 1,828,237` | `15.7 ms / 1,819,443` | `+1.9%` |
+| 桌面高画质 · 早餐街 (`2433×1520`) 实机 FPS | `25.0` | `24.6` | `24.7` | `+0.1` |
+| 早餐街强制全绘 GPU P50 / DC / 三角面 | `18.3 ms / 207 / 1,740,728` | `18.6 ms / 231.6 / 1,743,861` | `20.9 ms / 273.8 / 1,737,344` | `+2.3 ms`（`+42.2 DC`，`-6,517 tris`） |
+| 早餐街 AMD DRM 显存增量 | `+441.3 MB` | `+455.1 MB` | `+455.1 MB` | **持平** |
+| 桌面高画质 · 码头雨夜 GPU P50 / DRM ΔVRAM | `17.8 ms / +440.3 MB` | `18.2 ms / +456.1 MB` | `18.9 ms / +456.1 MB` | `+3.8%` / 持平 |
+| 手机 `390×844` · 均衡 · 竖屏 FPS / GPU P50 | `24.3 / 10.9 ms` | `24.6 / 11.0 ms` | `24.7 / 11.6 ms` | `+0.1 / +5.5%` |
+
+> **关键发现**：全街 4 店共享单一 `1024×1024` 图集后，AMD DRM 显存增量与 Task A 完全持平（`+455.1 MB`），三角面全线下降；早餐街 GPU P50 上涨 `+2.3 ms` 主要来自 `+42.2` 个 submesh Draw Call，待阶段 D 解锁硬限帧与合批/关停次要阴影后可轻松压回 `16 ms` 内。
 
 ---
 

@@ -11,8 +11,8 @@
 
 | 维度 | 概念图目标 (`01–04.png`) | `1.8.0` 实机基线现状 | 关键差距与整改优先级 |
 | --- | --- | --- | --- |
-| **1. 建筑精度** | 真实倒角、深色松绿木窗框与分格玻璃、弧形陶瓦屋脊、店内柜台与蒸笼层次、雨棚折边与帆布垂感 | `models.ts` 程序化基础方块/圆角盒堆叠；近景整块纯琥珀色发光平板（`0xffbd56`）挡住店面 | **任务 A 已验证角铺 `j=2`**：挖空橱窗并做出真实室内柜台、点心柜、蒸笼兔子包、吊灯、卷帘门「今日店休」牌与「阿棠早点 / • 兔子肉包」黑板；其余 3 间铺待任务 B 推广 |
-| **2. PBR 材质** | 釉面砖反光、拉丝黄铜/铜管、粗糙帆布、温润木台面、带接缝湿润混凝土与潮湿礁石的鲜明质感对比 | 主要依赖 `finishes.ts` 按世界坐标生成的噪声/砖纹程序化着色 | **任务 A 已落地首套图集**：`768×768` WebP（albedo / normal / ORM）+ `COLOR_0` 顶点色，并通过 `onBeforeCompile` 接入 `harborBounce`、云影与雨湿润 |
+| **1. 建筑精度** | 真实倒角、深色松绿木窗框与分格玻璃、弧形陶瓦屋脊、店内柜台与蒸笼层次、雨棚折边与帆布垂感 | `models.ts` 程序化基础方块/圆角盒堆叠 | **任务 B 已完成整街 4 店 + 3 座木栈道早市车**：`海风粥铺`（平台廊架+高窗匾额）、`潮音豆浆`（赭黄瓦+东棚）、`阿棠早点`（朱红瓦+红白棚+东飘窗）、`临湾云吞`（松绿瓦+绿白棚+复古薄荷摩托）与 `临湾早市` 三色木轮车 |
+| **2. PBR 材质** | 釉面砖反光、拉丝黄铜/铜管、粗糙帆布、温润木台面、带接缝湿润混凝土与潮湿礁石的鲜明质感对比 | 主要依赖 `finishes.ts` 按世界坐标生成的噪声/砖纹程序化着色 | **任务 B 已升级共享 `1024×1024` 图集**：单一 WebP (q=72) `albedo / normal / ORM` + `COLOR_0` 顶点色覆盖全部 4 店与摊位，含加粗 `NotoSansCJK-VF.ttc` 5 块中文字牌与「今日店休」铭牌 |
 | **3. 海岸、浅海与尾流** | 层次分明的珊瑚礁石与浅绿浅滩、随波浪变化的潮线泡沫、货船航行开尔文尾流、港池细碎高光 | 海岸高度场连续但礁石多为低模十二面体；水面已有倒影、焦散与雨滴涟漪，但缺乏真实水下礁石轮廓与船速驱动尾流 | **P2（阶段 D）**：重塑近岸礁石群、潮线湿痕与航道尾流着色器 |
 | **4. 人物、车辆与交通** | 有亲和力的微缩角色比例（松绿围裙与盘发的阿棠、藏蓝反光工装与黄安全帽的老周）、双手递出兔子包纸袋、提篮住户与真实车轮 | 约 8 个方块/球体拼装的程序化小人，无骨骼与手部动作；`crosswalk.png` 中**斑马线角部行人轻微穿模绿植灌木**；车轮无细腻胎纹与转向 | **P1（阶段 C）**：统一共用骨骼、制作递袋/步行/挥手动画；修正斑马线转角灌木与人行道净空 |
 | **5. 光照、阴影与后处理** | 清透温暖的晨光斜射、富有层次的蓝调橱窗、克制的灯笼/车灯暖光晕、自然微缩景深 | 整体色调氛围已成立，但**夜晚视图（`overview-night.png`）车灯与早餐街灯笼 Bloom 泛白过曝**，在地面形成过宽亮带；清晨对比略显粉灰 | **P1（阶段 D）**：校准 Bloom 阈值与车灯/灯笼自发光强度，优化清晨主光方向与阴影层次 |
@@ -79,7 +79,7 @@
 | **L1（中模）** | 街区中景 / 旋转查看 | `≤ 2,200 tris` | `≤ 2` | 保留门窗框、雨棚、烟囱与卷帘门剪影（任务 A 实测 **`264 tris`**） |
 | **L2（远模）** | 全景经营 / 阴影 / 倒影 | `≤ 600 tris` | `1` | 轮廓色块与基本明暗，用于主全景及阴影/倒影通道减负（任务 A 实测 **`92 tris`**） |
 
-### 任务 A 首件正式样板（已通过实机 AgX 验收）
-- **位置**：地块 1（`shops`）西南角铺槽位 `j = 2`（局部坐标 `(-0.725, 0.062, +0.76)`）。
-- **源文件与文档**：[build_ah_tang_shop.py](file:///home/x1-lite/agy/PortSim/art/source/build_ah_tang_shop.py)、`art/source/ah_tang_shop.blend`、[ah_tang_shop_materials.md](file:///home/x1-lite/agy/PortSim/art/docs/ah_tang_shop_materials.md)、[ah_tang_shop_dimensions.png](file:///home/x1-lite/agy/PortSim/art/docs/ah_tang_shop_dimensions.png)。
-- **实机 AgX 校准结果**：松绿窗框明度校准为 `#2F8577`；中文字体使用 `/usr/share/fonts/google-noto-sans-cjk-vf-fonts/NotoSansCJK-VF.ttc` 渲染卷帘门「今日店休」铭牌与营业黑板「阿棠早点 / • 兔子肉包」；停业时卷帘门落下、雨棚收起隐藏、灯光与蒸汽严格归零。
+### 任务 A + B 正式样板群（已通过实机 AgX 验收）
+- **范围**：地块 1（`shops`）全部 4 间铺（保持 2×2 布局：`j=0` 海风粥铺、`j=1` 潮音豆浆、`j=2` 阿棠早点、`j=3` 临湾云吞）及地块 8（`home`）外侧木栈道溢出早市车（`stores = 5..7`）。
+- **源文件与文档**：[build_ah_tang_shop.py](file:///home/x1-lite/agy/PortSim/art/source/build_ah_tang_shop.py)、`art/source/ah_tang_shop.blend`、[ah_tang_shop_materials.md](file:///home/x1-lite/agy/PortSim/art/docs/ah_tang_shop_materials.md)、[breakfast_street_ensemble.png](file:///home/x1-lite/agy/PortSim/art/docs/breakfast_street_ensemble.png)、[ah_tang_shop_dimensions.png](file:///home/x1-lite/agy/PortSim/art/docs/ah_tang_shop_dimensions.png)。
+- **客群视觉语言**：夜班工人为藏蓝反光工装 + 明黄安全帽（排头夹帽提兔子包纸袋）；集市住户为暖色针织 + 宽檐草帽 + 竹编菜篮（3 号位配双丸子头背红书包小孩）；社区团购为浅青保温袋（均无安全帽工装）。停业铺严格零灯、零光晕、零蒸汽、零队伍。

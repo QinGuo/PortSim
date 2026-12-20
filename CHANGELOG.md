@@ -1,5 +1,26 @@
 # 版本记录（CHANGELOG）
 
+## [未发布 / 1.8.0-x1.3] - 2026-12-19
+
+### 新增与升级（阶段三任务 B · 同一条街的三个早晨）
+- 将 `art/source/build_ah_tang_shop.py` 与 `art/runtime/ah_tang_shop.glb` 升级为统一 **4 间早餐铺 + 木栈道早市摊位**合集（共享单一 `1024×1024` WebP q=72 + Meshopt PBR 图集，55 个必选节点，`471,312 B` / gzip `195,660 B`），含 `海风粥铺`（`j=0`）、`潮音豆浆`（`j=1`）、`阿棠早点`（`j=2`）、`临湾云吞`（`j=3`，配复古薄荷摩托）与 `临湾早市` 三色木轮车；`NotoSansCJK-VF.ttc` 切换 Bold 字重，显著提升 5 块中文字牌与「今日店休」铭牌清晰度。
+- 新增资产合集技术图 `art/docs/breakfast_street_ensemble.png` 并同步更新 `art/docs/ah_tang_shop_materials.md`。
+- 升级 `shop.ts`、`models.ts`、`harbor.ts` 支持全街 4 店与地块 8 外侧木栈道摊位（`stores=5..7`），共用单个 `PointLight`（维持 `NUM_POINT_LIGHTS === 1`），按东/西/南三侧临街朝向对齐灯笼光晕；`精模店面 / 原版方块` 切换同步覆盖地块 1 与地块 8。
+- 升级 `life.ts`（新增实时 `marketOn`/`groupBuyOn`/`homeHubOn`/`crowdKind` 信号）与 `street.ts`（严禁停业铺排队，溢出客流导向木栈道摊位；清晰区分藏蓝工装黄安全帽夜班工人、草帽竹篮住户及浅青团购居民，发布 `window.__PORTSIM_QUEUE_STATS__`）。
+- `.gitignore` 新增 `*.blend1` 并移除已追踪的 `art/source/ah_tang_shop.blend1`。
+- 扩充 `shop-check.mjs` 与 `tools/visual/capture-shop.mjs`，覆盖 GDD 第 06 节全部四种状态、读档一致性、六日平行回放与 3 座溢出摊位；生成随机排序无界面 3 联盲测刺激图组待真人测试。
+
+### 验收与性能
+- `npm test` **43/43 PASS**（0.19 s）；`npm run build` PASS（`dist/index.html` `1,479,469 B` / gzip `498.68 kB`）。
+- Radeon 780M 全套 8 套 E2E PASS：`shop-check.mjs`、`smoke.mjs`（12.79 s）、`CHECK_SHARE=1 smoke.mjs`（13.61 s）、`standard.mjs`（10.06 s）、`lighting.mjs`（7.37 s）、`stills.mjs`（3.95 s）、`views.mjs`（9.23 s）、`districts.mjs`（11.12 s）。
+- 9 机位 SxS 对照（`.sxs/latest/`）：码头/海湾 `0.0%`、全景 `2.24–2.35%`、竖屏 `0.89%`、斑马线 `16.65%`、早餐街 `27.01%`。
+- Radeon 780M GPU 基准（`.sxs/bench-task-b.json`）：均衡全景 `11.9→11.5 ms`、早餐街高画质 GPU P50 `18.6→20.9 ms`（三角面 `-6,517`，DRM ΔVRAM 与 Task A 持平 `+455.1 MB`）、手机竖屏 `11.0→11.6 ms`（FPS `24.7`）。
+
+### 变更范围说明
+- 本轮 **未改动任何游戏规则（`game.ts` / `society.ts`）、经济数值与 `portsim-v1` / `portsim-city-1-*` 存档格式**。
+
+---
+
 ## [未发布 / 1.8.0-x1.2] - 2026-12-19
 
 ### 新增（阶段三任务 A · 角铺样板）
