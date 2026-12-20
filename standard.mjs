@@ -11,6 +11,9 @@ try {
     reducedMotion: "reduce",
   });
   p.setDefaultTimeout(4500);
+  await p.addInitScript(() => {
+    window.__PORTSIM_SEED__ = 42;
+  });
   const errors = [];
   p.on("pageerror", (e) => errors.push(String(e)));
   p.on("console", (m) => {

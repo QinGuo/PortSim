@@ -1987,3 +1987,57 @@ test("世界观图文指南与标准局就任简报正确嵌入横幅与三户�
   assert.match(renderStandardIntroBriefing(), /class="intro-mandate"/);
   assert.match(renderStandardIntroBriefing(), /320 批/);
 });
+
+import {
+  WELCOME_VOICE_CLIP,
+  WELCOME_VOICE_ID,
+  renderWelcomeVoiceButton,
+} from "./voices.ts";
+
+test("百炼 cosyvoice-v3-flash 开场欢迎导语体积可控、按钮联动且不改变 6 段取证原声数组", () => {
+  assert.equal(VOICE_CLIPS.length, 6);
+  assert.equal(WELCOME_VOICE_CLIP.id, "welcome_harbor");
+  assert.equal(WELCOME_VOICE_CLIP.index, WELCOME_VOICE_ID);
+  assert.equal(WELCOME_VOICE_CLIP.model, "cosyvoice-v3-flash");
+  assert.ok(WELCOME_VOICE_CLIP.dataUri.startsWith("data:audio/mpeg;base64,"));
+  assert.ok(WELCOME_VOICE_CLIP.durationSec >= 6);
+  assert.ok(WELCOME_VOICE_CLIP.dataUri.length <= 35500);
+  assert.match(renderWelcomeVoiceButton("id", -1), /data-id="playWelcome"/);
+  assert.match(renderWelcomeVoiceButton("id", -1), /▶ 听林岚介绍临湾港/);
+  assert.match(renderWelcomeVoiceButton("cmd", WELCOME_VOICE_ID), /data-cmd="playWelcome"/);
+  assert.match(renderWelcomeVoiceButton("cmd", WELCOME_VOICE_ID), /⏹ 停止欢迎导语/);
+  assert.match(renderWorldGuideModal("home"), /data-id="playWelcome"/);
+  assert.match(renderWorldGuideModal("standard"), /data-cmd="playWelcome"/);
+  assert.match(renderStandardIntroBriefing(), /data-cmd="playWelcome"/);
+});
+
+test("standard.mjs 固定种子 seed=42 全程 20 天稳定达成委托与分区共存", () => {
+  let c = construct(newCity(0, 42), 6, 0);
+  for (let day = 1; day <= 20; day++) {
+    if (day === 2) {
+      c = construct(c, 10, 2);
+      c.levels[0] = 8;
+      c.levels[4] = 4;
+      c.laws[3] = true;
+      c.laws[7] = true;
+      c.laws[8] = true;
+    }
+    if (day === 3) c.contracts[1] = 2;
+    if ([3, 7, 11, 15].includes(day)) c.tech.push(offers(c)[0]);
+    if (day === 3) c = construct(c, 3, 3);
+    if (day === 5) c = construct(c, 12 + 3, 3);
+    if (day === 6) c = construct(c, 12 + 6, 0);
+    if (day === 7) {
+      c = construct(c, 12 + 5, 5);
+      assert.ok(c, "Day 7 hospital build must succeed on seed=42");
+    }
+    if ([4, 8, 11, 14, 17].includes(day)) {
+      if (day === 14) c.investigated = true;
+      c = decide(c, day === 17 ? 0 : 2);
+    }
+    c = settle(c);
+  }
+  const t = tally(c);
+  assert.equal(t.split, true);
+  assert.equal(tally(ratify(c, 3)).score, true);
+});

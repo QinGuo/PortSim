@@ -1,5 +1,23 @@
 # 版本记录（CHANGELOG）
 
+## [未发布 / 1.8.0-x1.18] - 2026-12-20
+
+### 新增与升级（百炼 `cosyvoice-v3-flash` 开场欢迎导语 + `standard.mjs` 确定性回归种子）
+- **开场欢迎导语（`tools/visual/gen_voices.py` / `voices.ts` / `tutorial.ts` / `main.ts` / `governor.ts`）**：
+  - 复用 `cosyvoice-v3-flash`（`longanli_v3`）合成 `welcome_harbor`（`11.81 s`、`maxDb=-3.8 dB`、`24 kHz 20 kbps` 单声道 MP3、原始 `23,616 B` / Base64 `31,511` 字符），原文件存 `.gitignore` 的 `art/source/voices/`。
+  - 新增 `WELCOME_VOICE_ID`、`WELCOME_VOICE_CLIP` 与 `renderWelcomeVoiceButton`，保持原 `VOICE_CLIPS` 6 段取证数组不变；接入首页/游戏内「📖 背景与玩法图解」及二十日标准局首日 `intro` 简报，重按停止、静音、关窗、`Escape` 与链接跳转瞬时截停。
+  - 弹窗内切换语音播放时保留当前滚动位置（初次打开仍复位 `scrollTop = 0`）。
+- **`standard.mjs` 确定性种子（`governor.ts` / `standard.mjs`）**：
+  - 经 1,000 种子模拟定位 `59/1000` 个种子会在 Day 7 医院施工处触发 `82 < 85` 资金差额超时；新增可选 `window.__PORTSIM_SEED__` / `?seed=<正整数>` 覆盖（正常游玩保持随机），`standard.mjs` 注入 `seed = 42` 并通过 5 次连跑。
+- `tests.mjs` 新增 2 项单测（合计 **`82/82`**）。
+
+### 验收与性能
+- `npm test` **82/82 PASS**（0.28 s）；`npm run build` PASS（`dist/index.html` **`2,753,814 B`** / gzip **`1,121.58 kB`**，较 `1.8.0-x1.17` 增量 **`+32,685 B` / `+31.92 KiB <= +40.00 KiB`**）。
+- 9 机位 SxS 对照（vs `1.8.0-x1.17`）：**全部 9 个视角 `changed_pct: 0.0`、`mean_delta: 0.0`、`luma_diff: 0.0`**。
+- `standard.mjs` **连续 5/5 PASS**；`tutorial-check.mjs`（含 `welcome_harbor` Web Audio 解码 `11.81 s` / 峰值 `0.646`、播停/关窗/静音截停）+ 其余 17 套 GPU 套件合计 **19/19 全绿**；`apex-check` 实测 `25.0 / 50.5 / 53.1 / 46.9 FPS`。
+
+---
+
 ## [未发布 / 1.8.0-x1.17] - 2026-12-20
 
 ### 新增与升级（世界观背景介绍、图文指南弹窗与双模式交互式教学引导）

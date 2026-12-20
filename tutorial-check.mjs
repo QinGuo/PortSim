@@ -9,6 +9,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { WELCOME_VOICE_CLIP } from "./voices.ts";
 
 const DIST = path.resolve("dist/index.html");
 const HOME_URL = pathToFileURL(DIST).href;
@@ -127,8 +128,47 @@ async function main() {
     assert.match(dlgText, /老周与女儿小满/);
     const guideScrollTop = await p.evaluate(() => document.querySelector("dialog").scrollTop);
     assert.equal(guideScrollTop, 0, `World Guide modal should open at top, got scrollTop=${guideScrollTop}`);
+
+    // Verify Web Audio MP3 decode of welcome narrator clip
+    const audioStats = await p.evaluate(async (dataUri) => {
+      const res = await fetch(dataUri);
+      const buf = await res.arrayBuffer();
+      const AC = window.AudioContext || window.webkitAudioContext;
+      const ac = new AC();
+      try {
+        const decoded = await ac.decodeAudioData(buf);
+        const ch = decoded.getChannelData(0);
+        let peak = 0;
+        for (let i = 0; i < ch.length; i++) {
+          const a = Math.abs(ch[i]);
+          if (a > peak) peak = a;
+        }
+        return { dur: Number(decoded.duration.toFixed(2)), peak: Number(peak.toFixed(3)) };
+      } finally {
+        await ac.close();
+      }
+    }, WELCOME_VOICE_CLIP.dataUri);
+    assert.ok(audioStats.dur >= 6.0 && audioStats.peak > 0.15, `Welcome audio QA failed: ${JSON.stringify(audioStats)}`);
+
+    // Screenshot Panel 2 showing the idle ▶ 听林岚介绍临湾港 button at scrollTop=0
     await p.screenshot({ path: path.join(OUT, "p2-world-guide.png") });
-    console.log(`[World Guide Modal] PASS: ${guideImg.length} images decoded, scrollTop=0`);
+
+    // Verify play -> toggle active -> close cutoff on Home World Guide
+    await p.locator('[data-id="playWelcome"]').click();
+    await settleFrames(p, 140);
+    assert.match(await p.locator('[data-id="playWelcome"]').innerText(), /⏹ 停止欢迎导语/);
+    assert.ok(await p.locator('[data-id="playWelcome"].dark').count());
+    await p.locator('[data-id="playWelcome"]').click();
+    await settleFrames(p, 120);
+    assert.match(await p.locator('[data-id="playWelcome"]').innerText(), /▶ 听林岚介绍临湾港/);
+    await p.locator('[data-id="playWelcome"]').click();
+    await settleFrames(p, 120);
+    await p.locator('[data-id="close"]').click();
+    await p.locator('[data-home-act="guide"]').click();
+    await p.locator("dialog[open]").waitFor({ state: "visible" });
+    await settleFrames(p, 120);
+    assert.match(await p.locator('[data-id="playWelcome"]').innerText(), /▶ 听林岚介绍临湾港/);
+    console.log(`[World Guide Modal + Welcome Voice] PASS: ${guideImg.length} images, scrollTop=0, audio=${JSON.stringify(audioStats)}`);
 
     // Launch Guided 6-Day Prologue directly from guide modal
     await p.locator('[data-guide-start="-1"]').click();
@@ -181,9 +221,38 @@ async function main() {
     assert.match(introText, /出任临湾市执政官 · 主线简报/);
     assert.match(introText, /二十日委托/);
     assert.match(introText, /《摇篮协议》/);
+    // Verify Standard Game intro welcome voice play -> close cutoff -> mute cutoff
+    await p.locator('[data-cmd="playWelcome"]').click();
+    await settleFrames(p, 120);
+    assert.match(await p.locator('[data-cmd="playWelcome"]').innerText(), /⏹ 停止欢迎导语/);
     await p.locator('[data-cmd="close"]').last().click();
     await p.locator(".tutorial-coach").waitFor({ state: "visible" });
-    await settleFrames(p, 240);
+    await settleFrames(p, 200);
+    await p.locator('[data-cmd="pause"]').click();
+    await p.locator('[data-cmd="intro"]').click();
+    await settleFrames(p, 120);
+    assert.match(await p.locator('[data-cmd="playWelcome"]').innerText(), /▶ 听林岚介绍临湾港/);
+    await p.locator('[data-cmd="playWelcome"]').click();
+    await settleFrames(p, 100);
+    await p.locator('[data-cmd="close"]').last().click();
+    // Also verify pause mute stops active voice
+    await p.locator('[data-cmd="pause"]').click();
+    await p.locator('dialog [data-cmd="worldGuide"]').click();
+    await p.locator('[data-cmd="playWelcome"]').click();
+    await settleFrames(p, 100);
+    assert.match(await p.locator('[data-cmd="playWelcome"]').innerText(), /⏹ 停止欢迎导语/);
+    await p.locator('[data-cmd="close"]').last().click();
+    await p.locator('[data-cmd="pause"]').click();
+    await p.locator('[data-cmd="audio"]').click();
+    await p.locator('dialog [data-cmd="worldGuide"]').click();
+    await p.locator('[data-cmd="playWelcome"]').click();
+    await settleFrames(p, 100);
+    assert.match(await p.locator('[data-cmd="playWelcome"]').innerText(), /▶ 听林岚介绍临湾港/);
+    await p.locator('[data-cmd="close"]').last().click();
+    await p.locator('[data-cmd="pause"]').click();
+    await p.locator('[data-cmd="audio"]').click();
+    await p.locator('[data-cmd="close"]').last().click();
+    await settleFrames(p, 180);
     assert.match(await p.locator(".tutorial-coach").innerText(), /执政引导 1\/4/);
     assert.equal(await p.locator("main").getAttribute("data-coach-tile"), "6");
 

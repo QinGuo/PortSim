@@ -9,7 +9,7 @@ import {
   renderFollowupCard,
   renderPreVoteOpinionsDisclosure,
 } from "./shutdown.ts";
-import { VOICE_CLIPS } from "./voices.ts";
+import { VOICE_CLIPS, WELCOME_VOICE_CLIP, WELCOME_VOICE_ID } from "./voices.ts";
 import { modeHref, recordLastMode, renderModeMenu } from "./home.ts";
 import {
   computeStandardCoachStep,
@@ -108,7 +108,19 @@ const line = (name: string, text: string) =>
   `<blockquote><strong>${name}</strong>${text}</blockquote>`;
 const signed = (n: number) => (n > 0 ? "+" + n : String(n));
 export const modeMenu = () => renderModeMenu();
-const seed = () => Math.floor(Math.random() * 100000) + 1;
+const fixedSeed = () => {
+  const w =
+    typeof window !== "undefined"
+      ? (window as { __PORTSIM_SEED__?: number }).__PORTSIM_SEED__
+      : undefined;
+  if (typeof w === "number" && Number.isInteger(w) && w > 0) return w;
+  const q =
+    typeof location !== "undefined"
+      ? Number(new URLSearchParams(location.search).get("seed"))
+      : 0;
+  return Number.isInteger(q) && q > 0 ? q : 0;
+};
+const seed = () => fixedSeed() || Math.floor(Math.random() * 100000) + 1;
 export function governor(
   mode: number,
   display: (state: State, sel: number) => void,
@@ -501,7 +513,7 @@ export function governor(
               ? "出任临湾市执政官 · 主线简报"
               : "你的第一座算力站",
         ) +
-        (mode === 0 ? renderStandardIntroBriefing() : "") +
+        (mode === 0 ? renderStandardIntroBriefing(audio.activeVoiceId()) : "") +
         (mode === 3
           ? line(
               "本章起点",
@@ -533,7 +545,8 @@ export function governor(
         );
       back = false;
     }
-    if (page === "worldGuide") html = renderWorldGuideModal("standard");
+    if (page === "worldGuide")
+      html = renderWorldGuideModal("standard", undefined, audio.activeVoiceId());
     if (page === "modes") html = modeMenu();
     if (page === "pause")
       html =
@@ -1118,7 +1131,7 @@ export function governor(
       cmd = key.replace(/\d+$/, "");
     const idx = selected + area * 12;
     audio.unlock();
-    if (cmd !== "playVoice") audio.play("click");
+    if (cmd !== "playVoice" && cmd !== "playWelcome") audio.play("click");
     if (
       [
         "close",
@@ -1139,13 +1152,19 @@ export function governor(
         "fresh",
         "reset",
         "modes",
+        "intro",
+        "pause",
         "worldGuide",
         "restartTutorial",
       ].includes(cmd)
     ) {
       audio.stopVoice();
     }
-    if (cmd === "playVoice") {
+    if (cmd === "playWelcome") {
+      audio.playVoice(WELCOME_VOICE_ID, WELCOME_VOICE_CLIP.dataUri, () =>
+        render(),
+      );
+    } else if (cmd === "playVoice") {
       const clip = VOICE_CLIPS[id];
       if (clip) audio.playVoice(id, clip.dataUri, () => render());
     } else if ((cmd === "walk" || cmd === "relocate") && mode === 0) page = cmd;
@@ -1193,7 +1212,11 @@ export function governor(
     } else if (["chapter", "again", "same", "fresh"].includes(cmd)) {
       c = newCity(
         mode,
-        cmd === "same" ? c.seed : seed(),
+        cmd === "same"
+          ? c.seed
+          : fixedSeed()
+            ? (c.seed % 100000) + 1
+            : seed(),
         mode === 3 && cmd !== "again"
           ? c.chapter + Number(cmd === "chapter")
           : 0,
@@ -1432,6 +1455,7 @@ export function governor(
     render();
   }
   document.onclick = (e) => {
+    if ((e.target as HTMLElement).closest("a[href]")) audio.stopVoice();
     const cmd = (e.target as HTMLElement).closest("button")?.dataset.cmd;
     if (cmd) act(cmd);
   };

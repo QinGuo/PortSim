@@ -74,6 +74,17 @@ CLIPS = [
     },
 ]
 
+WELCOME_CLIP = {
+    "index": 100,
+    "id": "welcome_harbor",
+    "speaker": "林岚 · 临湾港值班工程师",
+    "label": "临湾港执政欢迎导语",
+    "voice": "longanli_v3",
+    "fallback": ("longxiaochun_v3", 1.0),
+    "rate": 1.0,
+    "text": "欢迎来到临湾港，新任执政官。你每天可以选空地建设、调配电力与算力——既要装满出港的货轮，也要守住清晨亮灯的早餐街。",
+}
+
 
 def synthesize(clip: dict, raw_path: Path) -> str:
     attempts = [(clip["voice"], clip["rate"]), clip["fallback"]]
@@ -206,6 +217,37 @@ def main() -> None:
         if total_b64 <= 126000:
             break
 
+    w_raw = RAW_DIR / f"{WELCOME_CLIP['id']}_raw.mp3"
+    if w_raw.is_file() and w_raw.stat().st_size > 1000:
+        print(f"[CACHE] {WELCOME_CLIP['id']} raw={w_raw.stat().st_size} B")
+        w_voice = WELCOME_CLIP["voice"]
+    else:
+        w_voice = synthesize(WELCOME_CLIP, w_raw)
+
+    w_out = RAW_DIR / f"{WELCOME_CLIP['id']}.mp3"
+    w_result = None
+    for w_br in ("20k", "18k", "16k"):
+        w_dur, w_db = normalize(w_raw, w_out, w_br)
+        w_bytes = w_out.read_bytes()
+        w_uri = f"data:audio/mpeg;base64,{base64.b64encode(w_bytes).decode('ascii')}"
+        print(f"[NORMALIZE WELCOME] bitrate={w_br} dur={w_dur:.2f}s uri_len={len(w_uri)} chars")
+        w_result = {
+            "index": WELCOME_CLIP["index"],
+            "id": WELCOME_CLIP["id"],
+            "speaker": WELCOME_CLIP["speaker"],
+            "label": WELCOME_CLIP["label"],
+            "transcript": WELCOME_CLIP["text"],
+            "model": MODEL,
+            "voice": w_voice,
+            "durationSec": round(w_dur, 1),
+            "maxDb": w_db,
+            "rawBytes": len(w_bytes),
+            "bitrate": w_br,
+            "dataUri": w_uri,
+        }
+        if len(w_uri) <= 35000:
+            break
+
     lines = [
         "export interface VoiceClip {",
         "  index: number;",
@@ -245,6 +287,29 @@ def main() -> None:
             '  return `<button data-cmd="playVoice${index}" class="voice-chip${active ? " dark" : ""}">${stateText} · ${clip.label}（${clip.durationSec.toFixed(1)}s）</button>`;',
             "}",
             "",
+            f"export const WELCOME_VOICE_ID = {w_result['index']};",
+            "",
+            "export const WELCOME_VOICE_CLIP: VoiceClip = {",
+            f"  index: {w_result['index']},",
+            f"  id: {json.dumps(w_result['id'], ensure_ascii=False)},",
+            f"  speaker: {json.dumps(w_result['speaker'], ensure_ascii=False)},",
+            f"  label: {json.dumps(w_result['label'], ensure_ascii=False)},",
+            f"  transcript: {json.dumps(w_result['transcript'], ensure_ascii=False)},",
+            f"  model: {json.dumps(w_result['model'], ensure_ascii=False)},",
+            f"  voice: {json.dumps(w_result['voice'], ensure_ascii=False)},",
+            f"  durationSec: {w_result['durationSec']},",
+            f"  dataUri: {json.dumps(w_result['dataUri'])},",
+            "};",
+            "",
+            'export function renderWelcomeVoiceButton(',
+            '  attr: "id" | "cmd" = "cmd",',
+            "  activeVoiceId = -1,",
+            "): string {",
+            "  const active = activeVoiceId === WELCOME_VOICE_ID;",
+            '  const stateText = active ? "⏹ 停止欢迎导语" : "▶ 听林岚介绍临湾港";',
+            '  return `<button type="button" data-${attr}="playWelcome" class="voice-chip${active ? " dark" : ""}">${stateText}（${WELCOME_VOICE_CLIP.durationSec.toFixed(1)}s）</button>`;',
+            "}",
+            "",
         ]
     )
     OUT_TS.write_text("\n".join(lines), encoding="utf-8")
@@ -252,7 +317,27 @@ def main() -> None:
         {"id": r["id"], "voice": r["voice"], "dur": r["durationSec"], "maxDb": r["maxDb"], "bytes": r["rawBytes"]}
         for r in results
     ]
-    print(json.dumps({"model": MODEL, "bitrate": bitrate, "clips": summary, "tsBytes": OUT_TS.stat().st_size}, ensure_ascii=False, indent=2))
+    print(
+        json.dumps(
+            {
+                "model": MODEL,
+                "bitrate": bitrate,
+                "clips": summary,
+                "welcome": {
+                    "id": w_result["id"],
+                    "voice": w_result["voice"],
+                    "bitrate": w_result["bitrate"],
+                    "dur": w_result["durationSec"],
+                    "maxDb": w_result["maxDb"],
+                    "bytes": w_result["rawBytes"],
+                    "uriLen": len(w_result["dataUri"]),
+                },
+                "tsBytes": OUT_TS.stat().st_size,
+            },
+            ensure_ascii=False,
+            indent=2,
+        )
+    )
 
 
 if __name__ == "__main__":

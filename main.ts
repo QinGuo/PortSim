@@ -36,6 +36,7 @@ import { replay, quotation } from "./replay";
 import { harbor } from "./harbor";
 import { createAudio } from "./audio";
 import { paint } from "./map.ts";
+import { WELCOME_VOICE_CLIP, WELCOME_VOICE_ID } from "./voices.ts";
 const canvas = document.querySelector("canvas")!,
   modal = document.querySelector("dialog")!;
 const el = (q: string) => document.querySelector<HTMLElement>(q)!;
@@ -116,12 +117,15 @@ function render() {
       menu === "modes"
         ? modeMenu() + close()
         : menu === "worldGuide"
-          ? renderWorldGuideModal("home") + btn("close", "返回首页", "dark")
+          ? renderWorldGuideModal("home", undefined, sound.activeVoiceId()) +
+            btn("close", "返回首页", "dark")
           : "";
+    const wasOpen = modal.open && menu === "worldGuide";
+    const prevScroll = modal.scrollTop;
     modal.innerHTML = html;
     if (html && !modal.open) modal.showModal();
     if (!html) modal.close();
-    modal.scrollTop = 0;
+    modal.scrollTop = wasOpen ? prevScroll : 0;
     draw();
     return;
   }
@@ -229,7 +233,10 @@ function render() {
   else if (s.day === 3 && s.tech < 0) menu = "tech";
   let html = "";
   if (menu === "modes") html = modeMenu() + close();
-  if (menu === "worldGuide") html = renderWorldGuideModal("prologue") + close();
+  if (menu === "worldGuide")
+    html =
+      renderWorldGuideModal("prologue", undefined, sound.activeVoiceId()) +
+      close();
   if (menu === "tech")
     html =
       "<h2>第 3 天 · 技术突破</h2><p>昨日装运 " +
@@ -330,10 +337,12 @@ function render() {
     else draw();
     html = `<img class="harborCard" alt="临湾港六日战报" src="${report(canvas, s, target)}"><p>长按图片保存，或点下方下载。</p><div class="row">${btn("download", "下载战报", "primary")}${location.protocol.startsWith("http") ? btn("invite", "复制挑战链接", "dark") : ""}</div><input aria-label="挑战链接" readonly hidden>${btn("close", "返回结局")}`;
   }
+  const wasOpen = modal.open && menu === "worldGuide";
+  const prevScroll = modal.scrollTop;
   modal.innerHTML = html;
   if (html && !modal.open) modal.showModal();
   if (!html) modal.close();
-  modal.scrollTop = 0;
+  modal.scrollTop = wasOpen ? prevScroll : 0;
   draw();
 }
 function choose(k: number) {
@@ -346,12 +355,14 @@ function auto() {
   sel = -1;
 }
 document.onclick = (e) => {
+  if ((e.target as HTMLElement).closest("a[href]")) sound.stopVoice();
   const homeAct = (e.target as HTMLElement).closest<HTMLElement>(
     "[data-home-act]",
   )?.dataset.homeAct;
   if (homeAct) {
     sound.unlock();
     beep("click");
+    if (homeAct !== "guide") sound.stopVoice();
     if (homeAct === "light") {
       document.querySelector<HTMLButtonElement>('button[aria-label="切换光照"]')?.click();
     } else if (homeAct === "guide") {
@@ -409,17 +420,26 @@ document.onclick = (e) => {
     });
     return;
   }
+  if (id === "playWelcome") {
+    sound.unlock();
+    sound.playVoice(WELCOME_VOICE_ID, WELCOME_VOICE_CLIP.dataUri, () => render());
+    render();
+    return;
+  }
   if (["card", "pause", "manage", "log", "restart", "modes", "worldGuide"].includes(id)) {
+    sound.stopVoice();
     beep("click");
     menu = id;
   } else if (id === "skipTutorial") {
     beep("click");
     setTutorialSkipped("prologue", true);
   } else if (id === "restartTutorial") {
+    sound.stopVoice();
     beep("click");
     setTutorialSkipped("prologue", false);
     menu = "";
   } else if (id === "close") {
+    sound.stopVoice();
     beep("click");
     if (menu === "info") auto();
     menu = "";
@@ -428,6 +448,7 @@ document.onclick = (e) => {
     sound.setMuted(mute);
     if (!mute) beep("click");
   } else if (id === "reset") {
+    sound.stopVoice();
     beep("day");
     if (s.day > 6) previous = `上局 · ${s.total} 批 / ${read(s).stores} 家店`;
     target = cargoGoal;
@@ -478,6 +499,7 @@ document.onclick = (e) => {
 };
 modal.oncancel = (e) => {
   e.preventDefault();
+  sound.stopVoice();
   if (menu === "info") auto();
   menu = "";
   render();

@@ -2,6 +2,7 @@ import { BANNERS } from "./banners.ts";
 import { home, near, port, read, type State } from "./game.ts";
 import { householdAvatarPair } from "./portraits.ts";
 import type { City } from "./society.ts";
+import { renderWelcomeVoiceButton } from "./voices.ts";
 
 export const TUTORIAL_STORAGE_KEY = "portsim-tutorial-v1";
 
@@ -96,9 +97,10 @@ export function renderHomeBriefing(
   );
 }
 
-export function renderStandardIntroBriefing(): string {
+export function renderStandardIntroBriefing(activeVoiceId = -1): string {
   return (
     `<img class="story-banner" src="${BANNERS.event0_ferry}" alt="临湾港清晨渡口与码头" decoding="async">` +
+    renderWelcomeVoiceButton("cmd", activeVoiceId) +
     `<p class="intro-lore">海湾算力与自动化浪潮正改变临湾市。你出任<b>临湾市执政官</b>，统筹旧港、学园湾、南岸、东堤四个港区。效率翻倍并不难，难的是决定省下来的时间、电力和钱归谁——以及在<b>第 20 天《摇篮协议》公投</b>中，市民是否还会把城市交给自己。</p>` +
     `<div class="intro-mandate">` +
     `<div><b>📦 二十日委托</b><span>累计装运 ≥ 320 批，且期末保住 ≥ 3 家早餐铺</span></div>` +
@@ -111,6 +113,7 @@ export function renderStandardIntroBriefing(): string {
 export function renderWorldGuideModal(
   context: "home" | "prologue" | "standard",
   storage: Storage | null | undefined = defaultStorage(),
+  activeVoiceId = -1,
 ): string {
   const skipped =
     context === "prologue"
@@ -139,6 +142,7 @@ export function renderWorldGuideModal(
     `<small>潮汐：临湾港　/　世界观与新手指南</small>` +
     `<h2 tabindex="-1" autofocus>这座海港正在发生什么？你要做什么？</h2>` +
     `<img class="story-banner" src="${BANNERS.event0_ferry}" alt="临湾港清晨渡口与码头" decoding="async">` +
+    renderWelcomeVoiceButton(context === "standard" ? "cmd" : "id", activeVoiceId) +
     `<h3>一、故事背景 · 算力潮水抵达临湾港</h3>` +
     `<p>近未来的东亚海港城市<b>临湾市</b>，货船、住宅、边缘算力站和早餐铺挤在同一片岸边。无人码头和外城云端能让吞吐翻倍，却也会撤掉夜班工人、冷落清晨早餐街、把医院与电网绑进同一根黑箱调度线。二十日主线的最后，全城将通过<b>《摇篮协议》公投</b>决定：是否交出 98% 的能源，换取永久的 AI 托管生活。</p>` +
     `<h3>二、你的职责与双重过关底线</h3>` +
