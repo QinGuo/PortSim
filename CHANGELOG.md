@@ -1,5 +1,26 @@
 # 版本记录（CHANGELOG）
 
+## [未发布 / 1.8.0-x1.33] - 2026-12-21
+
+### 教学模式建造选择利弊与机制分析弹窗
+- **新增纯规则分析与非阻塞弹窗模块 `build-coach.ts`**：
+  - 在 **六周序幕（`mode === -1`）** 与 **二十周标准局（`mode === 0`）** 教学引导开启期间，确认建设后自动弹出 **`#buildAnalysisDialog`**（`role="dialog" aria-modal="false"`），给出结论评级、**✅ 利（本次收益）**、**⚠ 弊（代价与隐患）** 和 **💡 机制点拨**。
+  - 支持 **一键 `↩ 撤销重选（退 X）`**（零邻接空地或余电/算力超配时高亮为主按钮）、`明白了，保留建设` 及 **`教学期不再自动弹出`**（独立偏好键 `portsim-build-coach-v1`，零污染存档 JSON；暂停菜单「重新开启引导」自动恢复）。
+  - 捕获阶段监听外部点击与 `Escape` 键自动关闭弹窗，不拦截 `撤销 / 结束本周 / 切换光照 / 地块` 等任何操作。
+- **标准局 `施工预览` 内置 `参谋利弊速判` 卡片（`governor.ts`）**：确认施工前即可在 9 行数字表上方先看懂白话利弊与联动机制。
+- **实机捕获与修复的 3 项细节**：
+  - 修复标准局 `山坡` 地块 `tone: "cost"` 警示角标被误当成正向加成的评级偏差（仅 `tone !== "cost"` 计入优势）。
+  - 将 `施工预览` 速判卡片容器从 `<aside>` 改为 `<div role="region">`，避免继承全局浮窗 `aside` 绝对定位遮挡 `确认建设` 按钮。
+  - 将 `#buildAnalysisDialog` 提升至 `z-index: 20` 并在弹出期间隐藏 `.fx-layer` / `.bubble-layer`，同时针对窄屏沉底 `<aside>` 采用 `top: 8px; bottom: 42px;`，`320×640` 实测全零遮挡。
+
+### 验收与性能
+- `npm test` **`98/98 PASS`**（`0.32 s`，新增序章与标准局全分支利弊分析及静音键隔离单测）。
+- `npm run build` **PASS**（`dist/index.html` **`3,493,981 B`** / gzip **`1,624,174 B`**，Vite `1,624.17 kB`，SHA-256 `46a0a42f53141a34cc9ddd0d232a44e97dc6a36b741b6194ca30a84a04c22a55`；`PortSim-1.8.0.zip` **`1,625,135 B`**，SHA-256 `eee713d247d92e6cdced3100f863a141c1ec320894454657f7ae3878d9f5e84a`）。
+- Radeon 780M 实机回归：**`10/10` 全绿**（新增 `build-coach-check.mjs` + `smoke` / `standard` / `tutorial-check` / `shop-check` / `polish-x30-check` / `home-check` / `bubbles-check` / `placement-check` / `narrative-x32-check`）。
+- 9 机位 SxS 对照：**全部 8 个三维机位 `changed_pct: 0.0`、`luma_diff: 0.0`**（仅 `ui-portrait` `87.44%` 体现冷峻史诗首页）。
+
+---
+
 ## [未发布 / 1.8.0-x1.32] - 2026-12-21
 
 ### 冷峻史诗「市长」总纲 + 三幕纪事与公投倒计时 + 第 7/14 周章节扉页

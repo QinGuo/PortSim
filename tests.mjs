@@ -2827,3 +2827,89 @@ test("三幕纪事、公投倒计时、转场扉页与危机条完整且全项�
   assert.match(renderPrologueIntroBriefing(82), /《摇篮协议》/);
   assert.match(renderStandardIntroBriefing(), /市长二十周委托/);
 });
+
+import {
+  BUILD_COACH_STORAGE_KEY,
+  analyzePrologueBuildChoice,
+  analyzeStandardBuildChoice,
+  isBuildCoachMuted,
+  renderBuildAnalysisDialogHtml,
+  renderPreviewProsConsCard,
+  setBuildCoachMuted,
+} from "./build-coach.ts";
+
+test("x1.33 教学建造利弊分析覆盖序章与主线全部关键分支，且静音偏好独立隔离", () => {
+  // 1. Storage isolation
+  const mem = makeMemoryStorage({ "portsim-v1": "{\"ok\":1}" });
+  assert.equal(isBuildCoachMuted("prologue", mem), false);
+  assert.equal(isBuildCoachMuted("standard", mem), false);
+  setBuildCoachMuted("prologue", true, mem);
+  assert.equal(isBuildCoachMuted("prologue", mem), true);
+  assert.equal(isBuildCoachMuted("standard", mem), false);
+  assert.ok(mem.getItem(BUILD_COACH_STORAGE_KEY));
+  assert.equal(mem.getItem("portsim-v1"), "{\"ok\":1}");
+
+  // 2. Prologue cases
+  const s0 = start();
+  const aGold = analyzePrologueBuildChoice(s0, build(s0, 0, 6), 0, 6, 82);
+  assert.equal(aGold.tone, "optimal");
+  assert.equal(aGold.recommendUndo, false);
+  assert.ok(aGold.pros.some((p) => p.includes("+3 批")));
+  assert.ok(aGold.cons.some((c) => c.includes("热浪")));
+
+  const aDual = analyzePrologueBuildChoice(s0, build(s0, 0, 9), 0, 9, 82);
+  assert.equal(aDual.tone, "tradeoff");
+  assert.equal(aDual.paid, 220);
+  assert.ok(aDual.cons.some((c) => c.includes("+120")));
+
+  const aZero = analyzePrologueBuildChoice(s0, build(s0, 0, 0), 0, 0, 82);
+  assert.equal(aZero.tone, "caution");
+  assert.equal(aZero.recommendUndo, true);
+  assert.match(renderBuildAnalysisDialogHtml(aZero), /ba-btn primary">↩ 撤销重选/);
+
+  const aMktBad = analyzePrologueBuildChoice(s0, build(s0, 1, 0), 1, 0, 82);
+  assert.equal(aMktBad.recommendUndo, true);
+
+  const aMktGood = analyzePrologueBuildChoice(s0, build(s0, 1, 4), 1, 4, 82);
+  assert.equal(aMktGood.tone, "optimal");
+  assert.equal(aMktGood.recommendUndo, false);
+
+  const s1 = advance(build(s0, 0, 6));
+  const aAuto = analyzePrologueBuildChoice(s1, build(s1, 2, 10), 2, 10, 82);
+  assert.equal(aAuto.tone, "tradeoff");
+  assert.ok(aAuto.pros.some((p) => p.includes("+5 批")));
+  assert.ok(aAuto.cons.some((c) => c.includes("永久失去 2 家早餐铺")));
+
+  const aPow = analyzePrologueBuildChoice(s1, build(s1, 3, 3), 3, 3, 82);
+  assert.equal(aPow.tone, "optimal");
+  assert.ok(aPow.pros.some((p) => p.includes("+12")));
+
+  // 3. Standard mode cases
+  const c0 = newCity(0, 42);
+  const cGold = construct(c0, 6, 0);
+  const sg = analyzeStandardBuildChoice(c0, cGold, 0, 6);
+  assert.equal(sg.tone, "optimal");
+  assert.match(renderPreviewProsConsCard(sg), /参谋利弊速判/);
+
+  const cBad = construct(c0, 0, 0);
+  const sb = analyzeStandardBuildChoice(c0, cBad, 0, 0);
+  assert.equal(sb.tone, "caution");
+  assert.equal(sb.recommendUndo, true);
+
+  const cGrid1 = construct(c0, 3, 3);
+  cGrid1.used = -1;
+  cGrid1.cash = 300;
+  const cGrid2 = construct(cGrid1, 15, 3);
+  const sGrid2 = analyzeStandardBuildChoice(cGrid1, cGrid2, 3, 15);
+  assert.match(sGrid2.badge, /双电网/);
+
+  const cAuto = construct(c0, 10, 2);
+  const sAuto = analyzeStandardBuildChoice(c0, cAuto, 2, 10);
+  assert.equal(sAuto.tone, "tradeoff");
+  assert.ok(sAuto.cons.some((x) => x.includes("永久撤掉旧港夜班")));
+
+  const cGoldOpen = { ...cGold, used: -1 };
+  const cHosp = construct(cGoldOpen, 7, 5);
+  const sHosp = analyzeStandardBuildChoice(cGoldOpen, cHosp, 5, 7);
+  assert.ok(sHosp.pros.some((p) => p.includes("离线接诊")));
+});

@@ -18,6 +18,14 @@ import {
   syncOralStoryDom,
 } from "./voices.ts";
 import {
+  analyzeStandardBuildChoice,
+  closeBuildAnalysisDialog,
+  isBuildCoachMuted,
+  openBuildAnalysisDialog,
+  renderPreviewProsConsCard,
+  setBuildCoachMuted,
+} from "./build-coach.ts";
+import {
   getStandardAct,
   renderActOverviewModal,
   renderCrisisActHeader,
@@ -794,6 +802,11 @@ export function governor(
       html =
         title(blocks[preview] + " · 施工预览") +
         line(name(location), descriptions[preview]) +
+        (mode === 0 && !isTutorialSkipped("standard")
+          ? renderPreviewProsConsCard(
+              analyzeStandardBuildChoice(c, next, preview, location),
+            )
+          : "") +
         (site(location)
           ? line(
               site(location)!.name,
@@ -1229,6 +1242,7 @@ export function governor(
         ?.setAttribute("open", "");
     if (html && !modal.open) modal.showModal();
     if (!html) modal.close();
+    if (html) closeBuildAnalysisDialog();
     if (html)
       modal.scrollTop =
         modal.dataset.page === page && page !== "family" ? scroll : 0;
@@ -1534,6 +1548,8 @@ export function governor(
     } else if (cmd === "build") {
       const before = c;
       const builtLocal = selected;
+      const builtLoc = idx;
+      const builtKind = preview;
       const next = construct(c, idx, preview);
       if (next) {
         undo = structuredClone(c);
@@ -1543,9 +1559,28 @@ export function governor(
         page = "";
         selected = -1;
         audio.play("build");
-        spawnBuildToast(builtLocal, formatStandardBuildToast(before, next, preview));
+        spawnBuildToast(builtLocal, formatStandardBuildToast(before, next, builtKind));
+        if (
+          mode === 0 &&
+          !isTutorialSkipped("standard") &&
+          !isBuildCoachMuted("standard")
+        ) {
+          const analysis = analyzeStandardBuildChoice(
+            before,
+            c,
+            builtKind,
+            builtLoc,
+          );
+          render();
+          openBuildAnalysisDialog(analysis, {
+            onUndo: () => act("undo"),
+            onMute: () => setBuildCoachMuted("standard", true),
+          });
+          return;
+        }
       }
     } else if (cmd === "undo" && undo) {
+      closeBuildAnalysisDialog();
       // Pre-1.3 saves paid the base price, including on slopes.
       c.cash += c.paid ?? prices[c.grid[c.used]];
       c.paid = 0;
@@ -1726,6 +1761,7 @@ export function governor(
       page = "result";
       audio.play("win");
     } else if (cmd === "next") {
+      closeBuildAnalysisDialog();
       const q = issue(c);
       if (breakthrough(c)) page = "tech";
       else if (
@@ -1747,8 +1783,10 @@ export function governor(
       }
     } else if (cmd === "skipTutorial") {
       setTutorialSkipped("standard", true);
+      closeBuildAnalysisDialog();
     } else if (cmd === "restartTutorial") {
       setTutorialSkipped("standard", false);
+      setBuildCoachMuted("standard", false);
       page = "";
     } else if (cmd === "worldGuide") {
       page = "worldGuide";

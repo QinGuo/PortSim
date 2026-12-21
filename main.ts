@@ -37,6 +37,13 @@ import {
   setTutorialSkipped,
 } from "./tutorial.ts";
 import {
+  analyzePrologueBuildChoice,
+  closeBuildAnalysisDialog,
+  isBuildCoachMuted,
+  openBuildAnalysisDialog,
+  setBuildCoachMuted,
+} from "./build-coach.ts";
+import {
   formatPrologueBuildToast,
   renderWeekSailStrip,
   spawnBuildToast,
@@ -193,6 +200,7 @@ function render() {
         ?.setAttribute("open", "");
     if (html && !modal.open) modal.showModal();
     if (!html) modal.close();
+    closeBuildAnalysisDialog();
     modal.scrollTop = wasOpen ? prevScroll : 0;
     draw();
     return;
@@ -445,6 +453,7 @@ function render() {
       ?.setAttribute("open", "");
   if (html && !modal.open) modal.showModal();
   if (!html) modal.close();
+  if (html || snapshot) closeBuildAnalysisDialog();
   modal.scrollTop = wasOpen ? prevScroll : 0;
   draw();
 }
@@ -560,10 +569,12 @@ document.onclick = (e) => {
   } else if (id === "skipTutorial") {
     beep("click");
     setTutorialSkipped("prologue", true);
+    closeBuildAnalysisDialog();
   } else if (id === "restartTutorial") {
     sound.stopVoice();
     beep("click");
     setTutorialSkipped("prologue", false);
+    setBuildCoachMuted("prologue", false);
     menu = "";
   } else if (id === "close") {
     sound.stopVoice();
@@ -575,6 +586,7 @@ document.onclick = (e) => {
     sound.setMuted(mute);
     if (!mute) beep("click");
   } else if (id === "reset") {
+    closeBuildAnalysisDialog();
     sound.stopVoice();
     beep("day");
     if (s.day > 6) previous = `上局 · ${s.total} 批 / ${read(s).stores} 家店`;
@@ -597,19 +609,47 @@ document.onclick = (e) => {
   } else if (id === "build") {
     const beforeBuild = s;
     const builtLot = sel;
+    const builtKind = kind;
     const nextState = build(s, kind, sel);
     if (nextState) {
       beep("build");
       erected = performance.now();
       erectedTile = builtLot;
       s = nextState;
-      spawnBuildToast(builtLot, formatPrologueBuildToast(beforeBuild, nextState, kind));
+      spawnBuildToast(builtLot, formatPrologueBuildToast(beforeBuild, nextState, builtKind));
+      if (!isTutorialSkipped("prologue") && !isBuildCoachMuted("prologue")) {
+        const analysis = analyzePrologueBuildChoice(
+          beforeBuild,
+          nextState,
+          builtKind,
+          builtLot,
+          target,
+        );
+        sel = -1;
+        render();
+        openBuildAnalysisDialog(analysis, {
+          onUndo: () => {
+            if (s.action < 0) return;
+            beep("undo");
+            const k = s.action;
+            s.cash += cost(k, s.sites[k]);
+            s.sites[k] = -1;
+            if (k < 3) s.off[k] = false;
+            s.action = -1;
+            auto();
+            render();
+          },
+          onMute: () => setBuildCoachMuted("prologue", true),
+        });
+        return;
+      }
     }
     sel = -1;
   } else if (id === "cancel") {
     beep("click");
     auto();
   } else if (id === "undo") {
+    closeBuildAnalysisDialog();
     beep("undo");
     const k = s.action;
     s.cash += cost(k, s.sites[k]);
@@ -618,6 +658,7 @@ document.onclick = (e) => {
     s.action = -1;
     auto();
   } else if (id === "next") {
+    closeBuildAnalysisDialog();
     if (read(s).watts < 0 || read(s).cpu < 0) {
       beep("warn");
       menu = "manage";
