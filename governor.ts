@@ -29,11 +29,18 @@ import { modeHref, recordLastMode, renderModeMenu } from "./home.ts";
 import {
   computeStandardCoachStep,
   isTutorialSkipped,
+  loadPrologueGraduation,
   renderCoachCard,
   renderStandardIntroBriefing,
+  renderStandardPromotionBriefing,
   renderWorldGuideModal,
   setTutorialSkipped,
 } from "./tutorial.ts";
+import { formatStandardBuildToast, spawnBuildToast } from "./fx.ts";
+import {
+  renderAllWardsFacilityMatrix,
+  renderStandardStatModal,
+} from "./inspector.ts";
 import {
   evaluateEpilogues,
   renderEpilogueModal,
@@ -148,9 +155,10 @@ const fixedSeed = () => {
 const seed = () => fixedSeed() || Math.floor(Math.random() * 100000) + 1;
 export function governor(
   mode: number,
-  display: (state: State, sel: number) => void,
+  display: (state: State, sel: number, builtTile?: number) => void,
   audio: ReturnType<typeof import("./audio").createAudio>,
   fresh = false,
+  promo = false,
 ) {
   recordLastMode(mode);
   const key = "portsim-city-1-" + mode;
@@ -167,6 +175,7 @@ export function governor(
     treatyLens = -1,
     lookCity = -1,
     buildLens = -1,
+    pendingBuiltTile = -1,
     activeBubbles: HarborBubble[] = [],
     walkReturn: "family" | "report" | "map" = "family",
     muted = false,
@@ -246,7 +255,7 @@ export function governor(
     const alert = upcoming(c);
     const risk = forecast(c, alert?.day);
     const warning = alert
-      ? (alert.day === c.day ? "本周" : "第 \" + alert.day + \" 周") +
+      ? (alert.day === c.day ? "本周" : "第 " + alert.day + " 周") +
         " · " +
         alert.name
       : "";
@@ -271,8 +280,8 @@ export function governor(
         ["民意", r.mood + "%"],
       ]
         .map(
-          ([k, v]) =>
-            `<div><span>${k}</span><b class="${Number(v) < 0 ? "warn" : ""}">${v}</b></div>`,
+          ([k, v], i) =>
+            `<button type="button" class="stat-cell" data-cmd="stat${i}" aria-label="查看${k}明细"><span>${k}</span><b class="${Number(v) < 0 ? "warn" : ""}">${v}</b></button>`,
         )
         .join("") +
       "</div>";
@@ -448,7 +457,7 @@ export function governor(
               .join("") +
             "</div>" +
             row(
-              "第 \" + c.day + \" 周 · 余电 " + r.watts,
+              "第 " + c.day + " 周 · 余电 " + r.watts,
               button("foundry", "开厂与试船") +
                 button("close", "返回港区管理", "dark"),
             );
@@ -504,11 +513,11 @@ export function governor(
             const past = c.log.find((l) => l.day === e.day);
             if (e.day < c.day)
               return past?.weather
-                ? line("第 \" + e.day + \" 周 · 已结束", past.weather)
+                ? line("第 " + e.day + " 周 · 已结束", past.weather)
                 : "";
             const f = forecast(c, e.day);
             return line(
-              (c.day === e.day ? "本周" : "第 \" + e.day + \" 周") +
+              (c.day === e.day ? "本周" : "第 " + e.day + " 周") +
                 " · " +
                 e.name,
               "<b>" + f.summary + "</b><br>" + e.tip,
@@ -566,6 +575,8 @@ export function governor(
         button("lot", "查看所在街区");
     }
     if (page === "intro") {
+      const grad = mode === 0 ? loadPrologueGraduation() : null;
+      const showPromo = Boolean(grad && (promo || !fresh));
       html =
         title(
           mode === 3
@@ -576,14 +587,22 @@ export function governor(
                 "晴沙港 · 居民持股",
               ][c.chapter]
             : mode === 0
-              ? "出任临湾市执政官 · 主线简报"
+              ? showPromo
+                ? "试用期满 · 正式接管四港区"
+                : "出任临湾市执政官 · 主线简报"
               : "你的第一座算力站",
         ) +
         (mode === 0
-          ? renderStandardIntroBriefing(
-              audio.activeVoiceId(),
-              audio.voiceProgress(),
-            )
+          ? showPromo && grad
+            ? renderStandardPromotionBriefing(
+                grad,
+                audio.activeVoiceId(),
+                audio.voiceProgress(),
+              )
+            : renderStandardIntroBriefing(
+                audio.activeVoiceId(),
+                audio.voiceProgress(),
+              )
           : "") +
         (mode === 3
           ? line(
@@ -640,8 +659,11 @@ export function governor(
         (mode === 4
           ? button("sandbox", "沙盒设置 · 资金与科技", "primary")
           : "") +
+        button("music", audio.isMusicMuted() ? "开启海港配乐" : "关闭海港配乐") +
         button("audio", muted ? "打开声音" : "关闭声音") +
         button("reset", "重新开局");
+    if (page.startsWith("stat"))
+      html = renderStandardStatModal(c, Number(page.slice(4)) || 0);
     if (page === "sandbox")
       html =
         title("沙盒设置") +
@@ -746,7 +768,7 @@ export function governor(
                 return before.summary === after.summary
                   ? ""
                   : line(
-                      "第 \" + e.day + \" 周 · " + e.name + " · 全城损失",
+                      "第 " + e.day + " 周 · " + e.name + " · 全城损失",
                       before.summary + " → " + after.summary,
                     );
               })
@@ -831,21 +853,32 @@ export function governor(
         (mode === 0
           ? button("foundry", "《谁能开厂》算力配额与试船", "primary")
           : "") +
-        button("facilities", "管理全城设施");
+        (() => {
+          const pausedCnt = c.grid.filter((k, i) => k >= 0 && c.off[i]).length;
+          const autoOpen = r.watts < 0 || r.remaining < 0 || pausedCnt > 0;
+          const builtCnt = c.grid.filter((k) => k >= 0).length;
+          return (
+            `<details class="ward-matrix-fold"${autoOpen ? " open" : ""}>` +
+            `<summary><span>🏗 全城四区设施一屏启停（${builtCnt} 座${pausedCnt ? ` · 停机 ${pausedCnt}` : ""}）</span><small>展开 / 收起</small></summary>` +
+            renderAllWardsFacilityMatrix(c, {
+              compact: true,
+              offCmdPrefix: "off",
+              resumeCmd: "resumeAll",
+              showJump: true,
+            }) +
+            `</details>`
+          );
+        })() +
+        button("facilities", "独立打开全城设施页");
     }
     if (page === "facilities")
       html =
-        title("全城设施") +
-        c.grid
-          .map((k, i) =>
-            k < 0
-              ? ""
-              : row(
-                  name(i) + " · " + blocks[k],
-                  button("off" + i, c.off[i] ? "恢复" : "暂停"),
-                ),
-          )
-          .join("") +
+        title("全城四区设施总览") +
+        renderAllWardsFacilityMatrix(c, {
+          offCmdPrefix: "off",
+          resumeCmd: "resumeAll",
+          showJump: true,
+        }) +
         button("dispatch", "返回调度");
     if (page === "laws")
       html =
@@ -925,7 +958,7 @@ export function governor(
               "walk",
               "跟随" +
                 households[member].name +
-                " · 第 \" + account!.day + \" 周",
+                " · 第 " + account!.day + " 周",
               "primary",
             )
           : "") +
@@ -997,7 +1030,7 @@ export function governor(
           .reverse()
           .map((a) =>
             line(
-              "第 \" + a.day + \" 周 · " + a.action,
+              "第 " + a.day + " 周 · " + a.action,
               `${a.cargo} 批 / ${a.stores} 家 · 收入 ${a.income} · 民意 ${a.mood}%<br>${a.decision ? a.decision + "<br>" : ""}${a.weather ? a.weather + "<br>" : ""}${
                 a.voices
                   ?.filter((v) => v.news)
@@ -1236,7 +1269,9 @@ export function governor(
     } else {
       activeBubbles = [];
     }
-    display(surfaceView, trail ? -1 : selected);
+    const builtTile = pendingBuiltTile;
+    pendingBuiltTile = -1;
+    display(surfaceView, trail ? -1 : selected, builtTile >= 0 ? builtTile : undefined);
   }
   function act(key: string) {
     const id = Number(key.match(/\d+$/)?.[0] ?? 0),
@@ -1248,7 +1283,15 @@ export function governor(
       cmd !== "playWelcome" &&
       cmd !== "coachStory" &&
       cmd !== "playCast" &&
-      cmd !== "playVote"
+      cmd !== "playVote" &&
+      cmd !== "toggle" &&
+      cmd !== "off" &&
+      cmd !== "statOff" &&
+      cmd !== "resumeAll" &&
+      cmd !== "statResumeAll" &&
+      cmd !== "law" &&
+      cmd !== "deal" &&
+      cmd !== "resolve"
     )
       audio.play("click");
     if (
@@ -1417,6 +1460,22 @@ export function governor(
     } else if (cmd === "audio") {
       muted = !muted;
       audio.setMuted(muted);
+    } else if (cmd === "music") {
+      audio.setMusicMuted(!audio.isMusicMuted());
+    } else if (cmd === "stat") {
+      page = "stat" + Math.max(0, Math.min(3, id));
+    } else if (cmd === "statOff") {
+      c.off[id] = !c.off[id];
+      audio.play("toggle");
+    } else if (cmd === "statResumeAll" || cmd === "resumeAll") {
+      c.off.fill(false);
+      audio.play("toggle");
+    } else if (cmd === "jumpLot") {
+      area = Math.floor(id / 12);
+      selected = id % 12;
+      layer = 0;
+      lookCity = -1;
+      page = "";
     } else if (["chapter", "again", "same", "fresh"].includes(cmd)) {
       c = newCity(
         mode,
@@ -1452,14 +1511,18 @@ export function governor(
         page = "preview";
       }
     } else if (cmd === "build") {
+      const before = c;
+      const builtLocal = selected;
       const next = construct(c, idx, preview);
       if (next) {
         undo = structuredClone(c);
         c = next;
         buildLens = -1;
+        pendingBuiltTile = builtLocal;
         page = "";
         selected = -1;
         audio.play("build");
+        spawnBuildToast(builtLocal, formatStandardBuildToast(before, next, preview));
       }
     } else if (cmd === "undo" && undo) {
       // Pre-1.3 saves paid the base price, including on slopes.
@@ -1473,8 +1536,11 @@ export function governor(
     } else if (cmd === "toggle" || cmd === "off") {
       const i = cmd === "off" ? id : idx;
       c.off[i] = !c.off[i];
-    } else if (cmd === "law") c.laws[id] = !c.laws[id];
-    else if (cmd === "deal") {
+      audio.play("toggle");
+    } else if (cmd === "law") {
+      c.laws[id] = !c.laws[id];
+      audio.play("stamp");
+    } else if (cmd === "deal") {
       const i = Math.floor(id / 10),
         v = id % 10;
       const fee = c.contracts[i] === 1 && v !== 1 && !c.laws[8] ? 25 : 0;
@@ -1483,6 +1549,7 @@ export function governor(
       if (mode === 0) {
         c.treaties = recordTreatyChange(c, i, v as TreatyTier, fee);
       }
+      audio.play("stamp");
     } else if (cmd === "foundry" && mode === 0) {
       page = "foundry";
     } else if (cmd === "foundryRoute" && mode === 0) {
@@ -1618,6 +1685,7 @@ export function governor(
       c = decide(c, id);
       page = "";
       undo = null;
+      audio.play("stamp");
     } else if (cmd === "epilogue" && mode === 0) {
       page = "epilogue";
     } else if ((cmd === "pickEpilogue" || cmd === "openEpilogue") && mode === 0) {

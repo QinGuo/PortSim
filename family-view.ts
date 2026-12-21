@@ -47,7 +47,7 @@ export function accountPage(
  <blockquote>${a.change ? "<strong>" + a.change + "</strong>" : ""}${a.note}</blockquote>
  <div class="account-grid"><div>${entry("收入", netTotal)}${entry(who === 1 ? "营业净收入" : "工资与接单", a.wage)}${entry("全民分红", a.dividend)}${entry("持股分配", a.share)}</div><div>${entry("支出", spent)}${entry("生活", a.living)}${entry("房租", a.rent)}${entry("临时开支", a.extra)}</div></div>
  <p>周初${funds(a.opening)}，本周${net(a) >= 0 ? "结余" : "缺口"} ${Math.abs(net(a))}。</p>
- ${history[0].day > 1 ? "<p>旧档从第 \" + history[0].day + \" 周起记账，此前无家庭记录。</p>" : ""}
+ ${history[0].day > 1 ? "<p>旧档从第 " + history[0].day + " 周起记账，此前无家庭记录。</p>" : ""}
  <details><summary>回看工作、搬家与分配变化</summary>${history.map((h) => (h.change ? `<button data-cmd="record${h.day}">第 ${h.day} 周 · ${h.change}</button>` : "")).join("") || "<p>还没有变化。</p>"}</details>
  <p>家庭收支按游戏单位估算，不重复计入全城财政。新住宅减租，公共服务减生活费。欠款时搬去合租，有房源且存满 12 后搬回。</p></div>`;
 }

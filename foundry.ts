@@ -515,7 +515,7 @@ export function renderFoundryModal(c: City): string {
     `<p>在同一张电网上调配余电：分散社区配额、学徒工坊试船，与集中科研赶单可随时切换并混用。</p>` +
     row("当前方向", ROUTE_LABELS[f.route]) +
     row("独家调度", f.exclusiveDispatch ? "已签（省 2 电 / 自主 −4）" : "未签") +
-    row("最早重分配周", "第 \" + activePreview.earliestReassignDay + \" 周") +
+    row("最早重分配周", "第 " + activePreview.earliestReassignDay + " 周") +
     row(
       "已建工坊 / 研究院",
       `${builtWorkshops} 座 / ${builtLabs} 座`,

@@ -42,7 +42,7 @@ export function hearing(c: City, done: boolean) {
         ? "本周行动"
         : v.due === c.day
           ? "本周截止"
-          : "第 \" + v.due + \" 周截止";
+          : "第 " + v.due + " 周截止";
       return `<article class="case"><div class="case-title"><span class="case-who">${avatarImg(PETITION_AVATARS[i] ?? "zhou", "avatar avatar-sm")}<b>${p.name} · ${p.title}</b></span><span>${status}</span></div>
  <p>“${p.request}”</p><p>${p.other}</p>
  ${

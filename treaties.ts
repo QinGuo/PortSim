@@ -485,7 +485,7 @@ const row = (a: string, b: string) =>
 export function renderTradeModal(c: City, treatyLens = -1): string {
   const r = economy(c);
   const windowHint = isRenewalWindow(c.day)
-    ? line("本周续约窗口（第 \" + c.day + \" 周）", "请复核在签合约的本地接替与退出代价，可选择续约、迁往本地托管或退约。")
+    ? line("本周续约窗口（第 " + c.day + " 周）", "请复核在签合约的本地接替与退出代价，可选择续约、迁往本地托管或退约。")
     : "";
   return (
     `<h1>海湾协定 · 谁能退出</h1>` +
@@ -499,7 +499,7 @@ export function renderTradeModal(c: City, treatyLens = -1): string {
         const info = inspectCityTreaty(c, i);
         const recText = info.isLegacyMissing
           ? "签约与续约记录：待核实（旧版存档）"
-          : `签约周：${info.record?.signedDay ? "第 \" + info.record.signedDay + \" 周" : "未签"} · 复核：${RENEWAL_NAMES[info.record?.renewalDecision ?? "none"]}`;
+          : `签约周：${info.record?.signedDay ? "第 " + info.record.signedDay + " 周" : "未签"} · 复核：${RENEWAL_NAMES[info.record?.renewalDecision ?? "none"]}`;
         return (
           `<h3>${n} · ${info.spec.offerTitle}</h3>` +
           `<p>${deals[i]}<br><small>${info.networkSummary} · ${info.exitClassification}<br>${recText}${isTreatyExitLockedByLegacy(c, i) ? "<br>传承长约锁定期至第 7 周（立《迁移与退出》可提前解约）" : ""}</small></p>` +
@@ -570,7 +570,7 @@ export function renderTreatyDetailModal(
       ? line("旧版存档", "签约周、续约与拒签次数：待核实（不补造历史，不改写原存档）")
       : row(
           "历史记录",
-          `签约：${rec?.signedDay ? "第 \" + rec.signedDay + \" 周" : "无"} · 续约状态：${RENEWAL_NAMES[rec?.renewalDecision ?? "none"]} · 拒签 ${rec?.rejectionCount ?? 0} 次 · 退约 ${rec?.exitCount ?? 0} 次`,
+          `签约：${rec?.signedDay ? "第 " + rec.signedDay + " 周" : "无"} · 续约状态：${RENEWAL_NAMES[rec?.renewalDecision ?? "none"]} · 拒签 ${rec?.rejectionCount ?? 0} 次 · 退约 ${rec?.exitCount ?? 0} 次`,
         )) +
     `<p>${s.renewalTip}</p>` +
     `<div class="pairs">` +

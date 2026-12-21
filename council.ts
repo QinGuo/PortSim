@@ -117,7 +117,7 @@ export function review(c: City, r: Conditions) {
       } else change(-4, title + "等待答复");
     } else if (needs[i] && !prior.rest && c.day <= 17) {
       v.due = c.day + 2;
-      change(-6, title + "发起请愿 · 第 \" + v.due + \" 周截止");
+      change(-6, title + "发起请愿 · 第 " + v.due + " 周截止");
     } else if (!needs[i] && v.trust < 60) v.trust++;
     return v;
   });

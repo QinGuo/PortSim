@@ -1,5 +1,27 @@
 # 版本记录（CHANGELOG）
 
+## [未发布 / 1.8.0-x1.30] - 2026-12-21
+
+### 手感音景 + 序章直通主线晋升回响 + 顶栏指标明细与四区一屏调度
+- **修复 `x1.29` 转义引号问题**：全面修复 8 个模块（`council.ts` / `council-view.ts` / `family-view.ts` / `follow.ts` / `foundry.ts` / `governor.ts` / `theatre.ts` / `treaties.ts`）共 17 处 `"第 \" + ... + \" 周"` 字符串拼接，确保全部动态周数正常插值。
+- **Web Audio 海港物理拟音与程序化环境微旋律（`audio.ts` / `fx.ts`）**：
+  - 升级 `click / build / undo / toggle / stamp / tech / day / win / warn`（新增打桩低音、龙门吊落锁、盖章拟音、货轮双音低频汽笛与账本钟声）。
+  - 新增五声音阶轻柔海港环境微旋律（独立偏好键 `portsim-music-v1`，首页顶栏与暂停菜单可独立开关，人声口述/取证播放期间自动闪避压低）。
+  - 新增建造地块浮字与扩散涟漪（`.fx-layer`）、标准局 `380 ms` 3D 弹性升起动画（`erectedTile`）及同步周结货轮出港条（`.week-sail-strip`）。
+- **序章 → 二十周主线无缝晋升简报（`tutorial.ts` / `home.ts` / `main.ts` / `governor.ts`）**：
+  - 通关六周序章后于独立键 `portsim-prologue-grad-v1` 记录通关路线（`night_shift` / `unmanned_port`）与成绩；通过结算页或首页顶置按钮晋升进入主线时，展示专属 **`试用期满 · 正式接管四港区`** 简报（老周 / 阿棠 / 林岚针对序章选择给出专属回响），避免重复弹出新手背景。
+- **顶栏指标点按明细与全城四区设施一屏启停（`inspector.ts` / `governor.ts` / `main.ts` / `style.css`）**：
+  - 顶栏 `资金 / 余电 / 算力 / 民意` 零高度变化升级为可点按 `.stat-cell`，展开精确供需/加减分构成明细（`余电` / `算力` 支持页内启停与一键恢复）。
+  - 升级 `全城四区设施总览` 并在 `算力调度` 内嵌可折叠四区矩阵（余电/算力赤字或存在停机设施时自动展开，支持 `一键恢复全部停机` 与 `⌖` 一键切区定位）。
+
+### 验收与性能
+- 新增 4 项单元测试（`tests.mjs`）与全新 Radeon 780M 实机校验脚本 `polish-x30-check.mjs`（含 `320×640` 全弹窗零溢出与 `2×2` 验收图）。
+- `npm test` **`96/96 PASS`**（`0.31 s`）；`npm run build` **PASS**（`dist/index.html` **`3,101,058 B`** / gzip **`1,336,787 B`**，Vite `1,339.71 kB`，较 `x1.29` 仅 `+8.57 kB`，SHA-256 `0ac1a41a0f5f7d884520238bf29195af633bd6e6bf140fa5e882ccf2a829f7d1`；`PortSim-1.8.0.zip` **`1,336,928 B`**，SHA-256 `ca9a980b98621056a5e1c1eda32eab9c46bac59a4ea8b686de62d918b43721fc`）。
+- Radeon 780M 实机回归：**`14/14` 全绿**（`polish-x30-check` / `home-check` / `tutorial-check` / `standard` / `smoke` / `shop-check` / `placement-check` / `bubbles-check` / `theatre-check` / `shutdown-check` / `forensic-voice-check` / `foundry-treaty-check` / `finale-check` / `districts`）。
+- 9 机位 SxS 对照：**全部 8 个三维机位 `changed_pct: 0.0`、`luma_diff: 0.0`**（仅 `ui-portrait` `88.64%` 体现纯净主菜单）。
+
+---
+
 ## [未发布 / 1.8.0-x1.29] - 2026-12-21
 
 ### 视觉与世界观升级（`960×600` Retina 开场插画 + 全游戏「周」制时间尺度）

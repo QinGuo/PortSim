@@ -29,11 +29,19 @@ import {
 import {
   computePrologueCoachStep,
   isTutorialSkipped,
+  recordPrologueGraduation,
+  promotionHref,
   renderCoachCard,
   renderPrologueIntroBriefing,
   renderWorldGuideModal,
   setTutorialSkipped,
 } from "./tutorial.ts";
+import {
+  formatPrologueBuildToast,
+  renderWeekSailStrip,
+  spawnBuildToast,
+} from "./fx.ts";
+import { renderPrologueStatModal } from "./inspector.ts";
 import { replay, quotation } from "./replay";
 import { harbor } from "./harbor";
 import { createAudio } from "./audio";
@@ -55,11 +63,12 @@ const isGovMode = Number.isInteger(mode) && mode >= 0 && mode <= 4;
 const wantGuide = params.get("guide") === "1";
 const wantFresh = params.get("fresh") === "1";
 const wantIntro = params.get("intro") === "1";
+const wantPromo = params.get("promo") === "1";
 if (wantGuide) {
   setTutorialSkipped(isGovMode ? "standard" : "prologue", false);
 }
 if (
-  (wantGuide || wantFresh || wantIntro) &&
+  (wantGuide || wantFresh || wantIntro || wantPromo) &&
   typeof globalThis.history !== "undefined" &&
   globalThis.history.replaceState
 ) {
@@ -67,6 +76,7 @@ if (
   clean.delete("guide");
   clean.delete("fresh");
   clean.delete("intro");
+  clean.delete("promo");
   const qs = clean.toString();
   globalThis.history.replaceState(
     null,
@@ -108,6 +118,7 @@ document.title = isHome
     : "潮汐：临湾港 · 临湾港的六周";
 let previous = "";
 let erected = -1000;
+let erectedTile = -1;
 let sel = -1,
   kind = 0,
   menu =
@@ -116,7 +127,15 @@ const sound = createAudio();
 sound.setMuted(mute);
 function beep(
   effect:
-    "click" | "build" | "undo" | "tech" | "day" | "win" | "warn" = "click",
+    | "click"
+    | "build"
+    | "undo"
+    | "tech"
+    | "day"
+    | "win"
+    | "warn"
+    | "stamp"
+    | "toggle" = "click",
 ) {
   sound.play(effect);
 }
@@ -135,7 +154,7 @@ function render() {
     const homeEl = el("#homeScreen");
     const homeScroll = homeEl.scrollTop;
     homeEl.hidden = false;
-    el("header").innerHTML = renderHomeHeader(mute);
+    el("header").innerHTML = renderHomeHeader(mute, sound.isMusicMuted());
     homeEl.innerHTML = renderHomeScreen(
       undefined,
       sound.activeVoiceId(),
@@ -200,7 +219,7 @@ function render() {
     ["♥", "民意", r.mood + "%", "#eb7068"],
   ];
   el("header").innerHTML =
-    `<div class="row"><svg width="45" height="44" viewBox="0 0 46 44"><circle cx="23" cy="20" r="17" fill="#ffb447"/><path d="M2 25h42M6 32h34M13 39h20" stroke="#19647a" stroke-width="4" stroke-linecap="round"/></svg><div class="homeBrand"><h1>临湾港</h1><small><button data-id="modes">主菜单 / 模式 ﹀</button></small></div><div class="day">序章 · 第 <b>${Math.min(s.day, 6)}</b> / 6 周</div>${btn("pause", "Ⅱ")}</div><div class="stats">${stats.map(([a, b, v, col]) => `<div><span><i style="color:${col}">${a}</i>${b}</span><b class="${Number(v) < 0 ? "warn" : ""}">${v}</b></div>`).join("")}</div>`;
+    `<div class="row"><svg width="45" height="44" viewBox="0 0 46 44"><circle cx="23" cy="20" r="17" fill="#ffb447"/><path d="M2 25h42M6 32h34M13 39h20" stroke="#19647a" stroke-width="4" stroke-linecap="round"/></svg><div class="homeBrand"><h1>临湾港</h1><small><button data-id="modes">主菜单 / 模式 ﹀</button></small></div><div class="day">序章 · 第 <b>${Math.min(s.day, 6)}</b> / 6 周</div>${btn("pause", "Ⅱ")}</div><div class="stats">${stats.map(([a, b, v, col], i) => `<button type="button" class="stat-cell" data-id="stat${i}" aria-label="查看${b}明细"><span><i style="color:${col}">${a}</i>${b}</span><b class="${Number(v) < 0 ? "warn" : ""}">${v}</b></button>`).join("")}</div>`;
   el("#goal").innerHTML =
     `<span>装运 <b>${s.total}</b> / ${target} 批</span><span>早餐铺 <b>${r.stores}</b> / 3 家</span>`;
   el("#hint").textContent = !saved
@@ -353,8 +372,11 @@ function render() {
         : "") +
       `<a class="home-return" href="${modeHref(null)}">⌂ 返回主菜单</a>` +
       btn("modes", "切换其他模式") +
+      btn("music", sound.isMusicMuted() ? "开启海港配乐" : "关闭海港配乐") +
       btn("sound", mute ? "开启音效" : "关闭音效") +
       btn("restart", "重新开始");
+  if (menu.startsWith("stat"))
+    html = renderPrologueStatModal(s, Number(menu.slice(4)) || 0, target) + close();
   if (menu === "restart")
     html =
       "<h2>放弃本局进度？</h2>" +
@@ -386,7 +408,7 @@ function render() {
       "</p>" +
       close();
   if (menu === "summary" && last)
-    html = `<h2>第 ${last.day} 周 · 港务简报</h2><div class="number">+${read(last).cargo} 批　+40 资金</div><p>${read(last).stores} 家早餐铺营业，民意 ${read(last).mood}%。</p><p>${["", "第一批远洋货船已经驶离海湾。", "气象台预警，第四周供电将减少 12。", "热浪到了。本周供电减少 12，请检查运行调度。", "供电已经恢复。记得重启暂停的设施。", "下周是最后一周，看看早餐街还有几盏灯。"][last.day]}</p><p>已运 ${s.total} / ${target} 批 · ${s.total >= target ? "运量达标，守住三家店" : `剩下 ${7 - s.day} 周还需 ${target - s.total} 批`}</p>${quotation(last)}${btn("close", "进入第 " + s.day + " 周", "primary")}`;
+    html = `<h2>第 ${last.day} 周 · 港务简报</h2>${renderWeekSailStrip(last.day, read(last).cargo, "资金 +40")}<div class="number">+${read(last).cargo} 批　+40 资金</div><p>${read(last).stores} 家早餐铺营业，民意 ${read(last).mood}%。</p><p>${["", "第一批远洋货船已经驶离海湾。", "气象台预警，第四周供电将减少 12。", "热浪到了。本周供电减少 12，请检查运行调度。", "供电已经恢复。记得重启暂停的设施。", "下周是最后一周，看看早餐街还有几盏灯。"][last.day]}</p><p>已运 ${s.total} / ${target} 批 · ${s.total >= target ? "运量达标，守住三家店" : `剩下 ${7 - s.day} 周还需 ${target - s.total} 批`}</p>${quotation(last)}${btn("close", "进入第 " + s.day + " 周", "primary")}`;
   if (menu === "result") {
     const win = success(s, target);
     const tips = [
@@ -397,7 +419,7 @@ function render() {
         ? "早餐铺不足 3 家。在住宅旁建集市，记得在热浪后恢复营业。"
         : "",
     ].join("");
-    html = `<small>潮汐　/　临湾港的六周</small><h2>${win ? "委托达成" : "委托未达成"} · ${r.lost ? "无人码头" : "夜班仍在"}</h2><div class="number">${s.total} 批 · ${r.stores} 家店</div>${last ? quotation(last) : ""}<p>${tips || (r.lost ? "无人码头每周多运 5 批，夜班撤掉后少了两家店。" : "夜班工人还在。换成无人码头，早餐街会怎样？")}</p>${rival || previous ? "<p>" + (rival || previous) + "</p>" : ""}<p>${techs[s.tech]}　·　民意 ${r.mood}%　·　目标 ${target} 批 / 3 家</p>${history.length === 6 ? btn("replay", "六周回放 · 对比平行选择", "dark") : ""}${btn("card", "保存战报 · 邀朋友挑战", "primary")}${btn("reset", "同图再试一次")}<a class="home-return primary-return" href="${modeHref(0)}">进入主线 · 二十周标准局（四港区） ›</a>${btn("modes", "进入标准局")}`;
+    html = `<small>潮汐　/　临湾港的六周</small><h2>${win ? "委托达成" : "委托未达成"} · ${r.lost ? "无人码头" : "夜班仍在"}</h2><div class="number">${s.total} 批 · ${r.stores} 家店</div>${last ? quotation(last) : ""}<p>${tips || (r.lost ? "无人码头每周多运 5 批，夜班撤掉后少了两家店。" : "夜班工人还在。换成无人码头，早餐街会怎样？")}</p>${rival || previous ? "<p>" + (rival || previous) + "</p>" : ""}<p>${techs[s.tech]}　·　民意 ${r.mood}%　·　目标 ${target} 批 / 3 家</p>${history.length === 6 ? btn("replay", "六周回放 · 对比平行选择", "dark") : ""}${btn("card", "保存战报 · 邀朋友挑战", "primary")}${btn("reset", "同图再试一次")}<a class="home-return primary-return" data-prologue-promote="1" href="${promotionHref()}">进入主线 · 二十周标准局（四港区） ›</a>${btn("modes", "进入标准局")}`;
   }
   if (menu === "card") {
     if (view) view.capture();
@@ -528,10 +550,13 @@ document.onclick = (e) => {
     }
     return;
   }
-  if (["card", "pause", "manage", "log", "restart", "modes", "worldGuide", "newGame", "intro"].includes(id)) {
+  if (["card", "pause", "manage", "log", "restart", "modes", "worldGuide", "newGame", "intro", "stat0", "stat1", "stat2", "stat3"].includes(id)) {
     sound.stopVoice();
     beep("click");
     menu = id;
+  } else if (id === "music") {
+    sound.setMusicMuted(!sound.isMusicMuted());
+    if (!mute) beep("click");
   } else if (id === "skipTutorial") {
     beep("click");
     setTutorialSkipped("prologue", true);
@@ -566,13 +591,20 @@ document.onclick = (e) => {
     s.tech = +id[1];
     menu = "";
   } else if (id.startsWith("o")) {
-    beep("click");
+    beep("toggle");
     const i = +id[1];
     s.off[i] = !s.off[i];
   } else if (id === "build") {
-    beep("build");
-    erected = performance.now();
-    s = build(s, kind, sel) ?? s;
+    const beforeBuild = s;
+    const builtLot = sel;
+    const nextState = build(s, kind, sel);
+    if (nextState) {
+      beep("build");
+      erected = performance.now();
+      erectedTile = builtLot;
+      s = nextState;
+      spawnBuildToast(builtLot, formatPrologueBuildToast(beforeBuild, nextState, kind));
+    }
     sel = -1;
   } else if (id === "cancel") {
     beep("click");
@@ -592,6 +624,7 @@ document.onclick = (e) => {
     } else {
       history.push(structuredClone(s));
       s = advance(s);
+      if (s.day > 6) recordPrologueGraduation(s, target);
       auto();
       menu = s.day === 3 ? "" : "summary";
       beep(s.day > 6 ? "win" : "day");
@@ -647,7 +680,10 @@ function selectTile(i: number) {
 }
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 function draw() {
-  const active = attachPrologueHints(snapshot ?? s, kind, isHome, !!snapshot);
+  const baseActive = attachPrologueHints(snapshot ?? s, kind, isHome, !!snapshot);
+  const rise = reduced.matches ? 1 : Math.min(1, (performance.now() - erected) / 380);
+  const active =
+    rise < 1 && erectedTile >= 0 ? { ...baseActive, erectedTile } : baseActive;
   if (view) {
     sound.setRain(view.isRaining() ? 1 : 0);
     return view.paint(
@@ -655,7 +691,7 @@ function draw() {
       sel,
       kind,
       reduced.matches ? 6 : clock,
-      reduced.matches ? 1 : Math.min(1, (performance.now() - erected) / 380),
+      rise,
     );
   }
   const w = Math.round(canvas.clientWidth * 2),
@@ -691,7 +727,11 @@ if (isGovMode) {
   el("#homeScreen").hidden = true;
   cityPick = governor(
     mode,
-    (next, pick) => {
+    (next, pick, builtTile) => {
+      if (builtTile !== undefined && builtTile >= 0) {
+        erected = performance.now();
+        erectedTile = builtTile;
+      }
       s = next;
       sel = pick;
       kind = 4;
@@ -699,6 +739,7 @@ if (isGovMode) {
     },
     sound,
     wantFresh,
+    wantPromo,
   );
 } else {
   if (!isHome) recordLastMode(-1);

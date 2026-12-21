@@ -60,6 +60,7 @@ export type State = ReturnType<typeof start> & {
   hintLinks?: [number, number, number][];
   hoverLinks?: Record<number, [number, number, number][]>;
   bubbles?: import("./bubbles.ts").HarborBubble[];
+  erectedTile?: number;
 };
 export function read(s: State) {
   const on = (k: number) => s.sites[k] >= 0 && !s.off[k];

@@ -1,4 +1,6 @@
-// Zero-asset synthesized Web Audio soundscape for PortSim.
+// Zero-asset synthesized Web Audio soundscape & procedural harbor music for PortSim.
+export const MUSIC_STORAGE_KEY = "portsim-music-v1";
+
 export type SoundKind =
   | "click"
   | "build"
@@ -6,19 +8,51 @@ export type SoundKind =
   | "tech"
   | "day"
   | "win"
-  | "warn";
+  | "warn"
+  | "stamp"
+  | "toggle";
+
+const PENTATONIC = [
+  261.63, // C4
+  293.66, // D4
+  329.63, // E4
+  392.0,  // G4
+  440.0,  // A4
+  523.25, // C5
+  587.33, // D5
+  659.25, // E5
+];
+
+function readMusicMuted(): boolean {
+  try {
+    return typeof localStorage !== "undefined" && localStorage.getItem(MUSIC_STORAGE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
 
 export function createAudio() {
   let ctx: AudioContext | undefined;
   let master: GainNode | undefined;
   let surfGain: GainNode | undefined;
   let rainGain: GainNode | undefined;
+  let musicGain: GainNode | undefined;
+  let noiseBuf: AudioBuffer | undefined;
   let muted = false;
+  let musicMuted = readMusicMuted();
   let rainTarget = 0;
   let gullTimer: number | undefined;
+  let musicTimer: number | undefined;
+  let melodyIdx = 2;
   let voiceEl: HTMLAudioElement | null = null;
   let currentVoice = -1;
   let currentRatio = 0;
+
+  function syncMusicGain() {
+    if (!musicGain || !ctx) return;
+    const target = musicMuted ? 0 : currentVoice >= 0 ? 0.15 : 0.85;
+    musicGain.gain.setTargetAtTime(target, ctx.currentTime, 0.18);
+  }
 
   function stopVoice() {
     if (voiceEl) {
@@ -32,6 +66,7 @@ export function createAudio() {
     }
     currentVoice = -1;
     currentRatio = 0;
+    syncMusicGain();
   }
 
   function ensure() {
@@ -47,10 +82,14 @@ export function createAudio() {
       master.gain.value = muted ? 0 : 1;
       master.connect(ctx.destination);
 
-      // Build a reusable 2-second soft white-noise buffer for surf & rain beds.
+      musicGain = ctx.createGain();
+      musicGain.gain.value = musicMuted ? 0 : currentVoice >= 0 ? 0.15 : 0.85;
+      musicGain.connect(master);
+
+      // Build a reusable 2-second soft white-noise buffer for surf, rain & mechanical foley.
       const len = ctx.sampleRate * 2;
-      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-      const data = buf.getChannelData(0);
+      noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const data = noiseBuf.getChannelData(0);
       let last = 0;
       for (let i = 0; i < len; i++) {
         const w = Math.random() * 2 - 1;
@@ -60,7 +99,7 @@ export function createAudio() {
 
       // Gentle ocean surf breathing slowly like harbor tide waves.
       const surf = ctx.createBufferSource();
-      surf.buffer = buf;
+      surf.buffer = noiseBuf;
       surf.loop = true;
       const surfFilter = ctx.createBiquadFilter();
       surfFilter.type = "lowpass";
@@ -81,7 +120,7 @@ export function createAudio() {
 
       // Soft coastal drizzle bed blended in only when rain mode is active.
       const rain = ctx.createBufferSource();
-      rain.buffer = buf;
+      rain.buffer = noiseBuf;
       rain.loop = true;
       const rainFilter = ctx.createBiquadFilter();
       rainFilter.type = "bandpass";
@@ -105,6 +144,26 @@ export function createAudio() {
         );
       };
       scheduleGull();
+
+      // Gentle procedural pentatonic Rhodes/pluck harbor micro-melody.
+      const scheduleMusic = () => {
+        musicTimer = window.setTimeout(
+          () => {
+            if (
+              ctx?.state === "running" &&
+              !muted &&
+              !musicMuted &&
+              currentVoice < 0 &&
+              !document.hidden
+            ) {
+              playHarborNote();
+            }
+            scheduleMusic();
+          },
+          2800 + Math.random() * 1600,
+        );
+      };
+      scheduleMusic();
     } catch {
       ctx = undefined;
     }
@@ -134,6 +193,98 @@ export function createAudio() {
     o.stop(t + dur + 0.02);
   }
 
+  function noiseBurst(
+    freq: number,
+    q: number,
+    dur: number,
+    vol: number,
+    delay = 0,
+    filterType: BiquadFilterType = "bandpass",
+  ) {
+    if (!ctx || !master || !noiseBuf) return;
+    const t = ctx.currentTime + delay;
+    const src = ctx.createBufferSource();
+    src.buffer = noiseBuf;
+    const f = ctx.createBiquadFilter();
+    f.type = filterType;
+    f.frequency.setValueAtTime(freq, t);
+    f.Q.value = q;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + Math.min(0.012, dur * 0.25));
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f);
+    f.connect(g);
+    g.connect(master);
+    src.start(t, Math.random() * 1.2, dur + 0.04);
+    src.stop(t + dur + 0.05);
+  }
+
+  function horn(delay = 0, vol = 0.044) {
+    if (!ctx || !master) return;
+    const t = ctx.currentTime + delay;
+    const lp = ctx.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.setValueAtTime(340, t);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.11);
+    g.gain.setValueAtTime(vol * 0.92, t + 0.26);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.73);
+    lp.connect(g);
+    g.connect(master);
+    for (const [type, freq, amp] of [
+      ["sawtooth", 130.81, 0.58],
+      ["triangle", 196.0, 0.42],
+    ] as const) {
+      const o = ctx.createOscillator();
+      const og = ctx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, t);
+      o.frequency.linearRampToValueAtTime(freq * 0.992, t + 0.72);
+      og.gain.value = amp;
+      o.connect(og);
+      og.connect(lp);
+      o.start(t);
+      o.stop(t + 0.76);
+    }
+  }
+
+  function playHarborNote() {
+    if (!ctx || !musicGain) return;
+    const step = Math.random() < 0.2 ? -2 : Math.random() < 0.55 ? -1 : Math.random() < 0.85 ? 1 : 2;
+    melodyIdx = Math.max(0, Math.min(PENTATONIC.length - 1, melodyIdx + step));
+    const freq = PENTATONIC[melodyIdx];
+    const t = ctx.currentTime;
+
+    const triggerPluck = (f: number, peak: number, startOffset: number) => {
+      if (!ctx || !musicGain) return;
+      const st = t + startOffset;
+      const o = ctx.createOscillator();
+      o.type = "triangle";
+      o.frequency.setValueAtTime(f, st);
+      const lp = ctx.createBiquadFilter();
+      lp.type = "lowpass";
+      lp.frequency.setValueAtTime(900, st);
+      lp.frequency.exponentialRampToValueAtTime(420, st + 1.85);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, st);
+      g.gain.linearRampToValueAtTime(peak, st + 0.045);
+      g.gain.exponentialRampToValueAtTime(0.0001, st + 2.0);
+      o.connect(lp);
+      lp.connect(g);
+      g.connect(musicGain);
+      o.start(st);
+      o.stop(st + 2.06);
+    };
+
+    triggerPluck(freq, 0.017, 0);
+    // Occasional soft fifth dyad for warm harbor nostalgia.
+    if (Math.random() < 0.34 && melodyIdx < PENTATONIC.length - 1) {
+      triggerPluck(freq * 1.498, 0.009, 0.14);
+    }
+  }
+
   function gull() {
     tone(1480, 1120, 0.22, 0.012, 0, "sine");
     tone(1540, 1080, 0.24, 0.009, 0.34, "sine");
@@ -144,6 +295,18 @@ export function createAudio() {
       muted = m;
       if (m) stopVoice();
       if (master && ctx) master.gain.setTargetAtTime(m ? 0 : 1, ctx.currentTime, 0.08);
+    },
+    isMusicMuted() {
+      return musicMuted;
+    },
+    setMusicMuted(m: boolean) {
+      musicMuted = m;
+      try {
+        if (typeof localStorage !== "undefined") {
+          localStorage.setItem(MUSIC_STORAGE_KEY, m ? "1" : "0");
+        }
+      } catch {}
+      syncMusicGain();
     },
     stopVoice,
     activeVoiceId() {
@@ -169,6 +332,7 @@ export function createAudio() {
         voiceEl.volume = 0.9;
         currentVoice = index;
         currentRatio = 0;
+        syncMusicGain();
         voiceEl.ontimeupdate = () => {
           if (currentVoice === index && voiceEl) {
             const d = voiceEl.duration;
@@ -183,6 +347,7 @@ export function createAudio() {
           if (currentVoice === index) {
             currentVoice = -1;
             currentRatio = 0;
+            syncMusicGain();
             onEnded?.();
           }
         };
@@ -190,6 +355,7 @@ export function createAudio() {
           if (currentVoice === index) {
             currentVoice = -1;
             currentRatio = 0;
+            syncMusicGain();
             onEnded?.();
           }
         };
@@ -197,6 +363,7 @@ export function createAudio() {
           if (currentVoice === index) {
             currentVoice = -1;
             currentRatio = 0;
+            syncMusicGain();
             onEnded?.();
           }
         });
@@ -204,6 +371,7 @@ export function createAudio() {
       } catch {
         currentVoice = -1;
         currentRatio = 0;
+        syncMusicGain();
         return false;
       }
     },
@@ -221,32 +389,48 @@ export function createAudio() {
       ensure();
       if (ctx?.state === "suspended") ctx.resume().catch(() => {});
       if (!ctx) return;
-      if (kind === "click") tone(520, 410, 0.085, 0.032, 0, "triangle");
-      else if (kind === "build") {
-        tone(392, 392, 0.16, 0.055, 0, "triangle");
-        tone(587.3, 587.3, 0.28, 0.048, 0.075, "sine");
+      if (kind === "click") {
+        tone(540, 410, 0.075, 0.03, 0, "triangle");
+        tone(1120, 760, 0.025, 0.011, 0, "sine");
+      } else if (kind === "build") {
+        // Pile thud + crane latch + rising harbor brass fifth.
+        tone(138, 54, 0.16, 0.066, 0, "sine");
+        noiseBurst(740, 1.8, 0.065, 0.03, 0.01);
+        tone(392, 392, 0.18, 0.048, 0.02, "triangle");
+        tone(587.3, 587.3, 0.24, 0.042, 0.07, "sine");
+        tone(784, 784, 0.34, 0.044, 0.13, "sine");
       } else if (kind === "undo") {
-        tone(349.2, 261.6, 0.14, 0.042, 0, "triangle");
+        noiseBurst(520, 0.8, 0.08, 0.02, 0, "lowpass");
+        tone(370, 247, 0.15, 0.04, 0, "triangle");
+      } else if (kind === "toggle") {
+        tone(330, 495, 0.075, 0.034, 0, "triangle");
+      } else if (kind === "stamp") {
+        tone(170, 66, 0.1, 0.05, 0, "sine");
+        noiseBurst(1350, 1.4, 0.045, 0.022, 0.005);
+        tone(523.25, 523.25, 0.14, 0.02, 0.04, "sine");
       } else if (kind === "tech") {
-        tone(523.3, 523.3, 0.2, 0.04, 0, "sine");
-        tone(659.3, 659.3, 0.24, 0.04, 0.08, "sine");
-        tone(784, 784, 0.36, 0.045, 0.16, "sine");
+        [523.25, 659.25, 783.99, 987.77].forEach((f, i) =>
+          tone(f, f, 0.28 + i * 0.05, 0.04, i * 0.075, "sine"),
+        );
       } else if (kind === "day") {
-        tone(261.6, 261.6, 0.62, 0.04, 0, "sine");
-        tone(392, 392, 0.56, 0.032, 0.06, "sine");
-        tone(523.3, 523.3, 0.65, 0.025, 0.12, "sine");
+        horn(0, 0.044);
+        tone(523.25, 523.25, 0.42, 0.034, 0.14, "sine");
+        tone(659.25, 659.25, 0.46, 0.03, 0.21, "sine");
+        tone(783.99, 783.99, 0.54, 0.026, 0.28, "sine");
       } else if (kind === "win") {
-        [523.3, 659.3, 784, 1046.5].forEach((f, i) =>
-          tone(f, f, 0.42, 0.042, i * 0.09, "sine"),
+        horn(0, 0.046);
+        [523.25, 659.25, 783.99, 1046.5, 1174.66].forEach((f, i) =>
+          tone(f, f, 0.48, 0.042, 0.12 + i * 0.085, "sine"),
         );
       } else if (kind === "warn") {
-        tone(220, 196, 0.12, 0.04, 0, "triangle");
-        tone(196, 174, 0.15, 0.038, 0.14, "triangle");
+        tone(220, 192, 0.12, 0.042, 0, "triangle");
+        tone(196, 168, 0.15, 0.038, 0.13, "triangle");
       }
     },
     dispose() {
       stopVoice();
       if (gullTimer) clearTimeout(gullTimer);
+      if (musicTimer) clearTimeout(musicTimer);
       ctx?.close().catch(() => {});
     },
   };

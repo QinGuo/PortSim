@@ -1,3 +1,4 @@
+import { renderWeekSailStrip } from "./fx.ts";
 import { households, net, temporary } from "./families.ts";
 import { renderDockyardFollowupCard } from "./foundry.ts";
 import { forecast, upcoming } from "./hazards.ts";
@@ -276,7 +277,7 @@ export function renderCompactDailyReport(p: CompactReportParams): string {
   const alert = upcoming(c);
   const risk = forecast(c, alert?.day);
   const warning = alert
-    ? (alert.day === c.day ? "本周" : "第 \" + alert.day + \" 周") + " · " + alert.name
+    ? (alert.day === c.day ? "本周" : "第 " + alert.day + " 周") + " · " + alert.name
     : "";
 
   const btn = (cmd: string, label: string, cls = "") =>
@@ -382,6 +383,7 @@ export function renderCompactDailyReport(p: CompactReportParams): string {
   return (
     `<small>${modes[c.mode]}　/　第 ${Math.min(c.day, duration(c))} 周</small>` +
     `<h2>上周 · ${last.action}</h2>` +
+    renderWeekSailStrip(last.day, last.cargo, `财结 ${signed(p.budget)}`) +
     `<div class="report-mandate-card">` +
     `<div class="report-prog-row"><span>${progLabel}</span><small>上周 +${last.cargo}</small></div>` +
     `<div class="report-prog-track"><i style="width:${progPct}%"></i></div>` +
@@ -396,7 +398,7 @@ export function renderCompactDailyReport(p: CompactReportParams): string {
     extraStrips.join("") +
     famStrip +
     `<div class="report-tomorrow">${tomorrowParts.join(" · ")}</div>` +
-    btn("close", "开始第 \" + c.day + \" 周", "primary")
+    btn("close", "开始第 " + c.day + " 周", "primary")
   );
 }
 

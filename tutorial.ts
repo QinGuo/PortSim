@@ -12,6 +12,18 @@ import {
 } from "./voices.ts";
 
 export const TUTORIAL_STORAGE_KEY = "portsim-tutorial-v1";
+export const PROLOGUE_GRAD_KEY = "portsim-prologue-grad-v1";
+
+export type PrologueRoute = "night_shift" | "unmanned_port";
+
+export interface PrologueGradRecord {
+  won: boolean;
+  route: PrologueRoute;
+  cargo: number;
+  stores: number;
+  tech: number;
+  mood: number;
+}
 
 export type TutorialScope = "prologue" | "standard";
 
@@ -108,6 +120,148 @@ export function freshHref(
   if (qs) return "?" + qs;
   const leaf = pathname.split("/").pop();
   return leaf || "./";
+}
+
+export function promotionHref(
+  search: string = typeof location !== "undefined" ? location.search : "",
+  pathname: string = typeof location !== "undefined" ? location.pathname : "",
+): string {
+  const q = new URLSearchParams(search);
+  q.delete("fresh");
+  q.delete("intro");
+  q.set("mode", "0");
+  q.set("guide", "1");
+  q.set("promo", "1");
+  const qs = q.toString();
+  if (qs) return "?" + qs;
+  const leaf = pathname.split("/").pop();
+  return leaf || "./";
+}
+
+export function recordPrologueGraduation(
+  s: State,
+  target = 82,
+  storage: Storage | null | undefined = defaultStorage(),
+): PrologueGradRecord {
+  const r = read(s);
+  const rec: PrologueGradRecord = {
+    won: s.total >= target && r.stores >= 3,
+    route: r.lost ? "unmanned_port" : "night_shift",
+    cargo: s.total,
+    stores: r.stores,
+    tech: s.tech,
+    mood: r.mood,
+  };
+  try {
+    storage?.setItem(PROLOGUE_GRAD_KEY, JSON.stringify(rec));
+  } catch {
+    // Ignore storage quota/privacy mode failures.
+  }
+  return rec;
+}
+
+export function loadPrologueGraduation(
+  storage: Storage | null | undefined = defaultStorage(),
+): PrologueGradRecord | null {
+  try {
+    const raw = storage?.getItem(PROLOGUE_GRAD_KEY);
+    if (!raw) return null;
+    const p = JSON.parse(raw) as Partial<PrologueGradRecord>;
+    if (
+      !p ||
+      (p.route !== "night_shift" && p.route !== "unmanned_port") ||
+      typeof p.cargo !== "number" ||
+      typeof p.stores !== "number"
+    )
+      return null;
+    return {
+      won: Boolean(p.won),
+      route: p.route,
+      cargo: p.cargo,
+      stores: p.stores,
+      tech: typeof p.tech === "number" ? p.tech : -1,
+      mood: typeof p.mood === "number" ? p.mood : 60,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function renderStandardPromotionBriefing(
+  grad: PrologueGradRecord,
+  activeVoiceId = -1,
+  voiceProgress = 0,
+): string {
+  const active = activeVoiceId === WELCOME_VOICE_ID;
+  const unmanned = grad.route === "unmanned_port";
+  const routeLabel = unmanned ? "无人码头高产线" : "有人夜班烟火线";
+  const ribbonHead = grad.won ? "🎖 六周试用期圆满达成" : "📋 六周试运行结项";
+  const echoes: [string, string, string, string][] = unmanned
+    ? [
+        [
+          PORTRAITS.zhou,
+          "老周",
+          "旧港 · 码头工人",
+          `你在旧港上了无人码头，运出 ${grad.cargo} 批货。现在全城四个港区扩建，我最想知道：新厂房里还留不留我们转岗的位置？`,
+        ],
+        [
+          PORTRAITS.tang,
+          "阿棠",
+          "南岸 · 早餐铺老板",
+          `夜班撤了以后，亏得你把早市客流救回 ${grad.stores} 家店。接下来二十周，整座城的灯火都看你的法典怎么定了。`,
+        ],
+        [
+          PORTRAITS.lin,
+          "林岚",
+          "东堤 · 电力工程师",
+          "旧港算力已经并入全城电网。台风、洪水、外城云端合约马上到来——这次你不再只管 12 格，而是四座港区一起统筹。",
+        ],
+      ]
+    : [
+        [
+          PORTRAITS.zhou,
+          "老周",
+          "旧港 · 码头工人",
+          `这六周你没撤掉夜班，我每天下班还能顺路买一只兔子包。全城四区扩建后，如果机器迟早要来，记得先给我们铺条路。`,
+        ],
+        [
+          PORTRAITS.tang,
+          "阿棠",
+          "南岸 · 早餐铺老板",
+          `旧港 ${grad.stores} 家铺子的灯一直亮着，街坊们都听说新执政官肯先看人再看账。这二十周，我们也会站在街口陪你算账。`,
+        ],
+        [
+          PORTRAITS.lin,
+          "林岚",
+          "东堤 · 电力工程师",
+          `六周稳住了 ${grad.cargo} 批货运，但更大负荷就在前面。接下来四港区共享电网、算力与《摇篮协议》公投，随时点顶栏数字查明细。`,
+        ],
+      ];
+  return (
+    `<div class="promo-ribbon">` +
+    `<b>${ribbonHead}</b>` +
+    `<span>旧港实绩：${grad.cargo} 批 · ${grad.stores} 家店 · ${routeLabel}</span>` +
+    `</div>` +
+    `<div class="promo-echoes">` +
+    echoes
+      .map(
+        ([src, name, role, quote]) =>
+          `<div class="promo-echo-row">` +
+          `<img class="promo-avatar" src="${src}" alt="${name}" decoding="async">` +
+          `<div><b>${name}</b><small>${role}</small><p>“${quote}”</p></div>` +
+          `</div>`,
+      )
+      .join("") +
+    `</div>` +
+    `<div class="intro-mandate promo-delta">` +
+    `<div><b>🗺 四港区 48 格与法典统筹</b><span>旧港 · 学园湾 · 南岸 · 东堤共享资金、余电与算力，可随时点顶栏数字查明细与一键启停设施</span></div>` +
+    `<div><b>🗳 320 批委托与第 20 周《摇篮协议》公投</b><span>应对台风洪水、听证请愿与危机取证，期末由六类市民共同决定是否交出能源托管</span></div>` +
+    `</div>` +
+    `<div class="oral-story-card promo-oral">` +
+    renderWelcomeVoiceButton("cmd", activeVoiceId) +
+    renderOralLiveStrip(active, voiceProgress, false) +
+    `</div>`
+  );
 }
 
 function renderOralLiveStrip(

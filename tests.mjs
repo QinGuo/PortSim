@@ -2576,3 +2576,177 @@ test("今日规划弹窗随 AI 委托等级动态切换发言人与代价说明"
   assert.match(html5, /自动落实/);
   assert.match(html5, /永久撤掉本区夜班/);
 });
+
+import {
+  formatPrologueBuildToast,
+  formatStandardBuildToast,
+  renderWeekSailStrip,
+} from "./fx.ts";
+import {
+  renderAllWardsFacilityMatrix,
+  renderPrologueStatModal,
+  renderStandardStatModal,
+} from "./inspector.ts";
+import {
+  PROLOGUE_GRAD_KEY,
+  loadPrologueGraduation,
+  promotionHref,
+  recordPrologueGraduation,
+  renderStandardPromotionBriefing,
+} from "./tutorial.ts";
+import { MUSIC_STORAGE_KEY } from "./audio.ts";
+import { readFileSync } from "node:fs";
+
+test("x1.30 修复全部 17 处转义引号并确保动态周数正常插值", () => {
+  const files = [
+    "council.ts",
+    "council-view.ts",
+    "family-view.ts",
+    "follow.ts",
+    "foundry.ts",
+    "governor.ts",
+    "theatre.ts",
+    "treaties.ts",
+  ];
+  for (const fn of files) {
+    const src = readFileSync(fn, "utf8");
+    assert.doesNotMatch(src, /\\" \+/, `Escaped quote concatenation found in ${fn}`);
+  }
+  let c = newCity(0, 42);
+  c = settle(c);
+  const rep = renderCompactDailyReport({
+    c,
+    canFollow: true,
+    activeProtests: [false, false, false],
+    news: "",
+    cases: 0,
+    protestCount: 0,
+    budget: economy(c).budget,
+    heat: false,
+    hasTech: false,
+    activeVoiceId: -1,
+  });
+  assert.match(rep, /开始第 2 周/);
+  assert.match(rep, /第 1 周货轮鸣笛出港/);
+  assert.doesNotMatch(rep, /c\.day|alert\.day/);
+});
+
+test("x1.30 fx.ts 建造浮字与周结货轮出港条准确反映收益与警示色调", () => {
+  const s0 = start();
+  const s1 = build(s0, 0, 6);
+  const tPort = formatPrologueBuildToast(s0, s1, 0);
+  assert.equal(tPort.title, "边缘算力站");
+  assert.equal(tPort.tone, "good");
+  assert.ok(tPort.chips.includes("+3 批/周"));
+  assert.ok(tPort.chips.includes("+12 算力"));
+
+  const s1a = advance(s1);
+  const s2 = build(s1a, 2, 10);
+  const tAuto = formatPrologueBuildToast(s1a, s2, 2);
+  assert.equal(tAuto.tone, "warn");
+  assert.ok(tAuto.chips.includes("−2 店"));
+
+  const c0 = newCity(0, 42);
+  const c1 = construct(c0, 6, 0);
+  const sc = formatStandardBuildToast(c0, c1, 0);
+  assert.equal(sc.title, "算力站");
+  assert.ok(sc.chips.includes("+3 批/周"));
+  c1.used = -1;
+  const c2 = construct(c1, 10, 2);
+  const su = formatStandardBuildToast(c1, c2, 2);
+  assert.ok(su.chips.includes("需8工业算力运转"));
+
+  assert.match(renderWeekSailStrip(1, 13, "资金 +40"), /第 1 周货轮鸣笛出港/);
+});
+
+test("x1.30 序章直通主线晋升简报区分两条路线且独立于游戏存档", () => {
+  assert.equal(MUSIC_STORAGE_KEY, "portsim-music-v1");
+  const mem = makeMemoryStorage({ "portsim-v1": "{\"keep\":true}" });
+  let sNight = start();
+  sNight = advance(build(sNight, 0, 6));
+  sNight = advance(build(sNight, 3, 3));
+  sNight.tech = 0;
+  for (let i = 0; i < 4; i++) sNight = advance(sNight);
+  const gNight = recordPrologueGraduation(sNight, 82, mem);
+  assert.equal(gNight.route, "night_shift");
+  assert.equal(gNight.won, true);
+  assert.equal(loadPrologueGraduation(mem)?.cargo, 86);
+  assert.equal(mem.getItem("portsim-v1"), "{\"keep\":true}");
+  assert.ok(mem.getItem(PROLOGUE_GRAD_KEY));
+
+  const nightBrief = renderStandardPromotionBriefing(gNight);
+  assert.match(nightBrief, /有人夜班烟火线/);
+  assert.match(nightBrief, /86 批/);
+  assert.match(nightBrief, /没撤掉夜班/);
+  assert.match(nightBrief, /data-cmd="playWelcome"/);
+
+  const unmannedBrief = renderStandardPromotionBriefing({
+    won: true,
+    route: "unmanned_port",
+    cargo: 103,
+    stores: 3,
+    tech: 2,
+    mood: 62,
+  });
+  assert.match(unmannedBrief, /无人码头高产线/);
+  assert.match(unmannedBrief, /上了无人码头/);
+  assert.match(unmannedBrief, /103 批/);
+
+  assert.equal(promotionHref("?shop=fail", "/dist/index.html"), "?shop=fail&mode=0&guide=1&promo=1");
+
+  // Home screen promotes graduated prologue player when no standard save exists
+  const gradHome = inspectVoyages(
+    makeMemoryStorage({
+      "portsim-v1": JSON.stringify({ s: { day: 7, action: -1, total: 86 }, history: [1, 2, 3, 4, 5, 6] }),
+    }),
+  );
+  assert.equal(gradHome.promotionReady, true);
+  const gradHtml = renderHomeScreen(
+    makeMemoryStorage({
+      "portsim-v1": JSON.stringify({ s: { day: 7, action: -1, total: 86 }, history: [1, 2, 3, 4, 5, 6] }),
+    }),
+  );
+  assert.match(gradHtml, /data-home-promote="1"/);
+  assert.match(gradHtml, /进入二十周主线/);
+  assert.match(renderHomeHeader(false, true), /data-id="music"/);
+  assert.match(renderHomeHeader(false, true), /配乐关/);
+});
+
+test("x1.30 顶栏指标明细与四区一屏设施总览数学口径一致", () => {
+  const s = build(start(), 0, 6);
+  assert.match(renderPrologueStatModal(s, 0, 82), /资金与建设预算/);
+  assert.match(renderPrologueStatModal(s, 1, 82), /余电供需明细/);
+  assert.match(renderPrologueStatModal(s, 2, 82), /算力供需明细/);
+  assert.match(renderPrologueStatModal(s, 3, 82), /民意与早餐街灯火/);
+
+  let c = newCity(0, 42);
+  c.cash = 900;
+  c = construct(c, 6, 0);
+  c.used = -1;
+  c = construct(c, 12 + 3, 3);
+  c.used = -1;
+  c = construct(c, 24 + 5, 5);
+  c.used = -1;
+  c = construct(c, 36 + 6, 6);
+  c.off[36 + 6] = true;
+  const r = economy(c);
+
+  const m0 = renderStandardStatModal(c, 0);
+  assert.match(m0, new RegExp(`<b>\\+${r.budget}</b>|<b>${r.budget}</b>`));
+  const m1 = renderStandardStatModal(c, 1);
+  assert.match(m1, /data-cmd="statOff6"/);
+  assert.match(m1, /data-cmd="statResumeAll"/);
+  const m2 = renderStandardStatModal(c, 2);
+  assert.match(m2, /全城总算力/);
+  assert.match(m2, /data-cmd="statOff6"/);
+  const m3 = renderStandardStatModal(c, 3);
+  assert.match(m3, new RegExp(`${r.mood}%`));
+
+  const matrix = renderAllWardsFacilityMatrix(c);
+  for (const w of ["旧港", "学园湾", "南岸", "东堤"]) {
+    assert.ok(matrix.includes(w), `Missing ward ${w} in matrix`);
+  }
+  assert.match(matrix, /data-cmd="resumeAll"/);
+  assert.match(matrix, /data-cmd="jumpLot42"/);
+  assert.match(matrix, /data-cmd="off42"/);
+});

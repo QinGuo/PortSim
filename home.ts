@@ -1,4 +1,4 @@
-import { freshHref, newGameHref } from "./tutorial.ts";
+import { freshHref, newGameHref, promotionHref } from "./tutorial.ts";
 
 export interface VoyageInfo {
   mode: number;
@@ -14,6 +14,7 @@ export interface VoyageInfo {
 export interface VoyageReport {
   items: VoyageInfo[];
   continueVoyage: VoyageInfo | null;
+  promotionReady: boolean;
 }
 
 const LAST_MODE_KEY = "portsim-last-mode";
@@ -207,13 +208,21 @@ export function inspectVoyages(
     .map((m) => items.find((v) => v.mode === m && v.active))
     .find(Boolean);
 
+  const prologue = items.find((v) => v.mode === -1);
+  const standard = items.find((v) => v.mode === 0);
+  const otherActive = items.some((v) => v.mode !== -1 && v.active);
+  const promotionReady = Boolean(
+    prologue && prologue.hasSave && !prologue.active && standard && !standard.hasSave && !otherActive,
+  );
+
   return {
     items,
     continueVoyage: fromLast ?? fromActive ?? null,
+    promotionReady,
   };
 }
 
-export function renderHomeHeader(muted: boolean): string {
+export function renderHomeHeader(muted: boolean, musicMuted = false): string {
   return (
     `<div class="row">` +
     `<svg width="38" height="37" viewBox="0 0 46 44" aria-hidden="true">` +
@@ -222,6 +231,7 @@ export function renderHomeHeader(muted: boolean): string {
     `</svg>` +
     `<div class="homeBrand"><h1>潮汐：临湾港</h1><small>近未来海港建设与社会模拟</small></div>` +
     `<div class="home-header-actions">` +
+    `<button type="button" data-id="music" aria-label="${musicMuted ? "开启配乐" : "关闭配乐"}">${musicMuted ? "配乐关" : "配乐"}</button>` +
     `<button type="button" data-id="sound" aria-label="${muted ? "开启音效" : "关闭音效"}">${muted ? "静音" : "音效"}</button>` +
     `</div>` +
     `</div>`
@@ -234,23 +244,30 @@ export function renderHomeScreen(
   _activeVoiceId = -1,
   _voiceProgress = 0,
 ): string {
-  const { items, continueVoyage } = inspectVoyages(storage);
+  const { items, continueVoyage, promotionReady } = inspectVoyages(storage);
   const hasAnySave = items.some((v) => v.hasSave);
 
-  const continueHtml = continueVoyage
-    ? `<a class="home-menu-btn primary" data-home-continue href="${modeHref(continueVoyage.mode)}">` +
-      `<span class="home-menu-main"><b>▶ 继续旅程</b><small>${continueVoyage.name} · ${continueVoyage.badge}</small></span>` +
+  const showPromoCta =
+    promotionReady && (!continueVoyage || (continueVoyage.mode === -1 && !continueVoyage.active));
+  const continueHtml = showPromoCta
+    ? `<a class="home-menu-btn primary" data-home-continue data-home-promote="1" href="${promotionHref()}">` +
+      `<span class="home-menu-main"><b>▶ 进入二十周主线</b><small>承接序章成绩 · 正式接管全城四港区</small></span>` +
       `<em class="home-menu-arrow">›</em>` +
       `</a>`
-    : "";
+    : continueVoyage
+      ? `<a class="home-menu-btn primary" data-home-continue href="${modeHref(continueVoyage.mode)}">` +
+        `<span class="home-menu-main"><b>▶ 继续旅程</b><small>${continueVoyage.name} · ${continueVoyage.badge}</small></span>` +
+        `<em class="home-menu-arrow">›</em>` +
+        `</a>`
+      : "";
 
   const newGameHtml = !hasAnySave
     ? `<a class="home-menu-btn primary" data-home-new data-home-tutorial="1" href="${newGameHref(-1)}">` +
       `<span class="home-menu-main"><b>▶ 新游戏</b><small>故事背景与 5 分钟序章引导</small></span>` +
       `<em class="home-menu-arrow">›</em>` +
       `</a>`
-    : `<button type="button" class="home-menu-btn${!continueVoyage ? " primary" : ""}" data-id="newGame" data-home-new data-home-tutorial="1">` +
-      `<span class="home-menu-main"><b>${!continueVoyage ? "▶ 新游戏" : "✦ 新游戏"}</b><small>故事背景 · 重新开始序章或主线</small></span>` +
+    : `<button type="button" class="home-menu-btn${!continueHtml ? " primary" : ""}" data-id="newGame" data-home-new data-home-tutorial="1">` +
+      `<span class="home-menu-main"><b>${!continueHtml ? "▶ 新游戏" : "✦ 新游戏"}</b><small>故事背景 · 重新开始序章或主线</small></span>` +
       `<em class="home-menu-arrow">›</em>` +
       `</button>`;
 

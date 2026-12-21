@@ -1905,7 +1905,10 @@ export function harbor(canvas: HTMLCanvasElement) {
       rise >= 1 ? 1 : 1 + 2.2 * (rise - 1) ** 3 + 1.2 * (rise - 1) ** 2;
     for (let i = 0; i < lots.length; i++)
       lots[i].root.scale.y =
-        s.action >= 0 && s.sites[s.action] === i ? 0.15 + 0.85 * sRise : 1;
+        rise < 1 &&
+        (s.erectedTile === i || (!s.city && s.action >= 0 && s.sites[s.action] === i))
+          ? 0.15 + 0.85 * sRise
+          : 1;
     turbines.forEach((g, i) => (g.rotation.z = t * 0.77 + i));
     beacon.rotation.y = t * 0.52;
     film.time.value = t;
