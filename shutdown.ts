@@ -466,10 +466,10 @@ const basisLabel = (b: MeterEvidence["takeoverBasis"]) =>
 
 const ferryLine = (s: RosterEvidence["ferryStatus"]) =>
   ({
-    kept: "第 4 天早班船补贴留存，两名复诊常客可按时到达夜诊。",
-    auto: "第 4 天启用无人接驳，两名复诊常客依赖交通算力准点抵院。",
-    cut: "第 4 天早班船已停航，即使夜诊在线，两名复诊常客仍需绕行延误。",
-    unverified: "第 4 天渡轮乘客记录缺失（待核实）。",
+    kept: "第 4 周早班船补贴留存，两名复诊常客可按时到达夜诊。",
+    auto: "第 4 周启用无人接驳，两名复诊常客依赖交通算力准点抵院。",
+    cut: "第 4 周早班船已停航，即使夜诊在线，两名复诊常客仍需绕行延误。",
+    unverified: "第 4 周渡轮乘客记录缺失（待核实）。",
   })[s];
 
 const elevatorPolicyLabel = (p: ElevatorPolicy) =>
@@ -554,8 +554,8 @@ export function renderDay14IssuePanel(c: City, activeVoiceId = -1): string {
   } else {
     const day8Ref =
       r8 && r8.checked
-        ? `对照第 8 天值班表：当时${r8.blankReclose ? "「复电时间」栏空白" : `已有 ${r8.islandGrids} 座独立电网`}（共用主线：${r8.sharedAreas.join("、") || "无"}）。`
-        : `对照第 8 天值班表：当日未调阅或记录缺失（<b>待核实</b>）。`;
+        ? `对照第 8 周值班表：当时${r8.blankReclose ? "「复电时间」栏空白" : `已有 ${r8.islandGrids} 座独立电网`}（共用主线：${r8.sharedAreas.join("、") || "无"}）。`
+        : `对照第 8 周值班表：当周未调阅或记录缺失（<b>待核实</b>）。`;
     const aiNote =
       m.ai <= 1 && m.forcedLoad
         ? `尽管当前仅为 L${m.ai} 低委托，但在运无人港或普通云合约仍锁定主馈线负载，单靠降低 AI 等级无法自动卸载。`
@@ -626,18 +626,18 @@ export function renderFollowupCard(c: City, activeVoiceId = -1): string {
     if (!r8) return "";
     const body = r8.checked
       ? r8.blankReclose
-        ? `今早林岚回到变电站，把昨天「复电时间」空白的值班表贴在了配电柜门上（涉及共用线路：${r8.sharedAreas.join("、") || "旧港主线"}）。${ferryLine(r8.ferryStatus)}`
+        ? `本周林岚回到变电站，把上周「复电时间」空白的值班表贴在了配电柜门上（涉及共用线路：${r8.sharedAreas.join("、") || "旧港主线"}）。${ferryLine(r8.ferryStatus)}`
         : `今早林岚复核了变电站值班表：${r8.islandGrids} 座独立电网的应急切换窗口已留档。${ferryLine(r8.ferryStatus)}`
-      : `昨日未调阅夜诊与吊机值班表，哪些医院与港口共用线路仍<b>待核实</b>。`;
-    return `<blockquote><strong>次日回访 · 变电站值班表</strong>${body}</blockquote>`;
+      : `上周未调阅夜诊与吊机值班表，哪些医院与港口共用线路仍<b>待核实</b>。`;
+    return `<blockquote><strong>次周回访 · 变电站值班表</strong>${body}</blockquote>`;
   }
   if (c.day === 12) {
     const o11 = getOpinionsEvidence(c);
     if (!o11) return "";
     if (!o11.opinionsChecked && !o11.elevatorChecked) {
       return (
-        `<blockquote><strong>次日回访 · 请愿与维修窗口</strong>` +
-        `昨日未抽检机房代理与甲乙街电梯工单，真实授权率与电梯运行状态<b>待核实</b>。</blockquote>`
+        `<blockquote><strong>次周回访 · 请愿与维修窗口</strong>` +
+        `上周未抽检机房代理与甲乙街电梯工单，真实授权率与电梯运行状态<b>待核实</b>。</blockquote>`
       );
     }
     const parts: string[] = [];
@@ -651,15 +651,15 @@ export function renderFollowupCard(c: City, activeVoiceId = -1): string {
         `甲乙街电梯回访：甲街正常运行，乙街已按「${elevatorPolicyLabel(o11.elevatorPolicy)}」处置。`,
       );
     }
-    return `<blockquote><strong>次日回访 · 意见复核与电梯窗口</strong>${parts.join("<br>")}</blockquote>`;
+    return `<blockquote><strong>次周回访 · 意见复核与电梯窗口</strong>${parts.join("<br>")}</blockquote>`;
   }
   if (c.day === 15) {
     const m14 = getMeterEvidence(c);
     if (!m14) return "";
     if (!m14.meterChecked) {
       return (
-        `<blockquote><strong>次日回访 · 配电室</strong>` +
-        `昨日未比对调度日志与电表，真实降载过程<b>待核实</b>；当前决策为「${["人工转接", "继续运行", "安全停机"][m14.choice] ?? "未记录"}」。` +
+        `<blockquote><strong>次周回访 · 配电室</strong>` +
+        `上周未比对调度日志与电表，真实降载过程<b>待核实</b>；当前决策为「${["人工转接", "继续运行", "安全停机"][m14.choice] ?? "未记录"}」。` +
         `</blockquote>`
       );
     }
@@ -674,7 +674,7 @@ export function renderFollowupCard(c: City, activeVoiceId = -1): string {
               ? "现场完成了临时人工转接，配电柜仍留着等待正式制度化的白条。"
               : "配电室保持原状继续并网运行，没有挂上本地隔离刀闸封条。";
     return (
-      `<blockquote><strong>次日回访 · 配电室封条与刀闸</strong>` +
+      `<blockquote><strong>次周回访 · 配电室封条与刀闸</strong>` +
       `${sealText}<br>` +
       `接管依据：${basisLabel(m14.takeoverBasis)}<br>` +
       `停机条款：${protocolLabel(m14.protocol)}（接诊：${m14.receiver}）</blockquote>`
@@ -685,15 +685,15 @@ export function renderFollowupCard(c: City, activeVoiceId = -1): string {
     if (!g17) return "";
     if (!g17.trainingChecked) {
       return (
-        `<blockquote><strong>次日回访 · 维修栈桥</strong>` +
-        `昨日未核查实训通过率与观影奖励撞期情况，年轻学徒能否独立复位<b>待核实</b>。</blockquote>`
+        `<blockquote><strong>次周回访 · 维修栈桥</strong>` +
+        `上周未核查实训通过率与观影奖励撞期情况，年轻学徒能否独立复位<b>待核实</b>。</blockquote>`
       );
     }
     const readyText = g17.canSoloShift
       ? `实操摸底通过率 <b>${g17.manualResetPassPct}%</b>，学徒已能在老周旁独立完成陌生故障手动复位。`
       : `实操摸底通过率仅 <b>${g17.manualResetPassPct}%</b>，${g17.rewardOverlap ? "晚间观影奖励仍分流了练习时间，" : ""}老周暂时不敢把独班钥匙交出去。`;
     return (
-      `<blockquote><strong>次日回访 · 维修栈桥实操</strong>${readyText}</blockquote>` +
+      `<blockquote><strong>次周回访 · 维修栈桥实操</strong>${readyText}</blockquote>` +
       renderVoiceButton(5, activeVoiceId)
     );
   }
@@ -704,7 +704,7 @@ export function renderPreVoteOpinionsDisclosure(c: City): string {
   if (c.mode !== 0) return "";
   const o11 = getOpinionsEvidence(c);
   if (!o11 || (!o11.opinionsChecked && !o11.elevatorChecked)) {
-    return `<blockquote><strong>公投前核验披露 · 十万份意见</strong>第 11 天未抽检机房代理与本人授权记录，可复核意见占比<b>待核实</b>。</blockquote>`;
+    return `<blockquote><strong>公投前核验披露 · 十万份意见</strong>第 11 周未抽检机房代理与本人授权记录，可复核意见占比<b>待核实</b>。</blockquote>`;
   }
   return (
     `<blockquote><strong>公投前核验披露 · 十万份意见</strong>` +
@@ -722,13 +722,13 @@ export function renderPostVoteTrestleNote(c: City, activeVoiceId = -1): string {
   if (c.mode !== 0 || c.final < 0) return "";
   const g17 = getGenerationEvidence(c);
   if (!g17 || !g17.trainingChecked) {
-    return `<blockquote><strong>公投次日回访 · 维修栈桥值班</strong>第 17 天未核查培训与奖励撞期，年轻技工能否独立值班<b>待核实</b>。</blockquote>`;
+    return `<blockquote><strong>公投次周回访 · 维修栈桥值班</strong>第 17 周未核查培训与奖励撞期，年轻技工能否独立值班<b>待核实</b>。</blockquote>`;
   }
   const msg = g17.canSoloShift
-    ? `实训班陌生故障手动复位通过率 <b>${g17.manualResetPassPct}%</b>，公投次日两名年轻技工在老周交接后独立站上了维修栈桥早班。`
-    : `实训班陌生故障手动复位通过率 <b>${g17.manualResetPassPct}%</b>，公投次日维修栈桥仍需退休师傅返岗压阵（排期：${trainingPolicyLabel(g17.trainingPolicy)}）。`;
+    ? `实训班陌生故障手动复位通过率 <b>${g17.manualResetPassPct}%</b>，公投次周两名年轻技工在老周交接后独立站上了维修栈桥早班。`
+    : `实训班陌生故障手动复位通过率 <b>${g17.manualResetPassPct}%</b>，公投次周维修栈桥仍需退休师傅返岗压阵（排期：${trainingPolicyLabel(g17.trainingPolicy)}）。`;
   return (
-    `<blockquote><strong>公投次日回访 · 维修栈桥值班</strong>${msg}</blockquote>` +
+    `<blockquote><strong>公投次周回访 · 维修栈桥值班</strong>${msg}</blockquote>` +
     renderVoiceButton(5, activeVoiceId)
   );
 }
@@ -748,13 +748,13 @@ export function renderDossierModal(
   const sec1 =
     !r8
       ? c.day <= 8
-        ? `<p>第 8 天事件尚未发生，待「云端静默四十分钟」触发后可调阅值班表。</p>`
-        : `<p>第 8 天值班表记录缺失（旧档或跳过），状态：<b>待核实</b>。</p>`
+        ? `<p>第 8 周事件尚未发生，待「云端静默四十分钟」触发后可调阅值班表。</p>`
+        : `<p>第 8 周值班表记录缺失（旧档或跳过），状态：<b>待核实</b>。</p>`
       : !r8.checked
-        ? `<blockquote><strong>卷一 · 第 8 天夜诊与吊机值班表（待核实）</strong>` +
-          `当日未调阅值班表。委托等级 L${r8.ai}，${r8.islandGrids > 0 ? `记录独立电网 ${r8.islandGrids} 座` : "未记录独立电网"}。` +
-          `${f4 ? `<br>第 4 天渡轮：${f4.summary}` : "<br>第 4 天渡轮记录：<b>待核实</b>"}</blockquote>`
-        : `<blockquote><strong>卷一 · 第 8 天夜诊与吊机值班表</strong>` +
+        ? `<blockquote><strong>卷一 · 第 8 周夜诊与吊机值班表（待核实）</strong>` +
+          `当周未调阅值班表。委托等级 L${r8.ai}，${r8.islandGrids > 0 ? `记录独立电网 ${r8.islandGrids} 座` : "未记录独立电网"}。` +
+          `${f4 ? `<br>第 4 周渡轮：${f4.summary}` : "<br>第 4 周渡轮记录：<b>待核实</b>"}</blockquote>`
+        : `<blockquote><strong>卷一 · 第 8 周夜诊与吊机值班表</strong>` +
           `委托等级 L${r8.ai} · 诊室恢复 <b>${r8.clinicMinutes} 分钟</b> · 吊机停顿 <b>${r8.craneMinutes} 分钟</b><br>` +
           `共用主线港区：${r8.sharedAreas.join("、") || "无（已隔离）"}<br>` +
           `${r8.blankReclose ? "值班表备注：<b>「复电时间」栏空白</b>。" : `值班表备注：已记录 ${r8.islandGrids} 座独立电网应急切换。`}<br>` +
@@ -764,12 +764,12 @@ export function renderDossierModal(
   const sec11 =
     !o11
       ? c.day <= 11
-        ? `<p>第 11 天「十万份意见」尚未发生，待事件触发后可抽检代理与电梯工单。</p>`
-        : `<p>第 11 天代理与电梯核查记录缺失（旧档或跳过），状态：<b>待核实</b>。</p>`
+        ? `<p>第 11 周「十万份意见」尚未发生，待事件触发后可抽检代理与电梯工单。</p>`
+        : `<p>第 11 周代理与电梯核查记录缺失（旧档或跳过），状态：<b>待核实</b>。</p>`
       : !o11.opinionsChecked && !o11.elevatorChecked
-        ? `<blockquote><strong>卷二 · 第 11 天代理意见与甲乙街电梯（待核实）</strong>` +
-          `当日未抽检机房代理授权与电梯工单电表，真实可复核比例与撤单情况<b>待核实</b>。</blockquote>`
-        : `<blockquote><strong>卷二 · 第 11 天代理意见与甲乙街电梯</strong>` +
+        ? `<blockquote><strong>卷二 · 第 11 周代理意见与甲乙街电梯（待核实）</strong>` +
+          `当周未抽检机房代理授权与电梯工单电表，真实可复核比例与撤单情况<b>待核实</b>。</blockquote>`
+        : `<blockquote><strong>卷二 · 第 11 周代理意见与甲乙街电梯</strong>` +
           (o11.opinionsChecked
             ? `机房批量提交 ${o11.batchRoomCount.toLocaleString()} · 语音代理长者 ${o11.voiceProxyElderCount.toLocaleString()} · 未确认撤回 ${o11.unverifiedWithdrawalCount.toLocaleString()}（可复核 <b>${o11.verifiablePct}%</b>）。<br>`
             : `代理意见抽检：<b>待核实</b>。<br>`) +
@@ -783,14 +783,14 @@ export function renderDossierModal(
   const sec2 =
     !m14
       ? c.day <= 14
-        ? `<p>第 14 天电表与备用站手册尚未触发，待「虚焊的刹车踏板」事件开放后核验。</p>`
-        : `<p>第 14 天电表核验记录缺失（旧档或跳过），状态：<b>待核实</b>。</p>`
+        ? `<p>第 14 周电表与备用站手册尚未触发，待「虚焊的刹车踏板」事件开放后核验。</p>`
+        : `<p>第 14 周电表核验记录缺失（旧档或跳过），状态：<b>待核实</b>。</p>`
       : !m14.meterChecked
-        ? `<blockquote><strong>卷三 · 第 14 天变电站电表与会签手册（待核实）</strong>` +
-          `当日未比对调度日志与电表，降载延迟情况<b>待核实</b>。<br>` +
-          `委托等级 L${m14.ai} · 当日决策：${["人工转接", "继续运行", "安全停机"][m14.choice] ?? "未记录"}<br>` +
+        ? `<blockquote><strong>卷三 · 第 14 周变电站电表与会签手册（待核实）</strong>` +
+          `当周未比对调度日志与电表，降载延迟情况<b>待核实</b>。<br>` +
+          `委托等级 L${m14.ai} · 当周决策：${["人工转接", "继续运行", "安全停机"][m14.choice] ?? "未记录"}<br>` +
           `备用站条款：${m14.keeperAsked ? protocolLabel(m14.protocol) : "未询问守站人（待核实）"}</blockquote>`
-        : `<blockquote><strong>卷三 · 第 14 天变电站电表与会签手册</strong>` +
+        : `<blockquote><strong>卷三 · 第 14 周变电站电表与会签手册</strong>` +
           `核验结论：<b>电表比暂停通知晚十一分钟才开始降载</b>（委托 L${m14.ai}${m14.forcedLoad ? " · 低委托下仍存并网/港口强制负载" : ""}）。<br>` +
           `接管依据：<b>${basisLabel(m14.takeoverBasis)}</b><br>` +
           `停机条款：${m14.keeperAsked ? protocolLabel(m14.protocol) : "未询问守站人（沿用旧规）"}<br>` +
@@ -800,12 +800,12 @@ export function renderDossierModal(
   const sec17 =
     !g17
       ? c.day <= 17
-        ? `<p>第 17 天「不必上班的一代」尚未触发，待事件开放后核查实训与观影奖励撞期。</p>`
-        : `<p>第 17 天实训与现场复位记录缺失（旧档或跳过），状态：<b>待核实</b>。</p>`
+        ? `<p>第 17 周「不必上班的一代」尚未触发，待事件开放后核查实训与观影奖励撞期。</p>`
+        : `<p>第 17 周实训与现场复位记录缺失（旧档或跳过），状态：<b>待核实</b>。</p>`
       : !g17.trainingChecked
-        ? `<blockquote><strong>卷四 · 第 17 天培训复位与维修栈桥（待核实）</strong>` +
-          `当日未比对课程通过率与观影奖励撞期，现场独立复位能力<b>待核实</b>。</blockquote>`
-        : `<blockquote><strong>卷四 · 第 17 天培训复位与维修栈桥</strong>` +
+        ? `<blockquote><strong>卷四 · 第 17 周培训复位与维修栈桥（待核实）</strong>` +
+          `当周未比对课程通过率与观影奖励撞期，现场独立复位能力<b>待核实</b>。</blockquote>`
+        : `<blockquote><strong>卷四 · 第 17 周培训复位与维修栈桥</strong>` +
           `线上通过率 <b>${g17.coursePassPct}%</b> · 陌生故障手动复位 <b>${g17.manualResetPassPct}%</b> · ${g17.rewardOverlap ? "晚间观影奖励与复位课撞期" : "未发生时段撞期"}<br>` +
           `排期调整：${trainingPolicyLabel(g17.trainingPolicy)} · 结论：${g17.canSoloShift ? "年轻技工可独立值班" : "仍需退休师傅压阵"}</blockquote>` +
           renderVoiceButton(4, activeVoiceId) +
@@ -818,8 +818,8 @@ export function renderDossierModal(
     `<button data-cmd="inspectGrid" class="primary">查看本区配电室三维现场</button>`;
 
   return (
-    `<small>二十日标准局　/　调查卷宗</small><h2>谁能停机</h2>` +
-    `<p>汇总第 4、8、11、14、17 天及次日回访的可查证材料与离线原声证词。缺失或未核验的记录一律标为「待核实」，不作事后补造。</p>` +
+    `<small>二十周标准局　/　调查卷宗</small><h2>谁能停机</h2>` +
+    `<p>汇总第 4、8、11、14、17 周及次周回访的可查证材料与离线原声证词。缺失或未核验的记录一律标为「待核实」，不作事后补造。</p>` +
     sec1 +
     sec11 +
     sec2 +

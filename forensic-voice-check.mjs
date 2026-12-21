@@ -279,7 +279,7 @@ async function main() {
       assert.match(await dlgText(p), /公投前核验披露 · 十万份意见/);
       await click(p, "end1");
       await click(p, "epilogue");
-      assert.match(await dlgText(p), /公投次日回访 · 维修栈桥值班/);
+      assert.match(await dlgText(p), /公投次周回访 · 维修栈桥值班/);
       console.log("[Day 17/18/20 + Post-Vote Trestle + 5-Vol Dossier] PASS");
       await ctx.close();
     }

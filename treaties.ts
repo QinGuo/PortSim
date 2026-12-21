@@ -52,12 +52,12 @@ export const TREATY_SPECS: [CityTreatySpec, CityTreatySpec, CityTreatySpec] = [
     whySign: "小医院能整夜接诊，独自值班的医生有了后援（健康 +14）。",
     whyRefuse: "退出统一调度前须找到接班人；普通合约断网停诊，无退出权退约需付 25 迁移费。",
     beneficiaries: "老年居民、独自值夜班的医生、需要复诊的林伯",
-    payerSummary: "财政日费 6（普通）/ 12（本地托管）；断网转诊居民自付 +5",
+    payerSummary: "财政周费 6（普通）/ 12（本地托管）；断网转诊居民自付 +5",
     dataPortability: "普通合约仅可带走病历摘要；本地托管保留完整诊疗与值班日志",
     terminator: "理事长单方排班（无退出权时）；立《迁移与退出》后由市民与医院共同终止",
     replacementFacility: "邻近算力站的本地医院，或已研发「离线模型」",
     outageFloor: "本地双网可保基础接诊；单网且无备用时断网即停夜诊",
-    renewalTip: "第 7、13 天续约窗口：确认医院是否有独立接班与本地托管",
+    renewalTip: "第 7、13 周续约窗口：确认医院是否有独立接班与本地托管",
   },
   {
     cityIdx: 1,
@@ -67,12 +67,12 @@ export const TREATY_SPECS: [CityTreatySpec, CityTreatySpec, CityTreatySpec] = [
     whySign: "三名学徒用借来的算力就能接第一笔远洋订单（算力 +16）。",
     whyRefuse: "图纸可以带走，客户关系与维修认证要重新积累；过度依赖时退约会出现负算力。",
     beneficiaries: "青年学生、学徒工坊、远洋修船订单组",
-    payerSummary: "财政日费 6（普通）/ 12（本地托管）；立《数据授权》减少 4 外包算力",
+    payerSummary: "财政周费 6（普通）/ 12（本地托管）；立《数据授权》减少 4 外包算力",
     dataPortability: "船体图纸归本地；客户关系与维修认证锁在洲际竞价塔",
     terminator: "星河洲平台方；立《迁移与退出》后可免 25 迁移费撤出",
     replacementFacility: "本地算力站集群、工坊或「离线模型」（+6 算力）",
     outageFloor: "断网时普通合约清零；本地托管可维持远洋算力接入",
-    renewalTip: "第 7、13 天续约窗口：核算退约后剩余算力是否被锁成负数",
+    renewalTip: "第 7、13 周续约窗口：核算退约后剩余算力是否被锁成负数",
   },
   {
     cityIdx: 2,
@@ -82,12 +82,12 @@ export const TREATY_SPECS: [CityTreatySpec, CityTreatySpec, CityTreatySpec] = [
     whySign: "当天到账的观影补贴，交租家庭不用等月底，老周也可安心休息（居民收入 +14）。",
     whyRefuse: "奖励翻倍时段易撞上维修课，培训班空了半间；普通合约自主权 −6。",
     beneficiaries: "当月交租家庭、早餐街消费客流、轮休的夜班工人",
-    payerSummary: "财政日费 4（普通）/ 10（本地托管）；隐性代价为培训出勤与长期自主权",
+    payerSummary: "财政周费 4（普通）/ 10（本地托管）；隐性代价为培训出勤与长期自主权",
     dataPortability: "消费收据归住户；推荐权重与补贴积分留在平台",
     terminator: "民生基金主任 / 平台运营方；无退出权退约需付 25 迁移费",
     replacementFacility: "公共服务、全民分红、职业培训与社区合作社",
-    outageFloor: "无补贴日仍保基本街区消费，但住户结余需靠工资与分红托底",
-    renewalTip: "第 7、13 天续约窗口：复核奖励时段是否持续挤压维修课与船班",
+    outageFloor: "无补贴周仍保基本街区消费，但住户结余需靠工资与分红托底",
+    renewalTip: "第 7、13 周续约窗口：复核奖励时段是否持续挤压维修课与船班",
   },
 ];
 
@@ -485,13 +485,13 @@ const row = (a: string, b: string) =>
 export function renderTradeModal(c: City, treatyLens = -1): string {
   const r = economy(c);
   const windowHint = isRenewalWindow(c.day)
-    ? line("今日续约窗口（第 " + c.day + " 天）", "请复核在签合约的本地接替与退出代价，可选择续约、迁往本地托管或退约。")
+    ? line("本周续约窗口（第 \" + c.day + \" 周）", "请复核在签合约的本地接替与退出代价，可选择续约、迁往本地托管或退约。")
     : "";
   return (
     `<h1>海湾协定 · 谁能退出</h1>` +
     line(
       "临湾市 · 对外事务",
-      "普通合约在云端中断日失效，降低自主权。加签本地托管每天多付 6，断网可用。解除普通合约需 25 迁移费，有退出权可免。相邻两栋楼可能接在不同网络上。",
+      "普通合约在云端中断周失效，降低自主权。加签本地托管每周多付 6，断网可用。解除普通合约需 25 迁移费，有退出权可免。相邻两栋楼可能接在不同网络上。",
     ) +
     windowHint +
     cities
@@ -499,10 +499,10 @@ export function renderTradeModal(c: City, treatyLens = -1): string {
         const info = inspectCityTreaty(c, i);
         const recText = info.isLegacyMissing
           ? "签约与续约记录：待核实（旧版存档）"
-          : `签约日：${info.record?.signedDay ? "第 " + info.record.signedDay + " 天" : "未签"} · 复核：${RENEWAL_NAMES[info.record?.renewalDecision ?? "none"]}`;
+          : `签约周：${info.record?.signedDay ? "第 \" + info.record.signedDay + \" 周" : "未签"} · 复核：${RENEWAL_NAMES[info.record?.renewalDecision ?? "none"]}`;
         return (
           `<h3>${n} · ${info.spec.offerTitle}</h3>` +
-          `<p>${deals[i]}<br><small>${info.networkSummary} · ${info.exitClassification}<br>${recText}${isTreatyExitLockedByLegacy(c, i) ? "<br>传承长约锁定期至第 7 天（立《迁移与退出》可提前解约）" : ""}</small></p>` +
+          `<p>${deals[i]}<br><small>${info.networkSummary} · ${info.exitClassification}<br>${recText}${isTreatyExitLockedByLegacy(c, i) ? "<br>传承长约锁定期至第 7 周（立《迁移与退出》可提前解约）" : ""}</small></p>` +
           `<div class="wards">` +
           ["退出", "普通", "本地托管"]
             .map((a, v) =>
@@ -528,7 +528,7 @@ export function renderTradeModal(c: City, treatyLens = -1): string {
         );
       })
       .join("") +
-    `<p>预计日收支 ${signed(r.budget)} · 剩余算力 ${r.remaining} · 当前 AI 委托 L${c.ai}</p>`
+    `<p>预计周收支 ${signed(r.budget)} · 剩余算力 ${r.remaining} · 当前 AI 委托 L${c.ai}</p>`
   );
 }
 
@@ -555,7 +555,7 @@ export function renderTreatyDetailModal(
     line("接替与中断保底", `${s.replacementFacility}；${s.outageFloor}`) +
     `<h2>退出预览与强制配额检测</h2>` +
     row("退约迁移费", info.exitCost > 0 ? `需付 ${info.exitCost}` : "0（免迁移费）") +
-    row("当前日费", String(info.dailyFee)) +
+    row("当前周费", String(info.dailyFee)) +
     row("退约后剩余算力", String(info.remainingAfterExit)) +
     row("退出分类", info.exitClassification) +
     line("退出后谁先失去服务", info.whoLosesFirst) +
@@ -567,10 +567,10 @@ export function renderTreatyDetailModal(
       : "") +
     `<h2>签约、续约与拒签记录</h2>` +
     (info.isLegacyMissing
-      ? line("旧版存档", "签约日、续约与拒签次数：待核实（不补造历史，不改写原存档）")
+      ? line("旧版存档", "签约周、续约与拒签次数：待核实（不补造历史，不改写原存档）")
       : row(
           "历史记录",
-          `签约：${rec?.signedDay ? "第 " + rec.signedDay + " 天" : "无"} · 续约状态：${RENEWAL_NAMES[rec?.renewalDecision ?? "none"]} · 拒签 ${rec?.rejectionCount ?? 0} 次 · 退约 ${rec?.exitCount ?? 0} 次`,
+          `签约：${rec?.signedDay ? "第 \" + rec.signedDay + \" 周" : "无"} · 续约状态：${RENEWAL_NAMES[rec?.renewalDecision ?? "none"]} · 拒签 ${rec?.rejectionCount ?? 0} 次 · 退约 ${rec?.exitCount ?? 0} 次`,
         )) +
     `<p>${s.renewalTip}</p>` +
     `<div class="pairs">` +
@@ -584,6 +584,6 @@ export function renderTreatyDetailModal(
     ) +
     btn("lookCity" + cityIdx, "隔海远眺" + s.name + "天际线") +
     btn("trade", "返回海湾协定总览") +
-    `<p>预计日收支 ${signed(r.budget)} · 剩余算力 ${r.remaining}</p>`
+    `<p>预计周收支 ${signed(r.budget)} · 剩余算力 ${r.remaining}</p>`
   );
 }

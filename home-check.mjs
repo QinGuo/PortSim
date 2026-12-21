@@ -101,7 +101,7 @@ async function main() {
     await p.locator('#homeScreen [data-id="modes"]').click();
     await p.locator("dialog .sail").nth(1).click();
     await p.locator('[data-cmd="close"]').last().waitFor({ state: "visible" });
-    assert.equal(await p.title(), "潮汐：临湾港 · 二十日标准局");
+    assert.equal(await p.title(), "潮汐：临湾港 · 二十周标准局");
     await p.locator('[data-cmd="close"]').last().click();
     await settleFrames(p, 260);
 
@@ -142,7 +142,7 @@ async function main() {
     await settleFrames(p, 200);
     const sailCount = await p.locator("dialog .sail").count();
     assert.equal(sailCount, 6);
-    assert.match(await p.locator("dialog").innerText(), /进行中 · 第 1 \/ 20 天/);
+    assert.match(await p.locator("dialog").innerText(), /进行中 · 第 1 \/ 20 周/);
     await p.screenshot({ path: path.join(OUT, "p4-mode-menu-badges.png") });
     console.log("[Mode Menu Badges] PASS: 6 .sail entries with live save badge");
 
@@ -152,7 +152,7 @@ async function main() {
     await settleFrames(p, 280);
     const contText = await p.locator("[data-home-continue]").innerText();
     assert.match(contText, /继续旅程/);
-    assert.match(contText, /二十日标准局 · 进行中 · 第 1 \/ 20 天/);
+    assert.match(contText, /二十周标准局 · 进行中 · 第 1 \/ 20 周/);
     await p.screenshot({ path: path.join(OUT, "p1-desktop-home.png") });
     console.log("[Home Resume CTA] PASS:", contText.replace(/\n/g, " | "));
 
@@ -222,14 +222,14 @@ W = pad * 2 + cw * 2 + gap
 H = hdr_h + pad + (lbl_h + ch + gap) * 2
 im = Image.new("RGB", (W, H), (14, 24, 32))
 dr = ImageDraw.Draw(im)
-dr.text((pad, 18), "《潮汐：临湾港》1.8.0-x1.27 · 经典极简主菜单与宽屏实景海港验收图", fill=(243, 235, 221), font=fnt(27, True))
-dr.text((pad, 56), "隐藏航程目录 · 继续旅程 / 新游戏 / 选择模式 / 玩法指南 · 紧致悬浮卡片释放实景海港 · 竖屏零溢出", fill=(158, 198, 206), font=fnt(17))
+dr.text((pad, 18), "《潮汐：临湾港》1.8.0-x1.29 · 经典极简主菜单与宽屏实景海港验收图", fill=(243, 235, 221), font=fnt(27, True))
+dr.text((pad, 56), "隐藏航程目录 · 周制时间尺度 · 继续旅程 / 新游戏 / 选择模式 / 玩法指南 · 紧致卡片释放实景海港", fill=(158, 198, 206), font=fnt(17))
 
 panels = [
     ("p1-desktop-home.png", "1. 桌面宽屏首页 · 紧致主菜单卡片（继续旅程置顶，海港视野大幅释放）"),
-    ("p2-widescreen-standard.png", "2. 二十日标准局 · 左 420px 指挥栏 + 右全高实时海港（零黑边）"),
+    ("p2-widescreen-standard.png", "2. 二十周标准局 · 左 420px 指挥栏 + 右全高实时海港（零黑边）"),
     ("p3-mobile-home.png", "3. 手机竖屏 390×844 首页 · 上实景海港 + 下极简主菜单"),
-    ("p4-mode-menu-badges.png", "4. 选择模式弹窗 · 实时显示各模式天数/章节进度与返回主菜单"),
+    ("p4-mode-menu-badges.png", "4. 选择模式弹窗 · 实时显示各模式周数/章节进度与返回主菜单"),
 ]
 for idx, (fn, title) in enumerate(panels):
     r, c = idx // 2, idx % 2

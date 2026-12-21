@@ -1003,8 +1003,8 @@ test("四项公投决议均提供明确区分实际账目与次日估算的回�
     assert.ok(rv);
     titles.add(rv.title);
     lenses.add(rv.lens);
-    assert.match(rv.settledLedger, /二十日实际账目/);
-    assert.match(rv.morningProjection, /公投次日估算/);
+    assert.match(rv.settledLedger, /二十周实际账目/);
+    assert.match(rv.morningProjection, /公投次周估算/);
     const dawn = morning(done);
     assert.ok(rv.morningProjection.includes(`${dawn.stays}%`));
     assert.ok(rv.morningProjection.includes(`${dawn.service}%`));
@@ -1203,9 +1203,9 @@ test("首页航程检测准确识别六种模式存档进度与「继续上次�
   });
   const rep = inspectVoyages(mem);
   assert.equal(rep.continueVoyage?.mode, 0);
-  assert.equal(rep.items.find((v) => v.mode === 0)?.badge, "进行中 · 第 7 / 20 天");
+  assert.equal(rep.items.find((v) => v.mode === 0)?.badge, "进行中 · 第 7 / 20 周");
   assert.equal(rep.items.find((v) => v.mode === -1)?.badge, "已通关 · 86 批");
-  assert.equal(rep.items.find((v) => v.mode === 3)?.badge, "第 3/4 章 · 第 4/10 天");
+  assert.equal(rep.items.find((v) => v.mode === 3)?.badge, "第 3/4 章 · 第 4/10 周");
   assert.equal(mem.getItem("portsim-city-1-0"), stdSave);
   assert.equal(mem.getItem("portsim-v1"), sixSave);
 });
@@ -1214,7 +1214,7 @@ test("模式切换菜单保留 6 个 .sail 顺序及返回首页入口，modeHre
   const html = renderModeMenu(makeMemoryStorage({ "portsim-city-1-0": JSON.stringify({ c: { day: 12, final: -1, log: [] } }) }));
   const sails = [...html.matchAll(/class="sail"/g)];
   assert.equal(sails.length, 6);
-  assert.match(html, /进行中 · 第 12 \/ 20 天/);
+  assert.match(html, /进行中 · 第 12 \/ 20 周/);
   assert.match(html, /class="home-return"/);
   assert.equal(modeHref(-1, "?shop=fail", "/dist/index.html"), "?shop=fail&mode=-1");
   assert.equal(modeHref(0, "?mode=-1&landmarks=fail", "/dist/index.html"), "?mode=0&landmarks=fail");
@@ -1313,7 +1313,7 @@ test("远期二同图切换社区配额、学徒试船与集中赶单均可解�
   assert.match(pv.outageRemedy, /分散路线补救/);
   const html = renderFoundryModal(quota);
   assert.match(html, /谁能开厂/);
-  assert.match(html, /最早重分配日/);
+  assert.match(html, /最早重分配周/);
 });
 
 test("远期二学徒试船结算产出成品船壳或空船架并支持图纸处置，合租房缺授权会暂失节点配额", () => {
@@ -1545,6 +1545,7 @@ import {
 import {
   BANNERS,
   EPILOGUE_BANNERS,
+  INTRO_HERO_BANNER,
   epilogueBannerImg,
   eventBannerImg,
   voteBannerImg,
@@ -1620,6 +1621,8 @@ test("百炼生成九张事件与公投横幅插画均为紧凑 WebP data URI �
     assert.ok(BANNERS[k].startsWith("data:image/webp;base64,"));
     assert.ok(BANNERS[k].length < 45000, `${k} too large: ${BANNERS[k].length}`);
   }
+  assert.ok(INTRO_HERO_BANNER.startsWith("data:image/webp;base64,"));
+  assert.notEqual(INTRO_HERO_BANNER, BANNERS.event0_ferry);
   for (let e = 0; e < 5; e++) {
     assert.match(eventBannerImg(e), /class="story-banner"/);
     assert.match(eventBannerImg(e), /aria-hidden="true"/);
@@ -1671,7 +1674,7 @@ test("跨季传承在标准局中与远期二/三兼容，不破坏既有公投�
     trainedCount: 0,
   });
   const tradeHtml = renderTradeModal(tr, -1);
-  assert.match(tradeHtml, /传承长约锁定期至第 7 天/);
+  assert.match(tradeHtml, /传承长约锁定期至第 7 周/);
   assert.match(tradeHtml, /lookCity0/);
   assert.match(tradeHtml, /lookCity1/);
   assert.match(tradeHtml, /lookCity2/);
@@ -1916,7 +1919,7 @@ test("首页极简主菜单隐藏航程目录与口述条，点击新游戏后�
 
   // Story background briefings shown right after starting a new game (both Prologue & Standard)
   const prolIntro = renderPrologueIntroBriefing(82, WELCOME_VOICE_ID, 0.2);
-  assert.match(prolIntro, /class="story-banner"/);
+  assert.match(prolIntro, /class="story-banner intro-hero"/);
   assert.match(prolIntro, /class="intro-story"/);
   assert.match(prolIntro, /老周/);
   assert.match(prolIntro, /阿棠/);
@@ -2061,7 +2064,7 @@ test("世界观图文指南与标准局就任简报正确嵌入横幅与三户�
   setTutorialSkipped("prologue", true, mem);
   setTutorialSkipped("standard", true, mem);
   const homeGuide = renderWorldGuideModal("home", mem);
-  assert.match(homeGuide, /class="story-banner"/);
+  assert.match(homeGuide, /class="story-banner intro-hero"/);
   assert.match(homeGuide, /data-guide-start="-1"/);
   assert.match(homeGuide, /data-guide-start="0"/);
   assert.match(homeGuide, /老周与女儿小满/);
@@ -2181,8 +2184,8 @@ test("图文指南弹窗含精简防孤行标题、六种航程对比折叠表�
   assert.match(html, /临湾港：故事背景与执政指南/);
   assert.match(html, /<details class="guide-modes">/);
   for (const modeTitle of [
-    "临湾港的六天",
-    "二十日标准局",
+    "临湾港的六周",
+    "二十周标准局",
     "云端断供",
     "就业转型",
     "四城战役",
@@ -2246,7 +2249,7 @@ test("剧场化日报焦点优先级（搬家 > 罢工 > 夜班变局 > 灾情 >
   weatherCity.log[weatherCity.log.length - 1].weather = "台风封桥 · 供电 −4";
   weatherCity.log[weatherCity.log.length - 1].families[0].job = "码头夜班";
   const sWeather = selectDailySpotlight(weatherCity, true, [false, false, false]);
-  assert.equal(sWeather?.badge, "⛈ 昨日灾情");
+  assert.equal(sWeather?.badge, "⛈ 上周灾情");
   assert.equal(sWeather?.isWeather, true);
 
   // Strike beats night shift & weather, and report MUST still include 昨日灾情 fallback strip
@@ -2265,8 +2268,8 @@ test("剧场化日报焦点优先级（搬家 > 罢工 > 夜班变局 > 灾情 >
   });
   assert.match(reportHtml, /✊ 街头集体行动/);
   assert.match(reportHtml, /witnessToday0/);
-  assert.match(reportHtml, /昨日灾情/);
-  assert.match(reportHtml, /昨日家庭结余/);
+  assert.match(reportHtml, /上周灾情/);
+  assert.match(reportHtml, /上周家庭结余/);
 
   // Relocation beats strike
   const moveCity = structuredClone(strikeCity);
@@ -2293,7 +2296,7 @@ test("公投托管风向追踪只读计算准确且随法典/AI委托实时变�
   assert.ok(pAi.today > pBase.today, `Expected AI L4 (${pAi.today}) > L0 (${pBase.today})`);
 
   const lawsHtml = renderLawsCustodyPreview(withDividend, economy(withDividend).votes);
-  assert.match(lawsHtml, /今日托管意愿/);
+  assert.match(lawsHtml, /本周托管意愿/);
   assert.match(lawsHtml, /电网 1\/2/);
   assert.match(lawsHtml, /退出法典 ✓/);
   assert.equal(JSON.stringify(base), snap);
@@ -2560,7 +2563,7 @@ test("今日规划弹窗随 AI 委托等级动态切换发言人与代价说明"
   assert.match(renderAiProposalGuideNote(c0, plan(c0)), /林岚 · 执政参谋/);
   const c3 = { ...c0, ai: 3 };
   assert.match(renderAiProposalGuideNote(c3, plan(c3)), /AI 托管 · L3/);
-  assert.match(renderAiProposalGuideNote(c3, plan(c3)), /每日托管意愿 \+15%/);
+  assert.match(renderAiProposalGuideNote(c3, plan(c3)), /每周托管意愿 \+15%/);
   const c5 = newCity(0, 42);
   c5.ai = 5;
   c5.grid[6] = 0;

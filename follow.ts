@@ -55,7 +55,7 @@ export function followControls(parent: HTMLElement, refresh: () => void) {
       backBtn.textContent = next.returnLabel ?? "返回手记";
       playing = !reduced.matches;
       ui.querySelector("small")!.textContent =
-        "第 " + next.day + " 天　/　当前街景";
+        "第 \" + next.day + \" 周　/　当前街景";
       ui.querySelector("strong")!.textContent = next.name + " · " + next.job;
       buttons[0].textContent = next.mode === "move" ? "出发" : "家门口";
       buttons[3].hidden = next.mode === "move";

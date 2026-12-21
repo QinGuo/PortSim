@@ -21,43 +21,43 @@ const LAST_MODE_KEY = "portsim-last-mode";
 const BASE_META: Omit<VoyageInfo, "badge" | "hasSave" | "active">[] = [
   {
     mode: -1,
-    name: "临湾港的六天",
+    name: "临湾港的六周",
     tag: "新手推荐 · 5 分钟",
     scale: "单港区 12 格",
     summary: "12 格海湾手把手引导，零门槛学会选址与取舍",
   },
   {
     mode: 0,
-    name: "二十日标准局",
-    tag: "完整主线 · 20 天",
+    name: "二十周标准局",
+    tag: "完整主线 · 20 周",
     scale: "四港区 48 格",
-    summary: "四港区建设、三户命运与第 20 天《摇篮协议》公投",
+    summary: "四港区建设、三户命运与第 20 周《摇篮协议》公投",
   },
   {
     mode: 1,
     name: "云端断供",
-    tag: "专题挑战 · 8 天",
+    tag: "专题挑战 · 8 周",
     scale: "四港区 48 格",
-    summary: "已签外城公共云合约，在第 5 天停云前守住医院接诊",
+    summary: "已签外城公共云合约，在第 5 周停云前守住医院接诊",
   },
   {
     mode: 2,
     name: "就业转型",
-    tag: "专题挑战 · 8 天",
+    tag: "专题挑战 · 8 周",
     scale: "四港区 48 格",
     summary: "自动化升级浪潮下兼顾居民收入 ≥85 与保住 4 家老店",
   },
   {
     mode: 3,
     name: "四城战役",
-    tag: "长线战役 · 40 天",
-    scale: "4 章 × 10 天",
+    tag: "长线战役 · 40 周",
+    scale: "4 章 × 10 周",
     summary: "临湾市 → 北辰城 → 星河洲 → 晴沙港连续远航委托",
   },
   {
     mode: 4,
     name: "自由沙盒",
-    tag: "无限天数",
+    tag: "无限周数",
     scale: "四港区 48 格",
     summary: "1800 初始资金，可无限补款与自由开关全部科技，无强制公投",
   },
@@ -129,7 +129,7 @@ export function inspectVoyages(
         hasSave = true;
         active = false;
       } else if (day > 1 || action >= 0 || histLen > 0) {
-        badge = `进行中 · 第 ${day} / 6 天`;
+        badge = `进行中 · 第 ${day} / 6 周`;
         hasSave = true;
         active = true;
       } else {
@@ -158,7 +158,7 @@ export function inspectVoyages(
           badge = "已结项 · 可重返街头";
           hasSave = true;
         } else if (started) {
-          badge = `进行中 · 第 ${Math.min(day, 20)} / 20 天`;
+          badge = `进行中 · 第 ${Math.min(day, 20)} / 20 周`;
           hasSave = true;
           active = true;
         } else {
@@ -169,15 +169,15 @@ export function inspectVoyages(
           badge = "已结项 · 可重玩";
           hasSave = true;
         } else if (started) {
-          badge = `进行中 · 第 ${Math.min(day, 8)} / 8 天`;
+          badge = `进行中 · 第 ${Math.min(day, 8)} / 8 周`;
           hasSave = true;
           active = true;
         } else {
-          badge = "8 天专题";
+          badge = "8 周专题";
         }
       } else if (meta.mode === 3) {
         if (started || chapter > 0) {
-          badge = `第 ${chapter + 1}/4 章 · 第 ${Math.min(day, 10)}/10 天`;
+          badge = `第 ${chapter + 1}/4 章 · 第 ${Math.min(day, 10)}/10 周`;
           hasSave = true;
           active = finalOpt < 0;
         } else {
@@ -185,7 +185,7 @@ export function inspectVoyages(
         }
       } else {
         if (day > 1 || logLen > 0 || used >= 0) {
-          badge = `建造中 · 第 ${day} 天`;
+          badge = `建造中 · 第 ${day} 周`;
           hasSave = true;
           active = true;
         } else {
@@ -285,9 +285,9 @@ export function renderNewGameModal(
 ): string {
   return (
     `<small>潮汐：临湾港　/　新游戏</small><h2>开始新游戏</h2>` +
-    `<p>选择起点开启全新第 1 天（仅重置所选模式进度，其他模式存档不受影响）。</p>` +
-    `<a class="sail" data-new-mode="-1" href="${freshHref(-1, search, pathname)}">🎓 从五分钟序章开始（新手推荐）<small>临湾港的六天 · 单港区 12 格手把手引导</small></a>` +
-    `<a class="sail" data-new-mode="0" href="${freshHref(0, search, pathname)}">🏛 直接开始二十日主线<small>二十日标准局 · 四港区 48 格建设与公投</small></a>`
+    `<p>选择起点开启全新第 1 周（仅重置所选模式进度，其他模式存档不受影响）。</p>` +
+    `<a class="sail" data-new-mode="-1" href="${freshHref(-1, search, pathname)}">🎓 从五分钟序章开始（新手推荐）<small>临湾港的六周 · 单港区 12 格手把手引导</small></a>` +
+    `<a class="sail" data-new-mode="0" href="${freshHref(0, search, pathname)}">🏛 直接开始二十周主线<small>二十周标准局 · 四港区 48 格建设与公投</small></a>`
   );
 }
 

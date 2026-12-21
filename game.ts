@@ -142,7 +142,7 @@ export function success(s: State, target = cargoGoal) {
 
 // Replay a single change, keeping the player's other decisions when affordable.
 export function parallel(days: State[]) {
-  if (days.length !== 6) throw Error("需要六天的港务记录");
+  if (days.length !== 6) throw Error("需要六周的港务记录");
   const automated = read(days[5]).lost;
   const installed = days[5].sites[2] >= 0;
   for (const first of days) {
@@ -179,7 +179,7 @@ export function parallel(days: State[]) {
         ? "无人码头建成后一直停机，保留夜班"
         : "第 " +
           route.find((d) => read(d).lost)!.day +
-          " 天起随算力站运行无人码头";
+          " 周起随算力站运行无人码头";
       return { route, change };
     }
   }

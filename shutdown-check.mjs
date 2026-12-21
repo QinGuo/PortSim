@@ -135,7 +135,7 @@ async function main() {
     await click(p, "roster");
     const r8Txt = await dialogText(p);
     assert.match(r8Txt, /值班表 · 云端静默夜诊与吊机记录/);
-    assert.match(r8Txt, /第 4 天早班船补贴留存/);
+    assert.match(r8Txt, /第 4 周早班船补贴留存/);
     await click(p, "resolve0");
     await settle(p, 160);
     const k8 = await p.evaluate(() => window.__PORTSIM_SHUTDOWN_3D__);
@@ -146,7 +146,7 @@ async function main() {
     // Settle to Day 9 & verify follow-up card
     await click(p, "next");
     const r9Txt = await dialogText(p);
-    assert.match(r9Txt, /次日回访 · 变电站值班表/);
+    assert.match(r9Txt, /次周回访 · 变电站值班表/);
     await click(p, "close");
     console.log("[Day 9] PASS: Morning follow-up card verified");
 
@@ -206,7 +206,7 @@ async function main() {
     // Settle to Day 15: verify follow-up card, dossier, and 3D isolated_safe seal!
     await click(p, "next");
     const r15Txt = await dialogText(p);
-    assert.match(r15Txt, /次日回访 · 配电室封条与刀闸/);
+    assert.match(r15Txt, /次周回访 · 配电室封条与刀闸/);
     assert.match(r15Txt, /独立审计封条/);
     await click(p, "dossier");
     const dosTxt = await dialogText(p);

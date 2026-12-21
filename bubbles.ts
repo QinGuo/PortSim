@@ -97,7 +97,7 @@ export function computeAiBubble(
           body: `余电 ${r.watts} · 需补独立电网`,
           text: `余电${r.watts}·建独电`,
           badge: `⚡余电${r.watts}·建独电`,
-          sub: "供电缺口阻止日结 · 点此一键预览",
+          sub: "供电缺口阻止周结 · 点此一键预览",
           action: { type: "preview", area: pArea, tile: power, block: 3 },
         };
       }
@@ -112,7 +112,7 @@ export function computeAiBubble(
       body: `余电 ${r.watts} · 需暂停高耗设施`,
       text: `余电${r.watts}·停设施`,
       badge: `⚡余电${r.watts}·停设施`,
-      sub: "供电缺口阻止日结 · 点此管理设施",
+      sub: "供电缺口阻止周结 · 点此管理设施",
       action: { type: "modal", page: "facilities" },
     };
   }
@@ -127,7 +127,7 @@ export function computeAiBubble(
       body: `算力 ${r.remaining} · 需下调配额`,
       text: `算力${r.remaining}·调配额`,
       badge: `⚡算力${r.remaining}·调配额`,
-      sub: "算力超配阻止日结 · 点此调整调度",
+      sub: "算力超配阻止周结 · 点此调整调度",
       action: { type: "modal", page: "dispatch" },
     };
   }
@@ -260,7 +260,7 @@ export function computeAiBubble(
             body: "过热前建河岸水冷站",
             text: "建河岸水冷站",
             badge: "🌡建河岸水冷站",
-            sub: "第 16 天河岸水冷站免扣 4 算力",
+            sub: "第 16 周河岸水冷站免扣 4 算力",
             action: { type: "preview", area: 1, tile: loc % 12, block: 0 },
             hoverLinks: ev.links,
           };
@@ -285,10 +285,10 @@ export function computeAiBubble(
           area: pArea,
           tile: pTile,
           speaker,
-          body: "日终自建无人港（⚠撤夜班）",
+          body: "周结自建无人港（⚠撤夜班）",
           text: "L5自建无人港",
           badge: "L5自建无人港⚠",
-          sub: "不改建将在日结自动落实并撤掉夜班",
+          sub: "不改建将在周结自动落实并撤掉夜班",
           action: { type: "preview", area: pArea, tile: pTile, block: k },
         };
       }
@@ -344,10 +344,10 @@ export function computeAiBubble(
             area: pArea,
             tile: pTile,
             speaker,
-            body: "日终自建无人港（⚠撤夜班）",
+            body: "周结自建无人港（⚠撤夜班）",
             text: "L5自建无人港",
             badge: "L5自建无人港⚠",
-            sub: "不改建将在日结自动落实并撤掉夜班",
+            sub: "不改建将在周结自动落实并撤掉夜班",
             action: { type: "preview", area: pArea, tile: pTile, block: k },
             hoverLinks: ev.links,
           };
@@ -365,7 +365,7 @@ export function computeAiBubble(
               : "可建无人港 +5批（撤夜班）",
           text: c.ai >= 3 ? `${speaker}:无人港` : "议建无人港",
           badge: c.ai >= 3 ? `${speaker}:无人港⚠` : "议建无人港⚠",
-          sub: "首次日终运行将永久撤掉本区夜班 · 点此预览",
+          sub: "首次周结运行将永久撤掉本区夜班 · 点此预览",
           action: { type: "preview", area: pArea, tile: pTile, block: k },
           hoverLinks: ev.links,
         };
@@ -378,12 +378,12 @@ export function computeAiBubble(
           area: pArea,
           tile: pTile,
           speaker,
-          body: `日终自建${blocks[k]}${eff}`,
+          body: `周结自建${blocks[k]}${eff}`,
           text: `L5自建${blocks[k]}`,
           badge: `L5自建${blocks[k]}`,
           sub:
             (ev.hint?.detail ? ev.hint.detail + " · " : "") +
-            "日结前可改选或降级委托",
+            "周结前可改选或降级委托",
           action: { type: "preview", area: pArea, tile: pTile, block: k },
           hoverLinks: ev.links,
         };
@@ -442,7 +442,7 @@ export function computeAiBubble(
         body: "自动调度中 · 未开独立审计",
         text: `L${c.ai}缺审计`,
         badge: `L${c.ai}缺独立审计`,
-        sub: "托管意愿逐日上升 · 点此查法典",
+        sub: "托管意愿逐周上升 · 点此查法典",
         action: { type: "modal", page: "laws" },
       };
     }
@@ -502,9 +502,9 @@ export function computeStreetBubble(
       area: homeTileOf(dueIdx),
       tile: landmarkOf(dueIdx),
       speaker: name,
-      body: `请愿《${petitions[dueIdx].title}》剩 ${left} 天`,
-      text: `${name}请愿剩${left}天`,
-      badge: `📜${name}请愿剩${left}天`,
+      body: `请愿《${petitions[dueIdx].title}》剩 ${left} 周`,
+      text: `${name}请愿剩 ${left} 周`,
+      badge: `📜${name}请愿剩 ${left} 周`,
       sub: "逾期或驳回将触发集体行动 · 点此听证",
       action: { type: "modal", page: "council" },
     };
@@ -523,10 +523,10 @@ export function computeStreetBubble(
       area: currentArea,
       tile: power,
       speaker: "林岚",
-      body: `今日提案待裁决 · ${ask.lines[0]}`,
-      text: "今日提案待决",
-      badge: "🔍今日提案待决",
-      sub: "日结前需作出裁决 · 点此审阅",
+      body: `本周提案待裁决 · ${ask.lines[0]}`,
+      text: "本周提案待决",
+      badge: "🔍本周提案待决",
+      sub: "周结前需作出裁决 · 点此审阅",
       action: { type: "modal", page: "issue" },
     };
   }
@@ -690,7 +690,7 @@ export function renderAiProposalGuideNote(
           ? `AI 托管 · L${c.ai}`
           : "AI 全权 · L5";
   if (!proposal) {
-    return `<blockquote><strong>${speaker}</strong>先查看电力和财政，明天还可以继续建设。</blockquote>`;
+    return `<blockquote><strong>${speaker}</strong>先查看电力和财政，下周还可以继续建设。</blockquote>`;
   }
   const loc = proposal.used;
   const pArea = Math.floor(loc / 12);
@@ -703,9 +703,9 @@ export function renderAiProposalGuideNote(
       notes.push("⚠ 首次运行将永久撤掉本区夜班");
     }
     if (c.ai === 5) {
-      notes.push("日结前若未施工，L5 将自动落实本方案");
+      notes.push("周结前若未施工，L5 将自动落实本方案");
     } else if (c.ai >= 3) {
-      notes.push(`当前托管 L${c.ai}，每日托管意愿 +${c.ai * 5}%`);
+      notes.push(`当前托管 L${c.ai}，每周托管意愿 +${c.ai * 5}%`);
     }
   }
   const extra = [ev.hint?.detail, ...notes].filter(Boolean).join("；");

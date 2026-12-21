@@ -73,8 +73,8 @@ export const ROUTE_LABELS: Record<FoundryRoute, string> = {
 
 export const ROUTE_BRIEFS: Record<FoundryRoute, string> = {
   balanced: "维持现行电网与排班，不额外倾斜社区配额或赶单任务。",
-  quota: "划出一份当日可用算力作为居民可申领配额；支持本地学徒接单与自主试作。",
-  apprentice: "把余电交给工坊试制船体。成功次日船坞停放成品船壳，失败保留空船架记录。",
+  quota: "划出一份当周可用算力作为居民可申领配额；支持本地学徒接单与自主试作。",
+  apprentice: "把余电交给工坊试制船体。成功下周船坞停放成品船壳，失败保留空船架记录。",
   central: "集中余电赶制研究院订单，提升科研与产值，但压缩学徒试制窗口。",
 };
 
@@ -275,11 +275,11 @@ export function previewFoundrySwitch(
 
   const delayedOrder =
     targetRoute === "quota"
-      ? "集中赶单推迟 1 日（财政预计 −2），释放社区算力配额"
+      ? "集中赶单推迟 1 周（财政预计 −2），释放社区算力配额"
       : targetRoute === "apprentice"
-        ? "研究院与外贸赶单暂缓 1 日（产值预计 −6），余电优先供给船坞试船"
+        ? "研究院与外贸赶单暂缓 1 周（产值预计 −6），余电优先供给船坞试船"
         : targetRoute === "central"
-          ? "学徒试船与社区配额顺延至明日，优先保研究院赶单"
+          ? "学徒试船与社区配额顺延至下周，优先保研究院赶单"
           : "无新增倾斜；现行订单按标准排班执行";
 
   const outageRemedy =
@@ -291,7 +291,7 @@ export function previewFoundrySwitch(
         ? hasLocalMitigation
           ? "分散路线补救：本地节点与工坊可凭离线切换保住当期试作与配额"
           : "分散路线补救：断供时可切回「常规均衡」或启用离线模型保住船图与配额记录"
-        : "两路均可按今日电网与演练条件切换";
+        : "两路均可按本周电网与演练条件切换";
 
   const projectedWatts = base.watts + delta.watts;
   const trialRisk: "none" | "ok" | "risk_empty" =
@@ -305,14 +305,14 @@ export function previewFoundrySwitch(
     targetRoute === "quota"
       ? "老周：可用社区配额接零星测绘单"
       : targetRoute === "apprentice"
-        ? "老周：带徒参与船体放样，次日去船坞验船壳"
+        ? "老周：带徒参与船体放样，下周去船坞验船壳"
         : targetRoute === "central"
           ? "老周：夜班与集中订单节奏加快，工坊排期后移"
           : "老周：按现行港口与维修班表结算",
     targetRoute === "quota"
       ? "阿棠：社区算力吸引街坊早市交流与小单客流"
       : targetRoute === "apprentice"
-        ? "阿棠：试船日船坞来往增加，早市顺路补给"
+        ? "阿棠：试船周船坞来往增加，早市顺路补给"
         : targetRoute === "central"
           ? "阿棠：赶单收益流向财政与科研，街头客流不变"
           : "阿棠：按现行客流与消费结算",
@@ -321,7 +321,7 @@ export function previewFoundrySwitch(
       : targetRoute === "apprentice"
         ? "林岚：为试船预留 4 电余量，电网紧张时可能导致空船架"
         : targetRoute === "central"
-          ? "林岚：集中科研高负荷运行，留意第 4/13 天用电高峰"
+          ? "林岚：集中科研高负荷运行，留意第 4/13 周用电高峰"
           : "林岚：维持现行变电与巡检排班",
   ];
   if (leaseLockedNames.length > 0) {
@@ -364,10 +364,10 @@ export function settleFoundryDay(
     const reason = ok
       ? "余电充足，学徒与老师傅在旧港船坞完成首艘原型船壳"
       : offline
-        ? "云端中断，设计稿未传回工坊，今日只留下空船架"
+        ? "云端中断，设计稿未传回工坊，本周只留下空船架"
         : hotCapLoss
           ? "机房过热降频，工坊被迫让电给医院，试船延期为空船架"
-          : "当日电力余量不足，试船中断并保留试验记录";
+          : "当周电力余量不足，试船中断并保留试验记录";
     f.trials.push({
       day: c.day,
       route: "apprentice",
@@ -459,7 +459,7 @@ export function foundryDaySummary(c: City): string {
   if (!f) return "待核实";
   const parts: string[] = [ROUTE_LABELS[f.route]];
   if (f.exclusiveDispatch) parts.push("独家调度");
-  if (f.quotaClaims > 0) parts.push(`配额 ${f.quotaClaims} 日`);
+  if (f.quotaClaims > 0) parts.push(`配额 ${f.quotaClaims} 周`);
   if (f.trials.length > 0) {
     const ok = f.trials.filter((t) => t.outcome === "hull_ready").length;
     const fail = f.trials.length - ok;
@@ -515,7 +515,7 @@ export function renderFoundryModal(c: City): string {
     `<p>在同一张电网上调配余电：分散社区配额、学徒工坊试船，与集中科研赶单可随时切换并混用。</p>` +
     row("当前方向", ROUTE_LABELS[f.route]) +
     row("独家调度", f.exclusiveDispatch ? "已签（省 2 电 / 自主 −4）" : "未签") +
-    row("最早重分配日", "第 " + activePreview.earliestReassignDay + " 天") +
+    row("最早重分配周", "第 \" + activePreview.earliestReassignDay + \" 周") +
     row(
       "已建工坊 / 研究院",
       `${builtWorkshops} 座 / ${builtLabs} 座`,
@@ -565,13 +565,13 @@ export function renderFoundryModal(c: City): string {
       activePreview.affectedHouseholds.map((x) => "• " + x).join("<br>"),
     ) +
     (activePreview.trialRisk === "risk_empty"
-      ? line("试船风险警告", "当前余电不足或处于断供日，结算后可能形成空船架记录。")
+      ? line("试船风险警告", "当前余电不足或处于断供周，结算后可能形成空船架记录。")
       : "") +
     (pending
-      ? `<h2>待处置成品船壳（第 ${pending.day} 天）</h2>` +
+      ? `<h2>待处置成品船壳（第 ${pending.day} 周）</h2>` +
         `<p>试船成功！请选择图纸与船体归属：</p><div class="wards">` +
         btn("blueprint0", "公开图纸<small>科研+1 自主+2</small>", "primary") +
-        btn("blueprint1", "收授权费<small>立即 +24 / 日+4</small>") +
+        btn("blueprint1", "收授权费<small>立即 +24 / 周+4</small>") +
         btn("blueprint2", "交给合作社<small>工资+3 自主+1</small>") +
         `</div>`
       : "") +
@@ -582,7 +582,7 @@ export function renderFoundryModal(c: City): string {
           .reverse()
           .map((t) =>
             line(
-              `第 ${t.day} 天 · ${t.outcome === "hull_ready" ? "成品船壳" : "空船架"}`,
+              `第 ${t.day} 周 · ${t.outcome === "hull_ready" ? "成品船壳" : "空船架"}`,
               `${t.reason}（余电 ${t.wattsAfter}）${t.disposition ? " · 已选：" + BLUEPRINT_LABELS[t.disposition] : ""}`,
             ),
           )

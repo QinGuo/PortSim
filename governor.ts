@@ -246,7 +246,7 @@ export function governor(
     const alert = upcoming(c);
     const risk = forecast(c, alert?.day);
     const warning = alert
-      ? (alert.day === c.day ? "今日" : "第 " + alert.day + " 天") +
+      ? (alert.day === c.day ? "本周" : "第 \" + alert.day + \" 周") +
         " · " +
         alert.name
       : "";
@@ -255,13 +255,13 @@ export function governor(
     const name = (idx: number) =>
       areas[Math.floor(idx / 12)] + " " + ((idx % 12) + 1) + " 号地";
     const title = (str: string) =>
-      `<small>${modes[mode]}　/　第 ${Math.min(c.day, duration(c))} 天</small><h2>${str}</h2>`;
+      `<small>${modes[mode]}　/　第 ${Math.min(c.day, duration(c))} 周</small><h2>${str}</h2>`;
     const total = `累计装运 ${t.cargo} 批 · 科研 ${t.science}`;
     const recap = `<p>${mission(c)}</p><p>${total}。营业 ${last?.stores ?? r.stores} 家，居民收入 ${last?.income ?? r.income}。</p>`;
     get("header").innerHTML =
       row(
         `<b class="wordmark">临湾市</b>　${button("modes", modes[mode] + " ﹀", "switch")}`,
-        button("pause", `第 ${Math.min(c.day, duration(c))} 天 Ⅱ`),
+        button("pause", `第 ${Math.min(c.day, duration(c))} 周 Ⅱ`),
       ) +
       '<div class="stats">' +
       [
@@ -317,7 +317,7 @@ export function governor(
                 : r.heat
                   ? "用电高峰 · 供电减少 12"
                   : c.used >= 0
-                    ? blocks[c.grid[c.used]] + "已安排 · 今天还可调度"
+                    ? blocks[c.grid[c.used]] + "已安排 · 本周还可调度"
                     : "点 ＋ 建设 · 图层可查地形收益");
     const visiting = page === "visit";
     const coach =
@@ -363,7 +363,7 @@ export function governor(
         .join("") +
       "</div>" +
       row(
-        `<b>今日 ${r.cargo} 批 · ${r.stores} 家店</b>`,
+        `<b>本周 ${r.cargo} 批 · ${r.stores} 家店</b>`,
         button("layers", layers[layer], cCls("layers", "switch")) +
           button("ledger", `收支 ${signed(r.budget)}　›`, "link"),
       ) +
@@ -406,12 +406,12 @@ export function governor(
         tech
           ? "技术突破"
           : pending
-            ? "今日提案"
+            ? "本周提案"
             : blocked
               ? "调整供给"
               : c.day === duration(c)
                 ? "结算全城"
-                : "结束今天　›",
+                : "结束本周　›",
         cCls("next", "primary"),
       ) +
       "</div>";
@@ -448,7 +448,7 @@ export function governor(
               .join("") +
             "</div>" +
             row(
-              "第 " + c.day + " 天 · 余电 " + r.watts,
+              "第 \" + c.day + \" 周 · 余电 " + r.watts,
               button("foundry", "开厂与试船") +
                 button("close", "返回港区管理", "dark"),
             );
@@ -460,7 +460,7 @@ export function governor(
           : epEval?.resolutionVisit
             ? ` · ${epEval.resolutionVisit.lens}`
             : "";
-        get("#goal").textContent = "公投次日 · " + finalOptions[c.final];
+        get("#goal").textContent = "公投次周 · " + finalOptions[c.final];
         get("#hint").textContent = "实体街区预计营业 " + dawn.stores + " 家" + epCue;
         get("footer").innerHTML =
           '<div class="wards">' +
@@ -473,7 +473,7 @@ export function governor(
             (mode === 0
               ? button(
                   "epilogue",
-                  epEval?.active ? "尾声 · " + epEval.active.title : "次日回访",
+                  epEval?.active ? "尾声 · " + epEval.active.title : "次周回访",
                 ) + button("dossier", "停机卷宗")
               : "") + button("result", "返回结局", "dark"),
           );
@@ -495,7 +495,7 @@ export function governor(
     if (page === "weather" && mode === 0)
       html =
         title("港湾气象台") +
-        "<p>按当前布局估算直接损失。每次持续一天，次日恢复。停机设施不提供保护。</p>" +
+        "<p>按当前布局估算直接损失。每次持续一周，下周恢复。停机设施不提供保护。</p>" +
         (alert
           ? button("layer7", "查看" + alert.name + "风险地图", "primary")
           : "<p>本局预警已解除。</p>") +
@@ -504,11 +504,11 @@ export function governor(
             const past = c.log.find((l) => l.day === e.day);
             if (e.day < c.day)
               return past?.weather
-                ? line("第 " + e.day + " 天 · 已结束", past.weather)
+                ? line("第 \" + e.day + \" 周 · 已结束", past.weather)
                 : "";
             const f = forecast(c, e.day);
             return line(
-              (c.day === e.day ? "今天" : "第 " + e.day + " 天") +
+              (c.day === e.day ? "本周" : "第 \" + e.day + \" 周") +
                 " · " +
                 e.name,
               "<b>" + f.summary + "</b><br>" + e.tip,
@@ -552,7 +552,7 @@ export function governor(
         "<p>" +
         [
           `全城岗位 ${r.jobs} · 转岗 ${r.trained} · 分配收益 ${r.shared}`,
-          `日消费 ${r.spending} · 营业 ${r.stores} 家`,
+          `周消费 ${r.spending} · 营业 ${r.stores} 家`,
           `余电 ${r.watts} · 医疗 ${r.care} · 自主权 ${r.rights}`,
         ][who] +
         "</p>" +
@@ -598,21 +598,21 @@ export function governor(
           : mode === 1
             ? line(
                 "断供预警",
-                "已签公共云合约。第 5 天前在医院旁建算力站，或取得离线模型。",
+                "已签公共云合约。第 5 周前在医院旁建算力站，或取得离线模型。",
               )
             : "") +
         (mode !== 0
           ? recap +
             portraitQuote(
               "林岚 · 值班工程师",
-              "点码头旁的 ＋ 建算力站，每天能多运三批。换到住宅旁，街坊就能接单。第 4 天供电减少 12。",
+              "点码头旁的 ＋ 建算力站，每周能多运三批。换到住宅旁，街坊就能接单。第 4 周供电减少 12。",
             ) +
-            `<p>每天可建设一次。四个港区共享资金、电力和算力，各自计算邻接。调度里可以分配算力或委托 AI。点击上方模式名切换存档。</p>`
+            `<p>每周可建设一次。四个港区共享资金、电力和算力，各自计算邻接。调度里可以分配算力或委托 AI。点击上方模式名切换存档。</p>`
           : "") +
         (mode === 0 ? renderIntroLegacySection(c, loadArchivedLegacy()) : "") +
         button(
           "close",
-          mode === 0 ? "开始第 1 天 ›" : "接任执政官",
+          mode === 0 ? "开始第 1 周 ›" : "接任执政官",
           "primary",
         ) +
         button("worldGuide", "📖 查看规则与指标图解");
@@ -709,7 +709,7 @@ export function governor(
         html += button("dossier", "《谁能停机》调查卷宗", "dark");
       if (mode === 0 && (k === 6 || k === 10 || selected === 10))
         html += button("foundry", "《谁能开厂》算力与工坊");
-      if (c.used !== -1) html += "<p>今日已施工，可以先撤销建设。</p>";
+      if (c.used !== -1) html += "<p>本周已施工，可以先撤销建设。</p>";
       else
         html += options
           .map((i) => {
@@ -746,7 +746,7 @@ export function governor(
                 return before.summary === after.summary
                   ? ""
                   : line(
-                      "第 " + e.day + " 天 · " + e.name + " · 全城损失",
+                      "第 \" + e.day + \" 周 · " + e.name + " · 全城损失",
                       before.summary + " → " + after.summary,
                     );
               })
@@ -784,7 +784,7 @@ export function governor(
           .join("") +
         impacts +
         (preview === 2
-          ? "<p>调度工业算力后才运转。首次日终运行永久撤掉本区夜班。</p>"
+          ? "<p>调度工业算力后才运转。首次周结运行永久撤掉本区夜班。</p>"
           : "") +
         button(
           "build",
@@ -795,7 +795,7 @@ export function governor(
     }
     if (page === "guide")
       html =
-        title("今日规划") +
+        title("本周规划") +
         renderAiProposalGuideNote(c, proposal) +
         (proposal ? button("recommend", "查看选址与收益", "primary") : "") +
         button("dispatch", "配置算力与委托") +
@@ -816,7 +816,7 @@ export function governor(
           )
           .join("") +
         `<p>运行 ${r.active.filter(Boolean).length} 座无人港 · 余电 ${r.watts} · 自主权 ${r.rights}</p>` +
-        (c.ai === 1 ? button("suggest", "套用今日配额建议", "primary") : "") +
+        (c.ai === 1 ? button("suggest", "套用本周配额建议", "primary") : "") +
         button("zero", "清空手动配额") +
         '<h2>AI 委托</h2>' +
         (mode === 0 ? renderDispatchAiCustodyHint(c.ai, r.votes) : "") +
@@ -850,11 +850,11 @@ export function governor(
     if (page === "laws")
       html =
         title("市政法典") +
-        `<p>可组合或撤销。预计日收支 ${signed(r.budget)}，收入 ${r.income}，自主权 ${r.rights}。</p>` +
+        `<p>可组合或撤销。预计周收支 ${signed(r.budget)}，收入 ${r.income}，自主权 ${r.rights}。</p>` +
         (families
           ? '<div class="policy-preview">' +
             line(
-              "三户今日预计结余",
+              "三户本周预计结余",
               families
                 .map((a, i) => households[i].name + " " + signed(net(a)))
                 .join("　"),
@@ -870,7 +870,7 @@ export function governor(
           : title("海湾协定") +
             line(
               "临湾市 · 对外事务",
-              "普通合约在云端中断日失效，降低自主权。加签本地托管每天多付 6，断网可用。解除普通合约需 25 迁移费，有退出权可免。",
+              "普通合约在云端中断周失效，降低自主权。加签本地托管每周多付 6，断网可用。解除普通合约需 25 迁移费，有退出权可免。",
             ) +
             cities
               .map(
@@ -878,14 +878,14 @@ export function governor(
                   `<h3>${n}</h3><p>${deals[i]}</p><div class="wards">${["退出", "普通", "本地托管"].map((a, v) => button("deal" + i + v, a, c.contracts[i] === v ? "dark" : "", c.contracts[i] === 1 && v !== 1 && !c.laws[8] && c.cash < 25)).join("")}</div>`,
               )
               .join("") +
-            `<p>预计日收支 ${signed(r.budget)} · 剩余算力 ${r.remaining}</p>`;
+            `<p>预计周收支 ${signed(r.budget)} · 剩余算力 ${r.remaining}</p>`;
     if (page === "foundry" && mode === 0) html = renderFoundryModal(c);
     if (page === "treatyDetail" && mode === 0)
       html = renderTreatyDetailModal(c, treatyFocus, treatyLens);
     if (page === "ledger")
       html =
         title("一批货的钱去了哪里") +
-        (protests.length ? line("今日集体行动", protests.join("<br>")) : "") +
+        (protests.length ? line("本周集体行动", protests.join("<br>")) : "") +
         (r.hazard.event ? line(warning, r.hazard.summary) : "") +
         line(
           "全城地形贡献",
@@ -925,9 +925,7 @@ export function governor(
               "walk",
               "跟随" +
                 households[member].name +
-                " · 第 " +
-                account!.day +
-                " 天",
+                " · 第 \" + account!.day + \" 周",
               "primary",
             )
           : "") +
@@ -935,7 +933,7 @@ export function governor(
         account &&
         c.log[account.day - 2]?.voices?.[member]?.strike &&
         itinerary(c, account, member, true).mode === "move"
-          ? button("relocate", "再看这天的搬家")
+          ? button("relocate", "再看这周的搬家")
           : "") +
         accountPage(history, member, recordDay, !done) +
         button("people", "返回三户人家");
@@ -968,8 +966,8 @@ export function governor(
               .map((n, i) => line(n, citizen(c, i)))
               .join("")) +
         (done
-          ? "<p>各群体历日托管支持率</p>"
-          : "<p>今日愿意接受永久托管的比例</p>") +
+          ? "<p>各群体历周托管支持率</p>"
+          : "<p>本周愿意接受永久托管的比例</p>") +
         factions
           .map((n, i) =>
             row(n, "<b>" + (done ? t.votes : r.votes)[i] + "%</b>"),
@@ -992,14 +990,14 @@ export function governor(
         (epEval ? renderYearbookEpilogueSection(c, epEval) : "") +
         recap +
         "<p>科技 · " +
-        (c.tech.map((i) => technologies[i][0]).join("、") || "第 3 天解锁") +
+        (c.tech.map((i) => technologies[i][0]).join("、") || "第 3 周解锁") +
         "</p>" +
         c.log
           .slice()
           .reverse()
           .map((a) =>
             line(
-              "第 " + a.day + " 天 · " + a.action,
+              "第 \" + a.day + \" 周 · " + a.action,
               `${a.cargo} 批 / ${a.stores} 家 · 收入 ${a.income} · 民意 ${a.mood}%<br>${a.decision ? a.decision + "<br>" : ""}${a.weather ? a.weather + "<br>" : ""}${
                 a.voices
                   ?.filter((v) => v.news)
@@ -1087,7 +1085,7 @@ export function governor(
         recap +
         line(
           "摇篮协议",
-          "交出 98% 的能源，换取永久托管与富足的模拟生活。六类市民按历日意愿等权计票。",
+          "交出 98% 的能源，换取永久托管与富足的模拟生活。六类市民按历周意愿等权计票。",
         ) +
         `<h2>${t.support}% 支持托管</h2>` +
         factions.map((n, i) => row(n, "<b>" + t.votes[i] + "%</b>")).join("") +
@@ -1142,17 +1140,17 @@ export function governor(
               "四份委托已交付。新航线把临湾市、北辰城、星河洲和晴沙港连在了一起。",
             ) + button("again", "从第一章重新远航")
           : "") +
-        button("visit", "重返街头 · 公投次日", "primary") +
+        button("visit", "重返街头 · 公投次周", "primary") +
         (epEval
           ? button(
               "epilogue",
               epEval.active
                 ? "街头尾声 · 《" + epEval.active.title + "》"
-                : "公投次日回访手记",
+                : "公投次周回访手记",
             )
           : "") +
         (mode === 0 ? button("dossier", "《谁能停机》调查卷宗") : "") +
-        (families ? button("people", "三户人家 · 二十天手记") : "") +
+        (families ? button("people", "三户人家 · 二十周手记") : "") +
         button("log", "回看年鉴") +
         button("reset", "重玩本局", "dark") +
         button("modes", "其他模式");

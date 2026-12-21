@@ -112,7 +112,7 @@ try {
     }
     await click("next");
     if (day !== 20) {
-      assert.match(await text(), /昨日/);
+      assert.match(await text(), /上周/);
       await click("close");
     }
   }

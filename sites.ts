@@ -11,7 +11,7 @@ const zones = [
     rule: "算力站、研究院省 2 电，高峰省 3",
   },
   { lots: [7, 11], name: "沙湾", rule: "住宅、公园民意 +4，消费 +6" },
-  { lots: [7, 11], name: "桥头", rule: "工坊、工厂、供销社日运 +2" },
+  { lots: [7, 11], name: "桥头", rule: "工坊、工厂、供销社周运 +2" },
 ];
 export function site(id: number) {
   const zone = zones[Math.floor(id / 12)];

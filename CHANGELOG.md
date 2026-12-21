@@ -1,5 +1,24 @@
 # 版本记录（CHANGELOG）
 
+## [未发布 / 1.8.0-x1.29] - 2026-12-21
+
+### 视觉与世界观升级（`960×600` Retina 开场插画 + 全游戏「周」制时间尺度）
+- **高清开场主图（`banners.ts` / `tutorial.ts` / `style.css`）**：
+  - 将官方概念图 `docs/concepts/harbor/02.png`（`1536×1024`，清晨阿棠递热兔子包给下夜班老周）裁剪压制为 **`960×600`（`16:10`）WebP `q=54`（`96,080 B`）** 导出为 `INTRO_HERO_BANNER`，接入序章简报、标准局就任简报与玩法指南；危机事件小图 `BANNERS.event0_ferry` 保持原样供事件卡片使用。
+- **全游戏时间单位由「天 / 日」升级为「周」（24 个 `.ts` 模块，存档 100% 兼容）**：
+  - 序章升级为 **`临湾港的六周`**，主线升级为 **`二十周标准局`**，专题为 `8 周`，四城战役为 `4 章 × 10 周`，沙盒为 `无限周数`；全面同步 HUD、气泡、听证会、三户账本、气象预警、战报、尾声与教学文案为 `周 / 本周 / 上周 / 下周 / 结束本周 / 周结 / 周收支 / 周费`。
+  - 保留内部字段与 `localStorage` 键零改动，确保旧档无损续玩；精确保留 `四天工作制`、`早餐铺半日营业`、`仅本地日诊`、`18.4 kWh/日`、`天气/天际线/落日` 等现实非回合用语。
+- **百炼原声同步重录（`tools/visual/gen_voices.py` / `voices.ts`）**：
+  - 仅用同音色 `cosyvoice-v3-flash / longanli_v3` 重录 `welcome_harbor`（“二十天后” → **“二十周后”**，`26.74 s`、`71,319 chars`），其余 11 段原声复用缓存零改动。
+
+### 验收与性能
+- 同步更新 `tests.mjs`（含 `INTRO_HERO_BANNER` 断言）、`standard.mjs`、`home-check.mjs`、`tutorial-check.mjs`（断言 `naturalWidth === 960 && naturalHeight === 600`）、`theatre-check.mjs`、`foundry-treaty-check.mjs`、`shutdown-check.mjs`、`forensic-voice-check.mjs`。
+- `npm test` **92/92 PASS**（`0.30 s`）；`npm run build` **PASS**（`dist/index.html` **`3,072,935 B`** / gzip **`1,328,273 B`**，Vite `1,331.14 kB`，SHA-256 `9252c18300bee3b2a8338931b06f446e53b77e55a30f19d11cf7a691d2801d6d`；`PortSim-1.8.0.zip` **`1,328,414 B`**，SHA-256 `792d0958297a57f8bc4cd1a36bedab95db6cf3d0c8452d826b7e9265b63a2e97`）。
+- Radeon 780M 实机回归：**`13/13` 全绿**（`home-check` / `tutorial-check` / `standard` / `smoke` / `shop-check` / `placement-check` / `bubbles-check` / `theatre-check` / `shutdown-check` / `forensic-voice-check` / `foundry-treaty-check` / `finale-check` / `districts`）。
+- 9 机位 SxS 对照：**全部 8 个三维机位 `changed_pct: 0.0`、`luma_diff: 0.0`**（仅 `ui-portrait` `88.82%` 体现纯净主菜单）。
+
+---
+
 ## [未发布 / 1.8.0-x1.28] - 2026-12-21
 
 ### 体验优化（纯净主菜单 + 开始新游戏后介绍背景）

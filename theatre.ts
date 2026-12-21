@@ -72,14 +72,14 @@ export function renderCustodyReportBar(c: City): string {
   const p = computeCustodyPulse(c);
   const trendText =
     p.prevDay === null
-      ? "首日基线"
+      ? "首周基线"
       : p.delta === 0 && p.topFactionDelta === 0
         ? "风向持平"
         : p.topFactionDelta > 0
-          ? `较前日 ${signed(p.delta)}% · ${p.topFaction}更倾向托管（+${p.topFactionDelta}%）`
+          ? `较上周 ${signed(p.delta)}% · ${p.topFaction}更倾向托管（+${p.topFactionDelta}%）`
           : p.topFactionDelta < 0
-            ? `较前日 ${signed(p.delta)}% · ${p.topFaction}更愿留守（${p.topFactionDelta}%）`
-            : `较前日 ${signed(p.delta)}%`;
+            ? `较上周 ${signed(p.delta)}% · ${p.topFaction}更愿留守（${p.topFactionDelta}%）`
+            : `较上周 ${signed(p.delta)}%`;
   const gridOk = p.independentGrids >= 2;
   return (
     `<div class="custody-pulse">` +
@@ -104,7 +104,7 @@ export function renderLawsCustodyPreview(
   const stance = p.today >= 50 ? "过半赞成永久托管" : "多数倾向自主留守";
   return (
     `<div class="custody-inline-tip">` +
-    `🗳 今日托管意愿 <b>${p.today}%</b>（${stance}） · 分区：电网 ${p.independentGrids}/2 · 退出法典 ${p.hasExitLaw ? "✓" : "○"}` +
+    `🗳 本周托管意愿 <b>${p.today}%</b>（${stance}） · 分区：电网 ${p.independentGrids}/2 · 退出法典 ${p.hasExitLaw ? "✓" : "○"}` +
     `</div>`
   );
 }
@@ -113,7 +113,7 @@ export function renderDispatchAiCustodyHint(
   aiLevel: number,
   liveVotes: readonly number[],
 ): string {
-  return `<p class="custody-inline-tip">🗳 当前 AI 委托 <b>L${aiLevel}</b>（每升 1 级全城托管意愿 +5% · 今日托管意愿 <b>${avgVotes(liveVotes)}%</b>）</p>`;
+  return `<p class="custody-inline-tip">🗳 当前 AI 委托 <b>L${aiLevel}</b>（每升 1 级全城托管意愿 +5% · 本周托管意愿 <b>${avgVotes(liveVotes)}%</b>）</p>`;
 }
 
 export function renderIssueCustodyBadge(
@@ -182,9 +182,9 @@ export function selectDailySpotlight(
     if (strikeWho >= 0) {
       const headlines = ["码头工人停工请愿", "早餐街联合罢市", "工程师暂停科研复核"];
       const todayNotes = [
-        "老周和工友在码头举起旧工牌，今日少运 3 批。",
-        "阿棠收起蒸笼参与罢市，今日少开 1 家店。",
-        "林岚递交复核申请，今日暂停 6 点科研。",
+        "老周和工友在码头举起旧工牌，本周少运 3 批。",
+        "阿棠收起蒸笼参与罢市，本周少开 1 家店。",
+        "林岚递交复核申请，本周暂停 6 点科研。",
       ];
       const scenes = ["码头集会", "罢市现场", "电站集会"];
       return {
@@ -227,7 +227,7 @@ export function selectDailySpotlight(
   if (last.weather) {
     const who = last.day === 10 ? 1 : 2;
     return {
-      badge: "⛈ 昨日灾情",
+      badge: "⛈ 上周灾情",
       headline: last.weather,
       body: fam ? fam[who].note : last.story,
       avatarSrc: CAST_PORTRAITS[who],
@@ -276,7 +276,7 @@ export function renderCompactDailyReport(p: CompactReportParams): string {
   const alert = upcoming(c);
   const risk = forecast(c, alert?.day);
   const warning = alert
-    ? (alert.day === c.day ? "今日" : "第 " + alert.day + " 天") + " · " + alert.name
+    ? (alert.day === c.day ? "本周" : "第 \" + alert.day + \" 周") + " · " + alert.name
     : "";
 
   const btn = (cmd: string, label: string, cls = "") =>
@@ -311,7 +311,7 @@ export function renderCompactDailyReport(p: CompactReportParams): string {
   const extraStrips: string[] = [];
   if (last.weather && !spot?.isWeather) {
     extraStrips.push(
-      `<div class="report-alert-line"><b>⛈ 昨日灾情</b><span>${last.weather}</span></div>`,
+      `<div class="report-alert-line"><b>⛈ 上周灾情</b><span>${last.weather}</span></div>`,
     );
   }
   if (c.mode === 0 && [9, 12, 15, 18].includes(c.day)) {
@@ -326,7 +326,7 @@ export function renderCompactDailyReport(p: CompactReportParams): string {
   }
   if (c.mode === 0 && isRenewalWindow(c.day)) {
     extraStrips.push(
-      `<div class="report-alert-line"><b>📜 续约窗口</b><span>第 ${c.day} 天可复核三城合约退出与强制配额风险。</span></div>` +
+      `<div class="report-alert-line"><b>📜 续约窗口</b><span>第 ${c.day} 周可复核三城合约退出与强制配额风险。</span></div>` +
         btn("trade", "前往《谁能退出》复核窗口"),
     );
   }
@@ -340,7 +340,7 @@ export function renderCompactDailyReport(p: CompactReportParams): string {
   }
 
   const famStrip = last.families
-    ? `<div class="report-family-strip"><small>昨日家庭结余</small><div class="fam-pill-row">` +
+    ? `<div class="report-family-strip"><small>上周家庭结余</small><div class="fam-pill-row">` +
       last.families
         .map(
           (a, i) =>
@@ -354,12 +354,12 @@ export function renderCompactDailyReport(p: CompactReportParams): string {
   if (alert && alert.day - c.day <= 2) {
     tomorrowParts.push(`⚠ ${warning}：${risk.summary}`);
   }
-  if (p.hasTech) tomorrowParts.push("今天有技术突破可选");
+  if (p.hasTech) tomorrowParts.push("本周有技术突破可选");
   else if (p.pendingIssueTitle)
-    tomorrowParts.push(`今日提案：${p.pendingIssueTitle}`);
-  else if (p.heat) tomorrowParts.push("今天电网供给减少 12");
-  else if (c.day === 3) tomorrowParts.push("明日用电高峰（−12 电）");
-  else tomorrowParts.push(`预计今日财政 ${signed(p.budget)}`);
+    tomorrowParts.push(`本周提案：${p.pendingIssueTitle}`);
+  else if (p.heat) tomorrowParts.push("本周电网供给减少 12");
+  else if (c.day === 3) tomorrowParts.push("下周用电高峰（−12 电）");
+  else tomorrowParts.push(`预计本周财政 ${signed(p.budget)}`);
 
   const spotlightHtml = spot
     ? `<div class="report-spotlight">` +
@@ -380,10 +380,10 @@ export function renderCompactDailyReport(p: CompactReportParams): string {
     : "";
 
   return (
-    `<small>${modes[c.mode]}　/　第 ${Math.min(c.day, duration(c))} 天</small>` +
-    `<h2>昨日 · ${last.action}</h2>` +
+    `<small>${modes[c.mode]}　/　第 ${Math.min(c.day, duration(c))} 周</small>` +
+    `<h2>上周 · ${last.action}</h2>` +
     `<div class="report-mandate-card">` +
-    `<div class="report-prog-row"><span>${progLabel}</span><small>昨日 +${last.cargo}</small></div>` +
+    `<div class="report-prog-row"><span>${progLabel}</span><small>上周 +${last.cargo}</small></div>` +
     `<div class="report-prog-track"><i style="width:${progPct}%"></i></div>` +
     `<div class="report-pills">` +
     `<span class="${storesOk ? "ok" : "bad"}">早餐铺 ${last.stores} 家</span>` +
@@ -396,7 +396,7 @@ export function renderCompactDailyReport(p: CompactReportParams): string {
     extraStrips.join("") +
     famStrip +
     `<div class="report-tomorrow">${tomorrowParts.join(" · ")}</div>` +
-    btn("close", "开始第 " + c.day + " 天", "primary")
+    btn("close", "开始第 \" + c.day + \" 周", "primary")
   );
 }
 

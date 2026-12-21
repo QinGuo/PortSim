@@ -1536,6 +1536,9 @@ main[data-calm-hud="1"] .build-lens-bar:focus-within {
   border: 1px solid #e7dec8;
   background: #f0e6d2;
 }
+.story-banner.intro-hero {
+  aspect-ratio: 16 / 10;
+}
 .legacy-choices {
   display: flex;
   flex-direction: column;

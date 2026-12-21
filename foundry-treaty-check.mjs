@@ -90,7 +90,7 @@ async function main() {
     await settleFrames(p, 200);
     const foundryModalText = await p.textContent("dialog");
     assert.match(foundryModalText, /学徒工坊试船/);
-    assert.match(foundryModalText, /最早重分配日/);
+    assert.match(foundryModalText, /最早重分配周/);
     assert.match(foundryModalText, /将要延迟的订单与科研/);
     assert.match(foundryModalText, /断供补救手段/);
 

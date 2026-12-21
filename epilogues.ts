@@ -228,9 +228,9 @@ function buildResolutionVisit(c: City): ResolutionVisitCard {
   const finalStores = last?.stores ?? economy(c).stores;
   const finalRights = last?.rights ?? economy(c).rights;
   const settledLedger =
-    `二十日实际账目 · 累计装运 ${cargo} 批 · 期末营业 ${finalStores} 家 · 自主权 ${finalRights} · 财政余款 ${c.cash} · 在运独立电网 ${islands.length} 座`;
+    `二十周实际账目 · 累计装运 ${cargo} 批 · 期末营业 ${finalStores} 家 · 自主权 ${finalRights} · 财政余款 ${c.cash} · 在运独立电网 ${islands.length} 座`;
   const morningProjection =
-    `公投次日估算（不计入委托评分） · 留在实体城市 ${dawn.stays}% · 供能保障 ${dawn.service}% · 预计营业 ${dawn.stores} 家`;
+    `公投次周估算（不计入委托评分） · 留在实体城市 ${dawn.stays}% · 供能保障 ${dawn.service}% · 预计营业 ${dawn.stores} 家`;
 
   if (c.final === 0) {
     const priority =
@@ -241,7 +241,7 @@ function buildResolutionVisit(c: City): ResolutionVisitCard {
           : "余电只够维持港湾导航灯与基础住处照明";
     return {
       resolution: 0,
-      title: "公投次日回访 · 批准托管",
+      title: "公投次周回访 · 批准托管",
       question: `交出 98% 能源后，余电先保渡轮、诊室还是住处？${priority}。`,
       lens: "模拟海湾的灯全亮着，真实码头只留一块发车牌",
       settledLedger,
@@ -255,7 +255,7 @@ function buildResolutionVisit(c: City): ResolutionVisitCard {
         : "码头工会把新排班表递回窗口，白班与夜班重新衔接";
     return {
       resolution: 1,
-      title: "公投次日回访 · 否决协议",
+      title: "公投次周回访 · 否决协议",
       question: `${t.support}% 曾投下赞成托管的市民失去了期待已久的休息；${shift}。`,
       lens: "工会把另一份排班表递回窗口",
       settledLedger,
@@ -271,8 +271,8 @@ function buildResolutionVisit(c: City): ResolutionVisitCard {
         : "可核实保证：尚未加装独立审计或独立电网，过渡期需补建兜底";
     return {
       resolution: 2,
-      title: "公投次日回访 · 延期谈判",
-      question: `延期至下一轮公投议程，过渡期每日自治与巡检折算 ${upkeep.total}（现款余 ${c.cash}）；${guarantee}。`,
+      title: "公投次周回访 · 延期谈判",
+      question: `延期至下一轮公投议程，过渡期每周自治与巡检折算 ${upkeep.total}（现款余 ${c.cash}）；${guarantee}。`,
       lens: "已盖章的短约压在未拆的电表封条上",
       settledLedger,
       morningProjection: `${morningProjection} · 两套生活暂未拆离，街道维持过渡供电`,
@@ -281,7 +281,7 @@ function buildResolutionVisit(c: City): ResolutionVisitCard {
   // c.final === 3 (分区共存)
   return {
     resolution: 3,
-    title: "公投次日回访 · 分区共存",
+    title: "公投次周回访 · 分区共存",
     question: `已划拨 80 分区资金并公开 ${islands.length} 座独立电网边界（${districtNames(islands) || "旧港"}）；保留区供能按 ${dawn.service}% 估算，边界复议随下一季航线重启。`,
     lens: "两张电网图在渡口重叠，小满试刷同一张月票",
     settledLedger,
@@ -346,9 +346,9 @@ export function evaluateEpilogues(
       : "独立电网巡检";
     const day14Line =
       c.decisions[3] === 2
-        ? "第 14 天选择了安全停机并保留本地隔离权"
+        ? "第 14 周选择了安全停机并保留本地隔离权"
         : c.decisions[3] === 0
-          ? "第 14 天付了人工转接费守住供电"
+          ? "第 14 周付了人工转接费守住供电"
           : `公投最终选择「${resolutionText}」`;
 
     list.push({
@@ -362,8 +362,8 @@ export function evaluateEpilogues(
       finalAction:
         "清晨六点半，阿棠把写好新价目的木牌挂上早餐铺窗口，又把几张盖着旧价红章的纸质餐券叠齐，收进收银台最底层的木抽屉。",
       paragraphs: [
-        `你保住了${islandLabel}的 ${islands.length} 座在运独立电网，并启用了「${acts[8][0]}」，公投选择「${resolutionText}」。${day14Line}，第 20 天结算自主权停在 ${last.rights}。`,
-        `独立供电并非免费。账本里记着每日自治与维护成本（${costItems}，合计折算 ${upkeep.total}${c.final === 3 ? "，另付分区专款 80" : ""}）。街坊没有掉进托管网，却真金白银地分担了这份自由——期末营业 ${last.stores} 家，阿棠户二十日结余 ${ahTangBalance}。`,
+        `你保住了${islandLabel}的 ${islands.length} 座在运独立电网，并启用了「${acts[8][0]}」，公投选择「${resolutionText}」。${day14Line}，第 20 周结算自主权停在 ${last.rights}。`,
+        `独立供电并非免费。账本里记着每周自治与维护成本（${costItems}，合计折算 ${upkeep.total}${c.final === 3 ? "，另付分区专款 80" : ""}）。街坊没有掉进托管网，却真金白银地分担了这份自由——期末营业 ${last.stores} 家，阿棠户二十周结余 ${ahTangBalance}。`,
         "清晨六点半，阿棠把写好新价目的木牌挂上早餐铺窗口，又把几张盖着旧价红章的纸质餐券叠齐，收进收银台最底层的木抽屉。",
       ],
       traces: [
@@ -373,7 +373,7 @@ export function evaluateEpilogues(
         },
         {
           decision: `实际承担维护成本：${costItems}${c.final === 3 ? " + 分区资金 80" : ""}`,
-          result: `日均自治开销折算 ${upkeep.total}，财政余款 ${c.cash}`,
+          result: `周均自治开销折算 ${upkeep.total}，财政余款 ${c.cash}`,
         },
         {
           decision: `街区在非永久托管条件下继续营业`,
@@ -402,16 +402,16 @@ export function evaluateEpilogues(
       locationLabel: "旧港 · 住宅海堤与模拟接入舱",
       objectName: "空置晨班长椅与模拟海堤海风终端",
       finalAction:
-        "公投次日没有催班汽笛。老周在恒温舱里第一次睡到自然醒，岸边长椅上只放着那顶旧安全帽；小满站在模拟海堤的光幕前，伸手点选父亲记忆里带咸味的海风。",
+        "公投次周没有催班汽笛。老周在恒温舱里第一次睡到自然醒，岸边长椅上只放着那顶旧安全帽；小满站在模拟海堤的光幕前，伸手点选父亲记忆里带咸味的海风。",
       paragraphs: [
         `公投选择「批准托管」（托管支持率 ${t.support}%，移交 98% 能源），同时${noChannelReason}。舒适的模拟生活迅速接管了日常排班，却没有替家庭留下一条可随时返航的实体通道。`,
-        `第 20 天结算时，老周身份停在「${zhouJob}」，户均结余 ${zhouBalance}；移交后实体街区供能估算仅余 ${dawn.service}%，预计营业 ${dawn.stores} 家，留下的人再难重启原本的岸上生活。`,
-        "公投次日没有催班汽笛。老周在恒温舱里第一次睡到自然醒，岸边长椅上只放着那顶旧安全帽；小满站在模拟海堤的光幕前，伸手点选父亲记忆里带咸味的海风。",
+        `第 20 周结算时，老周身份停在「${zhouJob}」，户均结余 ${zhouBalance}；移交后实体街区供能估算仅余 ${dawn.service}%，预计营业 ${dawn.stores} 家，留下的人再难重启原本的岸上生活。`,
+        "公投次周没有催班汽笛。老周在恒温舱里第一次睡到自然醒，岸边长椅上只放着那顶旧安全帽；小满站在模拟海堤的光幕前，伸手点选父亲记忆里带咸味的海风。",
       ],
       traces: [
         {
           decision: `公投选择「批准托管」移交 98% 能源`,
-          result: `托管支持率 ${t.support}%，次日实体供能估算 ${dawn.service}%`,
+          result: `托管支持率 ${t.support}%，下周实体供能估算 ${dawn.service}%`,
         },
         {
           decision: noChannelReason,
@@ -442,7 +442,7 @@ export function evaluateEpilogues(
       : `开启 AI L${c.ai} 街区与交通感知（交通 ${r.allocation[4]} / 社区 ${r.allocation[3]}）`;
     const unclosedChoice =
       c.decisions[2] === 1
-        ? "未启用「数据授权」，且第 11 天按机房合并意见"
+        ? "未启用「数据授权」，且第 11 周按机房合并意见"
         : "未启用「数据授权」，且未设「独立审计」复核";
     list.push({
       id: "glass_panopticon",
@@ -456,7 +456,7 @@ export function evaluateEpilogues(
         "街角公告栏前，母亲把贴了半个月的寻人启事轻轻揭下折好——公共影像昨晚帮她找回了走失的亲属；转身走向申诉窗口时，看着屏幕上「历史轨迹删除请求：长期排队待结」的字样，她又按了一下取号机，抽出一张新的排队号。",
       paragraphs: [
         `你${sensingChoice}，同时${unclosedChoice}。这套系统并非毫无善意——它确实缩短了公共应急响应，帮街坊寻回了走失的亲属。`,
-        `第 20 天结算时，公共医疗保障达到 ${r.care}、期末民意 ${last.mood}%，但自主权滑落到 ${last.rights}。影像可以随时用来找人，历史轨迹的删除请求却一直没有明确的办结窗口。`,
+        `第 20 周结算时，公共医疗保障达到 ${r.care}、期末民意 ${last.mood}%，但自主权滑落到 ${last.rights}。影像可以随时用来找人，历史轨迹的删除请求却一直没有明确的办结窗口。`,
         "街角公告栏前，母亲把贴了半个月的寻人启事轻轻揭下折好——公共影像昨晚帮她找回了走失的亲属；转身走向申诉窗口时，看着屏幕上「历史轨迹删除请求：长期排队待结」的字样，她又按了一下取号机，抽出一张新的排队号。",
       ],
       traces: [
@@ -522,7 +522,7 @@ export function evaluateEpilogues(
         "夜色还没退尽，工坊老师傅把最后一卷手绘船图装进木箱准备歇业，扣上箱扣前又回过头——巷口终端墙上代表远洋散单的三百盏小灯仍亮着，在线上静静等他接下一单。",
       paragraphs: [
         `${kAreaName}${kTarget.facilityName}借着「${toolLabel}」打开了过去只有大厂才能碰到的${orderLabel}。小厂活下来了，巷口夜里从没像今年这样灯火通明。`,
-        `但你未启用「迁移与退出」（${lockReason}）。第 20 天结算总产值 ${last.output}、居民收入 ${last.income}，自主权停在 ${last.rights}——手艺与船图装得进木箱，积攒下来的客户名单却留在别人的服务器上。`,
+        `但你未启用「迁移与退出」（${lockReason}）。第 20 周结算总产值 ${last.output}、居民收入 ${last.income}，自主权停在 ${last.rights}——手艺与船图装得进木箱，积攒下来的客户名单却留在别人的服务器上。`,
         "夜色还没退尽，工坊老师傅把最后一卷手绘船图装进木箱准备歇业，扣上箱扣前又回过头——巷口终端墙上代表远洋散单的三百盏小灯仍亮着，在线上静静等他接下一单。",
       ],
       traces: [
@@ -563,10 +563,10 @@ export function evaluateEpilogues(
       : `文娱算力 ${r.allocation[5]}`;
     const ferryNote =
       c.decisions[0] === 0
-        ? "第 4 天补贴早班船，晚班仍随奖励时段顺延"
+        ? "第 4 周补贴早班船，晚班仍随奖励时段顺延"
         : c.decisions[0] === 1
-          ? "第 4 天取消原早班航线，出行绕开奖励时段"
-          : "第 4 天改由无人接驳与自动排班统筹";
+          ? "第 4 周取消原早班航线，出行绕开奖励时段"
+          : "第 4 周改由无人接驳与自动排班统筹";
     list.push({
       id: "lotus_in_glass",
       title: "玻璃棺里的食莲人",
@@ -578,7 +578,7 @@ export function evaluateEpilogues(
       finalAction:
         "缴清的房租收据用磁贴稳稳压在冰箱门上，培训班刚顺着双倍积分的剧集时段散场；渡口屏幕跳出柔光提示——为了等大结局播完，今晚最后一班船又晚开了一集。",
       paragraphs: [
-        `你用「${subsidyLabel}」守住了大家的屋檐，三户人家在第 20 天结算时无一退租合租；同时分配了${viewLabel}，让漫长夜晚变得柔软好熬。`,
+        `你用「${subsidyLabel}」守住了大家的屋檐，三户人家在第 20 周结算时无一退租合租；同时分配了${viewLabel}，让漫长夜晚变得柔软好熬。`,
         `${ferryNote}，培训与船班逐渐围绕奖励时段重排。期末民意升至 ${last.mood}%，老周户结余 ${oldZhou?.balance ?? 0}——日子安稳得让人不愿起身，只是时间表已经悄悄交给下一集片尾曲决定。`,
         "缴清的房租收据用磁贴稳稳压在冰箱门上，培训班刚顺着双倍积分的剧集时段散场；渡口屏幕跳出柔光提示——为了等大结局播完，今晚最后一班船又晚开了一集。",
       ],
@@ -621,8 +621,8 @@ export function evaluateEpilogues(
         ? `签署外城普通合约（${ordinaryDeals.join("、")}）`
         : "全城未保留在运独立电网";
     const triggerReasons: string[] = [];
-    if (c.decisions[1] === 1) triggerReasons.push("第 8 天选择优先港口");
-    if (c.decisions[3] === 1) triggerReasons.push("第 14 天选择继续运行");
+    if (c.decisions[1] === 1) triggerReasons.push("第 8 周选择优先港口");
+    if (c.decisions[3] === 1) triggerReasons.push("第 14 周选择继续运行");
     if (c.final === 0) triggerReasons.push("公投批准移交 98% 能源");
     if (c.ai >= 4 && !c.laws[7]) {
       triggerReasons.push(`开启 AI L${c.ai} 委托且未设独立审计`);
@@ -630,7 +630,7 @@ export function evaluateEpilogues(
     const reasonText = triggerReasons.join("、") || "放弃本地恢复次序";
     const areaName = areas[target.area] ?? "旧港";
     const linLan = last.families?.[2];
-    const linLanText = linLan ? `林岚户二十日结余 ${linLan.balance}` : `期末财政 ${c.cash}`;
+    const linLanText = linLan ? `林岚户二十周结余 ${linLan.balance}` : `期末财政 ${c.cash}`;
 
     list.push({
       id: "digital_vassal",
@@ -644,7 +644,7 @@ export function evaluateEpilogues(
         "外城主网恢复送电的绿灯亮了，本地却已无权指定合闸先后。学校总务处把优先接电申请递进窗口，配电终端旁的针式打印机咔哒作响，慢慢吐出一张印着排位号的纸质凭证。",
       paragraphs: [
         `你${dealText}，并在关键节点${reasonText}。这让本地主网依赖外城调度，哪怕系统最终恢复供电，合闸先后也已不再由本地议事会写进排程。`,
-        `第 20 天结算自主权为 ${last.rights}，全城在运独立电网 ${islands.length} 座，${areaName}${target.facilityName}所在馈线处于外部优先排程之下（${linLanText}）。`,
+        `第 20 周结算自主权为 ${last.rights}，全城在运独立电网 ${islands.length} 座，${areaName}${target.facilityName}所在馈线处于外部优先排程之下（${linLanText}）。`,
         "外城主网恢复送电的绿灯亮了，本地却已无权指定合闸先后。学校总务处把优先接电申请递进窗口，配电终端旁的针式打印机咔哒作响，慢慢吐出一张印着排位号的纸质凭证。",
       ],
       traces: [
@@ -658,7 +658,7 @@ export function evaluateEpilogues(
         },
         {
           decision: `公投选择「${finalOptions[c.final]}」后进入结算`,
-          result: `第 20 天自主权 ${last.rights}，${linLanText}`,
+          result: `第 20 周自主权 ${last.rights}，${linLanText}`,
         },
       ],
     });
@@ -742,8 +742,8 @@ export function renderPreVoteStakeCard(c: City): string {
 export function renderResolutionVisitCard(card: ResolutionVisitCard): string {
   return (
     line(card.title, `${card.question}<br><b>留下镜头</b>：${card.lens}`) +
-    line("二十日实际账目", card.settledLedger) +
-    line("公投次日估算", card.morningProjection)
+    line("二十周实际账目", card.settledLedger) +
+    line("公投次周估算", card.morningProjection)
   );
 }
 
@@ -765,7 +765,7 @@ export function renderEpilogueModal(
   activeVoiceId = -1,
 ): string {
   const rv = ev.resolutionVisit;
-  let html = `<h2>${ev.active ? `街头尾声 · 《${ev.active.title}》` : "公投次日 · 街头回访"}</h2>`;
+  let html = `<h2>${ev.active ? `街头尾声 · 《${ev.active.title}》` : "公投次周 · 街头回访"}</h2>`;
 
   if (ev.list.length > 1) {
     html +=
@@ -793,14 +793,14 @@ export function renderEpilogueModal(
     html += `<button data-cmd="visitObject" class="primary">走到这件物品前 · ${ep.locationLabel}</button>`;
   } else if (ev.isLegacySave) {
     html +=
-      "<p>旧版存档缺少完整的家庭回访记录，按规则沿用现行结局与普通公投次日街景，不补写未经记录的尾声。</p>";
+      "<p>旧版存档缺少完整的家庭回访记录，按规则沿用现行结局与普通公投次周街景，不补写未经记录的尾声。</p>";
   } else {
     html +=
-      "<p>本局没有触发六篇街头尾声中的特定经历条件，公投次日回到普通街景。</p>";
+      "<p>本局没有触发六篇街头尾声中的特定经历条件，公投次周回到普通街景。</p>";
   }
 
   if (rv) {
-    html += `<h3>${finalOptions[c.final]} · 次日账目核对</h3>` + renderResolutionVisitCard(rv);
+    html += `<h3>${finalOptions[c.final]} · 次周账目核对</h3>` + renderResolutionVisitCard(rv);
     if (!ev.isLegacySave) {
       html += renderPostVoteTrestleNote(c, activeVoiceId);
     }
@@ -813,7 +813,7 @@ export function renderYearbookEpilogueSection(
   ev: EpilogueEvaluation,
 ): string {
   const rv = ev.resolutionVisit;
-  let html = "<h3>公投次日与街头尾声</h3>";
+  let html = "<h3>公投次周与街头尾声</h3>";
   if (rv) {
     html += line(
       finalOptions[c.final],
@@ -833,7 +833,7 @@ export function renderYearbookEpilogueSection(
   } else if (ev.isLegacySave) {
     html += "<p>旧版存档未含完整家庭经历记录，继续保留现行结局。</p>";
   } else {
-    html += "<p>本局未触发特定街头尾声，公投次日沿用普通街景。</p>";
+    html += "<p>本局未触发特定街头尾声，公投次周沿用普通街景。</p>";
   }
   return html;
 }

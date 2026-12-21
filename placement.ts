@@ -286,7 +286,7 @@ export function evaluateStandardLotOption(
       const guarded = adj.filter((j) => !!site(j));
       if (guarded.length) {
         goodTokens.push("防洪");
-        details.push("第 10 天护邻地块防洪");
+        details.push("第 10 周护邻地块防洪");
         for (const gIdx of guarded) links.push([local, gIdx % 12, LINK_POWER]);
       }
     }

@@ -249,11 +249,11 @@ async function main() {
     assert.match(prolIntroText, /老周/);
     assert.match(prolIntroText, /阿棠/);
     assert.match(prolIntroText, /无人码头/);
-    const prolBannerOk = await p.evaluate(() => {
-      const img = document.querySelector("dialog .story-banner");
-      return Boolean(img && img.complete && img.naturalWidth > 0);
+    const prolBannerInfo = await p.evaluate(() => {
+      const img = document.querySelector("dialog .story-banner.intro-hero");
+      return img ? { complete: img.complete, w: img.naturalWidth, h: img.naturalHeight } : null;
     });
-    assert.ok(prolBannerOk, "Prologue intro story banner failed to decode");
+    assert.deepEqual(prolBannerInfo, { complete: true, w: 960, h: 600 }, `Unexpected intro hero banner: ${JSON.stringify(prolBannerInfo)}`);
     await p.locator('[data-id="playWelcome"]').click();
     await settleFrames(p, 140);
     assert.match(await p.locator('[data-id="playWelcome"]').innerText(), /⏹ 停止背景口述/);
@@ -315,7 +315,7 @@ async function main() {
     await settleFrames(p, 240);
     const introText = await p.locator("dialog").innerText();
     assert.match(introText, /出任临湾市执政官 · 主线简报/);
-    assert.match(introText, /二十日委托/);
+    assert.match(introText, /二十周委托/);
     assert.match(introText, /《摇篮协议》/);
     // Verify Standard Game intro welcome voice play -> close cutoff -> mute cutoff
     await p.locator('[data-cmd="playWelcome"]').click();
@@ -461,14 +461,14 @@ W = pad * 2 + cw * 2 + gap
 H = hdr_h + pad + (lbl_h + ch + gap) * 2
 im = Image.new("RGB", (W, H), (14, 24, 32))
 dr = ImageDraw.Draw(im)
-dr.text((pad, 18), "《潮汐：临湾港》1.8.0-x1.28 · 纯净主菜单与新游戏故事背景简报验收图", fill=(243, 235, 221), font=fnt(27, True))
-dr.text((pad, 56), "隐藏航程目录与首页口述条 · 点击新游戏弹出故事背景与口述字幕 · 序章引导条内置听背景 · 标准局执政简报", fill=(158, 198, 206), font=fnt(17))
+dr.text((pad, 18), "《潮汐：临湾港》1.8.0-x1.29 · Retina 开场插画与周制时间尺度验收图", fill=(243, 235, 221), font=fnt(27, True))
+dr.text((pad, 56), "02.png 压制 960×600 高清开场主图 · 六周序章 / 二十周标准局 · 重录百炼「二十周后」背景口述", fill=(158, 198, 206), font=fnt(17))
 
 panels = [
     ("p1-home-brief.png", "1. 纯净极简主菜单（零背景冗余，实景海港完全敞开）"),
-    ("p2-world-guide.png", "2. 点击新游戏后弹出：故事背景、插画与实时口述字幕"),
-    ("p3-prologue-coach.png", "3. 六天序章 · 引导条内置「听背景」与实时字幕"),
-    ("p4-standard-coach.png", "4. 二十日标准局 · 左栏非遮挡执政引导（全部 12 针零遮挡）"),
+    ("p2-world-guide.png", "2. 新游戏故事背景 · 960×600 兔子包高清主图与实时口述"),
+    ("p3-prologue-coach.png", "3. 六周序章 · 引导条内置「听背景」与实时字幕"),
+    ("p4-standard-coach.png", "4. 二十周标准局 · 左栏非遮挡执政引导（全部 12 针零遮挡）"),
 ]
 for idx, (fn, title) in enumerate(panels):
     r, c = idx // 2, idx % 2

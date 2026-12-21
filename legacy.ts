@@ -122,20 +122,20 @@ export function inheritanceSpec(
     return {
       title: "公开船体总图与合作社试航规约",
       giftSummary: "开局即建旧港 #7 工坊，带 1 份公开船图（科研+1 / 自主+2 / 工资+1）",
-      obligationSummary: "每日合作社维护费 −3；继承期内不可签署集中独家调度",
+      obligationSummary: "每周合作社维护费 −3；继承期内不可签署集中独家调度",
     };
   }
   if (kind === "treaty") {
     return {
       title: `${cityName}长约与互通月票备忘录`,
       giftSummary: `开局带入${cityName}普通合约，获预付贸易款 +35（起始资金 335）`,
-      obligationSummary: `第 7 天前不可退约（立《迁移与退出》除外），须承担合约日费与自主权 −6`,
+      obligationSummary: `第 7 周前不可退约（立《迁移与退出》除外），须承担合约周费与自主权 −6`,
     };
   }
   return {
     title: "老周与小满的维修栈桥班底",
     giftSummary: "开局保留 6 个熟练技工岗位，基础电网效率 +2（有算力站运行净 +1），老周自带技能",
-    obligationSummary: "每日支付带薪轮岗与夜校津贴 −4",
+    obligationSummary: "每周支付带薪轮岗与夜校津贴 −4",
   };
 }
 
@@ -253,7 +253,7 @@ export function renderIntroLegacySection(
     `<p>${fromLabel}</p>` +
     (inh
       ? `<blockquote><strong>当前已带入：${inh.title}</strong>赠予：${inh.giftSummary}<br>义务：${inh.obligationSummary}</blockquote>`
-      : `<p>当前为空白新档。你可在第 1 天动工前选择一份传承，或直接以空白新档独立开局。</p>`) +
+      : `<p>当前为空白新档。你可在第 1 周动工前选择一份传承，或直接以空白新档独立开局。</p>`) +
     `<div class="legacy-choices">` +
     INHERITANCE_ORDER.map((kind, idx) => {
       const spec = inheritanceSpec(kind, treatyCity);

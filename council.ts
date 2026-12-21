@@ -96,7 +96,7 @@ export function review(c: City, r: Conditions) {
       v.rest = 2;
       change(
         needs[i] ? 0 : 8,
-        title + " · " + petitions[i].strike + "，明日复工",
+        title + " · " + petitions[i].strike + "，下周复工",
       );
     } else if (prior.due) {
       if (!needs[i]) {
@@ -113,11 +113,11 @@ export function review(c: City, r: Conditions) {
         else change(-10, title + "的请愿到期");
         v.strike = v.trust <= 45 && c.day < 20;
         v.rest = v.strike ? 0 : 2;
-        v.news += v.strike ? " · 明日" + petitions[i].strike : " · 暂缓行动";
+        v.news += v.strike ? " · 下周" + petitions[i].strike : " · 暂缓行动";
       } else change(-4, title + "等待答复");
     } else if (needs[i] && !prior.rest && c.day <= 17) {
       v.due = c.day + 2;
-      change(-6, title + "发起请愿 · 第 " + v.due + " 天截止");
+      change(-6, title + "发起请愿 · 第 \" + v.due + \" 周截止");
     } else if (!needs[i] && v.trust < 60) v.trust++;
     return v;
   });

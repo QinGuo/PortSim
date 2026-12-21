@@ -36,23 +36,23 @@ export function hearing(c: City, done: boolean) {
             : i === 2 && choice === 1
               ? " · 装运 " + r.cargo + " → " + next.cargo + " 批"
               : "";
-        return `<button data-cmd="respond${id}" ${active ? "disabled" : ""}>${active ? "已实施 · " : ""}${label}<small>日收支 ${signed(r.budget)} → ${signed(next.budget)} · ${effect ? "可撤回请愿" : "诉求仍未满足"}${impact}</small></button>`;
+        return `<button data-cmd="respond${id}" ${active ? "disabled" : ""}>${active ? "已实施 · " : ""}${label}<small>周收支 ${signed(r.budget)} → ${signed(next.budget)} · ${effect ? "可撤回请愿" : "诉求仍未满足"}${impact}</small></button>`;
       };
       const status = v.strike
-        ? "今日行动"
+        ? "本周行动"
         : v.due === c.day
-          ? "今天截止"
-          : "第 " + v.due + " 天截止";
+          ? "本周截止"
+          : "第 \" + v.due + \" 周截止";
       return `<article class="case"><div class="case-title"><span class="case-who">${avatarImg(PETITION_AVATARS[i] ?? "zhou", "avatar avatar-sm")}<b>${p.name} · ${p.title}</b></span><span>${status}</span></div>
  <p>“${p.request}”</p><p>${p.other}</p>
  ${
    v.strike
-     ? `<strong>${p.strike}，明日复工。</strong>`
-     : `<p>撤回条件 · ${p.condition}</p><strong>日终预计 · ${result.news}</strong>
- ${reply(0, p.answer + (p.fee ? " · 每日 " + p.fee : ""))}
- ${i === 1 ? reply(1, "全民分红 · 每日 18") : i === 2 ? reply(1, "收回调度权至 L2") : ""}
+     ? `<strong>${p.strike}，下周复工。</strong>`
+     : `<p>撤回条件 · ${p.condition}</p><strong>周结预计 · ${result.news}</strong>
+ ${reply(0, p.answer + (p.fee ? " · 每周 " + p.fee : ""))}
+ ${i === 1 ? reply(1, "全民分红 · 每周 18") : i === 2 ? reply(1, "收回调度权至 L2") : ""}
  ${needs[i] ? `<button class="deny" data-cmd="respond${10 * i + 2}">${c.refused?.includes(i) ? "撤回驳回决定" : "驳回请愿 · 信任 −15"}</button>` : ""}
- <small>逾期或驳回后信任不高于 45，次日${p.strike}。</small>`
+ <small>逾期或驳回后信任不高于 45，下周${p.strike}。</small>`
  }
  </article>`;
     })
@@ -64,10 +64,10 @@ export function hearing(c: City, done: boolean) {
       return `<div class="civic-row"><b>${factions[i === 3 ? 5 : i]}</b><span>${v.trust}${next.trust !== v.trust ? " → " + next.trust : ""}</span><span>${signed(a)} 点</span></div>`;
     })
     .join("");
-  return `<div class="civic">${parts ? "<p>方案可改，日终按实际政策和营业情况认定。</p>" : ""}${parts || (done ? "" : "<p>目前没有待处理的请愿。若撤班后未转岗、营业不足四家且无全民分红，或 AI 达到 L3 且缺少独立审计，市民可在日终发起请愿。</p>")}
- <h3>市民对市政厅的信任</h3><div class="civic-row"><span>群体</span><span>${done ? "最终" : "当前 → 日终"}</span><span>托管意愿修正</span></div>${rows}
+  return `<div class="civic">${parts ? "<p>方案可改，周结按实际政策和营业情况认定。</p>" : ""}${parts || (done ? "" : "<p>目前没有待处理的请愿。若撤班后未转岗、营业不足四家且无全民分红，或 AI 达到 L3 且缺少独立审计，市民可在周结发起请愿。</p>")}
+ <h3>市民对市政厅的信任</h3><div class="civic-row"><span>群体</span><span>${done ? "最终" : "当前 → 周结"}</span><span>托管意愿修正</span></div>${rows}
  <p>信任从 60 开始。信任越低，越倾向把城市交给 AI。修正只作用于对应群体，各群体仍等权计票。</p>
- ${done ? "" : '<p>听证选择直接调整法典或委托，按日终实际状态结算。可在结束今天前修改。</p><button data-cmd="laws">调整法典</button><button data-cmd="dispatch">调整 AI 委托</button>'}
+ ${done ? "" : '<p>听证选择直接调整法典或委托，按周结实际状态结算。可在结束本周前修改。</p><button data-cmd="laws">调整法典</button><button data-cmd="dispatch">调整 AI 委托</button>'}
  ${done ? '<button data-cmd="log">回看年鉴中的请愿记录</button>' : ""}
  <button data-cmd="people">查看三户人家</button></div>`;
 }

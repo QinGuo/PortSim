@@ -138,8 +138,8 @@ export function projectFamilies(c: City, r: Economy): Account[] {
     }
     if (c.log.at(-1)?.voices?.[i].strike) {
       note = [
-        "老周和工友举起旧工牌，在码头等一份转岗名单。今天少运了 3 批货。",
-        "阿棠把蒸笼收进店里，和街坊一起罢市。今天只付房租和生活费。",
+        "老周和工友举起旧工牌，在码头等一份转岗名单。本周少运了 3 批货。",
+        "阿棠把蒸笼收进店里，和街坊一起罢市。本周只付房租和生活费。",
         "林岚把复核申请递到市政厅。工程师暂停科研，电网照常值守。",
       ][i];
       if (i === 1) {
@@ -158,14 +158,14 @@ export function projectFamilies(c: City, r: Economy): Account[] {
       if (i === 0) {
         if (f.route === "quota") {
           if (locked.includes(households[0].name)) {
-            note += ` 暂住${temporary}，本地节点随租约走，今日暂失社区算力配额。`;
+            note += ` 暂住${temporary}，本地节点随租约走，本周暂失社区算力配额。`;
           } else {
             wage += 2;
             note += " 申领到社区算力配额，额外接了 2 份本地测绘小单。";
           }
         } else if (f.route === "apprentice") {
           wage += 2;
-          note += " 带学徒在旧港船坞试制船体，明日去船坞验收。";
+          note += " 带学徒在旧港船坞试制船体，下周去船坞验收。";
         } else if (f.coopGrants > 0) {
           wage += f.coopGrants;
           note += " 船体图纸交由合作社共有，本地修船分成入账。";
@@ -183,7 +183,7 @@ export function projectFamilies(c: City, r: Economy): Account[] {
       } else if (i === 1 && c.inheritance.kind === "blueprint") {
         note += " 公开船体总图挂上了旧港工坊墙面，合作社街坊早起前来对图。";
       } else if (i === 2 && c.inheritance.kind === "treaty") {
-        note += " 林岚把上一季续签的跨城长约备忘录压在调度台玻璃下，盯紧第 7 天锁定期。";
+        note += " 林岚把上一季续签的跨城长约备忘录压在调度台玻璃下，盯紧第 7 周锁定期。";
       }
     }
     const dividend = c.laws[1] ? 6 : 0,

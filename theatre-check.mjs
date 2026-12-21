@@ -93,10 +93,10 @@ async function main() {
       await p.locator('[data-cmd="next"]').click();
       await settleFrames(p, 220);
       const repTxt = await p.locator("dialog").innerText();
-      assert.match(repTxt, /昨日 · 未建设/);
+      assert.match(repTxt, /上周 · 未建设/);
       assert.match(repTxt, /公投托管风向/);
       assert.match(repTxt, /夜班与岗位变局/);
-      assert.match(repTxt, /昨日家庭结余/);
+      assert.match(repTxt, /上周家庭结余/);
       assert.match(repTxt, /去街上看这一幕/);
       await p.screenshot({ path: path.join(OUT, "p1-compact-report.png") });
       console.log("[Compact Report] PASS: mandate bar, custody drift & night-shift spotlight");
@@ -122,7 +122,7 @@ async function main() {
       await p.locator('[data-cmd="laws"]').click();
       await settleFrames(p, 140);
       const lawBefore = await p.locator(".policy-preview .custody-inline-tip").innerText();
-      assert.match(lawBefore, /今日托管意愿/);
+      assert.match(lawBefore, /本周托管意愿/);
       await p.locator('[data-cmd="law1"]').click(); // 全民分红
       await p.locator('[data-cmd="law8"]').click(); // 迁移与退出
       await settleFrames(p, 140);
