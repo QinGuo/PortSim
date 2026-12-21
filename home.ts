@@ -1,4 +1,4 @@
-import { freshHref, renderHomeBriefing, tutorialHref } from "./tutorial.ts";
+import { freshHref, newGameHref } from "./tutorial.ts";
 
 export interface VoyageInfo {
   mode: number;
@@ -231,8 +231,8 @@ export function renderHomeHeader(muted: boolean): string {
 export function renderHomeScreen(
   storage: Storage | null | undefined =
     typeof localStorage !== "undefined" ? localStorage : null,
-  activeVoiceId = -1,
-  voiceProgress = 0,
+  _activeVoiceId = -1,
+  _voiceProgress = 0,
 ): string {
   const { items, continueVoyage } = inspectVoyages(storage);
   const hasAnySave = items.some((v) => v.hasSave);
@@ -245,12 +245,12 @@ export function renderHomeScreen(
     : "";
 
   const newGameHtml = !hasAnySave
-    ? `<a class="home-menu-btn primary" data-home-new data-home-tutorial="1" href="${tutorialHref(-1)}">` +
-      `<span class="home-menu-main"><b>▶ 新游戏</b><small>从 5 分钟序章开始 · 边玩边上手</small></span>` +
+    ? `<a class="home-menu-btn primary" data-home-new data-home-tutorial="1" href="${newGameHref(-1)}">` +
+      `<span class="home-menu-main"><b>▶ 新游戏</b><small>故事背景与 5 分钟序章引导</small></span>` +
       `<em class="home-menu-arrow">›</em>` +
       `</a>`
     : `<button type="button" class="home-menu-btn${!continueVoyage ? " primary" : ""}" data-id="newGame" data-home-new data-home-tutorial="1">` +
-      `<span class="home-menu-main"><b>${!continueVoyage ? "▶ 新游戏" : "✦ 新游戏"}</b><small>重新开始序章或二十日主线</small></span>` +
+      `<span class="home-menu-main"><b>${!continueVoyage ? "▶ 新游戏" : "✦ 新游戏"}</b><small>故事背景 · 重新开始序章或主线</small></span>` +
       `<em class="home-menu-arrow">›</em>` +
       `</button>`;
 
@@ -259,7 +259,6 @@ export function renderHomeScreen(
     `<div class="home-hero">` +
     `<h2>把城市交给机器之前，先去街上看一眼</h2>` +
     `</div>` +
-    renderHomeBriefing(undefined, undefined, activeVoiceId, voiceProgress) +
     `<nav class="home-menu" aria-label="主菜单">` +
     continueHtml +
     newGameHtml +
@@ -268,7 +267,7 @@ export function renderHomeScreen(
     `<em class="home-menu-arrow">›</em>` +
     `</button>` +
     `<button type="button" class="home-menu-btn" data-home-act="guide">` +
-    `<span class="home-menu-main"><b>📖 玩法指南</b><small>三句话看懂目标与市民公投</small></span>` +
+    `<span class="home-menu-main"><b>📖 玩法指南</b><small>世界观 · 规则图解 · 街坊原声</small></span>` +
     `<em class="home-menu-arrow">›</em>` +
     `</button>` +
     `</nav>` +

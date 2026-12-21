@@ -1267,6 +1267,23 @@ main.home .homeBrand small {
   opacity: 0.65;
   flex-shrink: 0;
 }
+.intro-story {
+  background: #fff9eb;
+  border: 1px solid #ead8b1;
+  border-left: 3.5px solid #e09532;
+  border-radius: 11px;
+  padding: 9px 12px;
+  margin: 8px 0;
+}
+.intro-story p {
+  margin: 0;
+  font-size: 12.8px;
+  line-height: 1.5;
+  color: #26444e;
+}
+.intro-story p + p {
+  margin-top: 5px;
+}
 .home-oral-row {
   gap: 8px;
 }

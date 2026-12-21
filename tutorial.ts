@@ -80,6 +80,21 @@ export function tutorialHref(
   return leaf || "./";
 }
 
+export function newGameHref(
+  targetMode: number,
+  search: string = typeof location !== "undefined" ? location.search : "",
+  pathname: string = typeof location !== "undefined" ? location.pathname : "",
+): string {
+  const q = new URLSearchParams(search);
+  q.set("mode", String(targetMode));
+  q.set("guide", "1");
+  q.set("intro", "1");
+  const qs = q.toString();
+  if (qs) return "?" + qs;
+  const leaf = pathname.split("/").pop();
+  return leaf || "./";
+}
+
 export function freshHref(
   targetMode: number,
   search: string = typeof location !== "undefined" ? location.search : "",
@@ -130,6 +145,37 @@ export function renderHomeBriefing(
   );
 }
 
+function renderIntroStoryLead(): string {
+  return (
+    `<div class="intro-story">` +
+    `<p>清晨五点半，码头工人<b>老周</b>刚下夜班，在<b>阿棠</b>亮灯的早餐铺前买热包子。外城算力与<b>无人码头</b>即将进驻——货运效率会翻倍，但夜班将被撤掉，整条早餐街的灯火也可能随之熄灭。</p>` +
+    `<p><b>你出任临湾港执政官</b>：在引入算力扩建海港的同时，守住街坊的生计与烟火。</p>` +
+    `</div>`
+  );
+}
+
+export function renderPrologueIntroBriefing(
+  target = 82,
+  activeVoiceId = -1,
+  voiceProgress = 0,
+): string {
+  const active = activeVoiceId === WELCOME_VOICE_ID;
+  return (
+    `<small>潮汐：临湾港　/　序章简报</small>` +
+    `<h2 class="guide-title" tabindex="-1" autofocus>出任临湾港执政官 · 故事背景</h2>` +
+    `<img class="story-banner" src="${BANNERS.event0_ferry}" alt="临湾港清晨渡口与码头" decoding="async">` +
+    renderIntroStoryLead() +
+    `<div class="oral-story-card">` +
+    renderWelcomeVoiceButton("id", activeVoiceId) +
+    renderOralLiveStrip(active, voiceProgress, true) +
+    `</div>` +
+    `<div class="intro-mandate">` +
+    `<div><b>🎯 六日委托</b><span>累计装运 ≥ ${target} 批，且第 6 天留住 ≥ 3 家亮灯的早餐铺</span></div>` +
+    `<div><b>👆 上手方式</b><span>每天最多建 1 座设施，日结前随时可全额撤销</span></div>` +
+    `</div>`
+  );
+}
+
 export function renderStandardIntroBriefing(
   activeVoiceId = -1,
   voiceProgress = 0,
@@ -137,6 +183,7 @@ export function renderStandardIntroBriefing(
   const active = activeVoiceId === WELCOME_VOICE_ID;
   return (
     `<img class="story-banner" src="${BANNERS.event0_ferry}" alt="临湾港清晨渡口与码头" decoding="async">` +
+    renderIntroStoryLead() +
     `<div class="oral-story-card">` +
     renderWelcomeVoiceButton("cmd", activeVoiceId) +
     renderOralLiveStrip(active, voiceProgress, true) +

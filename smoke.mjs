@@ -29,6 +29,9 @@ try {
   assert.match(homeText, /选择模式/);
   assert.doesNotMatch(homeText, /航程目录/);
   await p.locator("[data-home-new]").click();
+  await p.locator("dialog[open]").waitFor({ state: "visible" });
+  assert.match(await p.locator("dialog").innerText(), /故事背景/);
+  await p.locator('dialog[open] [data-id="close"]').click();
   await p.locator('[data-id="suggest"]').waitFor({ state: "visible" });
   const click = (id) => p.locator('[data-id="' + id + '"]').click();
   const take = async (i) => {

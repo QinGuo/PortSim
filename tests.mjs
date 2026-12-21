@@ -1869,8 +1869,10 @@ import {
   computeStandardCoachStep,
   freshHref,
   isTutorialSkipped,
+  newGameHref,
   renderCoachCard,
   renderHomeBriefing,
+  renderPrologueIntroBriefing,
   renderStandardIntroBriefing,
   renderWorldGuideModal,
   setTutorialSkipped,
@@ -1883,7 +1885,7 @@ import {
   renderNewGameModal,
 } from "./home.ts";
 
-test("首页极简主菜单隐藏航程目录，按存档智能切换继续旅程/新游戏，freshHref 保留调试参数", () => {
+test("首页极简主菜单隐藏航程目录与口述条，点击新游戏后进入故事背景简报，freshHref 保留调试参数", () => {
   const hdr = renderHomeHeader(false);
   assert.doesNotMatch(hdr, /航程目录/);
   assert.doesNotMatch(hdr, /data-id="modes"/);
@@ -1898,17 +1900,41 @@ test("首页极简主菜单隐藏航程目录，按存档智能切换继续旅�
   assert.doesNotMatch(brief, /class="home-steps"/);
   assert.doesNotMatch(brief, /class="home-tutorial-cta"/);
 
-  // Fresh player: clean 4-item vertical main menu with direct 1-click 新游戏 -> prologue
+  // Fresh player: pure 4-item vertical main menu with zero inline story box; 新游戏 -> ?mode=-1&guide=1&intro=1
   const freshHome = renderHomeScreen(makeMemoryStorage());
   assert.doesNotMatch(freshHome, /航程目录/);
+  assert.doesNotMatch(freshHome, /home-brief/);
+  assert.doesNotMatch(freshHome, /storyVoice/);
   assert.doesNotMatch(freshHome, /data-home-continue/);
   assert.equal((freshHome.match(/data-home-new/g) ?? []).length, 1);
   assert.equal((freshHome.match(/data-home-tutorial="1"/g) ?? []).length, 1);
-  assert.match(freshHome, /<a class="home-menu-btn primary" data-home-new data-home-tutorial="1"/);
+  assert.match(freshHome, /<a class="home-menu-btn primary" data-home-new data-home-tutorial="1" href="\?mode=-1&guide=1&intro=1"/);
   assert.equal((freshHome.match(/data-id="modes"/g) ?? []).length, 1);
   assert.match(freshHome, /选择模式/);
   assert.equal((freshHome.match(/data-home-act="guide"/g) ?? []).length, 1);
   assert.match(freshHome, /玩法指南/);
+
+  // Story background briefings shown right after starting a new game (both Prologue & Standard)
+  const prolIntro = renderPrologueIntroBriefing(82, WELCOME_VOICE_ID, 0.2);
+  assert.match(prolIntro, /class="story-banner"/);
+  assert.match(prolIntro, /class="intro-story"/);
+  assert.match(prolIntro, /老周/);
+  assert.match(prolIntro, /阿棠/);
+  assert.match(prolIntro, /无人码头/);
+  assert.match(prolIntro, /临湾港执政官/);
+  assert.match(prolIntro, /data-id="playWelcome"/);
+  assert.match(prolIntro, /data-oral-sub/);
+  assert.match(prolIntro, /class="intro-mandate"/);
+  assert.match(prolIntro, /82 批/);
+
+  const stdIntroLead = renderStandardIntroBriefing();
+  assert.match(stdIntroLead, /class="intro-story"/);
+  assert.match(stdIntroLead, /临湾港执政官/);
+  assert.match(stdIntroLead, /data-cmd="playWelcome"/);
+  assert.equal(
+    newGameHref(-1, "?shop=fail", "/dist/index.html"),
+    "?shop=fail&mode=-1&guide=1&intro=1",
+  );
 
   // Returning player: 继续旅程 promoted to top primary CTA, 新游戏 switches to modal trigger
   const savedHome = renderHomeScreen(

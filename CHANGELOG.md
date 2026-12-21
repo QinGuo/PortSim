@@ -1,5 +1,21 @@
 # 版本记录（CHANGELOG）
 
+## [未发布 / 1.8.0-x1.28] - 2026-12-21
+
+### 体验优化（纯净主菜单 + 开始新游戏后介绍背景）
+- **首页进一步纯化（`home.ts`）**：移除 `#homeScreen` 内联口述框 `.home-brief`，首页仅保留标题、意境句、经典主菜单按钮栈（`继续旅程` / `新游戏` / `选择模式` / `玩法指南`）及底部 `海湾漫游` / `昼夜与画质`。
+- **新游戏故事背景简报（`tutorial.ts` / `main.ts` / `style.css`）**：
+  - 新增 `newGameHref`（`?mode=-1&guide=1&intro=1`）与 `renderPrologueIntroBriefing`，为六天序章与二十日标准局共用精炼的两段式背景导语 `.intro-story`（老周、阿棠、无人码头与执政官使命）。
+  - 点击 **`▶ 新游戏`** 或从「开始新游戏」二选一弹窗进入时，立即弹出 **`出任临湾港执政官 · 故事背景`**（渡口插画、背景导语、一键林岚口述 `28.7s` + 实时字幕与折叠文字稿、目标卡与 **`开始第 1 天 ›`**）；序章暂停菜单同步新增 **`📖 重看故事背景`**。
+
+### 验收与性能
+- 同步更新 `tests.mjs`、`tutorial-check.mjs`、`smoke.mjs` 及 `shop-check.mjs`。
+- `npm test` **92/92 PASS**（`0.30 s`）；`npm run build` **PASS**（`dist/index.html` **`2,949,799 B`** / gzip **`1,235,456 B`**，Vite `1,237.70 kB`，SHA-256 `ef8150080ea5e213f82d91f3bca83be01e5d3d7ae0725c139b5f73a17de0a6f5`；`PortSim-1.8.0.zip` **`1,235,597 B`**，SHA-256 `470ddbcdb46edd2f49139129d9c3327151cac0c6b9227287d3810767eb6b5a6e`）。
+- Radeon 780M 实机回归：`home-check` / `tutorial-check` / `standard` / `smoke` / `shop-check` / `placement-check` / `bubbles-check` / `theatre-check` / `shutdown-check` / `forensic-voice-check` / `foundry-treaty-check` / `finale-check` / `districts` **13/13 全绿**。
+- 9 机位 SxS 对照：**全部 8 个三维机位 `changed_pct: 0.0`、`luma_diff: 0.0`**（仅 `ui-portrait` `88.82%` 体现纯净主菜单）。
+
+---
+
 ## [未发布 / 1.8.0-x1.27] - 2026-12-21
 
 ### 界面重塑（经典极简主菜单：隐藏 `航程目录`，仅保留 `继续旅程 / 新游戏 / 选择模式 / 玩法指南`）

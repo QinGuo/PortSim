@@ -30,6 +30,7 @@ import {
   computePrologueCoachStep,
   isTutorialSkipped,
   renderCoachCard,
+  renderPrologueIntroBriefing,
   renderWorldGuideModal,
   setTutorialSkipped,
 } from "./tutorial.ts";
@@ -53,17 +54,19 @@ const mode = hasModeParam ? Number(params.get("mode")) : -1;
 const isGovMode = Number.isInteger(mode) && mode >= 0 && mode <= 4;
 const wantGuide = params.get("guide") === "1";
 const wantFresh = params.get("fresh") === "1";
+const wantIntro = params.get("intro") === "1";
 if (wantGuide) {
   setTutorialSkipped(isGovMode ? "standard" : "prologue", false);
 }
 if (
-  (wantGuide || wantFresh) &&
+  (wantGuide || wantFresh || wantIntro) &&
   typeof globalThis.history !== "undefined" &&
   globalThis.history.replaceState
 ) {
   const clean = new URLSearchParams(location.search);
   clean.delete("guide");
   clean.delete("fresh");
+  clean.delete("intro");
   const qs = clean.toString();
   globalThis.history.replaceState(
     null,
@@ -107,7 +110,8 @@ let previous = "";
 let erected = -1000;
 let sel = -1,
   kind = 0,
-  menu = "";
+  menu =
+    !isHome && !isGovMode && !rival && (wantIntro || wantFresh) ? "intro" : "";
 const sound = createAudio();
 sound.setMuted(mute);
 function beep(
@@ -151,7 +155,7 @@ function render() {
                 sound.voiceProgress(),
               ) + btn("close", "返回主菜单", "dark")
             : "";
-    const wasOpen = modal.open && menu === "worldGuide";
+    const wasOpen = modal.open && (menu === "worldGuide" || menu === "intro");
     const prevScroll = modal.scrollTop;
     const modesOpen =
       wasOpen &&
@@ -282,6 +286,15 @@ function render() {
   else if (s.day === 3 && s.tech < 0) menu = "tech";
   let html = "";
   if (menu === "modes") html = modeMenu() + close();
+  if (menu === "intro")
+    html =
+      renderPrologueIntroBriefing(
+        target,
+        sound.activeVoiceId(),
+        sound.voiceProgress(),
+      ) +
+      btn("close", "开始第 1 天 ›", "primary") +
+      btn("worldGuide", "📖 查看规则与指标图解");
   if (menu === "worldGuide")
     html =
       renderWorldGuideModal(
@@ -333,6 +346,7 @@ function render() {
       (saved ? "进度已保存在当前浏览器。" : "当前无法保存。") +
       "</p>" +
       close() +
+      btn("intro", "📖 重看故事背景") +
       btn("worldGuide", "📖 背景故事与新手指南") +
       (isTutorialSkipped("prologue")
         ? btn("restartTutorial", "🎓 重新开启步骤引导")
@@ -390,7 +404,7 @@ function render() {
     else draw();
     html = `<img class="harborCard" alt="临湾港六日战报" src="${report(canvas, s, target)}"><p>长按图片保存，或点下方下载。</p><div class="row">${btn("download", "下载战报", "primary")}${location.protocol.startsWith("http") ? btn("invite", "复制挑战链接", "dark") : ""}</div><input aria-label="挑战链接" readonly hidden>${btn("close", "返回结局")}`;
   }
-  const wasOpen = modal.open && menu === "worldGuide";
+  const wasOpen = modal.open && (menu === "worldGuide" || menu === "intro");
   const prevScroll = modal.scrollTop;
   const modesOpen =
     wasOpen &&
@@ -514,7 +528,7 @@ document.onclick = (e) => {
     }
     return;
   }
-  if (["card", "pause", "manage", "log", "restart", "modes", "worldGuide", "newGame"].includes(id)) {
+  if (["card", "pause", "manage", "log", "restart", "modes", "worldGuide", "newGame", "intro"].includes(id)) {
     sound.stopVoice();
     beep("click");
     menu = id;

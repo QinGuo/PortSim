@@ -125,21 +125,13 @@ async function main() {
     await settleFrames(p, 260);
     assert.equal(await p.locator('header [data-id="modes"]').count(), 0);
     assert.doesNotMatch(await p.locator("header").innerText(), /航程目录/);
+    assert.equal(await p.locator("#homeScreen .home-brief").count(), 0);
+    assert.equal(await p.locator('[data-home-act="storyVoice"]').count(), 0);
     assert.equal(await p.locator('[data-home-new][data-home-tutorial="1"]').count(), 1);
     assert.equal(await p.locator('#homeScreen [data-id="modes"]').count(), 1);
     assert.equal(await p.locator('#homeScreen [data-home-act="guide"]').count(), 1);
-    assert.equal(await p.locator('[data-home-act="storyVoice"]').count(), 1);
-    // Test one-tap oral story narration directly on Home Screen + live subtitle
-    await p.locator('[data-home-act="storyVoice"]').click();
-    await settleFrames(p, 160);
-    assert.match(await p.locator('[data-home-act="storyVoice"]').innerText(), /⏹ 停止背景口述/);
-    assert.match(await p.locator("#homeScreen [data-oral-sub]").innerText(), /清晨五点半/);
     await p.screenshot({ path: path.join(OUT, "p1-home-brief.png") });
-    await p.locator('[data-home-act="storyVoice"]').click();
-    await settleFrames(p, 120);
-    assert.match(await p.locator('[data-home-act="storyVoice"]').innerText(), /🔊 听林岚口述故事背景/);
-    assert.equal(await p.locator("#homeScreen [data-oral-sub]").count(), 0);
-    console.log("[Home Briefing + Oral Story] PASS: role, one-tap narration, live subtitle & tutorial CTA unique");
+    console.log("[Pure Main Menu] PASS: 航程目录 & inline story hidden, pure 4-button menu");
 
     // Open Worldbuilding & Illustrated Guide Modal
     await p.locator('[data-home-act="guide"]').click();
@@ -246,8 +238,28 @@ async function main() {
     assert.match(await p.locator('[data-id="playCast2"]').innerText(), /▶ 听林岚自述/);
     console.log(`[World Guide Modal + 4 Voices + Modes] PASS: ${guideImg.length} images, ${deskHeadings} 1-line headings, scrollTop=0, audio=${JSON.stringify(audioStats)}`);
 
-    // Launch Guided 6-Day Prologue directly from guide modal
-    await p.locator('[data-guide-start="-1"]').click();
+    // Close guide modal, click ▶ 新游戏 on Home Screen, and verify Story Background Intro modal
+    await p.locator('[data-id="close"]').click();
+    await p.locator("#homeScreen").waitFor({ state: "visible" });
+    await p.locator("[data-home-new]").click();
+    await p.locator("dialog[open]").waitFor({ state: "visible" });
+    await settleFrames(p, 240);
+    const prolIntroText = await p.locator("dialog").innerText();
+    assert.match(prolIntroText, /出任临湾港执政官 · 故事背景/);
+    assert.match(prolIntroText, /老周/);
+    assert.match(prolIntroText, /阿棠/);
+    assert.match(prolIntroText, /无人码头/);
+    const prolBannerOk = await p.evaluate(() => {
+      const img = document.querySelector("dialog .story-banner");
+      return Boolean(img && img.complete && img.naturalWidth > 0);
+    });
+    assert.ok(prolBannerOk, "Prologue intro story banner failed to decode");
+    await p.locator('[data-id="playWelcome"]').click();
+    await settleFrames(p, 140);
+    assert.match(await p.locator('[data-id="playWelcome"]').innerText(), /⏹ 停止背景口述/);
+    assert.match(await p.locator("dialog [data-oral-sub]").innerText(), /清晨五点半/);
+    await p.screenshot({ path: path.join(OUT, "p2-world-guide.png") });
+    await p.locator('[data-id="close"]').click();
     await p.locator(".tutorial-coach").waitFor({ state: "visible" });
     await settleFrames(p, 260);
     assert.equal(await p.locator("main").getAttribute("data-coach-tile"), "6");
@@ -397,7 +409,13 @@ async function main() {
         await mp.screenshot({ path: path.join(OUT, "g4-m320-expanded.png") });
       }
 
-      await mp.locator('[data-guide-start="-1"]').click();
+      await mp.locator('[data-id="close"]').click();
+      await mp.locator("#homeScreen").waitFor({ state: "visible" });
+      await mp.locator("[data-home-new]").click();
+      await mp.locator("dialog[open]").waitFor({ state: "visible" });
+      await settleFrames(mp, 160);
+      await checkMobileOverflow(mp, `m${mw} prologue-intro`);
+      await mp.locator('[data-id="close"]').click();
       await mp.locator(".tutorial-coach").waitFor({ state: "visible" });
       await settleFrames(mp, 180);
       const pm = await checkMobileOverflow(mp, `m${mw} prologue-coach`);
@@ -443,12 +461,12 @@ W = pad * 2 + cw * 2 + gap
 H = hdr_h + pad + (lbl_h + ch + gap) * 2
 im = Image.new("RGB", (W, H), (14, 24, 32))
 dr = ImageDraw.Draw(im)
-dr.text((pad, 18), "《潮汐：临湾港》1.8.0-x1.27 · 经典极简主菜单、口述背景与低文字新手引导", fill=(243, 235, 221), font=fnt(27, True))
-dr.text((pad, 56), "隐藏航程目录 · 极简主菜单一键听背景+字幕 · 图解指南三句看懂 · 序章引导条内置口述 · 标准局执政简报", fill=(158, 198, 206), font=fnt(17))
+dr.text((pad, 18), "《潮汐：临湾港》1.8.0-x1.28 · 纯净主菜单与新游戏故事背景简报验收图", fill=(243, 235, 221), font=fnt(27, True))
+dr.text((pad, 56), "隐藏航程目录与首页口述条 · 点击新游戏弹出故事背景与口述字幕 · 序章引导条内置听背景 · 标准局执政简报", fill=(158, 198, 206), font=fnt(17))
 
 panels = [
-    ("p1-home-brief.png", "1. 极简主菜单 · 一键口述故事背景与实时分句字幕"),
-    ("p2-world-guide.png", "2. 图解指南弹窗 · 口述播放器、三句看懂与折起文字稿"),
+    ("p1-home-brief.png", "1. 纯净极简主菜单（零背景冗余，实景海港完全敞开）"),
+    ("p2-world-guide.png", "2. 点击新游戏后弹出：故事背景、插画与实时口述字幕"),
     ("p3-prologue-coach.png", "3. 六天序章 · 引导条内置「听背景」与实时字幕"),
     ("p4-standard-coach.png", "4. 二十日标准局 · 左栏非遮挡执政引导（全部 12 针零遮挡）"),
 ]
