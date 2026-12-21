@@ -1,5 +1,24 @@
 # 版本记录（CHANGELOG）
 
+## [未发布 / 1.8.0-x1.36] - 2026-12-21
+
+### AI 社会症候诊断、四大治港流派法典与实时社会形态罗盘
+- **新增纯只读模块 `sociology.ts`**：
+  - **实时「城市社会形态罗盘」（`evaluateSocialCompass` / `renderSocialCompassCard` / `renderSocialCompassInline`）**：将原本隐藏至终局结算的六大社会演化形态（`超级企业 / 共享繁荣 / 超级个体 / 自主共同体 / 科研加速 / 智能托管`）实时展示在 `市政法典`、`市长总纲`、`周报` 与 `沿街走访`，支持检测并高亮 **`本周转向 → ...`**。
+  - **实时「AI 社会症候诊断与处方」（`diagnoseAutomationSyndromes` / `renderSocialDiagnosisCard`）**：依据实时经济与治理指标诊断四大自动化社会症候（**机器替代与夜班撤岗 / 产值与民生脱节 / 算法越权与黑箱隐患 / 云端依附与退出短板**），并列出带诚实副作用的一键处方签（使用独立 `data-cmd="prescribe*"`，不重复 `law*` 选择器，零 `<img>` 保障 `portrait-check.mjs` 头像计数）。
+  - **四大现实治港流派分组法典（`LAW_SCHOOLS` / `renderGroupedLaws`）**：将 10 条平铺法典重组为 **💰 机器红利再分配 / 🛠 岗位护航与技能转型 / 🔍 算法透明与个体赋能 / 🔌 物理兜底与退出主权**，每条 `law0..9` 严格只渲染一次。
+- **接线与样式（`governor.ts` / `narrative.ts` / `theatre.ts` / `style.css`）**：
+  - 在 `市政法典`（保留 `.law-analysis-card` 紧贴 `.policy-preview` 下方）、`沿街走访`（补充六群体投票动因 `.stat-sub`）、`市民听证会`、`市长总纲` 与 `周报` 集成；点击处方签 `cmd === "prescribe"` 一键颁布法典、跳回 `市政法典` 顶部并弹出利弊分析卡。
+  - 零改动经济数学、存档键（`portsim-v1`、`portsim-city-1-*`）、3D 渲染与 14 段离线配音。
+
+### 验收与性能
+- `npm test` **`101/101 PASS`**（`0.33 s`，新增六大流派判定、`shiftingThisWeek`、四大症候诊断、`law0..9` 唯一渲染及零 `<img>`/`执政` 约束单测）。
+- `npm run build` **PASS**（`dist/index.html` **`3,592,311 B`** / gzip **`1,682,244 B`**，Vite `1,682.24 kB`，SHA-256 `91c0a927d865b9fbd9423925aa358fac9ba30032387f4b8bf654aaf263a0a7dd`；`PortSim-1.8.0.zip` **`1,684,031 B`**，SHA-256 `46d6c113e464464d2e13f5af75815c093e889c8432f94907ff7403bf40e01a0c`）。
+- Radeon 780M 实机回归：**`16/16` 全绿**（新增 `social-compass-x36-check.mjs` + `economy-clarity-x35-check` / `coach-act-voice-x34-check` / `build-coach-check` / `narrative-x32-check` / `portrait-check` / `placement-check` / `polish-x30-check` / `standard` / `smoke` / `shutdown-check` / `theatre-check` / `tutorial-check` / `shop-check` / `home-check` / `bubbles-check`）。
+- 9 机位 SxS 对照（Radeon 780M vs `.sxs/before-x1.29`）：**全部 8 个三维机位 `changed_pct: 0.0`、`mean_delta: 0.0`、`luma_diff: 0.0`**。
+
+---
+
 ## [未发布 / 1.8.0-x1.35] - 2026-12-21
 
 ### 方案 1 · 货运量词 `批 → 箱` 与「产值/拨款」「就业→留灯」因果链显性表达

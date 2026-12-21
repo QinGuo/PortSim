@@ -36,6 +36,13 @@ import {
   renderCrisisActHeader,
 } from "./narrative.ts";
 import {
+  FACTION_VOTE_DRIVERS,
+  renderGroupedLaws,
+  renderSocialCompassCard,
+  renderSocialCompassInline,
+  renderSocialDiagnosisCard,
+} from "./sociology.ts";
+import {
   pendingIssueShortTitle,
   renderCompactDailyReport,
   renderDispatchAiCustodyHint,
@@ -939,7 +946,10 @@ export function governor(
             "</div>"
           : "") +
         (lawCoach ? renderLawAnalysisCard(lawCoach.analysis) : "") +
-        acts.map((_, i) => policy(i)).join("");
+        (mode === 0
+          ? renderSocialDiagnosisCard(c, "laws") + renderSocialCompassCard(c)
+          : "") +
+        renderGroupedLaws(c, policy);
     if (page === "trade")
       html =
         mode === 0
@@ -1017,7 +1027,10 @@ export function governor(
         button("people", "返回三户人家");
     }
     if (page === "council" && mode === 0)
-      html = title(done ? "听证回顾" : "市民听证会") + hearing(c, done);
+      html =
+        title(done ? "听证回顾" : "市民听证会") +
+        (!done ? renderSocialDiagnosisCard(c, "council") : "") +
+        hearing(c, done);
     if (page === "people")
       html =
         title("沿街走访") +
@@ -1043,12 +1056,22 @@ export function governor(
           : ["老周 · 码头", "阿棠 · 早餐街", "林岚 · 电站"]
               .map((n, i) => line(n, citizen(c, i)))
               .join("")) +
+        (mode === 0
+          ? renderSocialCompassInline(c) +
+            (!done ? renderSocialDiagnosisCard(c, "people") : "")
+          : "") +
         (done
           ? "<p>各群体历周托管支持率</p>"
           : "<p>本周愿意接受永久托管的比例</p>") +
         factions
           .map((n, i) =>
-            row(n, "<b>" + (done ? t.votes : r.votes)[i] + "%</b>"),
+            row(
+              n +
+                (mode === 0
+                  ? ` <small class="stat-sub">· ${FACTION_VOTE_DRIVERS[i]}</small>`
+                  : ""),
+              "<b>" + (done ? t.votes : r.votes)[i] + "%</b>",
+            ),
           )
           .join("") +
         (done ? "" : button("ledger", "查看家庭与企业账本"));
@@ -1341,6 +1364,7 @@ export function governor(
       cmd !== "resumeAll" &&
       cmd !== "statResumeAll" &&
       cmd !== "law" &&
+      cmd !== "prescribe" &&
       cmd !== "deal" &&
       cmd !== "resolve"
     )
@@ -1632,6 +1656,26 @@ export function governor(
       } else {
         lawCoach = null;
       }
+    } else if (cmd === "prescribe") {
+      const before = structuredClone(c);
+      if (!c.laws[id]) c.laws[id] = true;
+      audio.play("stamp");
+      page = "laws";
+      if (
+        mode === 0 &&
+        !isTutorialSkipped("standard") &&
+        !isBuildCoachMuted("standard")
+      ) {
+        lawCoach = {
+          lawId: id,
+          analysis: analyzeStandardLawChoice(before, c, id),
+        };
+      } else {
+        lawCoach = null;
+      }
+      render();
+      modal.scrollTop = 0;
+      return;
     } else if (cmd === "undoLaw" && lawCoach) {
       c.laws[lawCoach.lawId] = !c.laws[lawCoach.lawId];
       lawCoach = null;

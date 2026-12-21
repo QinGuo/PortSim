@@ -65,6 +65,7 @@ tsc --noEmit --strict main.ts  ->  vite build (portsim-inline-glb + vite-plugin-
 - **`1.8.0-x1.33`（教学建造利弊与机制分析弹窗）产物**：新增 `build-coach.ts`（纯规则利弊评估、标准局 `施工预览` 速判卡片、非阻塞 `#buildAnalysisDialog` 与独立偏好键 `portsim-build-coach-v1`）；`dist/index.html` 为 **`3,493,981 B`**（gzip **`1,624,174 B`**，Vite **`1,624.17 kB`**），构建耗时 `1.39 s`。
 - **`1.8.0-x1.34`（科技/法典利弊分析 + 幕间纪录片旁白）产物**：`build-coach.ts` 扩展支持序章/主线科技突破（`.kind-tech` 桌面左上 / 窄屏顶部零针脚遮挡停靠）与主线市政法典内联卡片（`.law-analysis-card`，点击法典后 `modal.scrollTop = 0` 防 sticky 遮挡）；`tools/visual/gen_voices.py` 新增 `ACT_CLIPS`（`106` `act2_week7` `12.6 s` / `25,104 B`、`107` `act3_week14` `13.2 s` / `26,496 B`，`voices.ts` `397,598 B`），全项目合计 14 段离线 `cosyvoice-v3-flash` MP3；`dist/index.html` 为 **`3,577,147 B`**（gzip **`1,677,032 B`**，Vite **`1,677.03 kB`**），构建耗时 `1.32 s`。
 - **`1.8.0-x1.35`（方案 1：货运 `批→箱` 与产值/就业因果链显性表达）产物**：跨 17 个运行时模块将货运量词统一为 `箱`（保留非量词 `批准/批量/首批` 等），于序章主按钮、标准局底栏/预览/账本/顶栏明细/周报/三幕总纲与 `build-coach.ts` 显性呈现 `货运 → 产值/拨款` 与 `在岗就业 → 收入/消费 → 老街留灯`；零改动经济数学、存档键、3D 与 14 段音频；`dist/index.html` 为 **`3,579,681 B`**（gzip **`1,678,091 B`**，Vite **`1,678.09 kB`**），构建耗时 `1.28 s`。
+- **`1.8.0-x1.36`（AI 社会症候诊断 + 四大治港流派法典 + 实时社会形态罗盘）产物**：新增纯只读模块 `sociology.ts`，接入 `governor.ts`（`市政法典` / `沿街走访` / `听证会` / `cmd === "prescribe"`）、`narrative.ts`（`市长总纲`）与 `theatre.ts`（`周报`）；零改动模拟数学、存档键、3D 与 14 段音频；`dist/index.html` 为 **`3,592,311 B`**（gzip **`1,682,244 B`**，Vite **`1,682.24 kB`**），构建耗时 `1.27 s`。
 
 ---
 

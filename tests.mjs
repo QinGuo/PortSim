@@ -3045,4 +3045,110 @@ test("x1.35 货运箱→产值/资金 与 就业/收入→老街留灯因果链�
   assert.match(renderPrologueStatModal(ps, 3), /就业晴雨表/);
 });
 
+import {
+  LAW_SCHOOLS,
+  diagnoseAutomationSyndromes,
+  evaluateSocialCompass,
+  renderGroupedLaws,
+  renderSocialCompassCard,
+  renderSocialDiagnosisCard,
+} from "./sociology.ts";
+
+test("x1.36 AI 社会症候诊断、四大治港流派与实时社会形态罗盘完整且守恒约束", () => {
+  // 1. 4 governance law schools cover 0..9 strictly once each
+  const allLawIds = LAW_SCHOOLS.flatMap((s) => [...s.lawIds]).sort((a, b) => a - b);
+  assert.deepEqual(allLawIds, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  const cBase = newCity(0, 42);
+  const groupedHtml = renderGroupedLaws(cBase, (k) => `<button data-cmd="law${k}">L${k}</button>`);
+  for (let k = 0; k < 10; k++) {
+    const hits = groupedHtml.match(new RegExp(`data-cmd="law${k}"`, "g")) ?? [];
+    assert.equal(hits.length, 1, `Expected law${k} exactly once, got ${hits.length}`);
+  }
+
+  // 2. Social compass accurately identifies archetypes & weekly shift
+  const cCorp = newCity(0, 42);
+  cCorp.cash = 900;
+  cCorp.grid[6] = 0;
+  cCorp.grid[10] = 2;
+  cCorp.levels[0] = 8;
+  cCorp.grid[2] = 11;
+  assert.equal(evaluateSocialCompass(cCorp).primaryName, "超级企业");
+
+  const cShared = structuredClone(cCorp);
+  cShared.laws[1] = true;
+  cShared.laws[2] = true;
+  cShared.laws[3] = true;
+  assert.equal(evaluateSocialCompass(cShared).primaryName, "共享繁荣");
+
+  const cInd = newCity(0, 42);
+  cInd.grid[6] = 0;
+  cInd.grid[5] = 4;
+  cInd.grid[1] = 12;
+  cInd.levels[3] = 8;
+  assert.equal(evaluateSocialCompass(cInd).primaryName, "超级个体");
+
+  const cAuto = newCity(0, 42);
+  cAuto.grid[3] = 3;
+  cAuto.grid[15] = 3;
+  cAuto.laws[8] = true;
+  cAuto.grid[6] = 0;
+  cAuto.grid[7] = 5;
+  assert.equal(evaluateSocialCompass(cAuto).primaryName, "自主共同体");
+
+  const cCustody = newCity(0, 42);
+  cCustody.ai = 5;
+  assert.equal(evaluateSocialCompass(cCustody).primaryName, "智能托管");
+
+  // Historical Corp -> Live Shared triggers shiftingThisWeek
+  const cShift = structuredClone(cShared);
+  cShift.log = [
+    {
+      day: 1,
+      action: "扩建",
+      cargo: 15,
+      stores: 2,
+      income: 55,
+      science: 0,
+      mood: 50,
+      rights: 60,
+      votes: [55, 55, 55, 55, 55, 55],
+      route: [45, 5, 5, 0, 0, 5],
+      story: "ok",
+    },
+  ];
+  const compShift = evaluateSocialCompass(cShift);
+  assert.equal(compShift.shiftingThisWeek, true);
+  assert.equal(compShift.liveLeaderName, "共享繁荣");
+  assert.match(renderSocialCompassCard(cShift), /本周转向 → 共享繁荣/);
+
+  // 3. Syndrome diagnosis flags all 4 issues under matching state & NEVER emits law* or <img>
+  const cCrisis = newCity(0, 42);
+  cCrisis.day = 8;
+  cCrisis.lost[0] = true;
+  cCrisis.grid[6] = 0;
+  cCrisis.grid[10] = 2;
+  cCrisis.levels[0] = 8;
+  cCrisis.ai = 3;
+  cCrisis.contracts[1] = 1;
+  const syns = diagnoseAutomationSyndromes(cCrisis);
+  assert.ok(syns.length >= 1 && syns.length <= 2);
+  const synIds = new Set(syns.map((s) => s.id));
+  assert.ok(synIds.has("job_displacement"));
+  const diagHtml = renderSocialDiagnosisCard(cCrisis, "laws");
+  assert.match(diagHtml, /data-cmd="prescribe/);
+  assert.doesNotMatch(diagHtml, /data-cmd="law\d+"/);
+  assert.doesNotMatch(diagHtml, /<img\b/i);
+  assert.doesNotMatch(diagHtml, /执政/);
+
+  const cBlackbox = newCity(0, 42);
+  cBlackbox.ai = 4;
+  cBlackbox.day = 9;
+  cBlackbox.laws[9] = true;
+  cBlackbox.laws[1] = true;
+  const bbIds = new Set(diagnoseAutomationSyndromes(cBlackbox).map((s) => s.id));
+  assert.ok(bbIds.has("algorithmic_blackbox"));
+  assert.ok(bbIds.has("exit_vulnerability"));
+});
+
+
 

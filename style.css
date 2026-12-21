@@ -4078,3 +4078,278 @@ section:has(.build-analysis-dialog:not([hidden])) .fx-layer {
     white-space: nowrap;
   }
 }
+
+/* ====== 1.8.0-x1.36: AI Social Diagnosis, 4 Law Schools & Social Compass ====== */
+.social-diagnosis,
+.social-compass,
+.law-school {
+  box-sizing: border-box;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  border-radius: 12px;
+  padding: 9px 10px;
+  margin: 8px 0 10px;
+}
+.social-diagnosis {
+  background: #fdf6e6;
+  border: 1px solid #e3cfab;
+  border-left: 3.5px solid #d47b27;
+}
+.social-diagnosis.calm {
+  background: #eef6f2;
+  border-color: #c2dfd3;
+  border-left-color: #1f7f73;
+}
+.sd-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  margin-bottom: 6px;
+}
+.sd-head b {
+  font-size: 12.5px;
+  color: #163d4a;
+}
+.sd-head span {
+  font-size: 10.5px;
+  color: #6a5330;
+  background: #f3e6ca;
+  border-radius: 999px;
+  padding: 2px 7px;
+}
+.social-diagnosis.calm .sd-head span {
+  color: #165952;
+  background: #d9eee6;
+}
+.sd-calm-copy {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: #35585f;
+}
+.sd-item {
+  background: #fffaf0;
+  border: 1px solid #e9d9b9;
+  border-radius: 9px;
+  padding: 7px 8px;
+  margin-top: 6px;
+}
+.sd-item.sev-alert {
+  background: #fff2ef;
+  border-color: #e9bcb3;
+}
+.sd-title {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  font-size: 12px;
+  line-height: 1.32;
+  color: #4f2c0b;
+}
+.sd-item.sev-alert .sd-title {
+  color: #7d1f14;
+}
+.sd-item p {
+  margin: 4px 0 6px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: #4a5a5f;
+}
+.sd-done {
+  margin: 0;
+  color: #15665d !important;
+  font-weight: 600;
+}
+.sd-rx-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+dialog .sd-rx-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  width: 100%;
+  box-sizing: border-box;
+  text-align: left;
+  padding: 6px 9px;
+  margin: 0;
+  border-radius: 8px;
+  border: 1px solid #c9d9dc;
+  background: #133c4b;
+  color: #f6eedb;
+  font-size: 11.5px;
+  line-height: 1.3;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+dialog .sd-rx-btn:hover {
+  background: #1c5366;
+}
+dialog .sd-rx-btn b {
+  font-size: 11.5px;
+  color: #ffd982;
+}
+dialog .sd-rx-btn small {
+  font-size: 10.5px;
+  color: #d0e5e9;
+  font-weight: 400;
+}
+
+.social-compass {
+  background: #102a36;
+  border: 1px solid #265465;
+  color: #eaf3f4;
+}
+.sc-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 7px;
+  margin-bottom: 5px;
+}
+.sc-top b {
+  font-size: 12.2px;
+  color: #f7eed6;
+}
+.sc-leader {
+  font-size: 11px;
+  font-weight: 700;
+  color: #1c2426;
+  background: #ffd473;
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+.sc-shift {
+  font-style: normal;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #e9fff9;
+  background: #1f8074;
+  border-radius: 999px;
+  padding: 2px 7px;
+}
+.sc-desc {
+  margin: 0 0 7px;
+  font-size: 11px;
+  line-height: 1.42;
+  color: #c8dce1;
+}
+.sc-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+@media (max-width: 420px) {
+  .sc-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.sc-item {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 7px;
+  padding: 4px 6px;
+  min-width: 0;
+}
+.sc-item.active {
+  background: rgba(255, 212, 115, 0.16);
+  border-color: rgba(255, 212, 115, 0.58);
+}
+.sc-item-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 3px;
+  font-size: 10.5px;
+  margin-bottom: 3px;
+}
+.sc-item-top span {
+  color: #d6e6ea;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sc-item.active .sc-item-top span {
+  color: #ffe29a;
+  font-weight: 700;
+}
+.sc-item-top b {
+  font-size: 10.5px;
+  color: #fff;
+}
+.sc-track {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+.sc-track i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: #53b8b4;
+}
+.sc-item.active .sc-track i {
+  background: #ffca59;
+}
+
+.sc-inline {
+  margin: 6px 0 0;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: #143644;
+  color: #e2f0f2;
+  font-size: 11px;
+  line-height: 1.38;
+  overflow-wrap: anywhere;
+}
+.sc-inline b {
+  color: #ffd982;
+}
+.sc-inline em {
+  font-style: normal;
+  color: #82efe0;
+  font-weight: 700;
+}
+
+.law-school {
+  background: #f6f0e1;
+  border: 1px solid #dfd3b5;
+}
+.law-school-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.law-school-head b {
+  font-size: 13px;
+  color: #15404e;
+}
+.law-school-count {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #175c55;
+  background: #d8eee8;
+  border-radius: 999px;
+  padding: 2px 7px;
+  white-space: nowrap;
+}
+.law-school-sub {
+  margin: 3px 0 7px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: #4f6368;
+}
+.law-school-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.law-school-list button {
+  margin: 0;
+}

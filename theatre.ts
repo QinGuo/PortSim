@@ -19,6 +19,7 @@ import {
   tally,
   type City,
 } from "./society.ts";
+import { renderSocialCompassInline } from "./sociology.ts";
 import { isRenewalWindow } from "./treaties.ts";
 import { renderVoteVoiceButton } from "./voices.ts";
 
@@ -416,6 +417,7 @@ export function renderCompactDailyReport(p: CompactReportParams): string {
     `<span>民意 ${last.mood}%</span>` +
     `</div>` +
     (c.mode === 0 ? renderCustodyReportBar(c) : "") +
+    (c.mode === 0 ? renderSocialCompassInline(c) : "") +
     `</div>` +
     spotlightHtml +
     extraStrips.join("") +

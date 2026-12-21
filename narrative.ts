@@ -1,5 +1,6 @@
 import { BANNERS, type BannerId } from "./banners.ts";
 import { economy, tally, type City } from "./society.ts";
+import { renderSocialCompassCard } from "./sociology.ts";
 import { renderActVoiceButton } from "./voices.ts";
 
 export interface StandardActInfo {
@@ -189,6 +190,7 @@ export function renderActOverviewModal(
     `<div class="${storeOk ? "ok" : "warn"}"><b>老街留灯（就业与民生温度计）</b><span>营业 ${stores} / 3 家早餐铺（在岗 ${r.jobs} 人 · 收入 ${r.income}）</span></div>` +
     `</div>` +
     `</section>` +
+    renderSocialCompassCard(c) +
     `<h3>三幕时间轴</h3>` +
     `<div class="act-timeline">${timelineHtml}</div>` +
     `<h3>终局四条出路 · 高光路线核查</h3>` +
