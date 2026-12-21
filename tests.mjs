@@ -1469,7 +1469,7 @@ test("百炼生成六位主要人物头像均为紧凑 WebP data URI 且匹配�
   for (const id of ids) {
     const uri = PORTRAITS[id];
     assert.ok(typeof uri === "string" && uri.startsWith("data:image/webp;base64,"));
-    assert.ok(uri.length > 2000 && uri.length < 14000, `${id} len=${uri.length}`);
+    assert.ok(uri.length > 2000 && uri.length < 15000, `${id} len=${uri.length}`);
   }
   assert.deepEqual(HOUSEHOLD_PORTRAITS, [
     ["zhou", "xiaoman"],
@@ -1619,17 +1619,19 @@ test("百炼生成九张事件与公投横幅插画均为紧凑 WebP data URI �
   assert.equal(keys.length, 9);
   for (const k of keys) {
     assert.ok(BANNERS[k].startsWith("data:image/webp;base64,"));
-    assert.ok(BANNERS[k].length < 45000, `${k} too large: ${BANNERS[k].length}`);
+    assert.ok(BANNERS[k].length < 92000, `${k} too large: ${BANNERS[k].length}`);
   }
   assert.ok(INTRO_HERO_BANNER.startsWith("data:image/webp;base64,"));
   assert.notEqual(INTRO_HERO_BANNER, BANNERS.event0_ferry);
   for (let e = 0; e < 5; e++) {
     assert.match(eventBannerImg(e), /class="story-banner"/);
     assert.match(eventBannerImg(e), /aria-hidden="true"/);
+    assert.match(eventBannerImg(e), /width="800" height="450"/);
   }
   for (let v = 0; v < 4; v++) {
     assert.match(voteBannerImg(v), /class="story-banner"/);
     assert.match(voteBannerImg(v), /aria-hidden="true"/);
+    assert.match(voteBannerImg(v), /width="800" height="450"/);
   }
   assert.equal(eventBannerImg(9), "");
   assert.equal(voteBannerImg(9), "");
@@ -1698,9 +1700,9 @@ test("百炼生成六篇街头尾声插画均为紧凑 WebP data URI 且保持�
     const html = epilogueBannerImg(id);
     assert.match(html, /class="story-banner epilogue-banner"/);
     assert.match(html, /aria-hidden="true"/);
-    assert.match(html, /width="480" height="270"/);
+    assert.match(html, /width="800" height="450"/);
   }
-  assert.ok(totalChars <= 124000, `epilogue banners payload too large: ${totalChars}`);
+  assert.ok(totalChars <= 200000, `epilogue banners payload too large: ${totalChars}`);
   assert.equal(epilogueBannerImg("unknown_id"), "");
 });
 

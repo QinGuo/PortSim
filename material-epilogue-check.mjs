@@ -67,7 +67,7 @@ async function assertEpilogueBanner(page, label) {
   });
   assert.ok(info, `${label}: missing img.epilogue-banner`);
   assert.ok(
-    info.complete && info.w === 480 && info.h === 270 && info.ariaHidden === "true",
+    info.complete && info.w === 800 && info.h === 450 && info.ariaHidden === "true",
     `${label}: invalid epilogue banner ${JSON.stringify(info)}`,
   );
   return info;
@@ -282,7 +282,7 @@ async function main() {
         console.log(`  multi[${i}] PASS: ${title} (${bi.w}x${bi.h})`);
       }
 
-      // Mobile 320x640 overflow check on epilogue modal with 480x270 banner
+      // Mobile 320x640 overflow check on epilogue modal with 800x450 banner
       await p.setViewportSize({ width: 320, height: 640 });
       await settleFrames(p, 220);
       const ov = await p.evaluate(() => {
@@ -382,7 +382,7 @@ H = hdr + pad + (lbl + ch + gap) * 2
 im = Image.new("RGB", (W, H), (15, 24, 33))
 dr = ImageDraw.Draw(im)
 dr.text((pad, 16), "《潮汐：临湾港》1.8.0-x1.15 · 街头尾声百炼插画实机嵌入与窄屏验证", fill=(243, 235, 221), font=fnt(27, True))
-dr.text((pad, 52), "全 6 篇尾声 480×270 WebP 实机解码（总包增量 +86.4 KiB）· 切换地点即时换图 · 320×640 零溢出", fill=(158, 198, 206), font=fnt(16))
+dr.text((pad, 52), "全 6 篇尾声 800×450 WebP 实机解码 · 切换地点即时换图 · 320×640 零溢出", fill=(158, 198, 206), font=fnt(16))
 
 cards = [
     ("${path.join(OUT, "ui-ep-costly-freedom.png")}", "1. 《昂贵的自由》· 阿棠无字彩色木栓新价目牌", False),
@@ -414,7 +414,7 @@ print("Saved", out_ui, im.size)
 `;
     execFileSync("python3", ["-c", pyUi], { stdio: "inherit" });
 
-    console.log("\nMATERIAL + EPILOGUE BANNERS CHECK PASSED (6 unique 480x270 banners verified).");
+    console.log("\nMATERIAL + EPILOGUE BANNERS CHECK PASSED (6 unique 800x450 banners verified).");
   } finally {
     await browser.close();
   }

@@ -42,7 +42,7 @@ async function assertBannerDecoded(page, label) {
     return { complete: img.complete, w: img.naturalWidth, h: img.naturalHeight };
   });
   assert.ok(info, `${label}: missing img.story-banner`);
-  assert.ok(info.complete && info.w === 480 && info.h === 270, `${label}: bad banner ${JSON.stringify(info)}`);
+  assert.ok(info.complete && info.w === 800 && info.h === 450, `${label}: bad banner ${JSON.stringify(info)}`);
   return info;
 }
 

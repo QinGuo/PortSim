@@ -36,7 +36,7 @@ async function assertAllAvatarsDecoded(page, label, minCount = 1) {
   });
   assert.ok(res.length >= minCount, `${label}: expected >=${minCount} avatars, got ${res.length}`);
   for (const r of res) {
-    assert.ok(r.complete && r.w === 160 && r.h === 160, `${label}: bad avatar ${JSON.stringify(r)}`);
+    assert.ok(r.complete && r.w === 256 && r.h === 256, `${label}: bad avatar ${JSON.stringify(r)}`);
   }
   return res.length;
 }

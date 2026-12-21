@@ -10,7 +10,7 @@ import json
 from pathlib import Path
 import subprocess
 import sys
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[2]
 CONCEPT = ROOT / "docs/concepts/harbor/02.png"
@@ -206,10 +206,11 @@ def compress_and_build_assets(results: dict[str, Path]) -> None:
         sheet.paste(prev, (x, y))
         draw.text((x + 4, y + tile + 6), f"{idx+1}. {cid} ({ch['name']})", fill=(33, 55, 77))
 
-        # Runtime 160x160 WebP
-        av = sq.resize((160, 160), Image.Resampling.LANCZOS)
+        # Runtime 256x256 Retina WebP
+        av = sq.resize((256, 256), Image.Resampling.LANCZOS)
+        av = av.filter(ImageFilter.UnsharpMask(radius=0.8, percent=45, threshold=2))
         buf = io.BytesIO()
-        av.save(buf, format="WEBP", quality=80, method=6)
+        av.save(buf, format="WEBP", quality=76, method=6)
         raw_bytes = buf.getvalue()
         sizes[cid] = len(raw_bytes)
         uris[cid] = "data:image/webp;base64," + base64.b64encode(raw_bytes).decode("ascii")
@@ -218,7 +219,7 @@ def compress_and_build_assets(results: dict[str, Path]) -> None:
     sheet.save(sheet_path)
     total_bytes = sum(sizes.values())
     print(f"Saved contact sheet: {sheet_path} ({sheet.size})", flush=True)
-    print(f"WebP 160x160 sizes: {sizes} | total={total_bytes} B ({total_bytes/1024:.1f} KiB)", flush=True)
+    print(f"WebP 256x256 sizes: {sizes} | total={total_bytes} B ({total_bytes/1024:.1f} KiB)", flush=True)
 
     # Save JSON summary for scripts
     (OUT_SXS / "portraits-meta.json").write_text(

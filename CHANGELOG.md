@@ -1,5 +1,20 @@
 # 版本记录（CHANGELOG）
 
+## [未发布 / 1.8.0-x1.31] - 2026-12-21
+
+### 本地无损母版直出 Retina 高清包（`800×450` 横幅 ×15 + `256×256` 头像 ×6）
+- **新增确定性本地重压管线（`tools/visual/repack_retina_art.py`）**：直接读取本机 `art/source/` 下的无损 PNG 母版（横幅 `1280×720`、头像 `1024×1024`），采用 `Pillow LANCZOS` + 轻度 `UnsharpMask` + `WebP method=6` 重新压制，零联网、零 AI 超分涂抹伪影，并自动生成 `2×` Retina 放大改前/改后对比板。
+- **9 张危机 / 公投横幅与 6 张街头尾声横幅升级（`banners.ts`）**：由 `480×270` 升级至 **`800×450`（`2.78×` 像素，WebP `q=62`）**；9 张危机/公投原始合计 `339,466 B`，6 张尾声原始合计 `136,778 B`；开场主图 `INTRO_HERO_BANNER`（`960×600`）原样保留。
+- **6 张角色头像升级（`portraits.ts` / `tools/visual/gen_portraits.py`）**：由 `160×160` 升级至 **`256×256`（`2.56×` 像素，WebP `q=76`）**，原始合计 `53,480 B`；保持 `avatarImg` 显示尺寸属性 `44×44` 不变以防布局漂移。
+
+### 验收与性能
+- 同步更新 `tests.mjs`、`finale-check.mjs`、`material-epilogue-check.mjs`、`portrait-check.mjs` 中的尺寸与体积断言。
+- `npm test` **`96/96 PASS`**（`0.31 s`）；`npm run build` **PASS**（`dist/index.html` **`3,460,418 B`** / gzip **`1,611,709 B`**，Vite `1,611.08 kB`，SHA-256 `261e106f2072ed2fdc56026332722cc9ef28680ceaa7bd1a1c13d6545c3c905b`；`PortSim-1.8.0.zip` **`1,611,850 B`**，SHA-256 `ff560246b569401358fd05a9eb0bea1521355731410fc9b68b662245f3a6e468`）。
+- Radeon 780M 实机回归：**`16/16` 全绿**（`portrait-check` / `finale-check` / `material-epilogue-check` / `tutorial-check` / `polish-x30-check` / `home-check` / `standard` / `smoke` / `theatre-check` / `shutdown-check` / `forensic-voice-check` / `foundry-treaty-check` / `placement-check` / `bubbles-check` / `shop-check` / `districts`）。
+- 9 机位 SxS 对照：**全部 8 个三维机位 `changed_pct: 0.0`、`luma_diff: 0.0`**（仅 `ui-portrait` `88.64%` 体现纯净主菜单）。
+
+---
+
 ## [未发布 / 1.8.0-x1.30] - 2026-12-21
 
 ### 手感音景 + 序章直通主线晋升回响 + 顶栏指标明细与四区一屏调度
