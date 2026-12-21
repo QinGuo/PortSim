@@ -2,7 +2,7 @@
 
 **开发交接**　先读 [《潮汐：临湾港》游戏策划与交接书](GDD.md) 和 [工程约定](AGENTS.md)。第 03 节可复现两条路线，第 09 节列出下一阶段任务，第 11–14 节收录海湾四城、算力治理、公投尾声与远期路线。[单文件图文阅读版](docs/PortSim-GDD.html) 内嵌四张概念图。包内采用独立存档空间。
 
-**`1.0.0-rc1` 发布候选**　[发布说明与校验值](RELEASE_NOTES.md) · [一页纸玩家速查卡](docs/QUICK_REFERENCE.md) · [外部试玩与多端验收包](docs/PLAYTEST_KIT.md)
+**`1.0.0-rc2` 发布候选**　[发布说明与校验值](RELEASE_NOTES.md) · [一页纸玩家速查卡](docs/QUICK_REFERENCE.md) · [外部试玩与多端验收包](docs/PLAYTEST_KIT.md)
 
 在浏览器中打开 dist/index.html 即可离线游玩。也可以解压 PortSim-1.8.0.zip 后打开其中的 index.html。进度使用浏览器本地存储，换设备、文件位置或隐私窗口可能无法续玩。
 
