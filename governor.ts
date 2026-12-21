@@ -37,6 +37,7 @@ import {
 } from "./narrative.ts";
 import {
   FACTION_VOTE_DRIVERS,
+  renderCrisisDilemmaCard,
   renderGroupedLaws,
   renderSocialCompassCard,
   renderSocialCompassInline,
@@ -1138,6 +1139,7 @@ export function governor(
         "<p>" +
         ask.lines[1] +
         "</p>" +
+        renderCrisisDilemmaCard(c, ask.e) +
         (mode === 0 && ask.e === 1
           ? renderDay8IssuePanel(c, audio.activeVoiceId())
           : mode === 0 && ask.e === 2

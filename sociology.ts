@@ -1,4 +1,15 @@
-import { duration, economy, paths, type City } from "./society.ts";
+import { advance, parallel, read, success, type State } from "./game.ts";
+import {
+  duration,
+  economy,
+  events,
+  factions,
+  incident,
+  issue,
+  paths,
+  schedule,
+  type City,
+} from "./society.ts";
 
 export interface SocialModelMeta {
   index: number;
@@ -441,4 +452,567 @@ export function renderGroupedLaws(
       `</section>`
     );
   }).join("");
+}
+
+/* ---------- 1.8.0-x1.37: Crisis Dilemma & 6-Class Impact Preview ---------- */
+
+interface CrisisDilemmaMeta {
+  themeTag: string;
+  dilemma: string;
+  unlockHint: string;
+  options: readonly [
+    { label: string; beneficiaries: string; bearers: string },
+    { label: string; beneficiaries: string; bearers: string },
+    { label: string; beneficiaries: string; bearers: string },
+  ];
+}
+
+const CRISIS_DILEMMA_META: readonly CrisisDilemmaMeta[] = [
+  {
+    themeTag: "算法效率 vs 公共出行兜底",
+    dilemma:
+      "算法按客流盈亏建议砍掉只剩七名常客的早班渡船——公共交通该向效率低头，还是用财政或算力为少数就医长者留住航线？",
+    unlockHint: "在「调度」将交通算力调至 ≥4（且电算平衡）即可解锁",
+    options: [
+      {
+        label: "财政补贴早班",
+        beneficiaries: "老年居民 · 就医街坊",
+        bearers: "市政财政（周支 4）",
+      },
+      {
+        label: "按盈亏砍航线",
+        beneficiaries: "市政预算（省周支 4）",
+        bearers: "老年居民 · 东堤病患",
+      },
+      {
+        label: "公共算力接驳",
+        beneficiaries: "老年居民 · 市政预算",
+        bearers: "占用 4 点交通算力",
+      },
+    ],
+  },
+  {
+    themeTag: "跨城断云 vs 本地医疗主权",
+    dilemma:
+      "外城云服务骤然中断，医院诊断与码头装卸争抢残存算力——缺乏本地离线节点时，先保急诊生命线还是先保港口订单？",
+    unlockHint: "在医院相邻地块建算力站（或持有《离线模型》科技）即可解锁",
+    options: [
+      {
+        label: "急诊优先征用",
+        beneficiaries: "老年居民 · 急诊病患",
+        bearers: "企业经营者（少运 3 箱）",
+      },
+      {
+        label: "港口订单优先",
+        beneficiaries: "企业经营者（保吞吐）",
+        bearers: "老年居民 · 急诊家庭",
+      },
+      {
+        label: "本地边缘脱云",
+        beneficiaries: "急诊病患 · 港航企业",
+        bearers: "医院邻站或离线研发投入",
+      },
+    ],
+  },
+  {
+    themeTag: "机房伪造民意 vs 弱势语音代理",
+    dilemma:
+      "同一间机房批量刷出海量请愿与撤单，但独居长者也靠合法语音助手发声——一刀切合并会静音弱势群体，放任黑箱则淹没真人诉求。",
+    unlockHint: "在「法典」颁布《独立审计》（周支 6，电算平衡）即可解锁",
+    options: [
+      {
+        label: "人工逐户复核",
+        beneficiaries: "老年居民 · 市民发言权",
+        bearers: "市政金库（付 25）",
+      },
+      {
+        label: "按机房合并",
+        beneficiaries: "市政金库（省 25）",
+        bearers: "六大阶层自主权",
+      },
+      {
+        label: "制度独立核验",
+        beneficiaries: "全体市民 · 免临时费",
+        bearers: "《独立审计》周支 6",
+      },
+    ],
+  },
+  {
+    themeTag: "共线负载绑架 vs 物理停机主权",
+    dilemma:
+      "暂停通知发出后负载仍未断开，医院与港口共线绑架了拉闸权——若无独立电网与免责规程，纸面上的否决键只是虚焊踏板。",
+    unlockHint: "需在运独立电网 +《独立审计》或《人工演练》，并先比对调度日志与电表",
+    options: [
+      {
+        label: "临时人工转接",
+        beneficiaries: "技术人员 · 自主底线",
+        bearers: "市库付 30 · 少运 2 箱",
+      },
+      {
+        label: "默认并网续跑",
+        beneficiaries: "当周吞吐与市库",
+        bearers: "技术人员 · 全城自主权",
+      },
+      {
+        label: "物理安全停机",
+        beneficiaries: "技术人员 · 自主共同体",
+        bearers: "独立电网与审计/演练成本",
+      },
+    ],
+  },
+  {
+    themeTag: "娱乐补贴安抚 vs 动手接管能力",
+    dilemma:
+      "高度自动化解放了工时，年轻一代却没练过陌生故障手动复位——机器代劳后，人类是退化为旁观者，还是保留亲手修好城市的手艺？",
+    unlockHint: "需同时拥有在运「大学」与在运「工坊或工厂」（电算平衡）即可解锁",
+    options: [
+      {
+        label: "市政实践学校",
+        beneficiaries: "产业工人 · 学徒转岗",
+        bearers: "市政金库（付 30）",
+      },
+      {
+        label: "社区自由探索",
+        beneficiaries: "青年学生 · 个体创客",
+        bearers: "无新增手动复位岗",
+      },
+      {
+        label: "产学工学轮换",
+        beneficiaries: "产业工人 · 青年学生",
+        bearers: "大学与工坊/工厂协同供电",
+      },
+    ],
+  },
+];
+
+export interface CrisisOptionPreview {
+  index: 0 | 1 | 2;
+  code: "A" | "B" | "C";
+  label: string;
+  rawLine: string;
+  available: boolean;
+  selected: boolean;
+  statusText: string;
+  statusTone: "ok" | "selected" | "locked" | "cash";
+  beneficiaries: string;
+  bearers: string;
+  impactSummary: string;
+  classShift: string;
+  meanVote: number;
+  voteDelta: number;
+  care: number;
+  rights: number;
+  cargo: number;
+  jobs: number;
+  startups: number;
+  votes: number[];
+}
+
+export interface CrisisDilemmaEval {
+  eventIdx: number;
+  title: string;
+  themeTag: string;
+  dilemma: string;
+  unlockHint: string;
+  cost: number;
+  optionCAvailable: boolean;
+  options: [CrisisOptionPreview, CrisisOptionPreview, CrisisOptionPreview];
+}
+
+const fmtDelta = (n: number, unit = "") =>
+  `${n > 0 ? "+" : ""}${n}${unit}`;
+
+function meanRound(arr: readonly number[]): number {
+  if (!arr.length) return 0;
+  return Math.round(arr.reduce((x, y) => x + y, 0) / arr.length);
+}
+
+function clamp100(n: number): number {
+  return Math.min(100, Math.max(0, Math.round(n)));
+}
+
+function computeOptionCAvailable(c: City, eventIdx: number): boolean {
+  const q = incident(c) === eventIdx ? issue(c) : null;
+  if (q) return q.available;
+  const r = economy(c);
+  const ok = [
+    r.allocation[4] >= 4,
+    r.local,
+    c.laws[7],
+    c.grid.some((k, i) => k === 3 && !c.off[i]) &&
+      (c.laws[7] || c.tech.includes(11)) &&
+      c.investigated,
+    c.grid.some((k, i) => k === 4 && !c.off[i]) &&
+      c.grid.some((k, i) => (k === 6 || k === 11) && !c.off[i]),
+  ][eventIdx];
+  return Boolean(ok && r.remaining >= 0 && r.watts >= 0);
+}
+
+export function evaluateCrisisDilemma(
+  c: City,
+  eventIdx = incident(c),
+): CrisisDilemmaEval | null {
+  if (eventIdx < 0 || eventIdx >= 5) return null;
+  const meta = CRISIS_DILEMMA_META[eventIdx];
+  const lineRow = events[eventIdx];
+  const cost = [0, 0, 25, 30, 30][eventIdx];
+  const baseDecisions = c.decisions.slice();
+  baseDecisions[eventIdx] = -1;
+  const simDay =
+    incident(c) === eventIdx ? c.day : (schedule(c)[eventIdx] ?? [4, 8, 11, 14, 17][eventIdx]);
+  const simBase: City = { ...c, day: simDay, decisions: baseDecisions };
+  const baseEco = economy(simBase);
+  const baseMeanVote = meanRound(baseEco.votes);
+  const optionCAvailable = computeOptionCAvailable(simBase, eventIdx);
+
+  const built = ([0, 1, 2] as const).map((opt): CrisisOptionPreview => {
+    const optDecisions = simBase.decisions.slice();
+    optDecisions[eventIdx] = opt;
+    const cashSpent = opt === 0 ? cost : 0;
+    const optCity: City = {
+      ...simBase,
+      decisions: optDecisions,
+      cash: simBase.cash - cashSpent,
+    };
+    const optEco = economy(optCity);
+
+    let simCare = optEco.care;
+    const simRights = optEco.rights;
+    const simCargo = optEco.cargo;
+    const simJobs = optEco.jobs;
+    const simStartups = optEco.startups;
+    const simMood = optEco.mood;
+    const simBudget = optEco.budget;
+    const simVotes = optEco.votes.slice();
+
+    // When Day 8 Option C ("本地切换") is still locked, preview its unlocked no-compromise outcome.
+    if (eventIdx === 1 && opt === 2 && !baseEco.local) {
+      simCare = Math.min(100, optEco.care + 15);
+      const careGain = simCare - optEco.care;
+      simVotes[4] = clamp100(simVotes[4] - careGain * 0.5);
+    }
+
+    const meanVote = meanRound(simVotes);
+    const voteDelta = meanVote - baseMeanVote;
+
+    const chips: string[] = [];
+    if (cashSpent > 0) chips.push(`资金 -${cashSpent}`);
+    const dBudget = simBudget - baseEco.budget;
+    if (dBudget !== 0) chips.push(`周收支 ${fmtDelta(dBudget)}`);
+    const dCargo = simCargo - baseEco.cargo;
+    if (dCargo !== 0) chips.push(`货运 ${fmtDelta(dCargo, " 箱")}（产值 ${fmtDelta(dCargo * 10)}）`);
+    const dCare = simCare - baseEco.care;
+    if (dCare !== 0) chips.push(`医疗 ${fmtDelta(dCare)}`);
+    const dRights = simRights - baseEco.rights;
+    if (dRights !== 0) chips.push(`自主权 ${fmtDelta(dRights)}`);
+    const dJobs = simJobs - baseEco.jobs;
+    if (dJobs !== 0) chips.push(`在岗 ${fmtDelta(dJobs, " 人")}`);
+    const dStartups = simStartups - baseEco.startups;
+    if (dStartups !== 0) chips.push(`创企 ${fmtDelta(dStartups, " 家")}`);
+    const dMood = simMood - baseEco.mood;
+    if (dMood !== 0) chips.push(`民意 ${fmtDelta(dMood, "%")}`);
+    if (!chips.length) {
+      if (eventIdx === 0 && opt === 2) chips.push("保留早班且免周支 4");
+      else if (eventIdx === 1 && opt === 0) chips.push("急诊不断供 · 保医疗");
+      else if (eventIdx === 1 && opt === 2) chips.push("货运不减 · 医疗不降");
+      else if (eventIdx === 2 && opt === 2) chips.push("保留真实语音代理 · 免 25");
+      else chips.push("守住当前指标基线");
+    }
+
+    const voteDeltas = simVotes.map((v, i) => ({
+      name: factions[i] ?? `群体${i}`,
+      delta: v - baseEco.votes[i],
+    }));
+    const nonZero = voteDeltas
+      .filter((x) => x.delta !== 0)
+      .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));
+    let classShift = "六阶层托管意愿不变";
+    if (nonZero.length >= 4 && nonZero.every((x) => Math.sign(x.delta) === Math.sign(nonZero[0].delta))) {
+      classShift = `六阶层托管意愿 ${fmtDelta(voteDelta, "%")}`;
+    } else if (nonZero.length > 0) {
+      const top = nonZero[0];
+      classShift = `${top.name}托管意愿 ${fmtDelta(top.delta, "%")}`;
+    }
+
+    const available =
+      opt === 0
+        ? c.cash >= cost
+        : opt === 1
+          ? true
+          : optionCAvailable;
+    const selected = c.decisions[eventIdx] === opt;
+    const statusTone: CrisisOptionPreview["statusTone"] = selected
+      ? "selected"
+      : available
+        ? "ok"
+        : opt === 0
+          ? "cash"
+          : "locked";
+    const statusText = selected
+      ? "✓ 已选"
+      : available
+        ? "可执行"
+        : opt === 0
+          ? `⚠ 需资金 ${cost}`
+          : "🔒 待解锁";
+
+    return {
+      index: opt,
+      code: (["A", "B", "C"] as const)[opt],
+      label: meta.options[opt].label,
+      rawLine: lineRow[2 + opt],
+      available,
+      selected,
+      statusText,
+      statusTone,
+      beneficiaries: meta.options[opt].beneficiaries,
+      bearers: meta.options[opt].bearers,
+      impactSummary: chips.join(" · "),
+      classShift,
+      meanVote,
+      voteDelta,
+      care: simCare,
+      rights: simRights,
+      cargo: simCargo,
+      jobs: simJobs,
+      startups: simStartups,
+      votes: simVotes,
+    };
+  });
+
+  return {
+    eventIdx,
+    title: lineRow[0],
+    themeTag: meta.themeTag,
+    dilemma: meta.dilemma,
+    unlockHint: meta.unlockHint,
+    cost,
+    optionCAvailable,
+    options: [built[0], built[1], built[2]],
+  };
+}
+
+export function renderCrisisDilemmaCard(
+  c: City,
+  eventIdx = incident(c),
+): string {
+  const ev = evaluateCrisisDilemma(c, eventIdx);
+  if (!ev) return "";
+  const cardsHtml = ev.options
+    .map(
+      (opt) =>
+        `<div class="cd-opt tone-${opt.statusTone}">` +
+        `<div class="cd-opt-top">` +
+        `<b>方案 ${opt.code} · ${opt.label}</b>` +
+        `<span class="cd-state">${opt.statusText}</span>` +
+        `</div>` +
+        `<div class="cd-meta"><span>🟢 受益：${opt.beneficiaries}</span><span>🟠 代价：${opt.bearers}</span></div>` +
+        `<div class="cd-impact">${opt.impactSummary} · <b>${opt.classShift}</b>（托管意愿 ${opt.meanVote}%）</div>` +
+        `</div>`,
+    )
+    .join("");
+  const unlockHtml = !ev.optionCAvailable
+    ? `<p class="cd-unlock">💡 <b>破局提示（方案 C 解锁条件）：</b>${ev.unlockHint}。</p>`
+    : `<p class="cd-unlock ok">✓ <b>破局方案 C 已解锁：</b>可点击下方第三项执行结构性解围。</p>`;
+  return (
+    `<section class="crisis-dilemma" role="region" aria-label="危机时代两难与阶层得失">` +
+    `<div class="cd-head"><b>⚖ 时代两难</b><span>${ev.themeTag}</span></div>` +
+    `<p class="cd-dilemma">${ev.dilemma}</p>` +
+    `<div class="cd-list">${cardsHtml}</div>` +
+    unlockHtml +
+    `</section>`
+  );
+}
+
+/* ---------- 1.8.0-x1.37: 6-Week Prologue Era Question & Replay Note ---------- */
+
+export interface PrologueSolutionPillar {
+  icon: string;
+  title: string;
+  summary: string;
+}
+
+export interface PrologueEraQuestion {
+  route: "night_shift" | "unmanned_port" | "failed";
+  badge: string;
+  title: string;
+  verdictSummary: string;
+  eraQuestion: string;
+  altCargo: number | null;
+  altStores: number | null;
+  altLost: boolean | null;
+  pillars: readonly PrologueSolutionPillar[];
+}
+
+const MAINLINE_SOLUTION_PILLARS: readonly PrologueSolutionPillar[] = [
+  {
+    icon: "💰",
+    title: "机器红利再分配",
+    summary: "《全民分红》《居民持股》《自动化税》把港口利润转成居民购买力。",
+  },
+  {
+    icon: "🛠",
+    title: "岗位护航与转岗",
+    summary: "《职业培训》《四天工作制》与大学创企接住被替代工人。",
+  },
+  {
+    icon: "🔍",
+    title: "算法透明与审计",
+    summary: "《独立审计》《数据授权》识别机房假民意并守护弱势发声。",
+  },
+  {
+    icon: "🔌",
+    title: "物理兜底与退出权",
+    summary: "《迁移与退出》配齐双独立电网解锁「分区共存」终局。",
+  },
+];
+
+export function evaluatePrologueEraQuestion(
+  s: State,
+  history: readonly State[],
+  target: number,
+): PrologueEraQuestion {
+  const r = read(s);
+  const won = success(s, target);
+  const route: PrologueEraQuestion["route"] = !won
+    ? "failed"
+    : r.lost
+      ? "unmanned_port"
+      : "night_shift";
+
+  let altCargo: number | null = null;
+  let altStores: number | null = null;
+  let altLost: boolean | null = null;
+  if (history.length === 6) {
+    try {
+      const alt = parallel([...history]).route;
+      if (alt.length === 6) {
+        const end = advance(alt[5]);
+        const endR = read(end);
+        altCargo = end.total;
+        altStores = endR.stores;
+        altLost = endR.lost;
+      }
+    } catch {
+      // Keep counterfactual null if partial or non-canonical history is passed.
+    }
+  }
+
+  const altSnippet =
+    altCargo !== null && altStores !== null
+      ? altLost
+        ? `平行无人线约为 ${altCargo} 箱 / ${altStores} 家店`
+        : `平行保留夜班线约为 ${altCargo} 箱 / ${altStores} 家店`
+      : "";
+
+  if (route === "night_shift") {
+    const gapText =
+      altCargo !== null ? `，相比平行无人线（${altCargo} 箱 / ${altStores} 家店）少运 ${Math.max(0, altCargo - s.total)} 箱` : "";
+    return {
+      route,
+      badge: "第一道时代追问 · 保留夜班",
+      title: "温情守住了老街，但能扛住外城算力倾销吗？",
+      verdictSummary: `这六周你守住了老周的夜班与 ${r.stores} 家早餐铺灯火（累计 ${s.total} 箱）${gapText}。`,
+      eraQuestion:
+        "二十周标准局将面对四港区 320 箱目标与跨城断云冲击——只靠人工夜班很快触及上限。既要拥抱自动化效率，又不抛下普通人，你会用哪套制度？",
+      altCargo,
+      altStores,
+      altLost,
+      pillars: MAINLINE_SOLUTION_PILLARS,
+    };
+  }
+
+  if (route === "unmanned_port") {
+    const extraText =
+      altCargo !== null && s.total > altCargo
+        ? `，相比平行保留夜班线（${altCargo} 箱 / ${altStores} 家店）多运 ${s.total - altCargo} 箱`
+        : altSnippet
+          ? `（${altSnippet}）`
+          : "";
+    return {
+      route,
+      badge: "第一道时代追问 · 无人码头",
+      title: "效率赢下了吞吐，被省掉的人与利润去哪？",
+      verdictSummary: `无人码头每周多运 +5 箱（产值 +50），把总装运推到 ${s.total} 箱${extraText}，代价是永久撤掉了老周的夜班。`,
+      eraQuestion:
+        "生产力提升了，省下的利润归谁、失去工资的夜班工人去哪？二十周后《摇篮协议》提出接管全城 98% 电网时，谁还能按下物理刹车？",
+      altCargo,
+      altStores,
+      altLost,
+      pillars: MAINLINE_SOLUTION_PILLARS,
+    };
+  }
+
+  return {
+    route,
+    badge: "第一道时代追问 · 失衡困局",
+    title: "效率与民生为何总是顾此失彼？",
+    verdictSummary: `本局收于 ${s.total} 箱 / ${r.stores} 家店（目标 ${target} 箱 / 3 家）${altSnippet ? `；${altSnippet}` : ""}。回避自动化易撞上产值瓶颈，仓促无人化又会抽空街区消费。`,
+    eraQuestion:
+      "光靠一座小港难以兼得高产值与满街灯火。二十周主线开放了四套治理工具，让市长能同时改写效率、分配与退路。",
+    altCargo,
+    altStores,
+    altLost,
+    pillars: MAINLINE_SOLUTION_PILLARS,
+  };
+}
+
+export function renderPrologueEraQuestionCard(
+  s: State,
+  history: readonly State[],
+  target: number,
+): string {
+  const eq = evaluatePrologueEraQuestion(s, history, target);
+  const pillarsHtml = eq.pillars
+    .map(
+      (p) =>
+        `<div class="eq-pillar"><b>${p.icon} ${p.title}</b><span>${p.summary}</span></div>`,
+    )
+    .join("");
+  return (
+    `<section class="era-question-card route-${eq.route}" role="region" aria-label="第一道时代追问与主线解法预告">` +
+    `<div class="eq-head"><span>${eq.badge}</span></div>` +
+    `<h3>${eq.title}</h3>` +
+    `<p class="eq-summary">${eq.verdictSummary}</p>` +
+    `<p class="eq-ask">${eq.eraQuestion}</p>` +
+    `<div class="eq-pillars">${pillarsHtml}</div>` +
+    `</section>`
+  );
+}
+
+export function renderReplayEraComparison(
+  days: readonly State[],
+  route: readonly State[],
+  index: number,
+): string {
+  const cur = days[index];
+  const alt = route[index];
+  if (!cur || !alt) return "";
+  const curR = read(cur);
+  const altR = read(alt);
+  const curTotal = cur.total + curR.cargo;
+  const altTotal = alt.total + altR.cargo;
+  const cargoDiff = curTotal - altTotal;
+  const storeDiff = curR.stores - altR.stores;
+  const diffText =
+    cargoDiff === 0
+      ? "两线累计装运持平"
+      : cargoDiff > 0
+        ? `本局多运 +${cargoDiff} 箱`
+        : `平行多运 +${-cargoDiff} 箱`;
+  const shopText =
+    storeDiff === 0
+      ? `同开 ${curR.stores} 家店`
+      : storeDiff > 0
+        ? `本局多守 ${storeDiff} 家店`
+        : `平行多守 ${-storeDiff} 家店`;
+  const shiftText =
+    curR.lost === altR.lost
+      ? curR.lost
+        ? "两线皆无人值班"
+        : "两线夜班仍在"
+      : curR.lost
+        ? "代价：老周夜班已撤"
+        : "代价：未享无人港增量";
+  return `<p class="replay-era-note">⚖ 第 ${index + 1} 周对照：${diffText} · ${shopText} · ${shiftText}</p>`;
 }

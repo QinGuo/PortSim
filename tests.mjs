@@ -3048,8 +3048,13 @@ test("x1.35 货运箱→产值/资金 与 就业/收入→老街留灯因果链�
 import {
   LAW_SCHOOLS,
   diagnoseAutomationSyndromes,
+  evaluateCrisisDilemma,
+  evaluatePrologueEraQuestion,
   evaluateSocialCompass,
+  renderCrisisDilemmaCard,
   renderGroupedLaws,
+  renderPrologueEraQuestionCard,
+  renderReplayEraComparison,
   renderSocialCompassCard,
   renderSocialDiagnosisCard,
 } from "./sociology.ts";
@@ -3148,6 +3153,122 @@ test("x1.36 AI 社会症候诊断、四大治港流派与实时社会形态罗�
   const bbIds = new Set(diagnoseAutomationSyndromes(cBlackbox).map((s) => s.id));
   assert.ok(bbIds.has("algorithmic_blackbox"));
   assert.ok(bbIds.has("exit_vulnerability"));
+});
+
+test("x1.37 五次危机时代两难六阶层推演与六周序章时代追问卡守恒且零剧透", () => {
+  const c0 = newCity(0, 42);
+  c0.cash = 300;
+  for (let e = 0; e < 5; e++) {
+    const ev = evaluateCrisisDilemma(c0, e);
+    assert.ok(ev, `Expected dilemma eval for event ${e}`);
+    assert.equal(ev.options.length, 3);
+    for (const opt of ev.options) {
+      assert.ok(opt.meanVote >= 0 && opt.meanVote <= 100);
+      assert.ok(opt.beneficiaries.length > 0 && opt.bearers.length > 0);
+      assert.ok(opt.classShift.length > 0);
+    }
+    const html = renderCrisisDilemmaCard(c0, e);
+    assert.match(html, /class="crisis-dilemma"/);
+    assert.doesNotMatch(html, /<button\b/i);
+    assert.doesNotMatch(html, /data-cmd="resolve/);
+    assert.doesNotMatch(html, /<aside\b/i);
+    assert.doesNotMatch(html, /<img\b/i);
+    assert.doesNotMatch(html, /执政/);
+    if (e === 2) {
+      assert.doesNotMatch(html, /停在一楼|电梯|0\.2 kWh/);
+    }
+    if (e === 3) {
+      assert.doesNotMatch(html, /十一分钟/);
+    }
+  }
+
+  // Quantitative sanity checks on canonical crisis trade-offs
+  const ev0 = evaluateCrisisDilemma(c0, 0);
+  assert.equal(ev0.options[1].care - ev0.options[0].care, -12);
+  assert.ok(ev0.options[1].votes[4] > ev0.options[0].votes[4]);
+
+  const ev2 = evaluateCrisisDilemma(c0, 2);
+  assert.equal(ev2.options[1].rights - ev2.options[0].rights, -15);
+  assert.ok(ev2.options[1].meanVote > ev2.options[0].meanVote);
+
+  const ev3 = evaluateCrisisDilemma(c0, 3);
+  assert.equal(ev3.options[1].rights - ev3.options[0].rights, -15);
+  assert.equal(ev3.options[2].rights - ev3.options[0].rights, 8);
+  assert.ok(ev3.options[2].meanVote < ev3.options[1].meanVote);
+
+  const ev4 = evaluateCrisisDilemma(c0, 4);
+  assert.ok(ev4.options[1].votes[3] < ev4.options[0].votes[3]);
+  assert.equal(ev4.options[2].jobs - ev4.options[0].jobs, 3);
+  assert.equal(ev4.options[2].jobs - ev4.options[1].jobs, 8);
+
+  // Day 8 locked Option C previews unlocked no-compromise outcome while staying locked
+  const ev1Locked = evaluateCrisisDilemma(c0, 1);
+  assert.equal(ev1Locked.optionCAvailable, false);
+  assert.equal(ev1Locked.options[2].available, false);
+  assert.ok(ev1Locked.options[2].care > ev1Locked.options[1].care);
+
+  // Canonical 6-week prologue routes: night_shift (86/4), unmanned_port (103/3), failed (60/4)
+  function runPrologue(kind) {
+    let s = start();
+    const hist = [];
+    for (let d = 1; d <= 6; d++) {
+      if (kind === "night") {
+        if (d === 1) s = build(s, 0, 6);
+        if (d === 2) s = build(s, 3, 3);
+        if (d === 3) s = { ...s, tech: 0 };
+      } else if (kind === "ai") {
+        if (d === 1) s = build(s, 0, 6);
+        if (d === 2) s = build(s, 2, 10);
+        if (d === 3) s = build({ ...s, tech: 2 }, 1, 4);
+        if (d === 4) s = { ...s, off: [false, true, false, false] };
+        if (d === 5) s = { ...s, off: [false, false, false, false] };
+      } else {
+        if (d === 3) s = { ...s, tech: 2 };
+      }
+      hist.push(s);
+      s = advance(s);
+    }
+    return { s, hist };
+  }
+
+  const night = runPrologue("night");
+  assert.equal(night.s.total, 86);
+  const eqNight = evaluatePrologueEraQuestion(night.s, night.hist, cargoGoal);
+  assert.equal(eqNight.route, "night_shift");
+  assert.equal(eqNight.altCargo, 106);
+  assert.equal(eqNight.altStores, 2);
+  const nightHtml = renderPrologueEraQuestionCard(night.s, night.hist, cargoGoal);
+  assert.match(nightHtml, /第一道时代追问 · 保留夜班/);
+  assert.match(nightHtml, /少运 20 箱/);
+  assert.match(nightHtml, /机器红利再分配/);
+  assert.match(nightHtml, /岗位护航与转岗/);
+  assert.match(nightHtml, /算法透明与审计/);
+  assert.match(nightHtml, /物理兜底与退出权/);
+  assert.doesNotMatch(nightHtml, /<img\b|<button\b|<aside\b|执政/i);
+
+  const ai = runPrologue("ai");
+  assert.equal(ai.s.total, 103);
+  const eqAi = evaluatePrologueEraQuestion(ai.s, ai.hist, cargoGoal);
+  assert.equal(eqAi.route, "unmanned_port");
+  assert.equal(eqAi.altCargo, 78);
+  const aiHtml = renderPrologueEraQuestionCard(ai.s, ai.hist, cargoGoal);
+  assert.match(aiHtml, /第一道时代追问 · 无人码头/);
+  assert.match(aiHtml, /多运 25 箱/);
+  assert.doesNotMatch(aiHtml, /<img\b|<button\b|<aside\b|执政/i);
+
+  const fail = runPrologue("fail");
+  assert.equal(fail.s.total, 60);
+  const eqFail = evaluatePrologueEraQuestion(fail.s, fail.hist, cargoGoal);
+  assert.equal(eqFail.route, "failed");
+  const failHtml = renderPrologueEraQuestionCard(fail.s, fail.hist, cargoGoal);
+  assert.match(failHtml, /第一道时代追问 · 失衡困局/);
+
+  // Replay era note emits <p class="replay-era-note"> with zero <blockquote>/<button>
+  const altRoute = parallel([...ai.hist]).route;
+  const note = renderReplayEraComparison(ai.hist, altRoute, 5);
+  assert.match(note, /<p class="replay-era-note">/);
+  assert.match(note, /本局多运 \+25 箱/);
+  assert.doesNotMatch(note, /<blockquote\b|<button\b|执政/i);
 });
 
 

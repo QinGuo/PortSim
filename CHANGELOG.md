@@ -1,5 +1,21 @@
 # 版本记录（CHANGELOG）
 
+## [未发布 / 1.8.0-x1.37] - 2026-12-21
+
+### 五次主线危机时代两难推演与六周序章时代追问卡
+- **扩展纯只读模块 `sociology.ts`**：
+  - **五次主线危机「时代两难与六阶层立场推演卡」（`evaluateCrisisDilemma` / `renderCrisisDilemmaCard`）**：覆盖第 4/8/11/14/17 周五次主线危机，提炼核心 AI 社会两难命题与方案 A/B/C 的受益/代价阶层；基于 `economy()` 实时计算资金、周收支、货运箱与产值、医疗、自主权、在岗人数、创企、民意及六阶层托管意愿变化；第 8 周 `本地切换` 未解锁时准确预览其无妥协结果并保留 `🔒 待解锁` 提示（严格零剧透、零 `<button>`、零 `<img>`、零 `<aside>`，保持 `resolve0..2` 按钮唯一性）。
+  - **6 周序章结局与平行回放「第一道时代追问与主线解法预告卡」（`evaluatePrologueEraQuestion` / `renderPrologueEraQuestionCard` / `renderReplayEraComparison`）**：在 `menu === "result"` 依结局与 `parallel(history)` 实算反差生成 `保留夜班`（例：`86 vs 106` 少运 `20 箱`）、`无人码头`（例：`103 vs 78` 多运 `25 箱`）或 `失衡困局` 追问卡，并预告二十周主线四大治理工具流派；在 6 周平行回放 `article.journal` 新增紧凑单行 `<p class="replay-era-note">`（零 `<blockquote>`、零 `<button>`）。
+- **接线与样式（`governor.ts` / `main.ts` / `replay.ts` / `style.css`）**：零改动经济数学、存档键（`portsim-v1`、`portsim-city-1-*`）、3D 场景与 14 段离线配音；窄屏 `320×640` 自适应单列零横向溢出。
+
+### 验收与性能
+- `npm test` **`102/102 PASS`**（`0.34 s`，新增五次危机两难量化/非剧透、六周序章三路线追问卡及回放单行对照单测）。
+- `npm run build` **PASS**（`dist/index.html` **`3,606,429 B`** / `gzip -9c` **`1,684,698 B`**，Vite gzip **`1,687.13 kB`**，SHA-256 `c4dfd00b77265cee0885eb5fd9441895b121451bf79d47348b045db032730697`；`PortSim-1.8.0.zip` **`1,689,329 B`**，SHA-256 `f6a739ac84d2e10d425ea79aa5e7a7b8f6f1320d3f0f9074e2173a09bef5cdf9`）。
+- Radeon 780M 实机回归：**`17/17` 全绿**（新增 `crisis-prologue-theme-x37-check.mjs` + 16 套回归全通过，含 `320×640` `issue / result / journal` 零横向溢出及回放退出后文本严格一致）。
+- 9 机位 SxS 对照（Radeon 780M vs `.sxs/before-x1.29`）：**全部 8 个三维机位 `changed_pct: 0.0`、`mean_delta: 0.0`、`luma_diff: 0.0`**。
+
+---
+
 ## [未发布 / 1.8.0-x1.36] - 2026-12-21
 
 ### AI 社会症候诊断、四大治港流派法典与实时社会形态罗盘

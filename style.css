@@ -4353,3 +4353,223 @@ dialog .sd-rx-btn small {
 .law-school-list button {
   margin: 0;
 }
+
+/* 1.8.0-x1.37: Crisis Dilemma & 6-Class Impact Preview + Prologue Era Question Card */
+.crisis-dilemma {
+  box-sizing: border-box;
+  min-width: 0;
+  margin: 10px 0 12px;
+  padding: 10px 11px;
+  border-radius: 12px;
+  background: #f5efe0;
+  border: 1px solid #d9cbb0;
+  overflow-wrap: anywhere;
+}
+.cd-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  margin-bottom: 5px;
+}
+.cd-head b {
+  font-size: 12.5px;
+  color: #143f4f;
+}
+.cd-head span {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #8c4d19;
+  background: #f7dfc0;
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+.cd-dilemma {
+  margin: 0 0 8px;
+  font-size: 11.5px;
+  line-height: 1.48;
+  color: #2f434a;
+}
+.cd-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.cd-opt {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 7px 9px;
+  border-radius: 9px;
+  background: #fffdf7;
+  border: 1px solid #dfd3ba;
+}
+.cd-opt.tone-locked {
+  background: #f3efe6;
+  border-style: dashed;
+  border-color: #c8bfa9;
+}
+.cd-opt.tone-selected {
+  background: #eaf6f3;
+  border-color: #2d877a;
+}
+.cd-opt.tone-cash {
+  background: #fdf4f1;
+  border-color: #dfb1a8;
+}
+.cd-opt-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 6px;
+  margin-bottom: 3px;
+}
+.cd-opt-top b {
+  font-size: 12px;
+  color: #143d4c;
+}
+.cd-state {
+  font-size: 10px;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 1px 7px;
+  background: #e1f2ee;
+  color: #166057;
+  white-space: nowrap;
+}
+.cd-opt.tone-locked .cd-state {
+  background: #e6dfd0;
+  color: #6a5b40;
+}
+.cd-opt.tone-cash .cd-state {
+  background: #f9dbd4;
+  color: #8f2d20;
+}
+.cd-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  font-size: 11px;
+  line-height: 1.38;
+  color: #3f555c;
+}
+.cd-impact {
+  margin-top: 3px;
+  font-size: 10.8px;
+  line-height: 1.4;
+  color: #54666c;
+}
+.cd-impact b {
+  color: #164f5e;
+}
+.cd-unlock {
+  margin: 8px 0 0;
+  padding: 6px 8px;
+  border-radius: 8px;
+  font-size: 10.8px;
+  line-height: 1.42;
+  background: #eef3f5;
+  color: #2c4c57;
+}
+.cd-unlock.ok {
+  background: #e2f3ee;
+  color: #165e54;
+}
+
+.era-question-card {
+  box-sizing: border-box;
+  min-width: 0;
+  margin: 10px 0 12px;
+  padding: 11px 12px;
+  border-radius: 12px;
+  background: #102a36;
+  border: 1px solid #2b5a6b;
+  color: #ebf3f4;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.era-question-card.route-unmanned_port {
+  border-color: #c78b3b;
+}
+.era-question-card.route-night_shift {
+  border-color: #2f8a7d;
+}
+.eq-head {
+  margin-bottom: 4px;
+}
+.eq-head span {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #1c2629;
+  background: #ffd473;
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+.era-question-card h3 {
+  margin: 2px 0 5px;
+  font-size: 14px;
+  line-height: 1.38;
+  color: #fff6df;
+}
+.eq-summary {
+  margin: 0 0 5px;
+  font-size: 11.5px;
+  line-height: 1.46;
+  color: #d6e6ea;
+}
+.eq-ask {
+  margin: 0 0 8px;
+  padding: 6px 8px;
+  border-left: 3px solid #ffca59;
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 0 8px 8px 0;
+  font-size: 11.5px;
+  line-height: 1.46;
+  color: #ffefc8;
+}
+.eq-pillars {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+@media (max-width: 420px) {
+  .eq-pillars {
+    grid-template-columns: 1fr;
+  }
+}
+.eq-pillar {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 5px 7px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.eq-pillar b {
+  display: block;
+  font-size: 11px;
+  color: #ffd982;
+  margin-bottom: 1px;
+}
+.eq-pillar span {
+  display: block;
+  font-size: 10.2px;
+  line-height: 1.35;
+  color: #c8dce1;
+}
+
+.journal .replay-era-note {
+  box-sizing: border-box;
+  min-width: 0;
+  margin: 6px 0 0;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: #f0e8d5;
+  color: #16404e;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.38;
+  overflow-wrap: anywhere;
+}

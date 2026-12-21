@@ -9,6 +9,7 @@ import {
 } from "./game.ts";
 import { voice } from "./stories.ts";
 import { portraitQuote } from "./portraits.ts";
+import { renderReplayEraComparison } from "./sociology.ts";
 
 export function quotation(day: State) {
   const { who, words } = voice(day);
@@ -84,7 +85,8 @@ export function replay(
     <div class="routes">${tab(days, "本局", !other)}${tab(route, "平行", other)}</div>
     <p>${techs[d.tech] || "科技未解锁"} · 本周 +${r.cargo} 箱 · 民意 ${r.mood}%</p>
     ${quotation(d)}<div class="timeline">${days.map((_, i) => `<button data-day="${i}" aria-label="第 ${i + 1} 周" aria-pressed="${index === i}">${i + 1}</button>`).join("")}<button data-play>${timer ? "暂停" : index === 5 ? "重播" : "播放"}</button></div>
-    <p>平行线 · ${change}</p>`;
+    <p>平行线 · ${change}</p>
+    ${renderReplayEraComparison(days, route, index)}`;
     if (selected)
       for (const key of ["day", "route", "play"])
         if (key in selected)
