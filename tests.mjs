@@ -2309,3 +2309,191 @@ test("标准局选址角标严格对齐 economy/sites/hazards 规则且不双算
   const usedCity = { ...newCity(0, 42), used: 6 };
   assert.deepEqual(evaluateStandardPlacement(usedCity, 0, 0).hints, {});
 });
+
+import {
+  computeAiBubble,
+  computeHarborBubbles,
+  computeStreetBubble,
+  renderAiProposalGuideNote,
+} from "./bubbles.ts";
+
+test("AI 主动提案气泡优先级精确且只读不改存档", () => {
+  const base = newCity(0, 42);
+  const snap = JSON.stringify(base);
+
+  // 1. Default Day 1 proposal from Lin Lan (ai=0)
+  const b1 = computeAiBubble(base, 0);
+  assert.equal(b1?.kind, "ai");
+  assert.equal(b1?.speaker, "林岚");
+  assert.equal(b1?.action.type, "preview");
+  assert.equal(JSON.stringify(base), snap);
+
+  // 2. Supply deficit (watts < 0) beats everything else
+  const lowPower = newCity(0, 42);
+  lowPower.grid[0] = 0;
+  lowPower.grid[1] = 0;
+  lowPower.grid[2] = 0;
+  lowPower.grid[4] = 0;
+  lowPower.grid[5] = 0;
+  assert.ok(economy(lowPower).watts < 0);
+  const bDef = computeAiBubble(lowPower, 0);
+  assert.equal(bDef?.tone, "urgent");
+  assert.match(bDef?.badge ?? "", /余电/);
+
+  // 3. Compute deficit (remaining < 0) triggers dispatch
+  const lowCpu = newCity(0, 42);
+  lowCpu.levels[1] = 12;
+  assert.ok(economy(lowCpu).remaining < 0);
+  const bCpu = computeAiBubble(lowCpu, 0);
+  assert.equal(bCpu?.action.type, "modal");
+  assert.equal(bCpu?.action.page, "dispatch");
+
+  // 4. Starved unmanned port (built & unpaused, not active, capacity >= 8)
+  const starved = newCity(0, 42);
+  starved.grid[6] = 0;
+  starved.grid[10] = 2;
+  starved.levels[0] = 0;
+  const bStarved = computeAiBubble(starved, 0);
+  assert.equal(bStarved?.id, "ai-port-starved");
+  assert.equal(bStarved?.action.type, "modal");
+  assert.equal(bStarved?.action.page, "dispatch");
+
+  // 5. Imminent storm defense (Day 5, liveGrids < 2)
+  const stormPrep = newCity(0, 42);
+  stormPrep.day = 5;
+  stormPrep.grid[6] = 0;
+  stormPrep.cash = 300;
+  const bStorm = computeAiBubble(stormPrep, 0);
+  assert.equal(bStorm?.id, "ai-storm-grid");
+  assert.equal(bStorm?.action.type, "preview");
+
+  // 6. Imminent flood defense (Day 9, unprotected riverbank lot)
+  const floodPrep = newCity(0, 42);
+  floodPrep.day = 9;
+  floodPrep.grid[12] = 0;
+  floodPrep.cash = 300;
+  const bFlood = computeAiBubble(floodPrep, 0);
+  assert.equal(bFlood?.id, "ai-flood-park");
+  assert.equal(bFlood?.area, 1);
+
+  // 7. 1-station-away 3-compute cluster
+  const clusterGap = newCity(0, 42);
+  clusterGap.grid[6] = 0;
+  clusterGap.grid[7] = 0;
+  clusterGap.cash = 300;
+  const bCluster = computeAiBubble(clusterGap, 0);
+  assert.equal(bCluster?.id, "ai-cluster-gap");
+  assert.match(bCluster?.badge ?? "", /集群\+9算/);
+
+  // 8. L5 auto-build unmanned port highlights night-shift trade-off
+  const l5Port = newCity(0, 42);
+  l5Port.ai = 5;
+  l5Port.grid[6] = 0;
+  l5Port.grid[12] = 0;
+  l5Port.grid[3] = 3;
+  l5Port.cash = 300;
+  // Build enough stations so plan(c) proposes unmanned port (k=2) on tile 10
+  l5Port.grid[7] = 0;
+  l5Port.grid[11] = 0;
+  const bL5 = computeAiBubble(l5Port, 0);
+  assert.equal(bL5?.tone, "warn");
+  assert.match(bL5?.badge ?? "", /L5自建无人港/);
+
+  // 9. Post-build L3 without audit nudges laws modal
+  const postL3 = newCity(0, 42);
+  postL3.used = 6;
+  postL3.ai = 3;
+  postL3.laws[7] = false;
+  const bAudit = computeAiBubble(postL3, 0);
+  assert.equal(bAudit?.id, "ai-no-audit");
+  assert.equal(bAudit?.action.type, "modal");
+  assert.equal(bAudit?.action.page, "laws");
+});
+
+test("街头微气泡严格隔离于标准局且按冲突优先级联动", () => {
+  // Non-standard modes never show street bubbles
+  const chal = newCity(1, 42);
+  assert.equal(computeStreetBubble(chal, 0), null);
+  assert.equal(computeHarborBubbles(chal, 0).length <= 1, true);
+
+  // Ambient morning pulse on Day 1
+  const d1 = newCity(0, 42);
+  assert.equal(computeStreetBubble(d1, 0)?.id, "street-zhou-morning");
+
+  // Pending crisis issue on Day 4 beats ambient
+  const d4 = newCity(0, 42);
+  d4.day = 4;
+  assert.equal(computeStreetBubble(d4, 0)?.id, "street-issue-0");
+
+  // Dossier follow-up on Day 9 after roster check
+  const d9 = newCity(0, 42);
+  d9.day = 9;
+  d9.dossier = {
+    day8RosterChecked: true,
+    day9Visited: false,
+    day11OpinionsChecked: false,
+    day11ElevatorChecked: false,
+    elevatorPolicy: "recheck_window",
+    day14MeterChecked: false,
+    day14KeeperAsked: false,
+    day15Visited: false,
+    day17TrainingChecked: false,
+    trainingPolicy: "stagger_subsidy",
+    protocol: "cosign",
+  };
+  assert.equal(computeStreetBubble(d9, 0)?.id, "street-dossier");
+
+  // Petition countdown beats dossier & crisis
+  const pet = structuredClone(d4);
+  pet.log = [
+    {
+      day: 3,
+      action: "建设",
+      cargo: 12,
+      stores: 4,
+      income: 70,
+      spending: 60,
+      science: 0,
+      rights: 75,
+      mood: 60,
+      budget: 40,
+      votes: [50, 50, 50, 50, 50, 50],
+      route: [0, 0, 0, 0, 0, 0],
+      story: "",
+      voices: [
+        { trust: 50, due: 5, strike: false, rest: 0, news: "" },
+        { trust: 60, due: 0, strike: false, rest: 0, news: "" },
+        { trust: 60, due: 0, strike: false, rest: 0, news: "" },
+        { trust: 60, due: 0, strike: false, rest: 0, news: "" },
+      ],
+    },
+  ];
+  assert.equal(computeStreetBubble(pet, 0)?.id, "street-petition-0");
+  assert.equal(computeStreetBubble(pet, 0)?.action.type, "modal");
+
+  // Active strike beats petition countdown and jumps to 3D witness
+  const strike = structuredClone(pet);
+  strike.log[0].voices[1].strike = true;
+  const bStrike = computeStreetBubble(strike, 0);
+  assert.equal(bStrike?.id, "street-strike-1");
+  assert.equal(bStrike?.action.type, "witness");
+});
+
+test("今日规划弹窗随 AI 委托等级动态切换发言人与代价说明", () => {
+  const c0 = newCity(0, 42);
+  assert.match(renderAiProposalGuideNote(c0, plan(c0)), /林岚 · 执政参谋/);
+  const c3 = { ...c0, ai: 3 };
+  assert.match(renderAiProposalGuideNote(c3, plan(c3)), /AI 托管 · L3/);
+  assert.match(renderAiProposalGuideNote(c3, plan(c3)), /每日托管意愿 \+15%/);
+  const c5 = newCity(0, 42);
+  c5.ai = 5;
+  c5.grid[6] = 0;
+  c5.grid[7] = 0;
+  c5.grid[11] = 0;
+  c5.grid[3] = 3;
+  c5.cash = 300;
+  const html5 = renderAiProposalGuideNote(c5, plan(c5));
+  assert.match(html5, /AI 全权 · L5/);
+  assert.match(html5, /自动落实/);
+  assert.match(html5, /永久撤掉本区夜班/);
+});

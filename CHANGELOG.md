@@ -1,5 +1,27 @@
 # 版本记录（CHANGELOG）
 
+## [未发布 / 1.8.0-x1.24] - 2026-12-20
+
+### 新增与升级（专项 C · AI 主动提案与街头微气泡联动）
+- **只读双轨气泡引擎（`bubbles.ts` / `game.ts`）**：
+  - `State` 类型扩展仅视图层可选 `bubbles` 字段，零污染 `start()` 与 `portsim-city-1-*` 存档 JSON。
+  - AI/参谋轨 `computeAiBubble` 按真实优先级推送：`余电/算力缺口 > 无人港缺 8 算 > 台风/洪水/过热防灾 > L5 自建无人港⚠（高于可选集群扩建，避免遮蔽撤夜班警告）> 三连集群差 1 站 > 每日 plan(c) 提案（区分 L0..L5）> 建后 L1 配额 / L3+ 缺审计提醒`。
+  - 街头轨 `computeStreetBubble`（严格隔离于 `mode === 0`）按 `罢工 > 请愿倒计时 > 今日危机提案 > 配电室新记录 > 老周待业 > 搬合租房 > 早餐街缩水 > 清晨日常` 实时发声。
+- **三档防重叠 SVG 引线层与零重烘悬停（`harbor.ts` / `style.css`）**：
+  - 在 `<section>` 预建 `.bubble-layer`（`pointer-events: none` 容器 + 2 枚 `data-cmd="bubble0|1"` 按钮，不碰撞 `data-tile` 与既有命令），不增加页脚高度；在 `layer > 0`、`试放`、`协定透视`、`观景`、`首页`、`跟拍`、`走访` 与结局时自动隐藏。
+  - 支持 `wide`（双行卡片 + 二次贝塞尔虚线引线与屋顶锚点）、`mid`、`tiny` 三档自适应避让 `#goal`、`#hint`、`aside`、全部 12 枚可见图钉与对方气泡；悬停气泡仅刷新 3D 弧线与 `.bubble-target` 光环（零几何重建、零 AO 烘焙）。
+- **一键动作与规划弹窗升级（`governor.ts`）**：
+  - 点击气泡直达 `施工预览` / `算力调度` / `市民听证` / `调查卷宗` / `家庭账本` / `街头跟拍`（顶栏 **`返回港区`** 直返地图）。
+  - `今日规划` 弹窗随 `L0..L5` 切换发言人（林岚 / AI 辅助 / AI 托管 / AI 全权），提示撤夜班、自动落实与每日托管意愿 `+5%/级`。
+- `tests.mjs` 新增 3 项单测（合计 **`92/92`**）；新增 Radeon 780M 实机验证与 2×2 拼图脚本 `bubbles-check.mjs`。
+
+### 验收与性能
+- `npm test` **92/92 PASS**（`0.30 s`）；`npm run build` **PASS**（`dist/index.html` **`2,946,814 B`** / gzip **`1,235,797 B`**，较上版 **`+20,295 B` / `+19.82 KiB`**；`PortSim-1.8.0.zip` **`1,235,938 B`**，SHA-256 `5eb0b049964c6bd4a4c323fa200b1a923c985492a9cdf0f20b3d990ac229877d`）。
+- Radeon 780M 实机回归：`bubbles-check` / `placement-check` / `theatre-check` / `tutorial-check` / `home-check` / `standard` / `smoke` / `shutdown-check` / `forensic-voice-check` / `foundry-treaty-check` / `finale-check` / `districts` **12/12 全绿**；`390×844`（`495px`）与 `320×640`（`214px`）全图钉与气泡零重叠、零页面溢出。
+- 9 机位 SxS 对照：**全部 8 个三维机位 `changed_pct: 0.0`、`luma_diff: 0.0`**（仅 `ui-portrait` `25.19%` 体现 `x1.21` 轻文字首页）。
+
+---
+
 ## [未发布 / 1.8.0-x1.23] - 2026-12-20
 
 ### 新增与升级（专项 B ·「一眼爽快」地图选址直觉角标与正交邻接连线）

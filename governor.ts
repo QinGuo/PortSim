@@ -84,6 +84,11 @@ import {
   renderBuildLensBar,
 } from "./placement.ts";
 import {
+  computeHarborBubbles,
+  renderAiProposalGuideNote,
+  type HarborBubble,
+} from "./bubbles.ts";
+import {
   areas,
   decide,
   ratify,
@@ -161,7 +166,8 @@ export function governor(
     treatyLens = -1,
     lookCity = -1,
     buildLens = -1,
-    walkReturn: "family" | "report" = "family",
+    activeBubbles: HarborBubble[] = [],
+    walkReturn: "family" | "report" | "map" = "family",
     muted = false,
     saved = true,
     undo: City | null = null;
@@ -215,8 +221,8 @@ export function governor(
       (page === "walk" || page === "relocate") && account
         ? itinerary(c, account, member, page === "relocate")
         : undefined;
-    if (trail && walkReturn === "report") {
-      trail.returnLabel = "返回战报";
+    if (trail && (walkReturn === "report" || walkReturn === "map")) {
+      trail.returnLabel = walkReturn === "map" ? "返回港区" : "返回战报";
       trail.initialPhase =
         typeof matchMedia !== "undefined" &&
         matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -774,16 +780,7 @@ export function governor(
     if (page === "guide")
       html =
         title("今日规划") +
-        line(
-          "林岚",
-          proposal
-            ? name(proposal.used) +
-                " · " +
-                blocks[proposal.grid[proposal.used]] +
-                "。" +
-                descriptions[proposal.grid[proposal.used]]
-            : "先查看电力和财政，明天还可以继续建设。",
-        ) +
+        renderAiProposalGuideNote(c, proposal) +
         (proposal ? button("recommend", "查看选址与收益", "primary") : "") +
         button("dispatch", "配置算力与委托") +
         button("ledger", "查看经济循环");
@@ -1210,6 +1207,20 @@ export function governor(
         if (Object.keys(overlay.hoverLinks).length)
           surfaceView.hoverLinks = overlay.hoverLinks;
       }
+      if (
+        layer === 0 &&
+        buildLens < 0 &&
+        treatyLens < 0 &&
+        !done &&
+        !visiting
+      ) {
+        activeBubbles = computeHarborBubbles(c, area);
+        if (activeBubbles.length) surfaceView.bubbles = activeBubbles;
+      } else {
+        activeBubbles = [];
+      }
+    } else {
+      activeBubbles = [];
     }
     display(surfaceView, trail ? -1 : selected);
   }
@@ -1253,6 +1264,7 @@ export function governor(
         "witness",
         "witnessMove",
         "witnessToday",
+        "bubble",
       ].includes(cmd)
     ) {
       audio.stopVoice();
@@ -1288,10 +1300,54 @@ export function governor(
       recordDay = cmd === "witnessToday" ? 0 : (c.log.at(-1)?.day ?? 0);
       walkReturn = "report";
       page = cmd === "witnessMove" ? "relocate" : "walk";
+    } else if (cmd === "bubble") {
+      const bb = activeBubbles[id];
+      if (!bb) return;
+      const a = bb.action;
+      if (a.type === "preview") {
+        area = a.area;
+        selected = a.tile;
+        preview = a.block;
+        layer = 0;
+        buildLens = -1;
+        page = "preview";
+      } else if (a.type === "modal") {
+        if (a.page === "dossier" && mode === 0) {
+          if (c.day === 9) {
+            c.dossier ??= defaultDossier();
+            c.dossier.day9Visited = true;
+          }
+          if (c.day >= 15) {
+            c.dossier ??= defaultDossier();
+            c.dossier.day15Visited = true;
+          }
+        }
+        page = a.page;
+      } else if (a.type === "resident") {
+        area = a.area;
+        selected = a.tile;
+        layer = 5;
+        page = "resident";
+      } else if (a.type === "family") {
+        member = a.member;
+        recordDay = 0;
+        epiloguePick = -1;
+        page = "family";
+      } else if (a.type === "witness" && mode === 0) {
+        buildLens = -1;
+        member = Math.max(0, Math.min(2, a.member));
+        recordDay = c.log.at(-1)?.day ?? 0;
+        walkReturn = "map";
+        page = a.relocate ? "relocate" : "walk";
+      }
     } else if (cmd === "returnFamily") {
       if (walkReturn === "report") {
         walkReturn = "family";
         page = "report";
+      } else if (walkReturn === "map") {
+        walkReturn = "family";
+        page = "";
+        selected = -1;
       } else {
         page = "family";
       }
