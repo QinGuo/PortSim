@@ -1,5 +1,6 @@
 import { BANNERS, type BannerId } from "./banners.ts";
 import { economy, tally, type City } from "./society.ts";
+import { renderActVoiceButton } from "./voices.ts";
 
 export interface StandardActInfo {
   act: 1 | 2 | 3;
@@ -79,7 +80,10 @@ function splitReadiness(c: City) {
   return { grids, exitOk, cashOk, allReady: grids >= 2 && exitOk && cashOk };
 }
 
-export function renderActTransitionFrontispiece(c: City): string {
+export function renderActTransitionFrontispiece(
+  c: City,
+  activeVoiceId = -1,
+): string {
   if (!isActTransitionWeek(c.mode, c.day)) return "";
   const isAct2 = c.day === 7;
   const act = getStandardAct(c.day);
@@ -104,6 +108,7 @@ export function renderActTransitionFrontispiece(c: City): string {
     `<img class="story-banner act-chapter-banner" src="${BANNERS[act.bannerKey]}" alt="${alt}" decoding="async">` +
     `<h3 class="act-chapter-title">${act.title}</h3>` +
     `<p class="act-chapter-lead">${lead}</p>` +
+    `<div class="act-voice-row">${renderActVoiceButton(isAct2 ? 0 : 1, activeVoiceId)}</div>` +
     `<div class="act-chapter-readiness">` +
     `<span>海港复兴 <b>${t.cargo}/320</b> 批</span>` +
     `<span>老街留灯 <b>${stores}/3</b> 店</span>` +
@@ -133,7 +138,10 @@ export function renderCrisisActHeader(c: City, eventIndex: number): string {
   );
 }
 
-export function renderActOverviewModal(c: City): string {
+export function renderActOverviewModal(
+  c: City,
+  activeVoiceId = -1,
+): string {
   const act = getStandardAct(c.day);
   const t = tally(c);
   const r = economy(c);
@@ -151,11 +159,18 @@ export function renderActOverviewModal(c: City): string {
           : "upcoming";
     const badge =
       state === "done" ? "已完成" : state === "current" ? "进行中" : "未开启";
+    const voiceHtml =
+      item.act === 2 && c.day >= 7
+        ? `<div class="act-voice-row">${renderActVoiceButton(0, activeVoiceId)}</div>`
+        : item.act === 3 && c.day >= 14
+          ? `<div class="act-voice-row">${renderActVoiceButton(1, activeVoiceId)}</div>`
+          : "";
     return (
       `<div class="act-tl-item ${state}">` +
       `<div class="act-tl-top"><b>${item.code} · ${item.span}</b><span>${badge}</span></div>` +
       `<strong>${item.title}</strong>` +
       `<p>${item.summary}</p>` +
+      voiceHtml +
       `</div>`
     );
   }).join("");

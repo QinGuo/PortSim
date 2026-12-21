@@ -63,6 +63,7 @@ tsc --noEmit --strict main.ts  ->  vite build (portsim-inline-glb + vite-plugin-
 - **`1.8.0-x1.31`（本地无损母版直出 Retina 高清包）产物**：新增 `tools/visual/repack_retina_art.py`，从 `art/source/` 无损 PNG 母版重压 15 张横幅至 **`800×450`**（`476,244 B` raw）与 6 张头像至 **`256×256`**（`53,480 B` raw），保持 `INTRO_HERO_BANNER`（`960×600`）不变；`dist/index.html` 为 **`3,460,418 B`**（gzip **`1,611,709 B`**，Vite **`1,611.08 kB`**），构建耗时 `1.32 s`。
 - **`1.8.0-x1.32`（冷峻史诗「市长」叙事与三幕纪事）产物**：新增 `narrative.ts`（三幕元数据、可点击顶栏倒计时胶囊、5 次危机倒计时条、`page === "act"` 总纲弹窗及第 7/14 周章节扉页，100% 复用既有 `BANNERS` 与 `PORTRAITS`）；全项目统一 `执政官 → 市长` 并仅重录 `welcome_harbor`（`28.54 s` / `57,072 B`）；`dist/index.html` 为 **`3,477,828 B`**（gzip **`1,618,477 B`**，Vite **`1,618.48 kB`**），构建耗时 `1.32 s`。
 - **`1.8.0-x1.33`（教学建造利弊与机制分析弹窗）产物**：新增 `build-coach.ts`（纯规则利弊评估、标准局 `施工预览` 速判卡片、非阻塞 `#buildAnalysisDialog` 与独立偏好键 `portsim-build-coach-v1`）；`dist/index.html` 为 **`3,493,981 B`**（gzip **`1,624,174 B`**，Vite **`1,624.17 kB`**），构建耗时 `1.39 s`。
+- **`1.8.0-x1.34`（科技/法典利弊分析 + 幕间纪录片旁白）产物**：`build-coach.ts` 扩展支持序章/主线科技突破（`.kind-tech` 桌面左上 / 窄屏顶部零针脚遮挡停靠）与主线市政法典内联卡片（`.law-analysis-card`，点击法典后 `modal.scrollTop = 0` 防 sticky 遮挡）；`tools/visual/gen_voices.py` 新增 `ACT_CLIPS`（`106` `act2_week7` `12.6 s` / `25,104 B`、`107` `act3_week14` `13.2 s` / `26,496 B`，`voices.ts` `397,598 B`），全项目合计 14 段离线 `cosyvoice-v3-flash` MP3；`dist/index.html` 为 **`3,577,147 B`**（gzip **`1,677,032 B`**，Vite **`1,677.03 kB`**），构建耗时 `1.32 s`。
 
 ---
 

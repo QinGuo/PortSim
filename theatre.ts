@@ -391,7 +391,7 @@ export function renderCompactDailyReport(p: CompactReportParams): string {
       ? `${modes[c.mode]} · ${getStandardAct(c.day).shortTag} · 距公投 ${getStandardAct(c.day).weeksLeft} 周`
       : `${modes[c.mode]}　/　第 ${Math.min(c.day, duration(c))} 周`;
   const frontispiece = isActTransitionWeek(c.mode, c.day)
-    ? renderActTransitionFrontispiece(c)
+    ? renderActTransitionFrontispiece(c, p.activeVoiceId)
     : "";
   const storePillLabel =
     c.mode === 0

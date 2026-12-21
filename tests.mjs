@@ -2913,3 +2913,90 @@ test("x1.33 教学建造利弊分析覆盖序章与主线全部关键分支，�
   const sHosp = analyzeStandardBuildChoice(cGoldOpen, cHosp, 5, 7);
   assert.ok(sHosp.pros.some((p) => p.includes("离线接诊")));
 });
+
+import {
+  ACT_VOICE_BASE_ID,
+  ACT_VOICE_CLIPS,
+  renderActVoiceButton,
+} from "./voices.ts";
+import {
+  analyzePrologueTechChoice,
+  analyzeStandardLawChoice,
+  analyzeStandardTechChoice,
+  renderLawAnalysisCard,
+} from "./build-coach.ts";
+
+test("x1.34 两段幕间旁白与科技/法典利弊分析契约完整", () => {
+  // 1. Voice clips keep legacy VOICE_CLIPS === 6 and add 106/107
+  assert.equal(VOICE_CLIPS.length, 6);
+  assert.equal(ACT_VOICE_BASE_ID, 106);
+  assert.equal(ACT_VOICE_CLIPS.length, 2);
+  assert.equal(ACT_VOICE_CLIPS[0].id, "act2_week7");
+  assert.equal(ACT_VOICE_CLIPS[0].index, 106);
+  assert.equal(ACT_VOICE_CLIPS[1].id, "act3_week14");
+  assert.equal(ACT_VOICE_CLIPS[1].index, 107);
+  assert.match(ACT_VOICE_CLIPS[0].dataUri, /^data:audio\/mpeg;base64,/);
+  assert.match(ACT_VOICE_CLIPS[1].dataUri, /^data:audio\/mpeg;base64,/);
+  assert.match(renderActVoiceButton(0, -1), /data-cmd="playAct0".*▶ 听第二幕幕间旁白/);
+  assert.match(renderActVoiceButton(0, 106), /dark.*⏹ 停止第二幕幕间旁白/);
+  assert.match(renderActVoiceButton(1, -1), /data-cmd="playAct1".*▶ 听第三幕终局旁白/);
+  assert.match(renderActVoiceButton(1, 107), /dark.*⏹ 停止第三幕终局旁白/);
+
+  // 2. Act voice buttons appear conditionally in frontispiece & overview
+  const c6 = newCity(0, 42);
+  c6.day = 6;
+  assert.doesNotMatch(renderActOverviewModal(c6, -1), /playAct0/);
+  assert.doesNotMatch(renderActOverviewModal(c6, -1), /playAct1/);
+  const c7 = { ...c6, day: 7 };
+  assert.match(renderActTransitionFrontispiece(c7, -1), /playAct0/);
+  assert.match(renderActTransitionFrontispiece(c7, 106), /⏹ 停止第二幕幕间旁白/);
+  assert.match(renderActOverviewModal(c7, -1), /playAct0/);
+  assert.doesNotMatch(renderActOverviewModal(c7, -1), /playAct1/);
+  const c14 = { ...c6, day: 14 };
+  assert.match(renderActTransitionFrontispiece(c14, -1), /playAct1/);
+  assert.match(renderActOverviewModal(c14, -1), /playAct0/);
+  assert.match(renderActOverviewModal(c14, -1), /playAct1/);
+
+  // 3. Prologue Week 3 tech choice analysis
+  let ps = advance(build(start(), 0, 6));
+  ps = advance(build(ps, 3, 3));
+  const pt0 = analyzePrologueTechChoice(ps, 0, 82);
+  assert.equal(pt0.kind, "tech");
+  assert.equal(pt0.undoLabel, "↩ 重选科技");
+  assert.ok(pt0.pros.some((x) => x.includes("+2 批")));
+  assert.match(renderBuildAnalysisDialogHtml(pt0), /↩ 重选科技/);
+  assert.match(renderBuildAnalysisDialogHtml(pt0), /明白了，保留科技/);
+  const pt1 = analyzePrologueTechChoice(ps, 1, 82);
+  assert.ok(pt1.pros.some((x) => x.includes("早餐铺 +1")));
+  const pt2 = analyzePrologueTechChoice(ps, 2, 82);
+  assert.match(pt2.badge, /节能/);
+
+  // 4. Standard tech choice analysis
+  const st0 = newCity(0, 42);
+  const stAfter = { ...st0, tech: [...st0.tech, 8] };
+  const sa = analyzeStandardTechChoice(st0, stAfter, 8);
+  assert.equal(sa.kind, "tech");
+  assert.equal(sa.undoLabel, "↩ 重选科技");
+  assert.match(sa.mechanism, /分区共存/);
+
+  // 5. Standard law choice analysis & inline card
+  const lawBefore = newCity(0, 42);
+  const lawAfter = structuredClone(lawBefore);
+  lawAfter.laws[8] = true;
+  const la8 = analyzeStandardLawChoice(lawBefore, lawAfter, 8);
+  assert.equal(la8.kind, "law");
+  assert.equal(la8.tone, "optimal");
+  assert.match(la8.custodyShift, /本周托管意愿 \d+% → \d+%/);
+  assert.ok(la8.pros.some((x) => x.includes("双电网 · 分区共存")));
+  const card = renderLawAnalysisCard(la8);
+  assert.match(card, /data-cmd="undoLaw"/);
+  assert.match(card, /data-cmd="okLaw"/);
+  assert.match(card, /data-cmd="muteCoach"/);
+  assert.match(card, /↩ 撤回此项变更/);
+
+  const lawRepeal = structuredClone(lawAfter);
+  lawRepeal.laws[8] = false;
+  const la8Off = analyzeStandardLawChoice(lawAfter, lawRepeal, 8);
+  assert.match(la8Off.badge, /已撤销/);
+});
+

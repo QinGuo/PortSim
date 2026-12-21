@@ -161,6 +161,31 @@ VOTE_CLIPS = [
     },
 ]
 
+ACT_CLIPS = [
+    {
+        "index": 106,
+        "id": "act2_week7",
+        "shortTitle": "第二幕幕间旁白",
+        "speaker": "林岚 · 临湾港值班工程师",
+        "label": "第二幕幕间旁白",
+        "voice": "longanli_v3",
+        "fallback": ("longxiaochun_v3", 0.98),
+        "rate": 0.98,
+        "text": "第一轮风暴过去了，但外城公共云与自动代理已经渗入医院和听证会。市长，从第七周起，守住本地电网与退出权，才守得住拉闸的手。",
+    },
+    {
+        "index": 107,
+        "id": "act3_week14",
+        "shortTitle": "第三幕终局旁白",
+        "speaker": "林岚 · 临湾港值班工程师",
+        "label": "第三幕终局旁白",
+        "voice": "longanli_v3",
+        "fallback": ("longxiaochun_v3", 0.98),
+        "rate": 0.98,
+        "text": "距离《摇篮协议》公投只剩最后七周。停机刀闸即将实测，双独立电网与退出法典，将决定终局日临湾市还有没有底气留在人间。",
+    },
+]
+
 
 def synthesize(clip: dict, raw_path: Path) -> str:
     attempts = [(clip["voice"], clip["rate"]), clip["fallback"]]
@@ -407,6 +432,46 @@ def main() -> None:
             }
         )
 
+    act_results = []
+    for a_clip in ACT_CLIPS:
+        a_raw = RAW_DIR / f"{a_clip['id']}_raw.mp3"
+        a_txt = RAW_DIR / f"{a_clip['id']}_raw.txt"
+        a_text_clean = a_clip["text"].strip()
+        a_cache_valid = (
+            a_raw.is_file()
+            and a_raw.stat().st_size > 1000
+            and a_txt.is_file()
+            and a_txt.read_text(encoding="utf-8").strip() == a_text_clean
+        )
+        if a_cache_valid:
+            print(f"[CACHE] {a_clip['id']} raw={a_raw.stat().st_size} B")
+            a_voice = a_clip["voice"]
+        else:
+            a_voice = synthesize(a_clip, a_raw)
+            a_txt.write_text(a_text_clean, encoding="utf-8")
+        a_out = RAW_DIR / f"{a_clip['id']}.mp3"
+        a_dur, a_db = normalize(a_raw, a_out, "20k")
+        a_bytes = a_out.read_bytes()
+        a_uri = f"data:audio/mpeg;base64,{base64.b64encode(a_bytes).decode('ascii')}"
+        print(f"[NORMALIZE ACT] {a_clip['id']} dur={a_dur:.2f}s maxDb={a_db} uri_len={len(a_uri)} chars")
+        act_results.append(
+            {
+                "index": a_clip["index"],
+                "id": a_clip["id"],
+                "shortTitle": a_clip["shortTitle"],
+                "speaker": a_clip["speaker"],
+                "label": a_clip["label"],
+                "transcript": a_clip["text"],
+                "model": MODEL,
+                "voice": a_voice,
+                "durationSec": round(a_dur, 1),
+                "maxDb": a_db,
+                "rawBytes": len(a_bytes),
+                "bitrate": "20k",
+                "dataUri": a_uri,
+            }
+        )
+
     lines = [
         "export interface VoiceClip {",
         "  index: number;",
@@ -572,6 +637,41 @@ def main() -> None:
             '  return `<button type="button" data-cmd="playVote${voteIndex}" class="voice-chip voice-chip-sm${active ? " dark" : ""}">${stateText}（${clip.durationSec.toFixed(1)}s）</button>`;',
             "}",
             "",
+            f"export const ACT_VOICE_BASE_ID = {act_results[0]['index']};",
+            "",
+            "export const ACT_VOICE_CLIPS: readonly VoiceClip[] = [",
+        ]
+    )
+    for ar in act_results:
+        lines.append("  {")
+        lines.append(f"    index: {ar['index']},")
+        lines.append(f"    id: {json.dumps(ar['id'], ensure_ascii=False)},")
+        lines.append(f"    speaker: {json.dumps(ar['speaker'], ensure_ascii=False)},")
+        lines.append(f"    label: {json.dumps(ar['label'], ensure_ascii=False)},")
+        lines.append(f"    transcript: {json.dumps(ar['transcript'], ensure_ascii=False)},")
+        lines.append(f"    model: {json.dumps(ar['model'], ensure_ascii=False)},")
+        lines.append(f"    voice: {json.dumps(ar['voice'], ensure_ascii=False)},")
+        lines.append(f"    durationSec: {ar['durationSec']},")
+        lines.append(f"    dataUri: {json.dumps(ar['dataUri'])},")
+        lines.append("  },")
+    lines.extend(
+        [
+            "];",
+            "",
+            'const ACT_SHORT_LABELS = ["第二幕幕间旁白", "第三幕终局旁白"] as const;',
+            "",
+            "export function renderActVoiceButton(",
+            "  actIndex: number,",
+            "  activeVoiceId = -1,",
+            "): string {",
+            "  const clip = ACT_VOICE_CLIPS[actIndex];",
+            '  if (!clip) return "";',
+            "  const active = activeVoiceId === clip.index;",
+            "  const tag = ACT_SHORT_LABELS[actIndex] ?? clip.label;",
+            "  const stateText = active ? `⏹ 停止${tag}` : `▶ 听${tag}`;",
+            '  return `<button type="button" data-cmd="playAct${actIndex}" class="voice-chip voice-chip-sm act-voice-chip${active ? " dark" : ""}">${stateText}（${clip.durationSec.toFixed(1)}s）</button>`;',
+            "}",
+            "",
         ]
     )
     OUT_TS.write_text("\n".join(lines), encoding="utf-8")
@@ -586,6 +686,10 @@ def main() -> None:
     vote_summary = [
         {"id": vr["id"], "voice": vr["voice"], "bitrate": vr["bitrate"], "dur": vr["durationSec"], "maxDb": vr["maxDb"], "bytes": vr["rawBytes"], "uriLen": len(vr["dataUri"])}
         for vr in vote_results
+    ]
+    act_summary = [
+        {"id": ar["id"], "voice": ar["voice"], "bitrate": ar["bitrate"], "dur": ar["durationSec"], "maxDb": ar["maxDb"], "bytes": ar["rawBytes"], "uriLen": len(ar["dataUri"])}
+        for ar in act_results
     ]
     print(
         json.dumps(
@@ -604,6 +708,7 @@ def main() -> None:
                 },
                 "cast": cast_summary,
                 "vote": vote_summary,
+                "act": act_summary,
                 "tsBytes": OUT_TS.stat().st_size,
             },
             ensure_ascii=False,

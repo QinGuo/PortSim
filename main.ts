@@ -38,6 +38,7 @@ import {
 } from "./tutorial.ts";
 import {
   analyzePrologueBuildChoice,
+  analyzePrologueTechChoice,
   closeBuildAnalysisDialog,
   isBuildCoachMuted,
   openBuildAnalysisDialog,
@@ -600,8 +601,23 @@ document.onclick = (e) => {
     choose(+id[1]);
   } else if (id.startsWith("t")) {
     beep("tech");
-    s.tech = +id[1];
+    const techId = +id[1];
+    const beforeTech = { ...s };
+    s.tech = techId;
     menu = "";
+    if (!isTutorialSkipped("prologue") && !isBuildCoachMuted("prologue")) {
+      const analysis = analyzePrologueTechChoice(beforeTech, techId, target);
+      render();
+      openBuildAnalysisDialog(analysis, {
+        onUndo: () => {
+          s.tech = -1;
+          menu = "tech";
+          render();
+        },
+        onMute: () => setBuildCoachMuted("prologue", true),
+      });
+      return;
+    }
   } else if (id.startsWith("o")) {
     beep("toggle");
     const i = +id[1];

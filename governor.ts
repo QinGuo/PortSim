@@ -10,6 +10,7 @@ import {
   renderPreVoteOpinionsDisclosure,
 } from "./shutdown.ts";
 import {
+  ACT_VOICE_CLIPS,
   CAST_VOICE_CLIPS,
   VOICE_CLIPS,
   VOTE_VOICE_CLIPS,
@@ -19,11 +20,15 @@ import {
 } from "./voices.ts";
 import {
   analyzeStandardBuildChoice,
+  analyzeStandardLawChoice,
+  analyzeStandardTechChoice,
   closeBuildAnalysisDialog,
   isBuildCoachMuted,
   openBuildAnalysisDialog,
+  renderLawAnalysisCard,
   renderPreviewProsConsCard,
   setBuildCoachMuted,
+  type BuildChoiceAnalysis,
 } from "./build-coach.ts";
 import {
   getStandardAct,
@@ -189,6 +194,7 @@ export function governor(
     lookCity = -1,
     buildLens = -1,
     pendingBuiltTile = -1,
+    lawCoach: { lawId: number; analysis: BuildChoiceAnalysis } | null = null,
     activeBubbles: HarborBubble[] = [],
     walkReturn: "family" | "report" | "map" = "family",
     muted = false,
@@ -666,7 +672,9 @@ export function governor(
         audio.voiceProgress(),
       );
     if (page === "modes") html = modeMenu();
-    if (page === "act" && mode === 0) html = renderActOverviewModal(c);
+    if (page !== "laws" && lawCoach) lawCoach = null;
+    if (page === "act" && mode === 0)
+      html = renderActOverviewModal(c, audio.activeVoiceId());
     if (page === "pause")
       html =
         title("市长办公室") +
@@ -925,6 +933,7 @@ export function governor(
             (mode === 0 ? renderLawsCustodyPreview(c, r.votes) : "") +
             "</div>"
           : "") +
+        (lawCoach ? renderLawAnalysisCard(lawCoach.analysis) : "") +
         acts.map((_, i) => policy(i)).join("");
     if (page === "trade")
       html =
@@ -1319,6 +1328,7 @@ export function governor(
       cmd !== "coachStory" &&
       cmd !== "playCast" &&
       cmd !== "playVote" &&
+      cmd !== "playAct" &&
       cmd !== "toggle" &&
       cmd !== "off" &&
       cmd !== "statOff" &&
@@ -1373,6 +1383,9 @@ export function governor(
       if (clip) audio.playVoice(clip.index, clip.dataUri, () => render());
     } else if (cmd === "playVote") {
       const clip = VOTE_VOICE_CLIPS[id];
+      if (clip) audio.playVoice(clip.index, clip.dataUri, () => render());
+    } else if (cmd === "playAct") {
+      const clip = ACT_VOICE_CLIPS[id];
       if (clip) audio.playVoice(clip.index, clip.dataUri, () => render());
     } else if (cmd === "playVoice") {
       const clip = VOICE_CLIPS[id];
@@ -1533,6 +1546,7 @@ export function governor(
       lookCity = -1;
       buildLens = -1;
       walkReturn = "family";
+      lawCoach = null;
       page = "intro";
     } else if (cmd === "preview") {
       preview = id;
@@ -1594,8 +1608,36 @@ export function governor(
       c.off[i] = !c.off[i];
       audio.play("toggle");
     } else if (cmd === "law") {
+      const before = structuredClone(c);
       c.laws[id] = !c.laws[id];
       audio.play("stamp");
+      if (
+        mode === 0 &&
+        !isTutorialSkipped("standard") &&
+        !isBuildCoachMuted("standard")
+      ) {
+        lawCoach = {
+          lawId: id,
+          analysis: analyzeStandardLawChoice(before, c, id),
+        };
+        render();
+        modal.scrollTop = 0;
+        return;
+      } else {
+        lawCoach = null;
+      }
+    } else if (cmd === "undoLaw" && lawCoach) {
+      c.laws[lawCoach.lawId] = !c.laws[lawCoach.lawId];
+      lawCoach = null;
+      audio.play("undo");
+      page = "laws";
+    } else if (cmd === "okLaw") {
+      lawCoach = null;
+      page = "laws";
+    } else if (cmd === "muteCoach") {
+      setBuildCoachMuted("standard", true);
+      lawCoach = null;
+      page = "laws";
     } else if (cmd === "deal") {
       const i = Math.floor(id / 10),
         v = id % 10;
@@ -1690,9 +1732,27 @@ export function governor(
     else if (cmd === "zero") c.levels.fill(0);
     else if (cmd === "ai") c.ai = id;
     else if (cmd === "tech") {
+      const before = structuredClone(c);
       c.tech.push(id);
       page = "";
       audio.play("tech");
+      if (
+        mode === 0 &&
+        !isTutorialSkipped("standard") &&
+        !isBuildCoachMuted("standard")
+      ) {
+        const analysis = analyzeStandardTechChoice(before, c, id);
+        render();
+        openBuildAnalysisDialog(analysis, {
+          onUndo: () => {
+            c.tech = c.tech.filter((k) => k !== id);
+            page = "tech";
+            render();
+          },
+          onMute: () => setBuildCoachMuted("standard", true),
+        });
+        return;
+      }
     } else if (cmd === "check") {
       c.investigated = true;
       if (mode === 0) {
@@ -1780,9 +1840,16 @@ export function governor(
         selected = -1;
         audio.play("day");
         page = c.day > duration(c) ? "vote" : "report";
+        if (mode === 0 && (c.day === 7 || c.day === 14)) {
+          const actClip = ACT_VOICE_CLIPS[c.day === 7 ? 0 : 1];
+          if (actClip && !muted) {
+            audio.playVoice(actClip.index, actClip.dataUri, () => render());
+          }
+        }
       }
     } else if (cmd === "skipTutorial") {
       setTutorialSkipped("standard", true);
+      lawCoach = null;
       closeBuildAnalysisDialog();
     } else if (cmd === "restartTutorial") {
       setTutorialSkipped("standard", false);

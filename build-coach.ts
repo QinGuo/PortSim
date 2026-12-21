@@ -6,29 +6,41 @@ import {
   port,
   power,
   read,
+  techs,
   tiles,
   type State,
 } from "./game.ts";
 import { evaluateStandardLotOption } from "./placement.ts";
 import { benefit, site, slopeCost } from "./sites.ts";
-import { areas, blocks, economy, type City } from "./society.ts";
+import {
+  acts,
+  areas,
+  blocks,
+  economy,
+  technologies,
+  type City,
+} from "./society.ts";
 
 export type BuildCoachScope = "prologue" | "standard";
 export type BuildVerdictTone = "optimal" | "balanced" | "tradeoff" | "caution";
+export type BuildCoachKind = "build" | "tech" | "law";
 
 export const BUILD_COACH_STORAGE_KEY = "portsim-build-coach-v1";
 
 export interface BuildChoiceAnalysis {
   scope: BuildCoachScope;
+  kind?: BuildCoachKind;
   title: string;
   lotLabel: string;
   paid: number;
+  undoLabel?: string;
   tone: BuildVerdictTone;
   badge: string;
   pros: string[];
   cons: string[];
   mechanism: string;
   recommendUndo: boolean;
+  custodyShift?: string;
 }
 
 interface BuildCoachPrefs {
@@ -359,6 +371,367 @@ export function analyzeStandardBuildChoice(
   };
 }
 
+const avgVotes = (votes: readonly number[]): number =>
+  Math.round(votes.reduce((a, b) => a + b, 0) / Math.max(1, votes.length));
+
+export function analyzePrologueTechChoice(
+  before: State,
+  techId: number,
+  target = 82,
+): BuildChoiceAnalysis {
+  const after: State = { ...before, tech: techId };
+  const r0 = read(before);
+  const r1 = read(after);
+  const name = techs[techId] ?? `科技 ${techId + 1}`;
+  const dCargo = r1.cargo - r0.cargo;
+  const dStores = r1.stores - r0.stores;
+  const dWatts = r1.watts - r0.watts;
+  const dCpu = r1.cpu - r0.cpu;
+
+  const pros: string[] = [];
+  const cons: string[] = [];
+  let tone: BuildVerdictTone = "optimal";
+  let badge = "⚡ 科技已选定";
+  let mechanism =
+    "第 3 周科技永久生效；在点「结束本周」前仍可重选，第 4 周热浪供电将骤降 12。";
+  let recommendUndo = false;
+
+  if (techId === 0) {
+    tone = "optimal";
+    badge = "🚢 运力提速";
+    pros.push(`每周装运 +${Math.max(2, dCargo)} 批（${r0.cargo} → ${r1.cargo} 批），直逼 ${target} 批目标`);
+    pros.push("无额外资金消耗，保留现金应对后续建设");
+    cons.push(`占用 ${Math.max(4, -dCpu)} 点空闲算力（当前余算力 ${r1.cpu}）`);
+    cons.push("第 4 周热浪供电 −12 时若算力站断电，智能排泊需先暂停");
+    mechanism =
+      "智能排泊最适合搭配「电站升级」路线：电力充足时白嫖 +2 批/周运力，无需撤掉旧港夜班。";
+  } else if (techId === 1) {
+    tone = "balanced";
+    badge = "🏮 老街护航";
+    pros.push(`早餐铺 +${Math.max(1, dStores)} 家（${r0.stores} → ${r1.stores} 家），稳住「老街留灯」`);
+    pros.push("可有效抵消无人码头撤夜班带来的客流损失");
+    cons.push(`占用 ${Math.max(4, -dCpu)} 点空闲算力（当前余算力 ${r1.cpu}）`);
+    cons.push("不直接增加每周货运批数");
+    mechanism =
+      "若决定启用无人码头，社区团购能帮你守住 3 家早餐铺底线；热浪缺电时可在「运行调度」临时暂停。";
+  } else {
+    tone = "optimal";
+    badge = "🛡️ 节能过热浪";
+    pros.push(`算力站耗电降低（当前余电 ${r0.watts} → ${r1.watts}${dWatts > 0 ? `，+${dWatts}` : ""}）`);
+    pros.push("零算力占用、零维护费，第 4 周热浪更不易停机");
+    cons.push("不直接增加装运批数或早餐铺数量");
+    mechanism =
+      "节能冷却是「稳过第 4 周热浪」的保险丝：如果你还没升级电站，选它能避免全港断电停摆。";
+  }
+
+  if (r1.watts < 0) {
+    tone = "caution";
+    badge = "⚠️ 余电为负（建议调整）";
+    cons.unshift(`当前余电 ${r1.watts}：需先暂停设施或重选「节能冷却」`);
+    recommendUndo = true;
+  } else if (r1.cpu < 0) {
+    tone = "caution";
+    badge = "⚠️ 算力为负（建议重选）";
+    cons.unshift(`当前余算力 ${r1.cpu}：需先恢复算力站或改选「节能冷却」`);
+    recommendUndo = true;
+  }
+
+  return {
+    scope: "prologue",
+    kind: "tech",
+    title: `${name} · 第 3 周科技`,
+    lotLabel: "第 3 周科技",
+    paid: 0,
+    undoLabel: "↩ 重选科技",
+    tone,
+    badge,
+    pros,
+    cons,
+    mechanism,
+    recommendUndo,
+  };
+}
+
+const STD_TECH_MECH: Record<number, { tone: BuildVerdictTone; badge: string; mech: string }> = {
+  0: {
+    tone: "tradeoff",
+    badge: "⚙ 自动化增产",
+    mech: "适合工厂已成规模的工业路线，但岗位减少会推高托管意愿。",
+  },
+  1: {
+    tone: "balanced",
+    badge: "🤝 开放普惠",
+    mech: "放大社区算力民生回报，适合压低托管支持率、巩固自主留守阵营。",
+  },
+  2: {
+    tone: "optimal",
+    badge: "⚡ 算力省电",
+    mech: "站越多省电越多，是中后期集群扩张和应对热浪的万金油。",
+  },
+  3: {
+    tone: "optimal",
+    badge: "🔬 科研加速",
+    mech: "翻倍科研进度助你提前拿到关键科技，但需预留科研满载 +2 电。",
+  },
+  4: {
+    tone: "balanced",
+    badge: "🛠 就业缓冲",
+    mech: "补充培训岗位抵消自动化失业，耗电 +2 需提前核对电网余量。",
+  },
+  5: {
+    tone: "optimal",
+    badge: "🛡 断云保险",
+    mech: "第 8 周云端断供时的保底算力，守住本地医疗与调度底线。",
+  },
+  6: {
+    tone: "optimal",
+    badge: "🚢 港运跃升",
+    mech: "记得在「算力调度」为交通配满 4 算力，每周才能触发 +3 批加成。",
+  },
+  7: {
+    tone: "balanced",
+    badge: "🏮 社区增收",
+    mech: "提升社区算力工资转化率，稳住老街消费与早餐铺营业。",
+  },
+  8: {
+    tone: "optimal",
+    badge: "🌬 独立强电",
+    mech: "每座独立电网再多供 8 电，与「双电网 · 分区共存」路线绝配。",
+  },
+  9: {
+    tone: "balanced",
+    badge: "🧪 研究院联动",
+    mech: "研究院越多回报越高；注意每座每回合带来固定维护费。",
+  },
+  10: {
+    tone: "tradeoff",
+    badge: "⚖ 满意与隐私权衡",
+    mech: "大幅抬高文娱满意度，但未颁布《数据授权》时会损失自主权。",
+  },
+  11: {
+    tone: "optimal",
+    badge: "🔑 手动接管钥匙",
+    mech: "第 14 周停机刀闸实测的关键前提之一，并长期保留 5 个技术岗位。",
+  },
+};
+
+export function analyzeStandardTechChoice(
+  before: City,
+  after: City,
+  techId: number,
+): BuildChoiceAnalysis {
+  const r0 = economy(before);
+  const r1 = economy(after);
+  const meta = technologies[techId] ?? ["技术突破", ""];
+  const info = STD_TECH_MECH[techId] ?? {
+    tone: "balanced" as BuildVerdictTone,
+    badge: "⚡ 科技突破",
+    mech: "本局永久生效；可在周结前重选以匹配当前港区格局。",
+  };
+
+  const dCargo = r1.cargo - r0.cargo;
+  const dWatts = r1.watts - r0.watts;
+  const dCap = r1.capacity - r0.capacity;
+  const dSci = r1.science - r0.science;
+  const dIncome = r1.income - r0.income;
+  const dJobs = r1.jobs - r0.jobs;
+  const dMood = r1.mood - r0.mood;
+  const dRights = r1.rights - r0.rights;
+  const dBudget = r1.budget - r0.budget;
+  const dStores = r1.stores - r0.stores;
+  const v0 = avgVotes(r0.votes);
+  const v1 = avgVotes(r1.votes);
+
+  const pros: string[] = [];
+  const cons: string[] = [];
+  if (dCargo > 0) pros.push(`每周装运 +${dCargo} 批（推进「海港复兴」320 批目标）`);
+  if (dWatts > 0) pros.push(`永久余电 +${dWatts}（当前余电 ${r1.watts}）`);
+  if (dCap > 0) pros.push(`全城算力上限 +${dCap}`);
+  if (dSci > 0) pros.push(`科研产出 +${dSci}/周`);
+  if (dIncome > 0) pros.push(`居民收入 +${dIncome}`);
+  if (dStores > 0) pros.push(`老街早餐铺 +${dStores} 家`);
+  if (dJobs > 0) pros.push(`保留/新增岗位 +${dJobs}`);
+  if (dMood > 0) pros.push(`民意 +${dMood}%`);
+  if (dRights > 0) pros.push(`自主权 +${dRights}`);
+  if (dBudget > 0) pros.push(`周财政 +${dBudget}`);
+  if (!pros.length) pros.push(meta[1] || `永久解锁「${meta[0]}」`);
+
+  if (dWatts < 0) cons.push(`余电 ${dWatts}（当前余电 ${r1.watts}）`);
+  if (dJobs < 0) cons.push(`岗位 ${dJobs}（注意街坊生计与请愿风险）`);
+  if (dRights < 0) cons.push(`自主权 ${dRights}（请留意《数据授权》保护）`);
+  if (dBudget < 0) cons.push(`周财政 ${dBudget}（固定维护/减收成本）`);
+  if (dCargo < 0) cons.push(`装运 ${dCargo} 批`);
+  if (!cons.length) cons.push("本轮只能三选一，会错过同批另外两项科技");
+
+  let tone = info.tone;
+  let badge = info.badge;
+  let recommendUndo = false;
+  if (r1.watts < 0) {
+    tone = "caution";
+    badge = "⚠️ 余电为负（建议重选）";
+    cons.unshift(`当前余电 ${r1.watts}：需先暂停设施或重选更省电科技`);
+    recommendUndo = true;
+  } else if (r1.remaining < 0) {
+    tone = "caution";
+    badge = "⚠️ 算力不足（建议重选）";
+    cons.unshift(`当前可用算力 ${r1.remaining}：请下调配额或重选`);
+    recommendUndo = true;
+  } else if (after.cash + r1.budget < 0) {
+    tone = "caution";
+    badge = "⚠️ 财政赤字预警";
+    cons.unshift(`预计下周结余资金 ${after.cash + r1.budget}，可能阻塞周结`);
+    recommendUndo = true;
+  }
+
+  const custodyShift = v0 !== v1 ? `本周托管意愿 ${v0}% → ${v1}%` : undefined;
+  return {
+    scope: "standard",
+    kind: "tech",
+    title: `${meta[0]} · 科技突破`,
+    lotLabel: "科技突破",
+    paid: 0,
+    undoLabel: "↩ 重选科技",
+    tone,
+    badge,
+    pros,
+    cons,
+    mechanism: info.mech,
+    recommendUndo,
+    custodyShift,
+  };
+}
+
+const LAW_MECH: Record<number, string> = {
+  0: "对冲无人化利润集中，但会降低企业税后留存再投资速度。",
+  1: "直接稳住老街消费与居民现金流，是最见效的短期民生兜底，但每周支出 18。",
+  2: "同步拉升医疗与街区消费，适合在灾害与转型期稳住基本盘。",
+  3: "把企业盈利转化成居民红利，长期降低市民对永久托管的依赖。",
+  4: "用每港 −1 批吞吐换取更充足的就业岗位，适合冲刺留守与口碑。",
+  5: "保障居民至少拿到 8 点公共算力，提升社区福祉并稳住自主权。",
+  6: "守住数据隐私红线，配合「智能眼镜」可避免自主权 −8；代价是外包算力 −4。",
+  7: "第 11 周核验请愿真伪、第 14 周手动接管停机刀闸的关键法典。",
+  8: "终局第四条史诗结局「双电网 · 分区共存」的三大硬门槛之一，且可免除海湾协定 25 违约迁移费。",
+  9: "让失业港工顺利转岗维修与科研，同时抵消老周一家搬迁风险。",
+};
+
+export function analyzeStandardLawChoice(
+  before: City,
+  after: City,
+  lawId: number,
+): BuildChoiceAnalysis {
+  const r0 = economy(before);
+  const r1 = economy(after);
+  const enacted = !!after.laws[lawId];
+  const meta = acts[lawId] ?? ["市政法典", ""];
+  const dBudget = r1.budget - r0.budget;
+  const dIncome = r1.income - r0.income;
+  const dRights = r1.rights - r0.rights;
+  const dCare = r1.care - r0.care;
+  const dCargo = r1.cargo - r0.cargo;
+  const dStores = r1.stores - r0.stores;
+  const dJobs = r1.jobs - r0.jobs;
+  const dMood = r1.mood - r0.mood;
+  const dRem = r1.remaining - r0.remaining;
+  const v0 = avgVotes(r0.votes);
+  const v1 = avgVotes(r1.votes);
+  const dv = v1 - v0;
+  const custodyShift = `本周托管意愿 ${v0}% → ${v1}%（${dv > 0 ? `+${dv}` : dv}%）`;
+
+  const pros: string[] = [];
+  const cons: string[] = [];
+  const pushDelta = (val: number, upLabel: string, downLabel: string) => {
+    if (val > 0) pros.push(`${upLabel} +${val}`);
+    else if (val < 0) cons.push(`${downLabel} ${val}`);
+  };
+  pushDelta(dIncome, "居民收入", "居民收入");
+  pushDelta(dStores, "老街早餐铺", "老街早餐铺");
+  pushDelta(dCargo, "每周装运批数", "每周装运批数");
+  pushDelta(dJobs, "就业岗位", "就业岗位");
+  pushDelta(dCare, "公共医疗", "公共医疗");
+  pushDelta(dRights, "城市自主权", "城市自主权");
+  pushDelta(dMood, "全城民意(%)", "全城民意(%)");
+  pushDelta(dRem, "可用算力", "可用算力");
+  pushDelta(dBudget, "周财政结余", "周财政支出");
+  if (lawId === 8 && enacted) {
+    pros.unshift("解锁「双电网 · 分区共存」法典门槛，且解除普通合约免 25 迁移费");
+  }
+  if (lawId === 7 && enacted) {
+    pros.unshift("解锁第 11 周请愿核验与第 14 周手动接管关键前置");
+  }
+  if (!pros.length) {
+    pros.push(enacted ? meta[1] || "法典已生效" : "立即停扣该项法典的每周开支或限制");
+  }
+  if (!cons.length) {
+    cons.push(enacted ? "法典可随时撤销，周结前请确认财政与托管风向" : "撤销后相关权益与路线门槛将同步退回");
+  }
+
+  let tone: BuildVerdictTone = enacted
+    ? lawId === 8 || lawId === 7
+      ? "optimal"
+      : dBudget < -10
+        ? "tradeoff"
+        : "balanced"
+    : "tradeoff";
+  let badge = enacted ? "📜 已颁布" : "↩ 已撤销";
+  let recommendUndo = false;
+  if (after.cash + r1.budget < 0) {
+    tone = "caution";
+    badge = "⚠️ 财政赤字预警";
+    cons.unshift(`当前现金 + 周收支 = ${after.cash + r1.budget}，周结前必须减支或撤回`);
+    recommendUndo = true;
+  } else if (r1.remaining < 0) {
+    tone = "caution";
+    badge = "⚠️ 算力缺口预警";
+    cons.unshift(`可用算力跌至 ${r1.remaining}：请下调配额或撤回`);
+    recommendUndo = true;
+  }
+
+  return {
+    scope: "standard",
+    kind: "law",
+    title: `${meta[0]} · ${enacted ? "已颁布" : "已撤销"}`,
+    lotLabel: "市政法典",
+    paid: 0,
+    undoLabel: "↩ 撤回此项变更",
+    tone,
+    badge,
+    pros,
+    cons,
+    mechanism:
+      LAW_MECH[lawId] ??
+      "市政法典随时可组合或撤销，直接改变收入分配、自主权与终局公投托管意愿。",
+    recommendUndo,
+    custodyShift,
+  };
+}
+
+export function renderLawAnalysisCard(a: BuildChoiceAnalysis): string {
+  const prosHtml = a.pros.map((p) => `<li>${p}</li>`).join("");
+  const consHtml = a.cons.map((c) => `<li>${c}</li>`).join("");
+  const shiftHtml = a.custodyShift
+    ? `<div class="law-custody-shift">🗳 ${a.custodyShift}</div>`
+    : "";
+  return (
+    `<div class="law-analysis-card tone-${a.tone}" role="region" aria-label="法典利弊分析">` +
+    `<div class="ba-head">` +
+    `<div class="ba-title-wrap"><span class="ba-badge tone-${a.tone}">${a.badge}</span><strong>${a.title}</strong></div>` +
+    `<button type="button" class="ba-close" data-cmd="okLaw" aria-label="关闭法典分析">×</button>` +
+    `</div>` +
+    shiftHtml +
+    `<div class="ba-grid">` +
+    `<div class="ba-col ba-pros"><strong>✅ 利</strong><ul>${prosHtml}</ul></div>` +
+    `<div class="ba-col ba-cons"><strong>⚠ 弊</strong><ul>${consHtml}</ul></div>` +
+    `</div>` +
+    `<p class="ba-mech"><b>💡 机制：</b>${a.mechanism}</p>` +
+    `<div class="ba-actions">` +
+    `<button type="button" data-cmd="undoLaw" class="${a.recommendUndo ? "ba-btn primary" : "ba-btn"}">${a.undoLabel ?? "↩ 撤回此项变更"}</button>` +
+    `<button type="button" data-cmd="okLaw" class="${a.recommendUndo ? "ba-btn" : "ba-btn primary"}">明白了</button>` +
+    `</div>` +
+    `<div class="ba-foot"><button type="button" class="ba-mute" data-cmd="muteCoach">教学期不再自动弹出（可在暂停菜单重置引导）</button></div>` +
+    `</div>`
+  );
+}
+
 export function renderPreviewProsConsCard(a: BuildChoiceAnalysis): string {
   const prosHtml = a.pros.slice(0, 2).map((p) => `<li>${p}</li>`).join("");
   const consHtml = a.cons.slice(0, 2).map((c) => `<li>${c}</li>`).join("");
@@ -377,19 +750,25 @@ export function renderPreviewProsConsCard(a: BuildChoiceAnalysis): string {
 export function renderBuildAnalysisDialogHtml(a: BuildChoiceAnalysis): string {
   const prosHtml = a.pros.map((p) => `<li>${p}</li>`).join("");
   const consHtml = a.cons.map((c) => `<li>${c}</li>`).join("");
+  const undoLabel = a.undoLabel ?? `↩ 撤销重选（退 ${a.paid}）`;
+  const okLabel = a.kind === "tech" ? "明白了，保留科技" : "明白了，保留建设";
+  const shiftHtml = a.custodyShift
+    ? `<div class="law-custody-shift">🗳 ${a.custodyShift}</div>`
+    : "";
   return (
     `<div class="ba-head">` +
     `<div class="ba-title-wrap"><span class="ba-badge tone-${a.tone}">${a.badge}</span><strong>${a.title}</strong></div>` +
     `<button type="button" class="ba-close" data-coach-act="ok" aria-label="关闭分析框">×</button>` +
     `</div>` +
+    shiftHtml +
     `<div class="ba-grid">` +
     `<div class="ba-col ba-pros"><strong>✅ 利（本次收益）</strong><ul>${prosHtml}</ul></div>` +
     `<div class="ba-col ba-cons"><strong>⚠ 弊（代价与风险）</strong><ul>${consHtml}</ul></div>` +
     `</div>` +
     `<p class="ba-mech"><b>💡 机制点拨：</b>${a.mechanism}</p>` +
     `<div class="ba-actions">` +
-    `<button type="button" data-coach-act="undo" class="${a.recommendUndo ? "ba-btn primary" : "ba-btn"}">↩ 撤销重选（退 ${a.paid}）</button>` +
-    `<button type="button" data-coach-act="ok" class="${a.recommendUndo ? "ba-btn" : "ba-btn primary"}">明白了，保留建设</button>` +
+    `<button type="button" data-coach-act="undo" class="${a.recommendUndo ? "ba-btn primary" : "ba-btn"}">${undoLabel}</button>` +
+    `<button type="button" data-coach-act="ok" class="${a.recommendUndo ? "ba-btn" : "ba-btn primary"}">${okLabel}</button>` +
     `</div>` +
     `<div class="ba-foot"><button type="button" class="ba-mute" data-coach-act="mute">教学期不再自动弹出（可在暂停菜单重置引导）</button></div>`
   );
@@ -449,7 +828,7 @@ export function openBuildAnalysisDialog(
   if (!el) return;
   ensureGlobalListeners();
   activeHandlers = handlers;
-  el.className = `build-analysis-dialog tone-${a.tone}`;
+  el.className = `build-analysis-dialog kind-${a.kind ?? "build"} tone-${a.tone}`;
   el.innerHTML = renderBuildAnalysisDialogHtml(a);
   el.hidden = false;
   el.scrollTop = 0;

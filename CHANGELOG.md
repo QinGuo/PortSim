@@ -1,5 +1,26 @@
 # 版本记录（CHANGELOG）
 
+## [未发布 / 1.8.0-x1.34] - 2026-12-21
+
+### 科技突破 & 市政法典利弊分析 + 第 7/14 周幕间纪录片旁白
+- **教学利弊分析扩展至科技突破（`build-coach.ts` / `main.ts` / `governor.ts` / `style.css`）**：
+  - 新增 `analyzePrologueTechChoice`（序章第 3 周 `t0..t2`）与 `analyzeStandardTechChoice`（标准局 `tech0..11`），选中后弹出 **`#buildAnalysisDialog.kind-tech`**，展示利、弊、机制点拨与一键 **`↩ 重选科技`**。
+  - 精确避让所有 **12 枚 `[data-tile]` 针脚**：桌面 `>= 980px` 停靠左上安全区（`334×224`），窄屏 `<= 420px` 紧贴顶部（`top: 6px; max-height: 174px;`），实测 `320×640` 屏 `13 px` 针脚净空且底栏/侧栏零重叠。
+- **教学利弊分析扩展至市政法典（`build-coach.ts` / `governor.ts` / `style.css`）**：
+  - 新增 `analyzeStandardLawChoice` 与 `renderLawAnalysisCard`，在标准局 `市政法典`（`page === "laws"`）弹窗内联渲染 **`.law-analysis-card`**（含实时 **`本周托管意愿 X% → Y%`** 变化、已颁布/已撤销状态、`↩ 撤回此项变更`、`明白了` 与 `教学期不再自动弹出`）。
+  - 点击法典后自动执行 `render(); modal.scrollTop = 0;`，确保 sticky `.policy-preview` 不遮挡新出现的利弊卡片。
+- **两段三幕转场纪录片旁白（`tools/visual/gen_voices.py` → `voices.ts` / `narrative.ts` / `theatre.ts` / `governor.ts`）**：
+  - 经本机百炼 `cosyvoice-v3-flash`（`longanli_v3`, `rate: 0.98`, `20k` 去静音归一化）新合成 `ACT_VOICE_CLIPS`：`106` `act2_week7`（`12.6 s` / `maxDb=-5.6` / `25,104 B`）与 `107` `act3_week14`（`13.2 s` / `maxDb=-4.9` / `26,496 B`）；既有 12 段全命中 `[CACHE]`，保持 `VOICE_CLIPS.length === 6`。
+  - 在第 7/14 周转场扉页及 `市长总纲`（`c.day >= 7` / `>= 14` 解锁）渲染播放开关按钮；`cmd === "next"` 跨入第 7/14 周时自动播放（尊重静音、压低配乐、关窗截停）。
+
+### 验收与性能
+- `npm test` **`99/99 PASS`**（`0.37 s`，新增幕间旁白与科技/法典分析单测）。
+- `npm run build` **PASS**（`dist/index.html` **`3,577,147 B`** / gzip **`1,677,032 B`**，Vite `1,677.03 kB`，SHA-256 `b3e1f4ed03f051f78c52c49613ce566a9c9195979a63ac71279ef1ffe78d9cf1`；`PortSim-1.8.0.zip` **`1,678,794 B`**，SHA-256 `5320116630f2e19909fb21b99ebd2c113fc9f23d23a37354b343608e341c08ba`）。
+- Radeon 780M 实机回归：**`11/11` 全绿**（新增 `coach-act-voice-x34-check.mjs` + `build-coach-check` / `narrative-x32-check` / `standard` / `smoke` / `shutdown-check` / `theatre-check` / `tutorial-check` / `shop-check` / `home-check` / `bubbles-check`）。
+- 9 机位 SxS 对照（Radeon 780M vs `.sxs/before-x1.29`）：**全部 8 个三维机位 `changed_pct: 0.0`、`mean_delta: 0.0`、`luma_diff: 0.0`**。
+
+---
+
 ## [未发布 / 1.8.0-x1.33] - 2026-12-21
 
 ### 教学模式建造选择利弊与机制分析弹窗
