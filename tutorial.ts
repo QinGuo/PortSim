@@ -80,6 +80,21 @@ export function tutorialHref(
   return leaf || "./";
 }
 
+export function freshHref(
+  targetMode: number,
+  search: string = typeof location !== "undefined" ? location.search : "",
+  pathname: string = typeof location !== "undefined" ? location.pathname : "",
+): string {
+  const q = new URLSearchParams(search);
+  q.set("mode", String(targetMode));
+  q.set("guide", "1");
+  q.set("fresh", "1");
+  const qs = q.toString();
+  if (qs) return "?" + qs;
+  const leaf = pathname.split("/").pop();
+  return leaf || "./";
+}
+
 function renderOralLiveStrip(
   active: boolean,
   voiceProgress: number,
@@ -104,11 +119,6 @@ export function renderHomeBriefing(
   const active = activeVoiceId === WELCOME_VOICE_ID;
   return (
     `<div class="home-brief">` +
-    `<div class="home-brief-head">` +
-    `<span class="home-role-pill">你的身份 · 临湾市执政官</span>` +
-    `<button type="button" class="home-guide-btn" data-home-act="guide">📖 图解指南</button>` +
-    `</div>` +
-    `<div class="home-mandate-line"><span>🎯 达成货运目标，同时<b>留住至少 3 家亮灯的早餐铺</b></span></div>` +
     `<div class="home-oral-row">` +
     `<img class="oral-avatar" src="${PORTRAITS.lin}" alt="林岚" decoding="async">` +
     `<button type="button" class="home-oral-btn${active ? " dark" : ""}" data-home-act="storyVoice">` +
@@ -149,7 +159,7 @@ function renderGuideModesDetails(): string {
   ];
   return (
     `<details class="guide-modes">` +
-    `<summary class="guide-modes-summary"><span>🧭 六种航程怎么选？</span><small>模式对比</small></summary>` +
+    `<summary class="guide-modes-summary"><span>🧭 六种模式怎么选？</span><small>模式对比</small></summary>` +
     `<div class="guide-modes-list">` +
     rows
       .map(

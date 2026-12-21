@@ -150,6 +150,7 @@ export function governor(
   mode: number,
   display: (state: State, sel: number) => void,
   audio: ReturnType<typeof import("./audio").createAudio>,
+  fresh = false,
 ) {
   recordLastMode(mode);
   const key = "portsim-city-1-" + mode;
@@ -176,8 +177,13 @@ export function governor(
   try {
     const raw = localStorage.getItem(key);
     if (raw) {
-      ({ c, area, muted, undo } = JSON.parse(raw));
-      page = "";
+      const parsed = JSON.parse(raw);
+      if (fresh) {
+        muted = Boolean(parsed.muted);
+      } else {
+        ({ c, area, muted, undo } = parsed);
+        page = "";
+      }
     }
   } catch {
     saved = false;

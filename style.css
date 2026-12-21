@@ -1196,8 +1196,76 @@ main.home .homeBrand small {
   margin: 0;
 }
 .home-brief {
-  padding: 9px 11px;
+  padding: 7px 10px;
   gap: 6px;
+  margin-bottom: 0;
+}
+.home-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.home-menu-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  box-sizing: border-box;
+  text-align: left;
+  text-decoration: none;
+  border-radius: 14px;
+  padding: 11px 14px;
+  background: #fff9ec;
+  border: 1px solid #dfd6be;
+  color: #153e4e;
+  box-shadow: 0 3px 10px #10323e10;
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+}
+.home-menu-btn:hover {
+  transform: translateY(-1px);
+  background: #fffdf5;
+  box-shadow: 0 6px 16px #10323e1c;
+}
+.home-menu-btn.primary {
+  background: linear-gradient(135deg, #ffd272, #f3a63b);
+  border-color: #dc8f26;
+  color: #352106;
+  box-shadow: 0 6px 18px #c8801830;
+}
+.home-menu-btn.primary:hover {
+  background: linear-gradient(135deg, #ffd985, #f5af4b);
+}
+.home-menu-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.home-menu-main b {
+  font-size: 15px;
+  line-height: 1.28;
+  color: inherit;
+}
+.home-menu-main small {
+  font-size: 11.5px;
+  line-height: 1.32;
+  color: #546e75;
+  font-weight: 500;
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+}
+.home-menu-btn.primary .home-menu-main small {
+  color: #5c3c10;
+}
+.home-menu-arrow {
+  font-style: normal;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+  opacity: 0.65;
+  flex-shrink: 0;
 }
 .home-oral-row {
   gap: 8px;
@@ -1297,7 +1365,7 @@ main[data-calm-hud="1"] .build-lens-bar:focus-within {
     position: absolute;
     top: 16px;
     left: 18px;
-    width: min(404px, calc(100vw - 36px));
+    width: min(368px, calc(100vw - 36px));
     border-radius: 18px;
     padding: 11px 15px;
     background: #fffcf1eb;
@@ -1309,11 +1377,11 @@ main[data-calm-hud="1"] .build-lens-bar:focus-within {
     position: absolute;
     top: 80px;
     left: 18px;
-    bottom: 16px;
-    max-height: none;
-    width: min(404px, calc(100vw - 36px));
+    bottom: auto;
+    max-height: calc(100dvh - 96px);
+    width: min(368px, calc(100vw - 36px));
     border-radius: 22px;
-    padding: 13px 15px;
+    padding: 14px 15px;
     background: #fffcf1ed;
     backdrop-filter: blur(18px);
     border: 1px solid #fffdf5c0;

@@ -24,8 +24,11 @@ try {
     web ? "https://play.test/" : pathToFileURL("dist/index.html").href,
   );
   await p.locator("#homeScreen").waitFor({ state: "visible" });
-  assert.match(await p.locator("#homeScreen").innerText(), /二十日标准局/);
-  await p.locator('[data-home-mode="-1"]').click();
+  const homeText = await p.locator("#homeScreen").innerText();
+  assert.match(homeText, /新游戏/);
+  assert.match(homeText, /选择模式/);
+  assert.doesNotMatch(homeText, /航程目录/);
+  await p.locator("[data-home-new]").click();
   await p.locator('[data-id="suggest"]').waitFor({ state: "visible" });
   const click = (id) => p.locator('[data-id="' + id + '"]').click();
   const take = async (i) => {

@@ -123,12 +123,11 @@ async function main() {
     await p.goto(HOME_URL);
     await p.locator("#homeScreen").waitFor({ state: "visible" });
     await settleFrames(p, 260);
-    const briefText = await p.locator(".home-brief").innerText();
-    assert.match(briefText, /临湾市执政官/);
-    assert.match(briefText, /留住至少 3 家亮灯的早餐铺/);
-    assert.equal(await p.locator('[data-home-mode="-1"]').count(), 1);
-    assert.equal(await p.locator('[data-home-mode="0"]').count(), 1);
-    assert.equal(await p.locator('[data-home-tutorial="1"]').count(), 1);
+    assert.equal(await p.locator('header [data-id="modes"]').count(), 0);
+    assert.doesNotMatch(await p.locator("header").innerText(), /航程目录/);
+    assert.equal(await p.locator('[data-home-new][data-home-tutorial="1"]').count(), 1);
+    assert.equal(await p.locator('#homeScreen [data-id="modes"]').count(), 1);
+    assert.equal(await p.locator('#homeScreen [data-home-act="guide"]').count(), 1);
     assert.equal(await p.locator('[data-home-act="storyVoice"]').count(), 1);
     // Test one-tap oral story narration directly on Home Screen + live subtitle
     await p.locator('[data-home-act="storyVoice"]').click();
@@ -161,7 +160,7 @@ async function main() {
     const dlgText = await p.locator("dialog").innerText();
     assert.match(dlgText, /《摇篮协议》公投/);
     assert.match(dlgText, /顶栏四大指标一眼看懂/);
-    assert.match(dlgText, /六种航程怎么选？/);
+    assert.match(dlgText, /六种模式怎么选？/);
     assert.match(dlgText, /老周与女儿小满/);
     const guideScrollTop = await p.evaluate(() => document.querySelector("dialog").scrollTop);
     assert.equal(guideScrollTop, 0, `World Guide modal should open at top, got scrollTop=${guideScrollTop}`);
@@ -444,11 +443,11 @@ W = pad * 2 + cw * 2 + gap
 H = hdr_h + pad + (lbl_h + ch + gap) * 2
 im = Image.new("RGB", (W, H), (14, 24, 32))
 dr = ImageDraw.Draw(im)
-dr.text((pad, 18), "《潮汐：临湾港》1.8.0-x1.21 · 口述故事背景、实时字幕与低文字新手引导", fill=(243, 235, 221), font=fnt(27, True))
-dr.text((pad, 56), "首页一键听背景+字幕 · 图解指南三句看懂+文字稿折叠 · 序章引导条内置口述 · 标准局简洁执政简报", fill=(158, 198, 206), font=fnt(17))
+dr.text((pad, 18), "《潮汐：临湾港》1.8.0-x1.27 · 经典极简主菜单、口述背景与低文字新手引导", fill=(243, 235, 221), font=fnt(27, True))
+dr.text((pad, 56), "隐藏航程目录 · 极简主菜单一键听背景+字幕 · 图解指南三句看懂 · 序章引导条内置口述 · 标准局执政简报", fill=(158, 198, 206), font=fnt(17))
 
 panels = [
-    ("p1-home-brief.png", "1. 首页航程大厅 · 一键口述故事背景与实时分句字幕"),
+    ("p1-home-brief.png", "1. 极简主菜单 · 一键口述故事背景与实时分句字幕"),
     ("p2-world-guide.png", "2. 图解指南弹窗 · 口述播放器、三句看懂与折起文字稿"),
     ("p3-prologue-coach.png", "3. 六天序章 · 引导条内置「听背景」与实时字幕"),
     ("p4-standard-coach.png", "4. 二十日标准局 · 左栏非遮挡执政引导（全部 12 针零遮挡）"),
@@ -490,7 +489,7 @@ W = pad * 2 + cw * 2 + gap
 H = hdr_h + pad + (lbl_h + ch + gap) * 2
 im = Image.new("RGB", (W, H), (14, 24, 32))
 dr = ImageDraw.Draw(im)
-dr.text((pad, 18), "《潮汐：临湾港》1.8.0-x1.21 · 图解指南轻文字排版、六模式表与三户原声", fill=(243, 235, 221), font=fnt(25, True))
+dr.text((pad, 18), "《潮汐：临湾港》1.8.0-x1.27 · 图解指南轻文字排版、六模式表与三户原声", fill=(243, 235, 221), font=fnt(25, True))
 dr.text((pad, 56), "1280×800 / 390×844 / 320×640 零标题孤行零溢出 · 可折叠六航程对比表 · 老周/阿棠/林岚原声自述试听", fill=(158, 198, 206), font=fnt(16))
 
 panels = [

@@ -24,6 +24,7 @@ import {
   recordLastMode,
   renderHomeHeader,
   renderHomeScreen,
+  renderNewGameModal,
 } from "./home.ts";
 import {
   computePrologueCoachStep,
@@ -50,18 +51,25 @@ const params = new URLSearchParams(location.search);
 const hasModeParam = params.has("mode");
 const mode = hasModeParam ? Number(params.get("mode")) : -1;
 const isGovMode = Number.isInteger(mode) && mode >= 0 && mode <= 4;
-if (params.get("guide") === "1") {
+const wantGuide = params.get("guide") === "1";
+const wantFresh = params.get("fresh") === "1";
+if (wantGuide) {
   setTutorialSkipped(isGovMode ? "standard" : "prologue", false);
-  if (typeof globalThis.history !== "undefined" && globalThis.history.replaceState) {
-    const clean = new URLSearchParams(location.search);
-    clean.delete("guide");
-    const qs = clean.toString();
-    globalThis.history.replaceState(
-      null,
-      "",
-      qs ? "?" + qs : location.pathname.split("/").pop() || "./",
-    );
-  }
+}
+if (
+  (wantGuide || wantFresh) &&
+  typeof globalThis.history !== "undefined" &&
+  globalThis.history.replaceState
+) {
+  const clean = new URLSearchParams(location.search);
+  clean.delete("guide");
+  clean.delete("fresh");
+  const qs = clean.toString();
+  globalThis.history.replaceState(
+    null,
+    "",
+    qs ? "?" + qs : location.pathname.split("/").pop() || "./",
+  );
 }
 const key = "portsim-v1";
 let target = cargoGoal,
@@ -74,12 +82,16 @@ try {
   const raw = localStorage.getItem(key);
   if (raw) {
     const save = JSON.parse(raw);
-    ({ s, history, mute } = save);
-    if (
-      (save.target === 72 || save.target === undefined) &&
-      (s.day > 1 || s.action >= 0)
-    )
-      target = 72;
+    if (wantFresh && !isGovMode && hasModeParam) {
+      mute = Boolean(save.mute);
+    } else {
+      ({ s, history, mute } = save);
+      if (
+        (save.target === 72 || save.target === undefined) &&
+        (s.day > 1 || s.action >= 0)
+      )
+        target = 72;
+    }
   }
 } catch {
   saved = false;
@@ -118,8 +130,6 @@ function render() {
     el("main").classList.add("home");
     const homeEl = el("#homeScreen");
     const homeScroll = homeEl.scrollTop;
-    const moreOpen =
-      !!homeEl.querySelector<HTMLDetailsElement>(".home-more-fold")?.open;
     homeEl.hidden = false;
     el("header").innerHTML = renderHomeHeader(mute);
     homeEl.innerHTML = renderHomeScreen(
@@ -127,22 +137,20 @@ function render() {
       sound.activeVoiceId(),
       sound.voiceProgress(),
     );
-    if (moreOpen)
-      homeEl
-        .querySelector<HTMLDetailsElement>(".home-more-fold")
-        ?.setAttribute("open", "");
     homeEl.scrollTop = homeScroll;
     const html =
       menu === "modes"
-        ? modeMenu() + close()
-        : menu === "worldGuide"
-          ? renderWorldGuideModal(
-              "home",
-              undefined,
-              sound.activeVoiceId(),
-              sound.voiceProgress(),
-            ) + btn("close", "返回首页", "dark")
-          : "";
+        ? modeMenu() + btn("close", "返回主菜单", "dark")
+        : menu === "newGame"
+          ? renderNewGameModal() + btn("close", "返回主菜单", "dark")
+          : menu === "worldGuide"
+            ? renderWorldGuideModal(
+                "home",
+                undefined,
+                sound.activeVoiceId(),
+                sound.voiceProgress(),
+              ) + btn("close", "返回主菜单", "dark")
+            : "";
     const wasOpen = modal.open && menu === "worldGuide";
     const prevScroll = modal.scrollTop;
     const modesOpen =
@@ -188,7 +196,7 @@ function render() {
     ["♥", "民意", r.mood + "%", "#eb7068"],
   ];
   el("header").innerHTML =
-    `<div class="row"><svg width="45" height="44" viewBox="0 0 46 44"><circle cx="23" cy="20" r="17" fill="#ffb447"/><path d="M2 25h42M6 32h34M13 39h20" stroke="#19647a" stroke-width="4" stroke-linecap="round"/></svg><div class="homeBrand"><h1>临湾港</h1><small><button data-id="modes">首页 / 切换航程 ﹀</button></small></div><div class="day">序章 · 第 <b>${Math.min(s.day, 6)}</b> / 6 天</div>${btn("pause", "Ⅱ")}</div><div class="stats">${stats.map(([a, b, v, col]) => `<div><span><i style="color:${col}">${a}</i>${b}</span><b class="${Number(v) < 0 ? "warn" : ""}">${v}</b></div>`).join("")}</div>`;
+    `<div class="row"><svg width="45" height="44" viewBox="0 0 46 44"><circle cx="23" cy="20" r="17" fill="#ffb447"/><path d="M2 25h42M6 32h34M13 39h20" stroke="#19647a" stroke-width="4" stroke-linecap="round"/></svg><div class="homeBrand"><h1>临湾港</h1><small><button data-id="modes">主菜单 / 模式 ﹀</button></small></div><div class="day">序章 · 第 <b>${Math.min(s.day, 6)}</b> / 6 天</div>${btn("pause", "Ⅱ")}</div><div class="stats">${stats.map(([a, b, v, col]) => `<div><span><i style="color:${col}">${a}</i>${b}</span><b class="${Number(v) < 0 ? "warn" : ""}">${v}</b></div>`).join("")}</div>`;
   el("#goal").innerHTML =
     `<span>装运 <b>${s.total}</b> / ${target} 批</span><span>早餐铺 <b>${r.stores}</b> / 3 家</span>`;
   el("#hint").textContent = !saved
@@ -329,8 +337,8 @@ function render() {
       (isTutorialSkipped("prologue")
         ? btn("restartTutorial", "🎓 重新开启步骤引导")
         : "") +
-      `<a class="home-return" href="${modeHref(null)}">⌂ 返回游戏首页</a>` +
-      btn("modes", "切换其他航程") +
+      `<a class="home-return" href="${modeHref(null)}">⌂ 返回主菜单</a>` +
+      btn("modes", "切换其他模式") +
       btn("sound", mute ? "开启音效" : "关闭音效") +
       btn("restart", "重新开始");
   if (menu === "restart")
@@ -506,7 +514,7 @@ document.onclick = (e) => {
     }
     return;
   }
-  if (["card", "pause", "manage", "log", "restart", "modes", "worldGuide"].includes(id)) {
+  if (["card", "pause", "manage", "log", "restart", "modes", "worldGuide", "newGame"].includes(id)) {
     sound.stopVoice();
     beep("click");
     menu = id;
@@ -676,6 +684,7 @@ if (isGovMode) {
       draw();
     },
     sound,
+    wantFresh,
   );
 } else {
   if (!isHome) recordLastMode(-1);

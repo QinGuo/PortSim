@@ -1,4 +1,4 @@
-import { renderHomeBriefing, tutorialHref } from "./tutorial.ts";
+import { freshHref, renderHomeBriefing, tutorialHref } from "./tutorial.ts";
 
 export interface VoyageInfo {
   mode: number;
@@ -222,7 +222,6 @@ export function renderHomeHeader(muted: boolean): string {
     `</svg>` +
     `<div class="homeBrand"><h1>潮汐：临湾港</h1><small>近未来海港建设与社会模拟</small></div>` +
     `<div class="home-header-actions">` +
-    `<button type="button" data-id="modes" class="switch">航程目录 ﹀</button>` +
     `<button type="button" data-id="sound" aria-label="${muted ? "开启音效" : "关闭音效"}">${muted ? "静音" : "音效"}</button>` +
     `</div>` +
     `</div>`
@@ -236,47 +235,24 @@ export function renderHomeScreen(
   voiceProgress = 0,
 ): string {
   const { items, continueVoyage } = inspectVoyages(storage);
-  const byMode = (m: number) => items.find((v) => v.mode === m)!;
-  const std = byMode(0);
-  const prol = byMode(-1);
-  const more = [byMode(3), byMode(1), byMode(2), byMode(4)];
+  const hasAnySave = items.some((v) => v.hasSave);
 
   const continueHtml = continueVoyage
-    ? `<a class="home-continue" data-home-continue href="${modeHref(continueVoyage.mode)}">` +
-      `<div><b>继续上次航程 · ${continueVoyage.name}</b><small>${continueVoyage.badge} · ${continueVoyage.scale}</small></div>` +
-      `<span>续玩 ›</span>` +
+    ? `<a class="home-menu-btn primary" data-home-continue href="${modeHref(continueVoyage.mode)}">` +
+      `<span class="home-menu-main"><b>▶ 继续旅程</b><small>${continueVoyage.name} · ${continueVoyage.badge}</small></span>` +
+      `<em class="home-menu-arrow">›</em>` +
       `</a>`
     : "";
 
-  const featuredCard = (
-    v: VoyageInfo,
-    cls: string,
-    isPrimaryStart = false,
-  ) => {
-    const isProl = v.mode === -1;
-    const href = isProl && !v.hasSave ? tutorialHref(-1) : modeHref(v.mode);
-    const title = isPrimaryStart
-      ? `🎓 开始游戏 · ${v.name}`
-      : v.name;
-    const cta = isPrimaryStart ? "开始 ›" : "出发 ›";
-    return (
-      `<a class="home-card ${cls}${isPrimaryStart ? " primary-start" : ""}" data-home-mode="${v.mode}"${isProl ? ' data-home-tutorial="1"' : ""} href="${href}">` +
-      `<div class="home-card-top"><span class="home-tag">${v.tag}</span><span class="home-badge${v.active ? " live" : ""}">${v.badge}</span></div>` +
-      `<h3>${title}</h3>` +
-      `<p>${v.summary}</p>` +
-      `<div class="home-card-foot"><span>${v.scale}</span><b>${cta}</b></div>` +
+  const newGameHtml = !hasAnySave
+    ? `<a class="home-menu-btn primary" data-home-new data-home-tutorial="1" href="${tutorialHref(-1)}">` +
+      `<span class="home-menu-main"><b>▶ 新游戏</b><small>从 5 分钟序章开始 · 边玩边上手</small></span>` +
+      `<em class="home-menu-arrow">›</em>` +
       `</a>`
-    );
-  };
-
-  const moreCard = (v: VoyageInfo) =>
-    `<a class="home-mini-card" data-home-mode="${v.mode}" href="${modeHref(v.mode)}">` +
-    `<div class="home-card-top"><span class="home-tag">${v.tag}</span></div>` +
-    `<h4>${v.name}</h4>` +
-    `<small class="home-badge${v.active ? " live" : ""}">${v.badge}</small>` +
-    `</a>`;
-
-  const moreOpen = more.some((v) => v.active);
+    : `<button type="button" class="home-menu-btn${!continueVoyage ? " primary" : ""}" data-id="newGame" data-home-new data-home-tutorial="1">` +
+      `<span class="home-menu-main"><b>${!continueVoyage ? "▶ 新游戏" : "✦ 新游戏"}</b><small>重新开始序章或二十日主线</small></span>` +
+      `<em class="home-menu-arrow">›</em>` +
+      `</button>`;
 
   return (
     `<div class="home-hub">` +
@@ -284,25 +260,35 @@ export function renderHomeScreen(
     `<h2>把城市交给机器之前，先去街上看一眼</h2>` +
     `</div>` +
     renderHomeBriefing(undefined, undefined, activeVoiceId, voiceProgress) +
-    `<div class="home-cta">` +
+    `<nav class="home-menu" aria-label="主菜单">` +
     continueHtml +
-    `<div class="home-featured">` +
-    (!continueVoyage
-      ? featuredCard(prol, "featured-prologue", !prol.hasSave) +
-        featuredCard(std, "featured-main")
-      : featuredCard(std, "featured-main") +
-        featuredCard(prol, "featured-prologue")) +
-    `</div>` +
-    `</div>` +
-    `<details class="home-more-fold"${moreOpen ? " open" : ""}>` +
-    `<summary class="home-more-summary"><span>更多模式（四城战役 · 专题挑战 · 自由沙盒）</span><small>展开 ▾</small></summary>` +
-    `<div class="home-more-grid">${more.map(moreCard).join("")}</div>` +
-    `</details>` +
+    newGameHtml +
+    `<button type="button" class="home-menu-btn" data-id="modes">` +
+    `<span class="home-menu-main"><b>🧭 选择模式</b><small>标准局 · 序章 · 四城战役 · 专题 · 沙盒</small></span>` +
+    `<em class="home-menu-arrow">›</em>` +
+    `</button>` +
+    `<button type="button" class="home-menu-btn" data-home-act="guide">` +
+    `<span class="home-menu-main"><b>📖 玩法指南</b><small>三句话看懂目标与市民公投</small></span>` +
+    `<em class="home-menu-arrow">›</em>` +
+    `</button>` +
+    `</nav>` +
     `<div class="home-tools">` +
-    `<button type="button" data-home-act="tour">海湾巡礼漫游</button>` +
+    `<button type="button" data-home-act="tour">海湾漫游</button>` +
     `<button type="button" data-home-act="light">昼夜与画质</button>` +
     `</div>` +
     `</div>`
+  );
+}
+
+export function renderNewGameModal(
+  search: string = typeof location !== "undefined" ? location.search : "",
+  pathname: string = typeof location !== "undefined" ? location.pathname : "",
+): string {
+  return (
+    `<small>潮汐：临湾港　/　新游戏</small><h2>开始新游戏</h2>` +
+    `<p>选择起点开启全新第 1 天（仅重置所选模式进度，其他模式存档不受影响）。</p>` +
+    `<a class="sail" data-new-mode="-1" href="${freshHref(-1, search, pathname)}">🎓 从五分钟序章开始（新手推荐）<small>临湾港的六天 · 单港区 12 格手把手引导</small></a>` +
+    `<a class="sail" data-new-mode="0" href="${freshHref(0, search, pathname)}">🏛 直接开始二十日主线<small>二十日标准局 · 四港区 48 格建设与公投</small></a>`
   );
 }
 
@@ -313,13 +299,13 @@ export function renderModeMenu(
   const { items } = inspectVoyages(storage);
   // Keep exact 6 <a class="sail"> elements in order [-1, 0, 1, 2, 3, 4] for E2E compatibility.
   return (
-    `<small>PORTSIM　/　临湾市</small><h2>选择航程</h2><p>各模式独立存档，点击即可出发或续玩。</p>` +
+    `<small>PORTSIM　/　临湾市</small><h2>选择模式</h2><p>各模式独立存档，点击即可出发或续玩。</p>` +
     items
       .map(
         (v) =>
           `<a class="sail" href="${modeHref(v.mode)}">${v.name}<small>${v.tag} · ${v.scale} · ${v.badge}</small></a>`,
       )
       .join("") +
-    `<a class="home-return" data-home-return href="${modeHref(null)}">⌂ 返回游戏首页 · 航程大厅</a>`
+    `<a class="home-return" data-home-return href="${modeHref(null)}">⌂ 返回主菜单</a>`
   );
 }

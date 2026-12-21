@@ -1867,6 +1867,7 @@ import {
   TUTORIAL_STORAGE_KEY,
   computePrologueCoachStep,
   computeStandardCoachStep,
+  freshHref,
   isTutorialSkipped,
   renderCoachCard,
   renderHomeBriefing,
@@ -1876,29 +1877,62 @@ import {
   tutorialHref,
 } from "./tutorial.ts";
 
-import { renderHomeScreen } from "./home.ts";
+import {
+  renderHomeHeader,
+  renderHomeScreen,
+  renderNewGameModal,
+} from "./home.ts";
 
-test("首页世界观速览与新手带教入口不碰撞 data-home-mode，tutorialHref 保留调试参数", () => {
+test("首页极简主菜单隐藏航程目录，按存档智能切换继续旅程/新游戏，freshHref 保留调试参数", () => {
+  const hdr = renderHomeHeader(false);
+  assert.doesNotMatch(hdr, /航程目录/);
+  assert.doesNotMatch(hdr, /data-id="modes"/);
+  assert.match(hdr, /data-id="sound"/);
+
   const brief = renderHomeBriefing("?shop=fail", "/dist/index.html");
-  assert.match(brief, /你的身份 · 临湾市执政官/);
-  assert.match(brief, /data-home-act="guide"/);
   assert.match(brief, /data-home-act="storyVoice"/);
-  assert.match(brief, /留住至少 3 家亮灯的早餐铺/);
+  assert.doesNotMatch(brief, /data-home-act="guide"/);
+  assert.doesNotMatch(brief, /class="home-mandate-line"/);
   assert.doesNotMatch(brief, /class="home-brief-copy"/);
   assert.doesNotMatch(brief, /data-home-mode=/);
   assert.doesNotMatch(brief, /class="home-steps"/);
   assert.doesNotMatch(brief, /class="home-tutorial-cta"/);
 
-  // Deduplicated single beginner-first Home Screen with folded advanced modes
-  const homeHtml = renderHomeScreen(makeMemoryStorage());
-  assert.equal((homeHtml.match(/data-home-mode="-1"/g) ?? []).length, 1);
-  assert.equal((homeHtml.match(/data-home-tutorial="1"/g) ?? []).length, 1);
-  assert.equal((homeHtml.match(/data-home-mode="0"/g) ?? []).length, 1);
-  assert.match(homeHtml, /class="home-more-fold"/);
-  assert.doesNotMatch(homeHtml, /class="home-more-fold" open/);
+  // Fresh player: clean 4-item vertical main menu with direct 1-click 新游戏 -> prologue
+  const freshHome = renderHomeScreen(makeMemoryStorage());
+  assert.doesNotMatch(freshHome, /航程目录/);
+  assert.doesNotMatch(freshHome, /data-home-continue/);
+  assert.equal((freshHome.match(/data-home-new/g) ?? []).length, 1);
+  assert.equal((freshHome.match(/data-home-tutorial="1"/g) ?? []).length, 1);
+  assert.match(freshHome, /<a class="home-menu-btn primary" data-home-new data-home-tutorial="1"/);
+  assert.equal((freshHome.match(/data-id="modes"/g) ?? []).length, 1);
+  assert.match(freshHome, /选择模式/);
+  assert.equal((freshHome.match(/data-home-act="guide"/g) ?? []).length, 1);
+  assert.match(freshHome, /玩法指南/);
+
+  // Returning player: 继续旅程 promoted to top primary CTA, 新游戏 switches to modal trigger
+  const savedHome = renderHomeScreen(
+    makeMemoryStorage({
+      "portsim-city-1-0": JSON.stringify({ c: { day: 4, used: -1, final: -1, log: [{ day: 1 }] } }),
+      "portsim-last-mode": "0",
+    }),
+  );
+  assert.match(savedHome, /<a class="home-menu-btn primary" data-home-continue/);
+  assert.match(savedHome, /继续旅程/);
+  assert.match(savedHome, /data-id="newGame"/);
   assert.ok(
-    homeHtml.indexOf('data-home-mode="-1"') < homeHtml.indexOf('data-home-mode="0"'),
-    "Fresh player Home Screen should put 临湾港的六天 before 二十日标准局",
+    savedHome.indexOf("data-home-continue") < savedHome.indexOf("data-home-new"),
+    "Returning player Home Screen should put 继续旅程 before 新游戏",
+  );
+
+  const newDlg = renderNewGameModal("?shop=fail", "/dist/index.html");
+  assert.match(newDlg, /data-new-mode="-1"/);
+  assert.match(newDlg, /data-new-mode="0"/);
+  assert.match(newDlg, /mode=-1&guide=1&fresh=1/);
+  assert.match(newDlg, /mode=0&guide=1&fresh=1/);
+  assert.equal(
+    freshHref(0, "?mode=-1&landmarks=fail", "/dist/index.html"),
+    "?mode=0&landmarks=fail&guide=1&fresh=1",
   );
 
   const briefPlaying = renderHomeBriefing("?shop=fail", "/dist/index.html", WELCOME_VOICE_ID, 0.5);

@@ -1,5 +1,24 @@
 # 版本记录（CHANGELOG）
 
+## [未发布 / 1.8.0-x1.27] - 2026-12-21
+
+### 界面重塑（经典极简主菜单：隐藏 `航程目录`，仅保留 `继续旅程 / 新游戏 / 选择模式 / 玩法指南`）
+- **隐藏顶栏 `航程目录` 并去术语化（`home.ts` / `tutorial.ts` / `main.ts`）**：
+  - 首页顶栏移除 `航程目录 ﹀`，仅保留徽标、标题与 `音效/静音` 按钮；将 `航程目录` / `返回游戏首页 · 航程大厅` / `六种航程怎么选？` / `切换其他航程` 统一改为 `选择模式` / `返回主菜单` / `六种模式怎么选？` / `切换其他模式`。
+  - 保持 `data-id="modes"` 唯一挂载在主菜单 `🧭 选择模式` 按钮上，完全兼容 `standard.mjs`。
+- **经典垂直主菜单与真正从第 1 天重开（`home.ts` / `tutorial.ts` / `main.ts` / `governor.ts` / `style.css`）**：
+  - 首页卡片替换为 1 行意境句 + 紧凑 `🔊 听林岚口述故事背景（29s）` 胶囊（实时字幕仅播放时展开）+ 经典垂直 `.home-menu`（有存档置顶 **`▶ 继续旅程`**；无存档 1 键直入序章 **`▶ 新游戏`**，有存档弹出二选一 **`开始新游戏`** 对话框；**`🧭 选择模式`**；**`📖 玩法指南`**）+ 低干扰底部 `海湾漫游` / `昼夜与画质`。
+  - 桌面端悬浮主菜单收窄至 `368px` 并改为贴合内容高度（`bottom: auto`），释放约 **85%** 无遮挡实时三维微缩海港视野。
+  - 新增 `freshHref` 与 `fresh=1` URL 参数：点击 `开始新游戏` 中的序章或二十日主线仅重置所选模式进度并保留静音偏好与其他模式存档，加载后自动清理 `guide`/`fresh` 查询串。
+
+### 验收与性能
+- 同步更新 `tests.mjs`、`home-check.mjs`、`tutorial-check.mjs`、`smoke.mjs` 及 `shop-check.mjs` 中的首页选择器与新断言。
+- `npm test` **92/92 PASS**（`0.30 s`）；`npm run build` **PASS**（`dist/index.html` **`2,948,427 B`** / gzip **`1,235,051 B`**，Vite `1,237.34 kB`，SHA-256 `ebae48ebdc7e32e620cf270d774f9ab5942bda13131d7062d8e250aad66195af`；`PortSim-1.8.0.zip` **`1,235,192 B`**，SHA-256 `1715baddd6a59f3166fa00fc447bb74d4874e1b5d50b85db66afc43c99ded221`）。
+- Radeon 780M 实机回归：`home-check` / `tutorial-check` / `standard` / `smoke` / `placement-check` / `bubbles-check` / `theatre-check` / `shutdown-check` / `forensic-voice-check` / `foundry-treaty-check` / `finale-check` / `districts` **12/12 全绿**。
+- 9 机位 SxS 对照：**全部 8 个三维机位 `changed_pct: 0.0`、`luma_diff: 0.0`**（仅 `ui-portrait` `87.47%` 体现极简主菜单重塑）。
+
+---
+
 ## [未发布 / 1.8.0-x1.26] - 2026-12-21
 
 ### 优化与简化（极简首页与零阅读阻力引导）

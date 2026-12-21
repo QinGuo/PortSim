@@ -131,7 +131,7 @@ try {
   console.log("UI toggle verified (4 shops + stalls, save untouched)");
 
   // --- Scenario 1: Enter 6-day prologue from Home Screen & build compute station at tile 6 (4 open, dock workers) ---
-  await p.locator('[data-home-mode="-1"]').click();
+  await p.locator("[data-home-new]").click();
   await p.locator('[data-id="suggest"]').waitFor({ state: "visible" });
   await waitShopStatus(p, "ready");
   await p.locator('[data-id="suggest"]').click();
