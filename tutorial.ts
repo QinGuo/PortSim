@@ -202,7 +202,7 @@ export function renderStandardPromotionBriefing(
           PORTRAITS.zhou,
           "老周",
           "旧港 · 码头工人",
-          `你在旧港上了无人码头，运出 ${grad.cargo} 批货。现在全城四个港区扩建，我最想知道：新厂房里还留不留我们转岗的位置？`,
+          `你在旧港上了无人码头，运出 ${grad.cargo} 箱货。现在全城四个港区扩建，我最想知道：新厂房里还留不留我们转岗的位置？`,
         ],
         [
           PORTRAITS.tang,
@@ -234,13 +234,13 @@ export function renderStandardPromotionBriefing(
           PORTRAITS.lin,
           "林岚",
           "东堤 · 电力工程师",
-          `六周稳住了 ${grad.cargo} 批货运，但更大负荷就在前面。接下来四港区共享电网、算力与《摇篮协议》公投，随时点顶栏数字查明细。`,
+          `六周稳住了 ${grad.cargo} 箱货运，但更大负荷就在前面。接下来四港区共享电网、算力与《摇篮协议》公投，随时点顶栏数字查明细。`,
         ],
       ];
   return (
     `<div class="promo-ribbon">` +
     `<b>${ribbonHead}</b>` +
-    `<span>旧港实绩：${grad.cargo} 批 · ${grad.stores} 家店 · ${routeLabel}</span>` +
+    `<span>旧港实绩：${grad.cargo} 箱 · ${grad.stores} 家店 · ${routeLabel}</span>` +
     `</div>` +
     `<div class="promo-echoes">` +
     echoes
@@ -324,7 +324,7 @@ export function renderPrologueIntroBriefing(
     renderOralLiveStrip(active, voiceProgress, true) +
     `</div>` +
     `<div class="intro-mandate">` +
-    `<div><b>🎯 六周试运行使命（两大底线）</b><span>海港复兴：累计装运 ≥ ${target} 批 ｜ 老街留灯：第 6 周保住 ≥ 3 家早餐铺</span></div>` +
+    `<div><b>🎯 六周试运行使命（两大底线）</b><span>海港复兴：累计装运 ≥ ${target} 箱（每周固定拨款 +40） ｜ 老街留灯：第 6 周保住 ≥ 3 家早餐铺（就业与民生晴雨表）</span></div>` +
     `<div><b>⏳ 通往二十周终局大考</b><span>每周限建 1 座（周结前可全额撤销）；试运行期满将正式接管全城四港区，迎战《摇篮协议》公投</span></div>` +
     `</div>`
   );
@@ -343,7 +343,7 @@ export function renderStandardIntroBriefing(
     renderOralLiveStrip(active, voiceProgress, true) +
     `</div>` +
     `<div class="intro-mandate">` +
-    `<div><b>🎯 市长二十周委托（人类自治答卷）</b><span>海港复兴：装运 ≥ 320 批 ｜ 老街留灯：期末保住 ≥ 3 家早餐铺</span></div>` +
+    `<div><b>🎯 市长二十周委托（人类自治答卷）</b><span>海港复兴：装运 ≥ 320 箱（1 箱 = 10 产值，转化税收与工资） ｜ 老街留灯：期末保住 ≥ 3 家早餐铺（反映就业与居民收入）</span></div>` +
     `<div><b>🗳 三幕推进与《摇篮协议》终局公投</b><span>经历「潮起 · 暗涌 · 终局」三幕危机；备齐 2 座独立电网＋《退出权》法典可解锁「双电网分区共存」</span></div>` +
     `</div>`
   );
@@ -419,7 +419,7 @@ export function renderWorldGuideModal(
     `<h3>一、三句话看懂背景与底线</h3>` +
     `<div class="guide-tldr">` +
     `<div><b>🌑 时代大考</b><span>二十周后《摇篮协议》公投：是否交出 98% 电网由 AI 永久托管</span></div>` +
-    `<div><b>🎯 市长底线</b><span>海港复兴（序章 ≥82 / 主线 ≥320 批）＋ 老街留灯（≥3 家店）</span></div>` +
+    `<div><b>🎯 市长底线</b><span>海港复兴（序章 ≥82 / 主线 ≥320 箱，创造港务产值）＋ 老街留灯（≥3 家店，就业与民生温度计）</span></div>` +
     `<div><b>⚡ 终局出路</b><span>批准托管、否决留守，或建双独立电网＋退出权开启「分区共存」</span></div>` +
     `</div>` +
     `<h3>二、顶栏四大指标一眼看懂</h3>` +
@@ -427,7 +427,7 @@ export function renderWorldGuideModal(
     `<div><b>● 资金</b><small>建设与政策支出；周结前撤销全退。</small></div>` +
     `<div><b>ϟ 余电</b><small>设施耗电；负值无法周结，先暂停或升级。</small></div>` +
     `<div><b>▣ 算力</b><small>算力站产出，供无人码头、科技与配额。</small></div>` +
-    `<div><b>♥ 民意与早餐铺</b><small>邻住宅 +1 店；无人码头首开 −2 店。</small></div>` +
+    `<div><b>♥ 民意与老街留灯</b><small>就业与消费晴雨表：撤夜班 −2 店，增收/集市 +1 店。</small></div>` +
     `</div>` +
     `<h3>三、每周三步循环怎么玩？</h3>` +
     `<ol class="guide-loop">` +
@@ -464,8 +464,8 @@ export function computePrologueCoachStep(
     if (s.action < 0 && sel < 0) {
       return {
         badge: "新手引导 1/5",
-        title: "👉 第一步：点发光的「+3批」空地（或「试选港边」）",
-        body: "建在港口旁，每周多运 3 批货。",
+        title: "👉 第一步：点发光的「+3箱」空地（或「试选港边」）",
+        body: "建在港口旁，每周多运 3 箱货。",
         targetId: "suggest",
         tile: 6,
       };
@@ -473,9 +473,9 @@ export function computePrologueCoachStep(
     if (s.action < 0 && sel >= 0) {
       const both = sel === 9 || (near(sel, port) && near(sel, home));
       const detail = both && kind === 0
-        ? "双邻接 +3 批、+1 店，但另付 120 加固费（共 220）。"
+        ? "双邻接 +3 箱、+1 店，但另付 120 加固费（共 220）。"
         : kind === 0 && near(sel, port)
-          ? "邻港加成：每周 10 → 13 批，产 12 算力。"
+          ? "邻港加成：每周 10 → 13 箱，产 12 算力。"
           : near(sel, home)
             ? "邻宅加成：多开 +1 家早餐铺。"
             : "无邻接加成，可换选港口或住宅旁。";
@@ -499,7 +499,7 @@ export function computePrologueCoachStep(
       return {
         badge: "新手引导 4/5",
         title: "👉 第 2 周选路线：点「电站升级」最稳妥",
-        body: "想冲高运量也可点港口建「无人码头」（+5 批但少 2 店）。",
+        body: "想冲高运量也可点港口建「无人码头」（+5 箱但裁撤夜班少 2 店）。",
         targetId: "k3",
       };
     }
@@ -537,7 +537,7 @@ export function computePrologueCoachStep(
     }
     return {
       badge: "新手引导 5/5",
-      title: `👉 点「结束本周」推进（已运 ${s.total}/${target} 批 · ${r.stores}/3 店）`,
+      title: `👉 点「结束本周」推进（已运 ${s.total}/${target} 箱 · ${r.stores}/3 店）`,
       body: "留意下周第 4 周热浪（供电 −12）。",
       targetId: "next",
     };
@@ -554,7 +554,7 @@ export function computePrologueCoachStep(
     }
     return {
       badge: "新手引导 5/5",
-      title: `👉 点「结束本周」推进（已运 ${s.total}/${target} 批 · ${r.stores}/3 店）`,
+      title: `👉 点「结束本周」推进（已运 ${s.total}/${target} 箱 · ${r.stores}/3 店）`,
       body: "守住 3 家早餐铺即可达成委托！",
       targetId: "next",
     };
@@ -571,7 +571,7 @@ export function computePrologueCoachStep(
 
   return {
     badge: "新手引导 5/5",
-    title: `👉 点「结束本周」推进（已运 ${s.total}/${target} 批 · ${r.stores}/3 店）`,
+    title: `👉 点「结束本周」推进（已运 ${s.total}/${target} 箱 · ${r.stores}/3 店）`,
     body: "守住 3 家早餐铺即可达成委托！",
     targetId: "next",
   };
@@ -639,7 +639,7 @@ export function computeStandardCoachStep(
   }
   return {
     badge: "市长引导 4/4",
-    title: "👉 引导完成！跟着地图气泡与预警冲刺 320 批",
+    title: "👉 引导完成！跟着地图气泡与预警冲刺 320 箱",
     body: "第 20 周将迎来《摇篮协议》终局公投。",
     targetId: "next",
   };

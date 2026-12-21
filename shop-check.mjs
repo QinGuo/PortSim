@@ -323,7 +323,7 @@ try {
   assert.equal(failSt.instances, 0);
   assert.equal(failSt.stalls, 0);
   await pFail.locator('[data-id="suggest"]').click();
-  assert.match(await pFail.locator("#hint").innerText(), /13 批/);
+  assert.match(await pFail.locator("#hint").innerText(), /13 箱/);
   assert.deepEqual(failPageErrors, []);
   await pFail.close();
   console.log("Simulated load failure (?shop=fail) fallback verified cleanly");

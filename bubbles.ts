@@ -174,7 +174,7 @@ export function computeAiBubble(
             body: "台风前补独立电网",
             text: "台风前补独电",
             badge: "⛈台风前补独电",
-            sub: "每座抵消 4 电与 1 批港运损失",
+            sub: "每座抵消 4 电与 1 箱港运损失",
             action: { type: "preview", area: pArea, tile: power, block: 3 },
           };
         }
@@ -361,8 +361,8 @@ export function computeAiBubble(
           speaker,
           body:
             c.ai >= 3
-              ? "拟建无人港 +5批（⚠撤夜班）"
-              : "可建无人港 +5批（撤夜班）",
+              ? "拟建无人港 +5箱（⚠撤夜班）"
+              : "可建无人港 +5箱（撤夜班）",
           text: c.ai >= 3 ? `${speaker}:无人港` : "议建无人港",
           badge: c.ai >= 3 ? `${speaker}:无人港⚠` : "议建无人港⚠",
           sub: "首次周结运行将永久撤掉本区夜班 · 点此预览",

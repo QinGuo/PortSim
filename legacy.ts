@@ -244,7 +244,7 @@ export function renderIntroLegacySection(
   const inh = c.inheritance;
   const treatyCity = inh?.treatyCity ?? archived?.treatyCity ?? 0;
   const fromLabel = archived
-    ? `上一季档案：「${archived.path}」 · ${finalOptions[archived.final] ?? "已结案"} · 装运 ${archived.cargo} 批`
+    ? `上一季档案：「${archived.path}」 · ${finalOptions[archived.final] ?? "已结案"} · 装运 ${archived.cargo} 箱`
     : inh
       ? `已激活继承：「${inh.fromPath}」`
       : "";

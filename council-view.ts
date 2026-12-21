@@ -34,7 +34,7 @@ export function hearing(c: City, done: boolean) {
                   next.council[3].trust
                 : "")
             : i === 2 && choice === 1
-              ? " · 装运 " + r.cargo + " → " + next.cargo + " 批"
+              ? " · 装运 " + r.cargo + " → " + next.cargo + " 箱"
               : "";
         return `<button data-cmd="respond${id}" ${active ? "disabled" : ""}>${active ? "已实施 · " : ""}${label}<small>周收支 ${signed(r.budget)} → ${signed(next.budget)} · ${effect ? "可撤回请愿" : "诉求仍未满足"}${impact}</small></button>`;
       };

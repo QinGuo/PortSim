@@ -1204,7 +1204,7 @@ test("首页航程检测准确识别六种模式存档进度与「继续上次�
   const rep = inspectVoyages(mem);
   assert.equal(rep.continueVoyage?.mode, 0);
   assert.equal(rep.items.find((v) => v.mode === 0)?.badge, "进行中 · 第 7 / 20 周");
-  assert.equal(rep.items.find((v) => v.mode === -1)?.badge, "已通关 · 86 批");
+  assert.equal(rep.items.find((v) => v.mode === -1)?.badge, "已通关 · 86 箱");
   assert.equal(rep.items.find((v) => v.mode === 3)?.badge, "第 3/4 章 · 第 4/10 周");
   assert.equal(mem.getItem("portsim-city-1-0"), stdSave);
   assert.equal(mem.getItem("portsim-v1"), sixSave);
@@ -1930,7 +1930,7 @@ test("首页极简主菜单隐藏航程目录与口述条，点击新游戏后�
   assert.match(prolIntro, /data-id="playWelcome"/);
   assert.match(prolIntro, /data-oral-sub/);
   assert.match(prolIntro, /class="intro-mandate"/);
-  assert.match(prolIntro, /82 批/);
+  assert.match(prolIntro, /82 箱/);
 
   const stdIntroLead = renderStandardIntroBriefing();
   assert.match(stdIntroLead, /class="intro-story"/);
@@ -1990,7 +1990,7 @@ test("六天序章状态机覆盖 1/5 至 5/5 全部关键节点（选址/预览
   const step2 = computePrologueCoachStep(d1, 6, 0, 82);
   assert.equal(step2?.badge, "新手引导 2/5");
   assert.equal(step2?.targetId, "build");
-  assert.match(step2?.body ?? "", /10 → 13 批/);
+  assert.match(step2?.body ?? "", /10 → 13 箱/);
 
   const step2b = computePrologueCoachStep(d1, 9, 0, 82);
   assert.match(step2b?.body ?? "", /加固费/);
@@ -2077,7 +2077,7 @@ test("世界观图文指南与标准局就任简报正确嵌入横幅与三户�
   assert.match(renderWorldGuideModal("prologue", mem), /data-id="restartTutorial"/);
   assert.match(renderWorldGuideModal("standard", mem), /data-cmd="restartTutorial"/);
   assert.match(renderStandardIntroBriefing(), /class="intro-mandate"/);
-  assert.match(renderStandardIntroBriefing(), /320 批/);
+  assert.match(renderStandardIntroBriefing(), /320 箱/);
 });
 
 import {
@@ -2317,11 +2317,11 @@ test("六天序章选址提示准确且零侵入原存档状态", () => {
   const snap = JSON.stringify(s);
   const ov0 = evaluateProloguePlacement(s, 0);
   // Tile 9 is adjacent to port (10) AND home (8) in 4x3 grid
-  assert.equal(ov0.hints[9]?.badge, "+3批+1店");
+  assert.equal(ov0.hints[9]?.badge, "+3箱+1店");
   assert.equal(ov0.hints[9]?.tone, "dual");
   assert.equal(ov0.hoverLinks[9]?.length, 2);
   // Tile 6 is adjacent to port (10) only
-  assert.equal(ov0.hints[6]?.badge, "+3批");
+  assert.equal(ov0.hints[6]?.badge, "+3箱");
   assert.equal(ov0.hints[6]?.tone, "good");
   // Tile 4 is adjacent to home (8) only
   assert.equal(ov0.hints[4]?.badge, "+1店");
@@ -2335,7 +2335,7 @@ test("六天序章选址提示准确且零侵入原存档状态", () => {
   // Unmanned port (kind=2) requires cpu >= 8
   assert.equal(evaluateProloguePlacement(s, 2).hints[10], undefined);
   const withCpu = { ...s, sites: [6, -1, -1, -1] };
-  assert.equal(evaluateProloguePlacement(withCpu, 2).hints[10]?.badge, "+5批");
+  assert.equal(evaluateProloguePlacement(withCpu, 2).hints[10]?.badge, "+5箱");
 
   // Power upgrade (kind=3) highlights tile 3
   assert.equal(evaluateProloguePlacement(s, 3).hints[3]?.badge, "+12电");
@@ -2353,10 +2353,10 @@ test("标准局选址角标严格对齐 economy/sites/hazards 规则且不双算
   // 1. Old Harbor: station port link +3批 must NOT double-count once a station already touches port (10)
   const c = newCity(0, 42);
   const hPortFirst = evaluateStandardLotOption(c, 6, 0).hint;
-  assert.ok(hPortFirst?.badge.includes("+3批"));
+  assert.ok(hPortFirst?.badge.includes("+3箱"));
   c.grid[6] = 0;
   const hPortSecond = evaluateStandardLotOption(c, 11, 0).hint;
-  assert.equal(Boolean(hPortSecond?.badge.includes("+3批")), false);
+  assert.equal(Boolean(hPortSecond?.badge.includes("+3箱")), false);
 
   // 2. 3-station cluster bonus matches economy(c) capacity delta
   c.grid[7] = 0;
@@ -2385,7 +2385,7 @@ test("标准局选址角标严格对齐 economy/sites/hazards 规则且不双算
   assert.match(evaluateStandardLotOption(cBay, 31, 8).hint?.badge ?? "", /\+4民/);
 
   // 7. East Embankment (area 3) bridgehead lot (loc 36+7=43): workshop gives +2批
-  assert.match(evaluateStandardLotOption(cBay, 43, 6).hint?.badge ?? "", /\+2批/);
+  assert.match(evaluateStandardLotOption(cBay, 43, 6).hint?.badge ?? "", /\+2箱/);
 
   // 8. evaluateStandardPlacement returns empty when day already built
   const usedCity = { ...newCity(0, 42), used: 6 };
@@ -2640,7 +2640,7 @@ test("x1.30 fx.ts 建造浮字与周结货轮出港条准确反映收益与警�
   const tPort = formatPrologueBuildToast(s0, s1, 0);
   assert.equal(tPort.title, "边缘算力站");
   assert.equal(tPort.tone, "good");
-  assert.ok(tPort.chips.includes("+3 批/周"));
+  assert.ok(tPort.chips.includes("+3 箱/周"));
   assert.ok(tPort.chips.includes("+12 算力"));
 
   const s1a = advance(s1);
@@ -2653,7 +2653,7 @@ test("x1.30 fx.ts 建造浮字与周结货轮出港条准确反映收益与警�
   const c1 = construct(c0, 6, 0);
   const sc = formatStandardBuildToast(c0, c1, 0);
   assert.equal(sc.title, "算力站");
-  assert.ok(sc.chips.includes("+3 批/周"));
+  assert.ok(sc.chips.includes("+3 箱/周"));
   c1.used = -1;
   const c2 = construct(c1, 10, 2);
   const su = formatStandardBuildToast(c1, c2, 2);
@@ -2679,7 +2679,7 @@ test("x1.30 序章直通主线晋升简报区分两条路线且独立于游戏�
 
   const nightBrief = renderStandardPromotionBriefing(gNight);
   assert.match(nightBrief, /有人夜班烟火线/);
-  assert.match(nightBrief, /86 批/);
+  assert.match(nightBrief, /86 箱/);
   assert.match(nightBrief, /没撤掉夜班/);
   assert.match(nightBrief, /data-cmd="playWelcome"/);
 
@@ -2693,7 +2693,7 @@ test("x1.30 序章直通主线晋升简报区分两条路线且独立于游戏�
   });
   assert.match(unmannedBrief, /无人码头高产线/);
   assert.match(unmannedBrief, /上了无人码头/);
-  assert.match(unmannedBrief, /103 批/);
+  assert.match(unmannedBrief, /103 箱/);
 
   assert.equal(promotionHref("?shop=fail", "/dist/index.html"), "?shop=fail&mode=0&guide=1&promo=1");
 
@@ -2720,7 +2720,7 @@ test("x1.30 顶栏指标明细与四区一屏设施总览数学口径一致", ()
   assert.match(renderPrologueStatModal(s, 0, 82), /资金与建设预算/);
   assert.match(renderPrologueStatModal(s, 1, 82), /余电供需明细/);
   assert.match(renderPrologueStatModal(s, 2, 82), /算力供需明细/);
-  assert.match(renderPrologueStatModal(s, 3, 82), /民意与早餐街灯火/);
+  assert.match(renderPrologueStatModal(s, 3, 82), /民意与民生留灯/);
 
   let c = newCity(0, 42);
   c.cash = 900;
@@ -2854,7 +2854,7 @@ test("x1.33 教学建造利弊分析覆盖序章与主线全部关键分支，�
   const aGold = analyzePrologueBuildChoice(s0, build(s0, 0, 6), 0, 6, 82);
   assert.equal(aGold.tone, "optimal");
   assert.equal(aGold.recommendUndo, false);
-  assert.ok(aGold.pros.some((p) => p.includes("+3 批")));
+  assert.ok(aGold.pros.some((p) => p.includes("+3 箱")));
   assert.ok(aGold.cons.some((c) => c.includes("热浪")));
 
   const aDual = analyzePrologueBuildChoice(s0, build(s0, 0, 9), 0, 9, 82);
@@ -2877,7 +2877,7 @@ test("x1.33 教学建造利弊分析覆盖序章与主线全部关键分支，�
   const s1 = advance(build(s0, 0, 6));
   const aAuto = analyzePrologueBuildChoice(s1, build(s1, 2, 10), 2, 10, 82);
   assert.equal(aAuto.tone, "tradeoff");
-  assert.ok(aAuto.pros.some((p) => p.includes("+5 批")));
+  assert.ok(aAuto.pros.some((p) => p.includes("+5 箱")));
   assert.ok(aAuto.cons.some((c) => c.includes("永久失去 2 家早餐铺")));
 
   const aPow = analyzePrologueBuildChoice(s1, build(s1, 3, 3), 3, 3, 82);
@@ -2963,7 +2963,7 @@ test("x1.34 两段幕间旁白与科技/法典利弊分析契约完整", () => {
   const pt0 = analyzePrologueTechChoice(ps, 0, 82);
   assert.equal(pt0.kind, "tech");
   assert.equal(pt0.undoLabel, "↩ 重选科技");
-  assert.ok(pt0.pros.some((x) => x.includes("+2 批")));
+  assert.ok(pt0.pros.some((x) => x.includes("+2 箱")));
   assert.match(renderBuildAnalysisDialogHtml(pt0), /↩ 重选科技/);
   assert.match(renderBuildAnalysisDialogHtml(pt0), /明白了，保留科技/);
   const pt1 = analyzePrologueTechChoice(ps, 1, 82);
@@ -2999,4 +2999,50 @@ test("x1.34 两段幕间旁白与科技/法典利弊分析契约完整", () => {
   const la8Off = analyzeStandardLawChoice(lawAfter, lawRepeal, 8);
   assert.match(la8Off.badge, /已撤销/);
 });
+
+import { readdirSync } from "node:fs";
+
+test("x1.35 货运箱→产值/资金 与 就业/收入→老街留灯因果链完整且零残留量词批", () => {
+  // 1. Zero leftover cargo-unit 批 across all root *.ts files
+  const allowed = ["批准", "批量", "批阅", "首批", "同批", "下一批", "第一批"];
+  const offenders = [];
+  for (const fn of readdirSync(".").filter((f) => f.endsWith(".ts")).sort()) {
+    const lines = readFileSync(fn, "utf8").split(/\r?\n/);
+    for (let i = 0; i < lines.length; i++) {
+      let s = lines[i];
+      for (const w of allowed) s = s.replaceAll(w, "");
+      if (s.includes("批")) offenders.push(`${fn}:${i + 1}: ${lines[i].trim()}`);
+    }
+  }
+  assert.deepEqual(offenders, [], `Found leftover cargo-unit 批:\n${offenders.join("\n")}`);
+
+  // 2. Standard build coach surfaces 港务产值 & employment causality
+  const c0 = newCity(0, 42);
+  const cPort = construct(c0, 6, 0);
+  const aPort = analyzeStandardBuildChoice(c0, cPort, 0, 6);
+  assert.ok(aPort.pros.some((p) => p.includes("港务产值 +30")), JSON.stringify(aPort.pros));
+
+  const cAuto = construct(c0, 10, 2);
+  const aAuto = analyzeStandardBuildChoice(c0, cAuto, 2, 10);
+  assert.ok(aAuto.cons.some((x) => x.includes("永久撤掉旧港夜班工人")), JSON.stringify(aAuto.cons));
+
+  const cWorkshop = construct(c0, 2, 6);
+  const aWorkshop = analyzeStandardBuildChoice(c0, cWorkshop, 6, 2);
+  assert.ok(aWorkshop.pros.some((p) => p.includes("新增就业岗位")), JSON.stringify(aWorkshop.pros));
+
+  // 3. Stat modals expose cargo->output->wages/profit & jobs->income->spending->stores
+  const stdStat0 = renderStandardStatModal(c0, 0);
+  assert.match(stdStat0, /箱 → 产值/);
+  assert.match(stdStat0, /工资/);
+  assert.match(stdStat0, /企业利润/);
+
+  const stdStat3 = renderStandardStatModal(c0, 3);
+  assert.match(stdStat3, /全城在岗就业/);
+  assert.match(stdStat3, /居民收入 → 街区消费/);
+
+  const ps = start();
+  assert.match(renderPrologueStatModal(ps, 0), /货运与拨款关系/);
+  assert.match(renderPrologueStatModal(ps, 3), /就业晴雨表/);
+});
+
 

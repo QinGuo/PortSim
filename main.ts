@@ -150,7 +150,7 @@ function beep(
 const btn = (id: string, label: string, cls = "", disabled = false) =>
   `<button data-id="${id}" class="${cls}" ${disabled ? "disabled" : ""}>${label}</button>`;
 const desc = [
-  "每周多运 2 批 · 占用 4 算力",
+  "每周多运 2 箱 · 占用 4 算力",
   "多开 1 家店 · 占用 4 算力",
   "算力站用电降至 8",
 ];
@@ -230,7 +230,7 @@ function render() {
   el("header").innerHTML =
     `<div class="row"><svg width="45" height="44" viewBox="0 0 46 44"><circle cx="23" cy="20" r="17" fill="#ffb447"/><path d="M2 25h42M6 32h34M13 39h20" stroke="#19647a" stroke-width="4" stroke-linecap="round"/></svg><div class="homeBrand"><h1>临湾港</h1><small><button data-id="modes">主菜单 / 模式 ﹀</button></small></div><div class="day">序幕 · 第 <b>${Math.min(s.day, 6)}</b> / 6 周</div>${btn("pause", "Ⅱ")}</div><div class="stats">${stats.map(([a, b, v, col], i) => `<button type="button" class="stat-cell" data-id="stat${i}" aria-label="查看${b}明细"><span><i style="color:${col}">${a}</i>${b}</span><b class="${Number(v) < 0 ? "warn" : ""}">${v}</b></button>`).join("")}</div>`;
   el("#goal").innerHTML =
-    `<span>复兴 <b>${s.total}</b> / ${target} 批</span><span>留灯 <b>${r.stores}</b> / 3 家</span>`;
+    `<span>货运 <b>${s.total}</b> / ${target} 箱</span><span>留灯 <b>${r.stores}</b> / 3 家</span>`;
   el("#hint").textContent = !saved
     ? "存档不可用，请保持页面打开"
     : bad
@@ -254,7 +254,7 @@ function render() {
       el("#hint").textContent =
         "预计 " +
         projection +
-        " 批 · " +
+        " 箱 · " +
         r.stores +
         " 家店 · " +
         (projection >= target && r.stores >= 3 ? "可达成" : "未达标");
@@ -262,14 +262,14 @@ function render() {
       el("#hint").textContent =
         "建成后每周 " +
         read(preview).cargo +
-        " 批 · " +
+        " 箱 · " +
         read(preview).stores +
         " 家店";
   }
   let note = [
-    "邻港每周多运 3 批，邻住宅多开 1 家店。用电 12。",
+    "邻港每周多运 3 箱，邻住宅多开 1 家店。用电 12。",
     "邻住宅多开 1 家店。用电 4。",
-    "每周多运 5 批，首次运行永久少 2 家店。需 8 算力。",
+    "每周多运 5 箱；裁撤夜班工人后街坊消费下滑，永久少 2 家店。需 8 算力。",
     "永久增加 12 供电，热浪期间也能使用。",
   ][kind];
   if (kind === 0 && s.tech === 2) note = note.replace("12", "8");
@@ -277,7 +277,7 @@ function render() {
     const both = near(sel, home) && near(sel, port);
     note =
       (both && kind === 0 ? "旧码头加固 +120 · " : "") +
-      (kind === 0 && near(sel, port) ? "每周 +3 批 " : "") +
+      (kind === 0 && near(sel, port) ? "每周 +3 箱 " : "") +
       (near(sel, home) ? "营业 +1 家" : "") +
       (!near(sel, home) && (!near(sel, port) || kind === 1)
         ? "无邻接奖励"
@@ -292,9 +292,9 @@ function render() {
     note = "需要 8 空闲算力。先建站或在调度中恢复供给。";
   else if (s.cash < cost(kind, sel)) note += " 资金不足。";
   if (first)
-    note = `六周运满 ${target} 批，留住 3 家早餐铺。港边建站每周多运 3 批。`;
+    note = `六周运满 ${target} 箱货（每周固定拨款 +40），保住 3 家亮灯老店。港边建站每周 +3 箱。`;
   if (used && s.action === 2 && !s.lost && !s.off[2])
-    note = "本周结算将撤掉夜班，永久少两家店。现在还可撤销。";
+    note = "本周结算将裁撤夜班工人，老街永久少两家店。现在还可撤销。";
   const coach =
     !done && !snapshot && !isTutorialSkipped("prologue")
       ? computePrologueCoachStep(s, sel, kind, target)
@@ -309,7 +309,7 @@ function render() {
       ? `<div class="row compact-head"><span class="compact-title">选择要建的设施</span>${btn("manage", bad ? "⚠ 处理超载" : "运行调度 ›", cCls("manage", "link"))}</div>`
       : `<div class="row"><h2>${first ? "港务委托" : used ? "本周建设完成" : sel >= 0 ? names[kind] : "建设计划"}</h2>${btn("manage", bad ? "⚠ 处理超载" : "运行调度 ›", cCls("manage", "link"))}</div><p>${note}</p>`;
   el("footer").innerHTML =
-    `${coach ? renderCoachCard(coach, "id", sound.activeVoiceId(), sound.voiceProgress()) : ""}${footerHead}<div class="cards">${names.map((n, k) => btn("k" + k, n + "<em>" + (s.sites[k] >= 0 ? "已建成" : "● " + cost(k, sel)) + "</em>", cCls("k" + k, kind === k ? "selected" : ""), used || s.sites[k] >= 0)).join("")}</div><div class="actions">${used ? btn("undo", "撤销") : sel >= 0 ? btn("cancel", "取消") : first ? btn("suggest", "试选港边", cCls("suggest")) : btn("log", "周报")}${sel >= 0 && !used ? btn("build", "确认建设 · " + cost(kind, sel), cCls("build", "primary"), !preview) : btn("next", bad ? "调度供给" : "结束本周　+" + r.cargo + " 批", cCls("next", "primary"))}</div>`;
+    `${coach ? renderCoachCard(coach, "id", sound.activeVoiceId(), sound.voiceProgress()) : ""}${footerHead}<div class="cards">${names.map((n, k) => btn("k" + k, n + "<em>" + (s.sites[k] >= 0 ? "已建成" : "● " + cost(k, sel)) + "</em>", cCls("k" + k, kind === k ? "selected" : ""), used || s.sites[k] >= 0)).join("")}</div><div class="actions">${used ? btn("undo", "撤销") : sel >= 0 ? btn("cancel", "取消") : first ? btn("suggest", "试选港边", cCls("suggest")) : btn("log", "周报")}${sel >= 0 && !used ? btn("build", "确认建设 · " + cost(kind, sel), cCls("build", "primary"), !preview) : btn("next", bad ? "调度供给" : "结束本周 · +" + r.cargo + "箱 · 拨款+40", cCls("next", "primary"))}</div>`;
   if (done && menu !== "modes" && menu !== "card") menu = "result";
   else if (s.day === 3 && s.tech < 0) menu = "tech";
   let html = "";
@@ -335,9 +335,9 @@ function render() {
     html =
       "<h2>第 3 周 · 技术突破</h2><p>上周装运 " +
       (last ? read(last).cargo : 0) +
-      " 批，资金 +40。</p><p>选择一项持续到终局。下周热浪会让供电减少 12，算力不足时可以暂停技术。</p>" +
+      " 箱，拨款 +40。</p><p>选择一项持续到终局。下周热浪会让供电减少 12，算力不足时可以暂停技术。</p>" +
       (!isTutorialSkipped("prologue")
-        ? '<p class="coach-tip">💡 教学提示：上周若升级了电站，推荐选「智能排泊（+2 批）」；若建了无人码头，推荐选「节能冷却（省 4 电）」并在住宅旁补建「街区集市」。</p>'
+        ? '<p class="coach-tip">💡 教学提示：上周若升级了电站，推荐选「智能排泊（+2 箱）」；若建了无人码头，推荐选「节能冷却（省 4 电）」并在住宅旁补建「街区集市」。</p>'
         : "") +
       (last ? quotation(last) : "") +
       techs.map((n, i) => btn("t" + i, n + "<br>" + desc[i])).join("");
@@ -349,9 +349,11 @@ function render() {
       r.cpu +
       "<br>本周装运 " +
       r.cargo +
-      " 批，营业 " +
+      " 箱，营业 " +
       r.stores +
-      " 家。停机后需手动恢复。</p>" +
+      " 家（" +
+      (r.lost ? "夜班已裁撤" : "夜班在岗") +
+      "）。停机后需手动恢复。</p>" +
       [...names.slice(0, 3), techs[s.tech]]
         .map((n, i) =>
           (i === 3 ? s.tech === 0 || s.tech === 1 : s.sites[i] >= 0)
@@ -370,7 +372,7 @@ function render() {
     html =
       "<h2>临湾港的六周</h2><p>六周内装运至少 " +
       target +
-      " 批货，最后一周保住至少 3 家早餐铺。每周可建一次，或直接结束本周，获得 40 资金。点港口和电站可升级。</p><p>" +
+      " 箱货，最后一周保住至少 3 家早餐铺（民生与就业晴雨表）。每周可建一次，或直接结束本周，固定获得 40 拨款。点港口和电站可升级。</p><p>" +
       (saved ? "进度已保存在当前浏览器。" : "当前无法保存。") +
       "</p>" +
       close() +
@@ -399,12 +401,12 @@ function render() {
       history
         .map(
           (d) =>
-            `<p>第 ${d.day} 周　${names[d.action] || "未建设"}　${read(d).cargo} 批 / ${read(d).stores} 家</p>${quotation(d)}`,
+            `<p>第 ${d.day} 周　${names[d.action] || "未建设"}　${read(d).cargo} 箱 / ${read(d).stores} 家</p>${quotation(d)}`,
         )
         .join("") +
       "<p>本周预计装运 " +
       r.cargo +
-      " 批，收入 40。</p>" +
+      " 箱，固定拨款 40。</p>" +
       close();
   if (menu === "info")
     html =
@@ -417,18 +419,18 @@ function render() {
       "</p>" +
       close();
   if (menu === "summary" && last)
-    html = `<h2>第 ${last.day} 周 · 港务简报</h2>${renderWeekSailStrip(last.day, read(last).cargo, "资金 +40")}<div class="number">+${read(last).cargo} 批　+40 资金</div><p>${read(last).stores} 家早餐铺营业，民意 ${read(last).mood}%。</p><p>${["", "第一批远洋货船已经驶离海湾。", "气象台预警，第四周供电将减少 12。", "热浪到了。本周供电减少 12，请检查运行调度。", "供电已经恢复。记得重启暂停的设施。", "下周是最后一周，看看早餐街还有几盏灯。"][last.day]}</p><p>已运 ${s.total} / ${target} 批 · ${s.total >= target ? "运量达标，守住三家店" : `剩下 ${7 - s.day} 周还需 ${target - s.total} 批`}</p>${quotation(last)}${btn("close", "进入第 " + s.day + " 周", "primary")}`;
+    html = `<h2>第 ${last.day} 周 · 港务简报</h2>${renderWeekSailStrip(last.day, read(last).cargo, "拨款 +40")}<div class="number">+${read(last).cargo} 箱　+40 资金</div><p>民生留灯：${read(last).stores} 家早餐铺营业（${read(last).lost ? "夜班已撤" : "夜班在岗"}），民意 ${read(last).mood}%。</p><p>${["", "第一批远洋货船已经驶离海湾。", "气象台预警，第四周供电将减少 12。", "热浪到了。本周供电减少 12，请检查运行调度。", "供电已经恢复。记得重启暂停的设施。", "下周是最后一周，看看早餐街还有几盏灯。"][last.day]}</p><p>已运 ${s.total} / ${target} 箱 · ${s.total >= target ? "运量达标，守住三家店" : `剩下 ${7 - s.day} 周还需 ${target - s.total} 箱`}</p>${quotation(last)}${btn("close", "进入第 " + s.day + " 周", "primary")}`;
   if (menu === "result") {
     const win = success(s, target);
     const tips = [
       s.total < target
-        ? `还差 ${target - s.total} 批。试试邻港建站、升级电站，再选智能排泊。`
+        ? `还差 ${target - s.total} 箱。试试邻港建站、升级电站，再选智能排泊。`
         : "",
       r.stores < 3
         ? "早餐铺不足 3 家。在住宅旁建集市，记得在热浪后恢复营业。"
         : "",
     ].join("");
-    html = `<small>潮汐　/　临湾港的六周</small><h2>${win ? "委托达成" : "委托未达成"} · ${r.lost ? "无人码头" : "夜班仍在"}</h2><div class="number">${s.total} 批 · ${r.stores} 家店</div>${last ? quotation(last) : ""}<p>${tips || (r.lost ? "无人码头每周多运 5 批，夜班撤掉后少了两家店。" : "夜班工人还在。换成无人码头，早餐街会怎样？")}</p>${rival || previous ? "<p>" + (rival || previous) + "</p>" : ""}<p>${techs[s.tech]}　·　民意 ${r.mood}%　·　目标 ${target} 批 / 3 家</p>${history.length === 6 ? btn("replay", "六周回放 · 对比平行选择", "dark") : ""}${btn("card", "保存战报 · 邀朋友挑战", "primary")}${btn("reset", "同图再试一次")}<a class="home-return primary-return" data-prologue-promote="1" href="${promotionHref()}">进入主线 · 二十周标准局（四港区） ›</a>${btn("modes", "进入标准局")}`;
+    html = `<small>潮汐　/　临湾港的六周</small><h2>${win ? "委托达成" : "委托未达成"} · ${r.lost ? "无人码头" : "夜班仍在"}</h2><div class="number">${s.total} 箱 · ${r.stores} 家店</div>${last ? quotation(last) : ""}<p>${tips || (r.lost ? "无人码头每周多运 5 箱，裁撤夜班后少了两家店。" : "夜班工人还在。换成无人码头，早餐街会怎样？")}</p>${rival || previous ? "<p>" + (rival || previous) + "</p>" : ""}<p>${techs[s.tech]}　·　民意 ${r.mood}%　·　目标 ${target} 箱 / 3 家</p>${history.length === 6 ? btn("replay", "六周回放 · 对比平行选择", "dark") : ""}${btn("card", "保存战报 · 邀朋友挑战", "primary")}${btn("reset", "同图再试一次")}<a class="home-return primary-return" data-prologue-promote="1" href="${promotionHref()}">进入主线 · 二十周标准局（四港区） ›</a>${btn("modes", "进入标准局")}`;
   }
   if (menu === "card") {
     if (view) view.capture();
@@ -510,7 +512,7 @@ document.onclick = (e) => {
   if (id === "download") {
     const a = document.createElement("a");
     a.href = modal.querySelector("img")!.src;
-    a.download = "临湾港-" + s.total + "批.png";
+    a.download = "临湾港-" + s.total + "箱.png";
     a.click();
     return;
   }
@@ -590,7 +592,7 @@ document.onclick = (e) => {
     closeBuildAnalysisDialog();
     sound.stopVoice();
     beep("day");
-    if (s.day > 6) previous = `上局 · ${s.total} 批 / ${read(s).stores} 家店`;
+    if (s.day > 6) previous = `上局 · ${s.total} 箱 / ${read(s).stores} 家店`;
     target = cargoGoal;
     s = start();
     history = [];

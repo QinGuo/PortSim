@@ -44,7 +44,7 @@ try {
   await p.screenshot({ path: "/tmp/port.png" });
   for (const night of [true, false]) {
     await click("suggest");
-    assert.match(await p.locator("#hint").innerText(), /13 批/);
+    assert.match(await p.locator("#hint").innerText(), /13 箱/);
     await click("build");
     await click("undo");
     await take(6);
@@ -76,7 +76,7 @@ try {
     await click("next");
     const result = await p.locator("dialog").innerText();
     console.log(result);
-    assert(result.includes(night ? "86 批 · 4 家店" : "103 批 · 3 家店"));
+    assert(result.includes(night ? "86 箱 · 4 家店" : "103 箱 · 3 家店"));
     assert.match(result, /委托达成/);
     const save = () => p.evaluate(() => localStorage.getItem("portsim-v1"));
     const before = await save();
@@ -106,9 +106,9 @@ try {
       await friend.goto(link);
       assert.match(
         await friend.locator("#hint").innerText(),
-        night ? /好友战报 · 86 批/ : /好友战报 · 103 批/,
+        night ? /好友战报 · 86 箱/ : /好友战报 · 103 箱/,
       );
-      assert.match(await friend.locator("#goal").innerText(), /0 \/ 82 批/);
+      assert.match(await friend.locator("#goal").innerText(), /0 \/ 82 箱/);
       await friend.close();
     }
     await click("close");
@@ -122,7 +122,7 @@ try {
     await p.screenshot({ path: "/tmp/portsim-" + night + "-end.png" });
     assert.match(
       await journal.innerText(),
-      night ? /86 批 \/ 4 家/ : /103 批 \/ 3 家/,
+      night ? /86 箱 \/ 4 家/ : /103 箱 \/ 3 家/,
     );
     assert.match(
       await journal.locator("[data-route='0']").innerText(),
@@ -158,19 +158,19 @@ try {
     localStorage.setItem(key, JSON.stringify(save));
   });
   await p.reload();
-  assert.match(await p.locator("#goal").innerText(), /72 批/);
+  assert.match(await p.locator("#goal").innerText(), /72 箱/);
   await click("next");
   await click("t2");
   await end();
   await end();
   await end();
   await click("next");
-  assert.match(await p.locator("dialog").innerText(), /还差 12 批/);
+  assert.match(await p.locator("dialog").innerText(), /还差 12 箱/);
   await click("replay");
   assert.match(await p.locator(".journal").innerText(), /示例路线/);
   await p.keyboard.press("Escape");
   await click("reset");
-  assert.match(await p.locator("#goal").innerText(), /82 批/);
+  assert.match(await p.locator("#goal").innerText(), /82 箱/);
   assert.deepEqual(errors, []);
   await take(9);
   await p.screenshot({ path: "/tmp/port2.png" });

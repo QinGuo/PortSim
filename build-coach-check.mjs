@@ -122,7 +122,7 @@ async function run() {
     await settle(p, 160);
     const goodTxt = await p.locator("#buildAnalysisDialog").innerText();
     assert.match(goodTxt, /黄金选址/);
-    assert.match(goodTxt, /\+3 批/);
+    assert.match(goodTxt, /\+3 箱/);
     assert.match(goodTxt, /热浪/);
     await p.locator('[data-coach-act="ok"]').last().click();
     await p.locator('[data-id="next"]').click();
@@ -155,7 +155,7 @@ async function run() {
     await settle(p, 160);
     const stdDlg = await p.locator("#buildAnalysisDialog").innerText();
     assert.match(stdDlg, /算力站 · 旧港 7 号地/);
-    assert.match(stdDlg, /海港复兴/);
+    assert.match(stdDlg, /港务产值 \+30/);
     assert.match(stdDlg, /算力集群/);
     await checkDialogClearance(p, "desk std post-build");
 

@@ -101,7 +101,7 @@ async function main() {
     await p.locator(".fx-toast").waitFor({ state: "visible" });
     const toastTxt = await p.locator(".fx-toast").innerText();
     assert.match(toastTxt, /边缘算力站/);
-    assert.match(toastTxt, /\+3 批\/周/);
+    assert.match(toastTxt, /\+3 箱\/周/);
     await p.screenshot({ path: path.join(OUT, "p1-build-toast.png") });
     console.log("[Build Toast] PASS:", toastTxt.replace(/\n/g, " | "));
 
@@ -121,7 +121,7 @@ async function main() {
     await p.locator('[data-id="close"]').click();
     await p.locator('[data-id="next"]').click();
     const resTxt = await p.locator("dialog").innerText();
-    assert.match(resTxt, /86 批 · 4 家店/);
+    assert.match(resTxt, /86 箱 · 4 家店/);
     assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem("portsim-prologue-grad-v1") || "{}").route), "night_shift");
 
     // Promote directly from Prologue result -> Standard Game Promotion Briefing!
@@ -297,7 +297,7 @@ dr.text((pad, 18), "《潮汐：临湾港》1.8.0-x1.30 · 手感音景、序章
 dr.text((pad, 56), "Web Audio 海港汽笛/微旋律（0 KB 膨胀） · 落子浮字与出港条 · 序章路线专属回响 · 指标明细与四区启停", fill=(158, 198, 206), font=fnt(16))
 
 panels = [
-    ("p1-build-toast.png", "1. 建造即时浮字与涟漪（✦ 边缘算力站 · +3 批/周 · +12 算力）"),
+    ("p1-build-toast.png", "1. 建造即时浮字与涟漪（✦ 边缘算力站 · +3 箱/周 · +12 算力）"),
     ("p2-promotion-briefing.png", "2. 序章通关直通主线 · 专属晋升简报与三户路线回响"),
     ("p3-stat-power-breakdown.png", "3. 顶栏指标点按明细（余电供需核算 + 一键启停）"),
     ("p4-dispatch-4ward-matrix.png", "4. 调度页内嵌 · 全城四区设施一屏启停与一键定位"),

@@ -62,8 +62,8 @@ export function renderAllWardsFacilityMatrix(
     `<div class="facility-summary-bar">` +
     `<span>余电 <b class="${r.watts < 0 ? "warn" : ""}">${r.watts}</b></span>` +
     `<span>算力 <b class="${r.remaining < 0 ? "warn" : ""}">${r.remaining}</b></span>` +
-    `<span>装运 <b>${r.cargo}</b></span>` +
-    `<span>店 <b>${r.stores}</b></span>` +
+    `<span>装运 <b>${r.cargo}箱</b></span>` +
+    `<span>留灯 <b>${r.stores}店</b></span>` +
     `</div>` +
     (pausedCount > 0
       ? `<button type="button" class="primary facility-resume-all" data-cmd="${resumeCmd}">↺ 一键恢复全部停机 (${pausedCount})</button>`
@@ -143,6 +143,7 @@ export function renderPrologueStatModal(
       `<div class="stat-breakdown">` +
       row("当前可用资金", String(s.cash)) +
       row("每周固定拨款", "+40") +
+      row("货运与拨款关系", "运货冲 82 箱目标；资金每周固定 +40") +
       row("本周已安排建设", s.action >= 0 ? names[s.action] : "尚未施工") +
       row("本周剩余预计", s.action >= 0 ? `${s.cash} → ${s.cash + 40}` : `${s.cash} → ${s.cash + 40}`) +
       `</div>` +
@@ -198,15 +199,15 @@ export function renderPrologueStatModal(
     );
   }
   return (
-    `${header}<h2>♥ 民意与早餐街灯火</h2>` +
+    `${header}<h2>♥ 民意与民生留灯（就业晴雨表）</h2>` +
     `<div class="stat-breakdown">` +
     row("当前民意", r.mood + "%") +
     row("营业早餐铺", `${r.stores} / 3 家`) +
-    row("累计装运", `${s.total} / ${target} 批`) +
-    row("本周装运速度", `+${r.cargo} 批/周`) +
-    row("旧港夜班状态", r.lost ? "已撤班（−2 店）" : "夜班在岗") +
+    row("累计装运", `${s.total} / ${target} 箱`) +
+    row("本周装运速度", `+${r.cargo} 箱/周`) +
+    row("旧港夜班就业", r.lost ? "已裁撤夜班（老街 −2 店）" : "夜班工人在岗（撑起早市客流）") +
     `</div>` +
-    `<p>过关底线：第 6 周结项时累计运满 ${target} 批，且留住至少 3 家亮灯的早餐铺。</p>`
+    `<p>过关底线：第 6 周结项累计运满 ${target} 箱，且保住至少 3 家亮灯老店（无人码头裁撤夜班会关停 2 家店，需靠住宅旁建集市或社区团购托住街坊生计）。</p>`
   );
 }
 
@@ -265,6 +266,8 @@ export function renderStandardStatModal(c: City, statIdx: number): string {
     return (
       `${header}<h2>● 资金与周收支明细</h2>` +
       `<div class="stat-breakdown">` +
+      row("本周货运 → 港务总产值", `${r.cargo} 箱 → 产值 ${r.output}`) +
+      row("产值分配（工资 / 利润）", `工资 ${r.wages} · 企业利润 ${r.profit}`) +
       row("当前资金", String(c.cash)) +
       row("本周财政净额", signed(r.budget)) +
       row("周结基础拨款", "+42") +
@@ -373,7 +376,7 @@ export function renderStandardStatModal(c: City, statIdx: number): string {
   const actions = voices(c).map((v) => v.strike);
   const retired = r.absent.filter(Boolean).length;
   return (
-    `${header}<h2>♥ 民意与早餐街灯火明细</h2>` +
+    `${header}<h2>♥ 民意、就业与老街留灯明细</h2>` +
     `<div class="stat-breakdown">` +
     row("基础民意", "45") +
     row("营业早餐铺", `+${r.stores * 4}（${r.stores} 家）`) +
@@ -388,8 +391,10 @@ export function renderStandardStatModal(c: City, statIdx: number): string {
     row("当前民意（限 0–100）", r.mood + "%") +
     `</div>` +
     `<div class="stat-breakdown">` +
-    row("早餐铺核算", `4 − 撤班${retired} + 消费阶梯${Math.floor((r.spending - 48) / 12)}${actions[1] ? " − 罢市1" : ""}`) +
-    row("期末目标底线", "≥ 3 家营业") +
+    row("全城在岗就业", `${r.jobs} 人（基数 80${retired ? ` · 已撤夜班 ${retired} 区` : ""}）`) +
+    row("居民收入 → 街区消费", `收入 ${r.income} → 消费 ${r.spending}`) +
+    row("早餐铺核算", `4 − 撤班${retired} + 消费阶梯${Math.floor((r.spending - 48) / 12)}${actions[1] ? " − 罢市1" : ""} = ${r.stores} 家`) +
+    row("期末民生底线", "≥ 3 家营业（就业与消费温度计）") +
     `</div>` +
     `<div class="pairs">` +
     `<button type="button" data-cmd="people">走访三户街坊</button>` +

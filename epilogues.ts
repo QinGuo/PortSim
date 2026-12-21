@@ -228,7 +228,7 @@ function buildResolutionVisit(c: City): ResolutionVisitCard {
   const finalStores = last?.stores ?? economy(c).stores;
   const finalRights = last?.rights ?? economy(c).rights;
   const settledLedger =
-    `二十周实际账目 · 累计装运 ${cargo} 批 · 期末营业 ${finalStores} 家 · 自主权 ${finalRights} · 财政余款 ${c.cash} · 在运独立电网 ${islands.length} 座`;
+    `二十周实际账目 · 累计装运 ${cargo} 箱 · 期末营业 ${finalStores} 家 · 自主权 ${finalRights} · 财政余款 ${c.cash} · 在运独立电网 ${islands.length} 座`;
   const morningProjection =
     `公投次周估算（不计入委托评分） · 留在实体城市 ${dawn.stays}% · 供能保障 ${dawn.service}% · 预计营业 ${dawn.stores} 家`;
 
@@ -503,7 +503,7 @@ export function evaluateEpilogues(
     const orderLabel =
       c.contracts[2] > 0
         ? "晴沙港平台订单"
-        : `累计远洋装运 ${t.cargo} 批`;
+        : `累计远洋装运 ${t.cargo} 箱`;
     const lockReason =
       c.contracts[2] === 1
         ? "晴沙港普通合约绑定客源"
@@ -733,7 +733,7 @@ export function renderPreVoteStakeCard(c: City): string {
     .filter(Boolean);
   const techList = c.tech.map((i) => technologies[i][0]).slice(0, 3).join("、") || "基础港湾设备";
   const proGain =
-    `同意托管者（${t.support}%）看重的是恒温海湾与摆脱夜班：当前已累计 ${t.cargo} 批装运，${r.jobs} 岗位仍在运转，托管承诺不再依赖手动排班。`;
+    `同意托管者（${t.support}%）看重的是恒温海湾与摆脱夜班：当前已累计 ${t.cargo} 箱装运，${r.jobs} 岗位仍在运转，托管承诺不再依赖手动排班。`;
   const conDepend =
     `反对者仍依赖本地实体服务：${r.stores} 家早餐铺、${islands.length} 座在运独立电网、${ordinary.length ? `外城普通合约 ${ordinary.join("、")} 的替代接续` : "本地自主调度"}，以及「${techList}」。`;
   return line("表决前核对 · 同意与反对各自押上了什么", `${proGain}<br>${conDepend}`);

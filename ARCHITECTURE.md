@@ -64,6 +64,7 @@ tsc --noEmit --strict main.ts  ->  vite build (portsim-inline-glb + vite-plugin-
 - **`1.8.0-x1.32`（冷峻史诗「市长」叙事与三幕纪事）产物**：新增 `narrative.ts`（三幕元数据、可点击顶栏倒计时胶囊、5 次危机倒计时条、`page === "act"` 总纲弹窗及第 7/14 周章节扉页，100% 复用既有 `BANNERS` 与 `PORTRAITS`）；全项目统一 `执政官 → 市长` 并仅重录 `welcome_harbor`（`28.54 s` / `57,072 B`）；`dist/index.html` 为 **`3,477,828 B`**（gzip **`1,618,477 B`**，Vite **`1,618.48 kB`**），构建耗时 `1.32 s`。
 - **`1.8.0-x1.33`（教学建造利弊与机制分析弹窗）产物**：新增 `build-coach.ts`（纯规则利弊评估、标准局 `施工预览` 速判卡片、非阻塞 `#buildAnalysisDialog` 与独立偏好键 `portsim-build-coach-v1`）；`dist/index.html` 为 **`3,493,981 B`**（gzip **`1,624,174 B`**，Vite **`1,624.17 kB`**），构建耗时 `1.39 s`。
 - **`1.8.0-x1.34`（科技/法典利弊分析 + 幕间纪录片旁白）产物**：`build-coach.ts` 扩展支持序章/主线科技突破（`.kind-tech` 桌面左上 / 窄屏顶部零针脚遮挡停靠）与主线市政法典内联卡片（`.law-analysis-card`，点击法典后 `modal.scrollTop = 0` 防 sticky 遮挡）；`tools/visual/gen_voices.py` 新增 `ACT_CLIPS`（`106` `act2_week7` `12.6 s` / `25,104 B`、`107` `act3_week14` `13.2 s` / `26,496 B`，`voices.ts` `397,598 B`），全项目合计 14 段离线 `cosyvoice-v3-flash` MP3；`dist/index.html` 为 **`3,577,147 B`**（gzip **`1,677,032 B`**，Vite **`1,677.03 kB`**），构建耗时 `1.32 s`。
+- **`1.8.0-x1.35`（方案 1：货运 `批→箱` 与产值/就业因果链显性表达）产物**：跨 17 个运行时模块将货运量词统一为 `箱`（保留非量词 `批准/批量/首批` 等），于序章主按钮、标准局底栏/预览/账本/顶栏明细/周报/三幕总纲与 `build-coach.ts` 显性呈现 `货运 → 产值/拨款` 与 `在岗就业 → 收入/消费 → 老街留灯`；零改动经济数学、存档键、3D 与 14 段音频；`dist/index.html` 为 **`3,579,681 B`**（gzip **`1,678,091 B`**，Vite **`1,678.09 kB`**），构建耗时 `1.28 s`。
 
 ---
 

@@ -64,14 +64,14 @@ export function evaluateProloguePlacement(
       hoverLinks[i] = links;
       if (adjPort && adjHome) {
         hints[i] = {
-          badge: "+3批+1店",
-          detail: "邻港 +3 批 · 邻宅 +1 店 · 造价 220",
+          badge: "+3箱+1店",
+          detail: "邻港 +3 箱 · 邻宅 +1 店 · 造价 220",
           tone: "dual",
         };
       } else if (adjPort) {
         hints[i] = {
-          badge: "+3批",
-          detail: "邻港 +3 批装运 · 造价 100",
+          badge: "+3箱",
+          detail: "邻港 +3 箱装运 · 造价 100",
           tone: "good",
         };
       } else {
@@ -84,8 +84,8 @@ export function evaluateProloguePlacement(
     }
   } else if (kind === 2 && read(s).cpu >= 8) {
     hints[port] = {
-      badge: "+5批",
-      detail: "无人码头 · +5 批装运（需 8 算力）",
+      badge: "+5箱",
+      detail: "无人码头 · +5 箱（裁撤夜班 −2 店 · 需 8 算力）",
       tone: "good",
     };
   } else if (kind === 3) {
@@ -184,8 +184,8 @@ export function evaluateStandardLotOption(
       return live[gIdx] === 0 && gIdx !== loc;
     });
     if (portTiles.length && !alreadyPortLinked) {
-      goodTokens.push("+3批");
-      details.push("邻港 +3 批");
+      goodTokens.push("+3箱");
+      details.push("邻港 +3 箱（产值 +30）");
       links.push([local, port, LINK_CARGO]);
     }
     const homeTiles = adjOf(8);
@@ -236,8 +236,8 @@ export function evaluateStandardLotOption(
       links.push([local, homeTiles[0] % 12, LINK_HOME]);
     }
   } else if (k === 2) {
-    goodTokens.push("+5批");
-    details.push("无人港 +5 批（需 8 算力）");
+    goodTokens.push("+5箱");
+    details.push("无人港 +5 箱（产值 +50 · 撤夜班）");
   } else if (k === 3) {
     const powerGain = 14 + (c.tech.includes(8) ? 8 : 0);
     goodTokens.push(`+${powerGain}电`);
@@ -266,7 +266,7 @@ export function evaluateStandardLotOption(
     }
   } else if (k === 6) {
     if (extra.cargo > 0) {
-      goodTokens.push(`+${extra.cargo}批`);
+      goodTokens.push(`+${extra.cargo}箱`);
       details.push(`桥头装运 +${extra.cargo}`);
     }
   } else if (k === 7) {
@@ -343,7 +343,7 @@ export function evaluateStandardLotOption(
       links.push([local, stTiles[0] % 12, LINK_CARGO]);
     }
     if (extra.cargo > 0) {
-      goodTokens.push(`+${extra.cargo}批`);
+      goodTokens.push(`+${extra.cargo}箱`);
       details.push(`桥头装运 +${extra.cargo}`);
     }
     if (c.grid[loc] === 6 && area === 0 && [0, 4].includes(local)) {
@@ -361,7 +361,7 @@ export function evaluateStandardLotOption(
     warmTokens.push("+8消");
     details.push("供销社消费 +8");
     if (extra.cargo > 0) {
-      goodTokens.push(`+${extra.cargo}批`);
+      goodTokens.push(`+${extra.cargo}箱`);
       details.push(`桥头装运 +${extra.cargo}`);
     }
   }

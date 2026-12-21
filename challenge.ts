@@ -10,7 +10,7 @@ export function invitation(hash: string) {
     +match[2] > 7
   )
     return "";
-  return `好友战报 · ${+match[1]} 批 / ${+match[2]} 家店`;
+  return `好友战报 · ${+match[1]} 箱 / ${+match[2]} 家店`;
 }
 
 // Capture synchronously after painting, before the browser clears the WebGL buffer.
@@ -45,10 +45,10 @@ export function report(scene: HTMLCanvasElement, s: State, target: number) {
   ctx.fillStyle = "#fff9eb";
   ctx.fillRect(0, 974, 1080, 466);
   line(success(s, target) ? "委托达成" : "委托未达成", 56, 1060, 46, "#11736c");
-  line(`${s.total} 批货   ·   ${r.stores} 家早餐铺`, 50, 1194, 85);
+  line(`${s.total} 箱货   ·   ${r.stores} 家早餐铺`, 50, 1194, 85);
   ctx.fillStyle = "#dfcca5";
   ctx.fillRect(56, 1250, 968, 3);
-  line(`六周运满 ${target} 批，留住至少三家店。`, 56, 1322, 42);
+  line(`六周运满 ${target} 箱，留住至少三家店。`, 56, 1322, 42);
   line("换你来管这座港口，会撤掉夜班吗？", 56, 1391, 45, "#a94b23");
   return card.toDataURL();
 }

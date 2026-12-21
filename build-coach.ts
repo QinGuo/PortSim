@@ -128,7 +128,7 @@ export function analyzePrologueBuildChoice(
     if (adjPort && adjHome) {
       tone = "tradeoff";
       badge = "⚖️ 双邻接高价位";
-      pros.push(`邻港装运 +${dCargo} 批/周，且邻宅早餐铺 +${dStores} 家`);
+      pros.push(`邻港装运 +${dCargo} 箱/周，且邻宅早餐铺 +${dStores} 家`);
       cons.push(`一次性耗资 ${paid}（含旧码头加固费 +120），前期现金偏紧`);
       cons.push(`常驻耗电 ${-dWatts}；第 4 周热浪供电 −12 时需提前防超载`);
       mechanism =
@@ -136,26 +136,26 @@ export function analyzePrologueBuildChoice(
     } else if (adjPort) {
       tone = "optimal";
       badge = "🌟 黄金选址";
-      pros.push(`邻港加成：每周装运 +${dCargo} 批（距 ${target} 批目标更近）`);
+      pros.push(`邻港加成：每周装运 +${dCargo} 箱（冲刺 ${target} 箱目标；资金每周固定拨款 +40）`);
       pros.push(`仅耗资 ${paid}，无加固溢价，留足资金应对第 2–3 周`);
       cons.push(`常驻耗电 ${-dWatts}；第 4 周热浪供电将骤降 12，建议提前升电站或选节能冷却`);
       mechanism =
-        "边缘算力站只需与港口「上下左右」相邻即可白嫖 +3 批/周运力，斜角不计入邻接。";
+        "边缘算力站只需与港口「上下左右」相邻即可白嫖 +3 箱/周运力，斜角不计入邻接。";
     } else if (adjHome) {
       tone = "balanced";
       badge = "🏮 民生偏向位";
       pros.push(`邻宅加成：早餐铺 +${dStores} 家（帮老街多留一盏灯）`);
-      cons.push("未贴近港口，错失核心的 +3 批/周装运加成");
+      cons.push("未贴近港口，错失核心的 +3 箱/周装运加成");
       cons.push(`常驻耗电 ${-dWatts}，第 4 周热浪需留意供电余量`);
       mechanism =
         "算力站贴住宅只加店铺、不加运力；若想冲刺运量达标，可考虑撤销改放港口旁，第 3 周再用集市补店。";
     } else {
       tone = "caution";
       badge = "⚠️ 零邻接空地（建议重选）";
-      cons.push("既不邻港也不邻宅，完全没有 +3 批/周 或 +1 家店的邻接加成");
+      cons.push("既不邻港也不邻宅，完全没有 +3 箱/周 或 +1 家店的邻接加成");
       cons.push(`同样花费 ${paid} 资金与 ${-dWatts} 电力，收益远低于紧邻港口的格子`);
       mechanism =
-        "本作核心是「正交邻接（上下左右）」：把算力站挪到发光的港口旁格子，同样造价立刻多赚 +3 批/周！";
+        "本作核心是「正交邻接（上下左右）」：把算力站挪到发光的港口旁格子，同样造价立刻多赚 +3 箱/周！";
       recommendUndo = true;
     }
   } else if (kind === 1) {
@@ -164,7 +164,7 @@ export function analyzePrologueBuildChoice(
       badge = "🏮 旺铺选址";
       pros.push(`邻宅加成：立即多开 +${dStores} 家早餐铺（抵消夜班冲击）`);
       pros.push(`仅耗资 ${paid}，用电仅 ${-dWatts}（低功耗稳老街）`);
-      cons.push("不直接增加货运批数；若热浪缺电，可在「运行调度」临时暂停 1 周");
+      cons.push("不直接增加货运箱数；若热浪缺电，可在「运行调度」临时暂停 1 周");
       mechanism =
         "街区集市是保护「老街留灯」的柔性开关：热浪缺电时可暂停过关，次周记得手动恢复营业。";
     } else {
@@ -179,8 +179,8 @@ export function analyzePrologueBuildChoice(
   } else if (kind === 2) {
     tone = "tradeoff";
     badge = "⚖️ 高产但有不可逆代价";
-    pros.push(`货运跃升：每周装运 +${dCargo} 批（轻松突破 ${target} 批门槛）`);
-    cons.push("永久撤掉旧港夜班，一旦「结束本周」将永久失去 2 家早餐铺");
+    pros.push(`货运跃升：每周装运 +${dCargo} 箱（轻松突破 ${target} 箱门槛）`);
+    cons.push("裁撤旧港夜班工人 → 早班客流断裂，一旦「结束本周」将永久失去 2 家早餐铺");
     cons.push(`耗资 ${paid}，且永久占用 8 点空闲算力（剩余算力 ${r1.cpu}）`);
     mechanism =
       "这是全游戏最重要的价值取舍：确认前可全额撤销反悔；若决定保留，务必在住宅旁补建「街区集市」救回老街灯火。";
@@ -189,9 +189,9 @@ export function analyzePrologueBuildChoice(
     badge = "🛡️ 抗灾底座";
     pros.push(`永久增加 +${dWatts} 供电（当前余电 ${r1.watts}）`);
     pros.push("即使第 4 周热浪骤降 12 电，全港设施也能满负荷不停机");
-    cons.push(`耗资 ${paid}，本周不直接增加装运批数`);
+    cons.push(`耗资 ${paid}，本周不直接增加装运箱数`);
     mechanism =
-      "稳健发电是保住「有人夜班线」的关键：提前升电站后，第 3 周可放心选「智能排泊（+2 批）」而不怕热浪断电。";
+      "稳健发电是保住「有人夜班线」的关键：提前升电站后，第 3 周可放心选「智能排泊（+2 箱）」而不怕热浪断电。";
   }
 
   if (r1.watts < 0) {
@@ -244,15 +244,24 @@ export function analyzeStandardBuildChoice(
   const dIncome = r1.income - r0.income;
   const dSci = r1.science - r0.science;
   const dMood = r1.mood - r0.mood;
+  const dOutput = r1.output - r0.output;
+  const dJobs = r1.jobs - r0.jobs;
   const liveGridsAfter = after.grid.filter((k, i) => k === 3 && !after.off[i]).length;
 
   const pros: string[] = [];
   const cons: string[] = [];
 
-  if (dCargo > 0) pros.push(`每周装运 +${dCargo} 批（推进「海港复兴」320 批目标）`);
+  if (dCargo > 0)
+    pros.push(
+      `每周装运 +${dCargo} 箱（港务产值 +${dOutput}，推进 320 箱目标并转化为工资与税收）`,
+    );
+  else if (dOutput > 0)
+    pros.push(`产业总产值 +${dOutput}（带动工资、分红与企业税收）`);
   if (dCap > 0) pros.push(`全城算力上限 +${dCap}（可供给无人港、科技与各部门配额）`);
   if (dWatts > 0) pros.push(`永久供电 +${dWatts}（当前余电 ${r1.watts}）`);
-  if (dStores > 0) pros.push(`老街早餐铺 +${dStores} 家（巩固「老街留灯」底线）`);
+  if (dJobs > 0)
+    pros.push(`新增就业岗位 +${dJobs} 人（在岗 ${r0.jobs} → ${r1.jobs} 人，支撑街坊消费）`);
+  if (dStores > 0) pros.push(`民生留灯：老街早餐铺 +${dStores} 家（就业与消费回暖信号）`);
   if (dIncome > 0) pros.push(`居民收入 +${dIncome}，提升街区消费与民意`);
   if (dSci > 0) pros.push(`科研产出 +${dSci}/周，加速第 3/7/11/15 周科技突破`);
   if (dMood > 0) pros.push(`全城民意 +${dMood}%`);
@@ -283,7 +292,9 @@ export function analyzeStandardBuildChoice(
     cons.push(`花费资金 ${paid}${slope ? `（含坡地一次性护坡费 +${slope}）` : ""}`);
   }
   if (dWatts < 0) cons.push(`设施常驻耗电 ${-dWatts}（当前余电 ${r1.watts}）`);
-  if (dCargo < 0) cons.push(`每周装运 ${dCargo} 批`);
+  if (dCargo < 0) cons.push(`每周装运 ${dCargo} 箱`);
+  if (dJobs < 0)
+    cons.push(`就业岗位 ${dJobs} 人（在岗 ${r0.jobs} → ${r1.jobs} 人，留意收入下滑与托管意愿上升）`);
   if (dStores < 0) cons.push(`老街早餐铺 ${dStores} 家`);
   if (dIncome < 0) cons.push(`居民收入 ${dIncome}`);
 
@@ -296,7 +307,7 @@ export function analyzeStandardBuildChoice(
     tone = "tradeoff";
     badge = "⚖️ 高产但有不可逆代价";
     if (!before.lost[area]) {
-      cons.push(`首次运行将永久撤掉${areas[area]}夜班工人，削弱街坊生计与老店客流`);
+      cons.push(`首次运行将永久撤掉${areas[area]}夜班工人，岗位收缩削弱街坊收入与老店客流`);
     }
     if (!r1.active[lot]) {
       cons.push("⚠ 当前处于待机状态：需在「算力调度」为工业分配满 8 算力才真正运转");
@@ -399,19 +410,19 @@ export function analyzePrologueTechChoice(
   if (techId === 0) {
     tone = "optimal";
     badge = "🚢 运力提速";
-    pros.push(`每周装运 +${Math.max(2, dCargo)} 批（${r0.cargo} → ${r1.cargo} 批），直逼 ${target} 批目标`);
+    pros.push(`每周装运 +${Math.max(2, dCargo)} 箱（${r0.cargo} → ${r1.cargo} 箱），直逼 ${target} 箱目标`);
     pros.push("无额外资金消耗，保留现金应对后续建设");
     cons.push(`占用 ${Math.max(4, -dCpu)} 点空闲算力（当前余算力 ${r1.cpu}）`);
     cons.push("第 4 周热浪供电 −12 时若算力站断电，智能排泊需先暂停");
     mechanism =
-      "智能排泊最适合搭配「电站升级」路线：电力充足时白嫖 +2 批/周运力，无需撤掉旧港夜班。";
+      "智能排泊最适合搭配「电站升级」路线：电力充足时白嫖 +2 箱/周运力，无需撤掉旧港夜班。";
   } else if (techId === 1) {
     tone = "balanced";
     badge = "🏮 老街护航";
     pros.push(`早餐铺 +${Math.max(1, dStores)} 家（${r0.stores} → ${r1.stores} 家），稳住「老街留灯」`);
     pros.push("可有效抵消无人码头撤夜班带来的客流损失");
     cons.push(`占用 ${Math.max(4, -dCpu)} 点空闲算力（当前余算力 ${r1.cpu}）`);
-    cons.push("不直接增加每周货运批数");
+    cons.push("不直接增加每周货运箱数");
     mechanism =
       "若决定启用无人码头，社区团购能帮你守住 3 家早餐铺底线；热浪缺电时可在「运行调度」临时暂停。";
   } else {
@@ -419,7 +430,7 @@ export function analyzePrologueTechChoice(
     badge = "🛡️ 节能过热浪";
     pros.push(`算力站耗电降低（当前余电 ${r0.watts} → ${r1.watts}${dWatts > 0 ? `，+${dWatts}` : ""}）`);
     pros.push("零算力占用、零维护费，第 4 周热浪更不易停机");
-    cons.push("不直接增加装运批数或早餐铺数量");
+    cons.push("不直接增加装运箱数或早餐铺数量");
     mechanism =
       "节能冷却是「稳过第 4 周热浪」的保险丝：如果你还没升级电站，选它能避免全港断电停摆。";
   }
@@ -486,7 +497,7 @@ const STD_TECH_MECH: Record<number, { tone: BuildVerdictTone; badge: string; mec
   6: {
     tone: "optimal",
     badge: "🚢 港运跃升",
-    mech: "记得在「算力调度」为交通配满 4 算力，每周才能触发 +3 批加成。",
+    mech: "记得在「算力调度」为交通配满 4 算力，每周才能触发 +3 箱加成。",
   },
   7: {
     tone: "balanced",
@@ -544,7 +555,8 @@ export function analyzeStandardTechChoice(
 
   const pros: string[] = [];
   const cons: string[] = [];
-  if (dCargo > 0) pros.push(`每周装运 +${dCargo} 批（推进「海港复兴」320 批目标）`);
+  if (dCargo > 0)
+    pros.push(`每周装运 +${dCargo} 箱（港务产值 +${r1.output - r0.output}，推进 320 箱目标）`);
   if (dWatts > 0) pros.push(`永久余电 +${dWatts}（当前余电 ${r1.watts}）`);
   if (dCap > 0) pros.push(`全城算力上限 +${dCap}`);
   if (dSci > 0) pros.push(`科研产出 +${dSci}/周`);
@@ -560,7 +572,7 @@ export function analyzeStandardTechChoice(
   if (dJobs < 0) cons.push(`岗位 ${dJobs}（注意街坊生计与请愿风险）`);
   if (dRights < 0) cons.push(`自主权 ${dRights}（请留意《数据授权》保护）`);
   if (dBudget < 0) cons.push(`周财政 ${dBudget}（固定维护/减收成本）`);
-  if (dCargo < 0) cons.push(`装运 ${dCargo} 批`);
+  if (dCargo < 0) cons.push(`装运 ${dCargo} 箱`);
   if (!cons.length) cons.push("本轮只能三选一，会错过同批另外两项科技");
 
   let tone = info.tone;
@@ -606,7 +618,7 @@ const LAW_MECH: Record<number, string> = {
   1: "直接稳住老街消费与居民现金流，是最见效的短期民生兜底，但每周支出 18。",
   2: "同步拉升医疗与街区消费，适合在灾害与转型期稳住基本盘。",
   3: "把企业盈利转化成居民红利，长期降低市民对永久托管的依赖。",
-  4: "用每港 −1 批吞吐换取更充足的就业岗位，适合冲刺留守与口碑。",
+  4: "用每港 −1 箱吞吐换取更充足的就业岗位，适合冲刺留守与口碑。",
   5: "保障居民至少拿到 8 点公共算力，提升社区福祉并稳住自主权。",
   6: "守住数据隐私红线，配合「智能眼镜」可避免自主权 −8；代价是外包算力 −4。",
   7: "第 11 周核验请愿真伪、第 14 周手动接管停机刀闸的关键法典。",
@@ -645,7 +657,7 @@ export function analyzeStandardLawChoice(
   };
   pushDelta(dIncome, "居民收入", "居民收入");
   pushDelta(dStores, "老街早餐铺", "老街早餐铺");
-  pushDelta(dCargo, "每周装运批数", "每周装运批数");
+  pushDelta(dCargo, "每周装运箱数", "每周装运箱数");
   pushDelta(dJobs, "就业岗位", "就业岗位");
   pushDelta(dCare, "公共医疗", "公共医疗");
   pushDelta(dRights, "城市自主权", "城市自主权");

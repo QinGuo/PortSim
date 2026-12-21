@@ -115,8 +115,8 @@ async function main() {
       await settleFrames(p, 220);
       const t9 = await p.locator('[data-tile="9"]').innerText();
       const t6 = await p.locator('[data-tile="6"]').innerText();
-      assert.equal(t9, "+3批+1店", `Expected tile 9 +3批+1店, got ${t9}`);
-      assert.equal(t6, "+3批", `Expected tile 6 +3批, got ${t6}`);
+      assert.equal(t9, "+3箱+1店", `Expected tile 9 +3箱+1店, got ${t9}`);
+      assert.equal(t6, "+3箱", `Expected tile 6 +3箱, got ${t6}`);
       // Ensure localStorage save JSON stays free of view-only fields
       const rawSave = await p.evaluate(() => localStorage.getItem("portsim-v1") ?? "");
       assert.equal(/pinHints|hintLinks|hoverLinks/.test(rawSave), false, "save JSON polluted");
@@ -126,7 +126,7 @@ async function main() {
       await checkPinsNonOverlap(p, "prologue 1280x800");
       await p.screenshot({ path: path.join(OUT, "p1-prologue-badges.png") });
       await ctx.close();
-      console.log("[Prologue Badges] PASS: tile9=+3批+1店, tile6=+3批, hover arcs & clean save");
+      console.log("[Prologue Badges] PASS: tile9=+3箱+1店, tile6=+3箱, hover arcs & clean save");
     }
 
     // 2. Standard mode: lens0 (算力站) -> cross-district persistence to Academy Bay -> 1-click direct preview on Lot 0 (省2电)
@@ -157,7 +157,7 @@ async function main() {
       await settleFrames(p, 220);
       await p.locator('[data-tile="9"]').hover();
       await settleFrames(p, 180);
-      assert.match(await p.locator('[data-tile="9"]').innerText(), /\+3批/);
+      assert.match(await p.locator('[data-tile="9"]').innerText(), /\+3箱/);
       await checkPinsNonOverlap(p, "std area0 lens0 1280x800");
       await p.screenshot({ path: path.join(OUT, "p2-standard-lens0.png") });
 
@@ -245,7 +245,7 @@ except Exception:
     title_f = cap_f = ImageFont.load_default()
 
 items = [
-    ("p1-prologue-badges.png", "1. 六天序章：+3批+1店 角标与悬停双色连线"),
+    ("p1-prologue-badges.png", "1. 六天序章：+3箱+1店 角标与悬停双色连线"),
     ("p2-standard-lens0.png", "2. 标准局「试放 · 算力站」透视与零重烘弧线"),
     ("p3-lot-inline-tags.png", "3. 南岸沙湾地块菜单：实效标签与邻接加成"),
     ("p4-mobile-320x640.png", "4. 320x640 小屏紧凑角标 · 无重叠验证"),

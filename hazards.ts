@@ -7,7 +7,7 @@ export const calendar = [
     day: 6,
     kind: "storm",
     name: "台风封桥",
-    tip: "东堤桥头停运一周。每座独立电网抵消 4 电、1 批港口损失，最多两座。",
+    tip: "东堤桥头停运一周。每座独立电网抵消 4 电、1 箱港口损失，最多两座。",
   },
   {
     day: 10,
@@ -31,7 +31,7 @@ export const calendar = [
     day: 19,
     kind: "storm",
     name: "强台风封桥",
-    tip: "东堤桥头停运一周。每座独立电网抵消 4 电、1 批港口损失，最多三座。",
+    tip: "东堤桥头停运一周。每座独立电网抵消 4 电、1 箱港口损失，最多三座。",
   },
 ] as const;
 export function forecast(c: City, day = c.day) {

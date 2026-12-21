@@ -6,7 +6,7 @@ export const petitions = [
     title: "撤班后的岗位",
     request: "工牌交了，下一份工作在哪儿？我想学修吊机。",
     condition: "老周完成转岗培训",
-    strike: "港工罢工 · 装运 −3 批",
+    strike: "港工罢工 · 装运 −3 箱",
     answer: "开办职业培训",
     law: 9,
     fee: 8,

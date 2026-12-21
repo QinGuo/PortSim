@@ -126,7 +126,7 @@ export function inspectVoyages(
       const total = save?.s?.total ?? 0;
       const histLen = Array.isArray(save?.history) ? save.history.length : 0;
       if (day > 6) {
-        badge = `已通关 · ${total} 批`;
+        badge = `已通关 · ${total} 箱`;
         hasSave = true;
         active = false;
       } else if (day > 1 || action >= 0 || histLen > 0) {

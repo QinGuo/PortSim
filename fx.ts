@@ -18,7 +18,7 @@ export function formatPrologueBuildToast(
   const r0 = read(before);
   const r1 = read(after);
   const chips: string[] = [];
-  if (r1.cargo !== r0.cargo) chips.push(fmtDelta(r1.cargo - r0.cargo, "批/周"));
+  if (r1.cargo !== r0.cargo) chips.push(fmtDelta(r1.cargo - r0.cargo, "箱/周"));
   if (r1.stores !== r0.stores) chips.push(fmtDelta(r1.stores - r0.stores, "店"));
   if (r1.cpu !== r0.cpu) chips.push(fmtDelta(r1.cpu - r0.cpu, "算力"));
   if (r1.watts !== r0.watts) chips.push(fmtDelta(r1.watts - r0.watts, "电"));
@@ -40,7 +40,7 @@ export function formatStandardBuildToast(
   const r1 = economy(after);
   const candidates: string[] = [];
   if (r1.cargo !== r0.cargo)
-    candidates.push(fmtDelta(r1.cargo - r0.cargo, "批/周"));
+    candidates.push(fmtDelta(r1.cargo - r0.cargo, "箱/周"));
   if (r1.stores !== r0.stores)
     candidates.push(fmtDelta(r1.stores - r0.stores, "店"));
   if (r1.capacity !== r0.capacity)
@@ -128,7 +128,7 @@ export function renderWeekSailStrip(
   return (
     `<div class="week-sail-strip">` +
     `<span class="sail-ship" aria-hidden="true">🚢</span>` +
-    `<span>第 ${weekSettled} 周货轮鸣笛出港 · <b>+${cargo} 批</b>（${extraLabel}）</span>` +
+    `<span>第 ${weekSettled} 周货轮鸣笛出港 · <b>+${cargo} 箱</b>（${extraLabel}）</span>` +
     `</div>`
   );
 }

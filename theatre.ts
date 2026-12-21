@@ -12,6 +12,7 @@ import { PORTRAITS } from "./portraits.ts";
 import { renderFollowupCard } from "./shutdown.ts";
 import {
   duration,
+  economy,
   factions,
   issue,
   modes,
@@ -189,7 +190,7 @@ export function selectDailySpotlight(
     if (strikeWho >= 0) {
       const headlines = ["码头工人停工请愿", "早餐街联合罢市", "工程师暂停科研复核"];
       const todayNotes = [
-        "老周和工友在码头举起旧工牌，本周少运 3 批。",
+        "老周和工友在码头举起旧工牌，本周少运 3 箱。",
         "阿棠收起蒸笼参与罢市，本周少开 1 家店。",
         "林岚递交复核申请，本周暂停 6 点科研。",
       ];
@@ -289,10 +290,10 @@ export function renderCompactDailyReport(p: CompactReportParams): string {
   const btn = (cmd: string, label: string, cls = "") =>
     `<button type="button" data-cmd="${cmd}" class="${cls}">${label}</button>`;
 
-  let progLabel = `海港复兴 · 装运 ${t.cargo} / 320 批`;
+  let progLabel = `海港复兴 · 装运 ${t.cargo} / 320 箱`;
   let progPct = Math.min(100, Math.round((t.cargo / 320) * 100));
   if (c.mode === 1) {
-    progLabel = `累计装运 ${t.cargo} / 96 批`;
+    progLabel = `累计装运 ${t.cargo} / 96 箱`;
     progPct = Math.min(100, Math.round((t.cargo / 96) * 100));
   } else if (c.mode === 2) {
     progLabel = `当前收入 ${last.income} / 85`;
@@ -308,7 +309,7 @@ export function renderCompactDailyReport(p: CompactReportParams): string {
     progLabel = `${lbl} ${cur} / ${target}`;
     progPct = Math.min(100, Math.round((cur / target) * 100));
   } else if (c.mode === 4) {
-    progLabel = `自由沙盒 · 累计装运 ${t.cargo} 批`;
+    progLabel = `自由沙盒 · 累计装运 ${t.cargo} 箱`;
     progPct = 100;
   }
 
@@ -395,8 +396,10 @@ export function renderCompactDailyReport(p: CompactReportParams): string {
     : "";
   const storePillLabel =
     c.mode === 0
-      ? `老街留灯 ${last.stores} / 3 家`
+      ? `民生留灯 ${last.stores} / 3 家`
       : `早餐铺 ${last.stores} 家`;
+  const curJobs = economy(c).jobs;
+  const lastVal = last.cargo * 10;
 
   return (
     `<small>${actEyebrow}</small>` +
@@ -404,10 +407,11 @@ export function renderCompactDailyReport(p: CompactReportParams): string {
     `<h2>上周 · ${last.action}</h2>` +
     renderWeekSailStrip(last.day, last.cargo, `财结 ${signed(p.budget)}`) +
     `<div class="report-mandate-card">` +
-    `<div class="report-prog-row"><span>${progLabel}</span><small>上周 +${last.cargo}</small></div>` +
+    `<div class="report-prog-row"><span>${progLabel}</span><small>上周 +${last.cargo} 箱${c.mode === 0 ? `（产值 ${lastVal}）` : ""}</small></div>` +
     `<div class="report-prog-track"><i style="width:${progPct}%"></i></div>` +
     `<div class="report-pills">` +
     `<span class="${storesOk ? "ok" : "bad"}">${storePillLabel}</span>` +
+    (c.mode === 0 ? `<span>在岗 ${curJobs} 人</span>` : "") +
     `<span>收入 ${last.income}</span>` +
     `<span>民意 ${last.mood}%</span>` +
     `</div>` +

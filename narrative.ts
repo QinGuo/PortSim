@@ -88,8 +88,9 @@ export function renderActTransitionFrontispiece(
   const isAct2 = c.day === 7;
   const act = getStandardAct(c.day);
   const t = tally(c);
+  const r = economy(c);
   const last = c.log.at(-1);
-  const stores = last?.stores ?? economy(c).stores;
+  const stores = last?.stores ?? r.stores;
   const s = splitReadiness(c);
   const kicker = isAct2 ? "ACT II · 第二幕开启" : "ACT III · 终局倒计时";
   const countdown = isAct2
@@ -110,8 +111,8 @@ export function renderActTransitionFrontispiece(
     `<p class="act-chapter-lead">${lead}</p>` +
     `<div class="act-voice-row">${renderActVoiceButton(isAct2 ? 0 : 1, activeVoiceId)}</div>` +
     `<div class="act-chapter-readiness">` +
-    `<span>海港复兴 <b>${t.cargo}/320</b> 批</span>` +
-    `<span>老街留灯 <b>${stores}/3</b> 店</span>` +
+    `<span>海港复兴 <b>${t.cargo}/320</b> 箱</span>` +
+    `<span>老街留灯 <b>${stores}/3</b> 店（在岗 ${r.jobs}）</span>` +
     `<span>托管风向 <b>${t.support}%</b></span>` +
     `<span>双电网 <b>${s.grids}/2</b> · 退出权 <b>${s.exitOk ? "✓" : "○"}</b></span>` +
     `</div>` +
@@ -184,8 +185,8 @@ export function renderActOverviewModal(
     `<div class="act-ns-top"><b>北极星总使命</b><span>${act.weeksLeft > 0 ? `距终局公投 ${act.weeksLeft} 周` : "已进入终局公投"}</span></div>` +
     `<p>二十周后，超级 AI《摇篮协议》将交付全城公投——是否交出 <b>98% 能源电网</b>，由机器永久托管人类。作为临湾市市长，你必须以两项铁证交出自治答卷：</p>` +
     `<div class="act-ns-pillars">` +
-    `<div><b>海港复兴（生产力证明）</b><span>装运 ${t.cargo} / 320 批（${cargoPct}%）</span></div>` +
-    `<div class="${storeOk ? "ok" : "warn"}"><b>老街留灯（人的在场证明）</b><span>营业 ${stores} / 3 家早餐铺</span></div>` +
+    `<div><b>海港复兴（生产力与产值）</b><span>装运 ${t.cargo} / 320 箱（${cargoPct}% · 本周产值 ${r.output}）</span></div>` +
+    `<div class="${storeOk ? "ok" : "warn"}"><b>老街留灯（就业与民生温度计）</b><span>营业 ${stores} / 3 家早餐铺（在岗 ${r.jobs} 人 · 收入 ${r.income}）</span></div>` +
     `</div>` +
     `</section>` +
     `<h3>三幕时间轴</h3>` +

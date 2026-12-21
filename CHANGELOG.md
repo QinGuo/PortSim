@@ -1,5 +1,24 @@
 # 版本记录（CHANGELOG）
 
+## [未发布 / 1.8.0-x1.35] - 2026-12-21
+
+### 方案 1 · 货运量词 `批 → 箱` 与「产值/拨款」「就业→留灯」因果链显性表达
+- **全局去行话（`批 → 箱`）**：跨 `placement.ts` / `fx.ts` / `bubbles.ts` / `main.ts` / `governor.ts` / `society.ts` / `inspector.ts` / `theatre.ts` / `narrative.ts` / `build-coach.ts` / `tutorial.ts` / `challenge.ts` / `replay.ts` / `home.ts` / `legacy.ts` / `epilogues.ts` / `council.ts` / `council-view.ts` / `families.ts` / `hazards.ts` 将抽象货运量词统一为与 3D 龙门吊一致的 **`箱`**，并严格保留非量词汉语（`批准` / `批量` / `首批` / `同批` / `下一批诊断` / `第一批远洋货船`）。
+- **显性打通「货运 → 产值 / 拨款」**：
+  - 序章主按钮改为 **`结束本周 · +13箱 · 拨款+40`**（`style.css` 窄屏适配，`320×640` 实测单行 `39 px` 零溢出）；`资金明细` 与 `build-coach.ts` 明确区分运货目标与固定拨款 `+40`。
+  - 标准局底栏（`.stat-sub` 在 `<= 420px` 自动收起）、`施工预览`、`资金与周收支明细`、`一箱货的钱去了哪里`、周报与三幕总纲同步显示 **`装运箱数 → 港务产值（1 箱 = 10 产值） → 工资 / 企业利润 / 税收`**。
+- **显性打通「就业 / 夜班裁撤 → 收入 / 消费 → 民生留灯」**：
+  - 标准局 `施工预览`、周报 `.report-pills`（`民生留灯 X / 3 家` | `在岗 X 人` | `收入 X`）、`♥ 民意、就业与老街留灯明细` 与 `build-coach.ts` 直接展示全城在岗就业人数、夜班裁撤冲击与早餐铺开关核算，明确定位早餐铺为「就业与民生晴雨表 / 温度计」。
+- 零改动经济数学、存档键（`portsim-v1`、`portsim-city-1-*`）、3D 场景与 14 段离线配音。
+
+### 验收与性能
+- `npm test` **`100/100 PASS`**（`0.33 s`，新增全仓库零残留量词 `批` 扫描及产值/就业因果链单测）。
+- `npm run build` **PASS**（`dist/index.html` **`3,579,681 B`** / gzip **`1,678,091 B`**，Vite `1,678.09 kB`，SHA-256 `de79bea3c63f1cea151f8240ea29b1a8853fce26f15d92e7dbd030b24b426823`；`PortSim-1.8.0.zip` **`1,679,925 B`**，SHA-256 `9721c992d2a79d80d3bdddcb8016a5b62d77a9b9bc6a0dabd994b98e9958a618`）。
+- Radeon 780M 实机回归：**`14/14` 全绿**（新增 `economy-clarity-x35-check.mjs` + `coach-act-voice-x34-check` / `build-coach-check` / `narrative-x32-check` / `placement-check` / `polish-x30-check` / `standard` / `smoke` / `shutdown-check` / `theatre-check` / `tutorial-check` / `shop-check` / `home-check` / `bubbles-check`）。
+- 9 机位 SxS 对照（Radeon 780M vs `.sxs/before-x1.29`）：**全部 8 个三维机位 `changed_pct: 0.0`、`mean_delta: 0.0`、`luma_diff: 0.0`**。
+
+---
+
 ## [未发布 / 1.8.0-x1.34] - 2026-12-21
 
 ### 科技突破 & 市政法典利弊分析 + 第 7/14 周幕间纪录片旁白

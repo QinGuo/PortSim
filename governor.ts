@@ -284,7 +284,7 @@ export function governor(
       areas[Math.floor(idx / 12)] + " " + ((idx % 12) + 1) + " 号地";
     const title = (str: string) =>
       `<small>${modes[mode]}${mode === 0 && !done ? " · " + getStandardAct(c.day).shortTag : ""}　/　第 ${Math.min(c.day, duration(c))} 周</small><h2>${str}</h2>`;
-    const total = `累计装运 ${t.cargo} 批 · 科研 ${t.science}`;
+    const total = `累计装运 ${t.cargo} 箱 · 科研 ${t.science}`;
     const recap = `<p>${mission(c)}</p><p>${total}。营业 ${last?.stores ?? r.stores} 家，居民收入 ${last?.income ?? r.income}。</p>`;
     get("header").innerHTML =
       row(
@@ -319,8 +319,8 @@ export function governor(
       const act = getStandardAct(c.day);
       const liveStores = last?.stores ?? r.stores;
       get("#goal").innerHTML = done
-        ? `<span>终局公投 · 复兴 <b>${t.cargo}</b>/320 批 · 留灯 <b>${liveStores}</b>/3 店</span>`
-        : `<button type="button" class="goal-act-chip" data-cmd="actBrief" aria-label="查看三幕纪事与公投倒计时">${act.shortTag} · 剩${act.weeksLeft}周</button><span>复兴 <b>${t.cargo}</b>/320 批 · 留灯 <b>${liveStores}</b>/3 店</span>`;
+        ? `<span>终局公投 · 货运 <b>${t.cargo}</b>/320 箱 · 留灯 <b>${liveStores}</b>/3 店</span>`
+        : `<button type="button" class="goal-act-chip" data-cmd="actBrief" aria-label="查看三幕纪事与公投倒计时">${act.shortTag} · 剩${act.weeksLeft}周</button><span>货运 <b>${t.cargo}</b>/320 箱 · 留灯 <b>${liveStores}</b>/3 店</span>`;
     } else {
       get("#goal").textContent = [
         mission(c),
@@ -399,7 +399,7 @@ export function governor(
         .join("") +
       "</div>" +
       row(
-        `<b>本周 ${r.cargo} 批 · ${r.stores} 家店</b>`,
+        `<b>本周 ${r.cargo} 箱<small class="stat-sub">（产值 ${r.output}）</small> · 留灯 ${r.stores} 店<small class="stat-sub">（在岗 ${r.jobs}）</small></b>`,
         button("layers", layers[layer], cCls("layers", "switch")) +
           button("ledger", `收支 ${signed(r.budget)}　›`, "link"),
       ) +
@@ -651,7 +651,7 @@ export function governor(
           ? recap +
             portraitQuote(
               "林岚 · 值班工程师",
-              "点码头旁的 ＋ 建算力站，每周能多运三批。换到住宅旁，街坊就能接单。第 4 周供电减少 12。",
+              "点码头旁的 ＋ 建算力站，每周能多运三箱（产值 +30）。换到住宅旁，街坊就能接单。第 4 周供电减少 12。",
             ) +
             `<p>每周可建设一次。四个港区共享资金、电力和算力，各自计算邻接。调度里可以分配算力或委托 AI。点击上方模式名切换存档。</p>`
           : "") +
@@ -833,18 +833,23 @@ export function governor(
           ["资金", c.cash, next.cash],
           ["余电", r.watts, diff.watts],
           ["可用算力", r.remaining, diff.remaining],
-          ["装运", r.cargo, diff.cargo],
+          [
+            "装运（港务产值）",
+            `${r.cargo} 箱（${r.output}）`,
+            `${diff.cargo} 箱（${diff.output}）`,
+          ],
+          ["就业岗位", `${r.jobs} 人`, `${diff.jobs} 人`],
           ["居民收入", r.income, diff.income],
           ["街区消费", r.spending, diff.spending],
-          ["早餐铺", r.stores, diff.stores],
+          ["民生留灯（早餐铺）", `${r.stores} 家`, `${diff.stores} 家`],
           ["科研", r.science, diff.science],
-          ["民意", r.mood, diff.mood],
+          ["民意", r.mood + "%", diff.mood + "%"],
         ]
           .map(([a, b, d]) => row(String(a), `<b>${b}　→　${d}</b>`))
           .join("") +
         impacts +
         (preview === 2
-          ? "<p>调度工业算力后才运转。首次周结运行永久撤掉本区夜班。</p>"
+          ? "<p>调度工业算力后才运转。首次周结运行永久裁撤本区夜班岗位，冲击街坊收入与早餐街客流。</p>"
           : "") +
         button(
           "build",
@@ -956,14 +961,15 @@ export function governor(
       html = renderTreatyDetailModal(c, treatyFocus, treatyLens);
     if (page === "ledger")
       html =
-        title("一批货的钱去了哪里") +
+        title("一箱货的钱去了哪里") +
         (protests.length ? line("本周集体行动", protests.join("<br>")) : "") +
         (r.hazard.event ? line(warning, r.hazard.summary) : "") +
         line(
           "全城地形贡献",
-          `河岸省 ${r.terrain.power} 电 · 山海民意 +${r.terrain.mood} · 沙湾消费 +${r.terrain.spending} · 桥头装运 +${r.terrain.cargo} 批`,
+          `河岸省 ${r.terrain.power} 电 · 山海民意 +${r.terrain.mood} · 沙湾消费 +${r.terrain.spending} · 桥头装运 +${r.terrain.cargo} 箱`,
         ) +
         [
+          ["本周货运吞吐", r.cargo + " 箱（每箱基础产值 10）"],
           ["生产总值", r.output],
           ["工资与接单", r.wages],
           ["企业利润", r.profit],
@@ -980,7 +986,7 @@ export function governor(
         ]
           .map(([k, v]) => row(String(k), "<b>" + v + "</b>"))
           .join("") +
-        "<p>税后留存利润的 15% 再投资，每累计 150 增加 1 批运力，最多增加 6 批。工资、分红和平台订单形成购买力，夜班变化直接影响客流。</p>" +
+        "<p>每运 1 箱货产生 10 基础产值；税后留存利润的 15% 再投资，每累计 150 增加 1 箱运力，最多增加 6 箱。工资、分红和平台订单形成居民收入与消费，夜班裁撤直接冲击早餐街客流。</p>" +
         (mode === 0 && c.inheritance
           ? line("跨季传承账目", legacySummaryLine(c))
           : "") +
@@ -1073,7 +1079,7 @@ export function governor(
           .map((a) =>
             line(
               "第 " + a.day + " 周 · " + a.action,
-              `${a.cargo} 批 / ${a.stores} 家 · 收入 ${a.income} · 民意 ${a.mood}%<br>${a.decision ? a.decision + "<br>" : ""}${a.weather ? a.weather + "<br>" : ""}${
+              `${a.cargo} 箱 / ${a.stores} 家 · 收入 ${a.income} · 民意 ${a.mood}%<br>${a.decision ? a.decision + "<br>" : ""}${a.weather ? a.weather + "<br>" : ""}${
                 a.voices
                   ?.filter((v) => v.news)
                   .map((v) => v.news + "<br>")
