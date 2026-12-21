@@ -163,7 +163,7 @@ async function main() {
     assert.equal(await p.locator("dialog [data-new-mode]").count(), 2);
     await p.locator('dialog [data-new-mode="0"]').click();
     await p.locator("dialog[open]").waitFor({ state: "visible" });
-    assert.match(await p.locator("dialog").innerText(), /出任临湾市执政官 · 主线简报/);
+    assert.match(await p.locator("dialog").innerText(), /出任临湾市市长 · 主线简报/);
     await p.locator('[data-cmd="close"]').last().click();
     await settleFrames(p, 160);
     const freshSave = await p.evaluate(() => JSON.parse(localStorage.getItem("portsim-city-1-0") || "{}"));

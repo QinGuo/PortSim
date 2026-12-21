@@ -1,5 +1,27 @@
 # 版本记录（CHANGELOG）
 
+## [未发布 / 1.8.0-x1.32] - 2026-12-21
+
+### 冷峻史诗「市长」总纲 + 三幕纪事与公投倒计时 + 第 7/14 周章节扉页
+- **统一玩家称谓（`执政官` → `市长`）与冷峻史诗北极星总使命（`home.ts` / `tutorial.ts` / `governor.ts` / `bubbles.ts` / `society.ts` / `main.ts`）**：
+  - 全项目 9 个运行时模块零残留 `执政` 文案（含 `市长引导 1/4–4/4`、`临湾港：故事背景与市长指南`、`林岚 · 市长参谋`、`市长办公室`）。
+  - 首页与序幕/主线简报直立时代大考：**「二十周后，超级 AI《摇篮协议》将交付全城公投——表决是否交出 98% 能源电网，由机器永久托管人类。」**
+  - 将裸指标升维为两大铁证：**海港复兴（装运 `≥ 82 / 320` 批）** + **老街留灯（保住 `≥ 3` 家早餐铺）**，并在 6 周序幕直接挂钩 20 周终局公投。
+- **新增三幕纪事模块 `narrative.ts`（100% 复用现有美术资源）**：
+  - 将二十周标准局明确划分为 **`第一幕·潮起`（1–6 周）/ `第二幕·暗涌`（7–13 周）/ `第三幕·终局`（14–20 周）**。
+  - `#goal` 顶部目标胶囊嵌入可点击 `.goal-act-chip`（`320×640` 保持 `275×27 px` 单行零溢出），点击或从 `市长办公室` / `城市年鉴` 可随时打开独立 **`《摇篮协议》二十周倒计时`** 总纲与「双电网 · 分区共存」核查弹窗。
+  - **第 7 周与第 14 周章节转场扉页**：复用 `BANNERS.event1_silence` 与 `BANNERS.event3_pedal`（`800×450`）渲染冷峻深青 `.act-chapter-card`，保留 `上周 · ...` 与单键推进按钮（零双弹窗卡阻）；5 次主线危机弹窗顶部加入 **`.crisis-act-bar`** 幕次与公投倒计时。
+- **仅重录林岚开场口述 `welcome_harbor`（`tools/visual/gen_voices.py` → `voices.ts`）**：
+  - 其余 11 段原声全命中 `[CACHE]`；新口述采用 `cosyvoice-v3-flash` / `longanli_v3`（`28.54 s`，`maxDb=-4.5`，`57,072 B`），改称 `市长` 并同步升级三分句实时字幕。
+
+### 验收与性能
+- `npm test` **`97/97 PASS`**（`0.31 s`，新增 `narrative.ts` 边界/扉页/危机条与全项目零残留 `执政` 扫描）。
+- `npm run build` **PASS**（`dist/index.html` **`3,477,828 B`** / gzip **`1,618,477 B`**，Vite `1,618.48 kB`，SHA-256 `3c46a414aa7ccf01a0cc9719eff1c6b36084b7e8a0f4842f0ba36bdf0eb5c78f`；`PortSim-1.8.0.zip` **`1,619,047 B`**，SHA-256 `ea534bf8999653f86ca9a7cf92ace9f8b98fc230743fcdcae649fe161dbb22c4`）。
+- Radeon 780M 实机回归：**`11/11` 全绿**（新增 `narrative-x32-check.mjs` + `standard` / `smoke` / `home-check` / `tutorial-check` / `theatre-check` / `polish-x30-check` / `bubbles-check` / `placement-check` / `forensic-voice-check` / `finale-check`）。
+- 9 机位 SxS 对照：**全部 8 个三维机位 `changed_pct: 0.0`、`luma_diff: 0.0`**（仅 `ui-portrait` `87.44%` 体现冷峻史诗首页）。
+
+---
+
 ## [未发布 / 1.8.0-x1.31] - 2026-12-21
 
 ### 本地无损母版直出 Retina 高清包（`800×450` 横幅 ×15 + `256×256` 头像 ×6）

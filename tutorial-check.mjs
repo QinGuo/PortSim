@@ -245,7 +245,7 @@ async function main() {
     await p.locator("dialog[open]").waitFor({ state: "visible" });
     await settleFrames(p, 240);
     const prolIntroText = await p.locator("dialog").innerText();
-    assert.match(prolIntroText, /出任临湾港执政官 · 故事背景/);
+    assert.match(prolIntroText, /出任临湾港市长 · 故事背景/);
     assert.match(prolIntroText, /老周/);
     assert.match(prolIntroText, /阿棠/);
     assert.match(prolIntroText, /无人码头/);
@@ -314,7 +314,7 @@ async function main() {
     await p.locator("dialog[open]").waitFor({ state: "visible" });
     await settleFrames(p, 240);
     const introText = await p.locator("dialog").innerText();
-    assert.match(introText, /出任临湾市执政官 · 主线简报/);
+    assert.match(introText, /出任临湾市市长 · 主线简报/);
     assert.match(introText, /二十周委托/);
     assert.match(introText, /《摇篮协议》/);
     // Verify Standard Game intro welcome voice play -> close cutoff -> mute cutoff
@@ -350,7 +350,7 @@ async function main() {
     await p.locator('[data-cmd="audio"]').click();
     await p.locator('[data-cmd="close"]').last().click();
     await settleFrames(p, 180);
-    assert.match(await p.locator(".tutorial-coach").innerText(), /执政引导 1\/4/);
+    assert.match(await p.locator(".tutorial-coach").innerText(), /市长引导 1\/4/);
     assert.equal(await p.locator("main").getAttribute("data-coach-tile"), "6");
 
     // Confirm 12 pins do not overlap left sidebar on widescreen
@@ -370,7 +370,7 @@ async function main() {
     await p.locator('[data-cmd="preview0"]').click();
     await p.locator('[data-cmd="build"]').click();
     await settleFrames(p, 160);
-    assert.match(await p.locator(".tutorial-coach").innerText(), /执政引导 2\/4/);
+    assert.match(await p.locator(".tutorial-coach").innerText(), /市长引导 2\/4/);
     const rawStd = await p.evaluate(() => localStorage.getItem("portsim-city-1-0"));
     assert.ok(rawStd);
     assert.doesNotMatch(rawStd, /skipStandard|tutorial/i);

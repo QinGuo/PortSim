@@ -747,7 +747,7 @@ export function tally(c: City) {
 export function mission(c: City) {
   const t = tally(c);
   return [
-    `装运 ${t.cargo}/320 批 · 期末保住 3 家店`,
+    `海港复兴 ${t.cargo}/320 批 · 老街留灯 ≥3 家`,
     `装运 ${t.cargo}/96 批 · 第 5 周本地切换`,
     "期末收入 ≥85 · 保住 4 家店",
     [

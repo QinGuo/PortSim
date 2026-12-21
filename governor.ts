@@ -18,6 +18,11 @@ import {
   syncOralStoryDom,
 } from "./voices.ts";
 import {
+  getStandardAct,
+  renderActOverviewModal,
+  renderCrisisActHeader,
+} from "./narrative.ts";
+import {
   pendingIssueShortTitle,
   renderCompactDailyReport,
   renderDispatchAiCustodyHint,
@@ -264,7 +269,7 @@ export function governor(
     const name = (idx: number) =>
       areas[Math.floor(idx / 12)] + " " + ((idx % 12) + 1) + " 号地";
     const title = (str: string) =>
-      `<small>${modes[mode]}　/　第 ${Math.min(c.day, duration(c))} 周</small><h2>${str}</h2>`;
+      `<small>${modes[mode]}${mode === 0 && !done ? " · " + getStandardAct(c.day).shortTag : ""}　/　第 ${Math.min(c.day, duration(c))} 周</small><h2>${str}</h2>`;
     const total = `累计装运 ${t.cargo} 批 · 科研 ${t.science}`;
     const recap = `<p>${mission(c)}</p><p>${total}。营业 ${last?.stores ?? r.stores} 家，居民收入 ${last?.income ?? r.income}。</p>`;
     get("header").innerHTML =
@@ -296,16 +301,24 @@ export function governor(
       "风险",
     ];
     get("#goal").classList.toggle("terrain", layer === 6 || layer === 7);
-    get("#goal").textContent = [
-      mission(c),
-      "青线 · 本区站与用算部门，标注全城配额",
-      "金线 · 企业、家庭与商铺的全城收支",
-      "橙线 · 用电设施，过载时转红",
-      "白线 · 医院的独立接诊能力",
-      "点击姓名 · 走访三位街坊",
-      terrainGuide(area),
-      alert ? warning + " · " + risk.summary : "本局预警已解除",
-    ][layer];
+    if (mode === 0 && layer === 0) {
+      const act = getStandardAct(c.day);
+      const liveStores = last?.stores ?? r.stores;
+      get("#goal").innerHTML = done
+        ? `<span>终局公投 · 复兴 <b>${t.cargo}</b>/320 批 · 留灯 <b>${liveStores}</b>/3 店</span>`
+        : `<button type="button" class="goal-act-chip" data-cmd="actBrief" aria-label="查看三幕纪事与公投倒计时">${act.shortTag} · 剩${act.weeksLeft}周</button><span>复兴 <b>${t.cargo}</b>/320 批 · 留灯 <b>${liveStores}</b>/3 店</span>`;
+    } else {
+      get("#goal").textContent = [
+        mission(c),
+        "青线 · 本区站与用算部门，标注全城配额",
+        "金线 · 企业、家庭与商铺的全城收支",
+        "橙线 · 用电设施，过载时转红",
+        "白线 · 医院的独立接诊能力",
+        "点击姓名 · 走访三位街坊",
+        terrainGuide(area),
+        alert ? warning + " · " + risk.summary : "本局预警已解除",
+      ][layer];
+    }
     get("#hint").textContent = !saved
       ? "无法保存，请保持页面打开"
       : blocked ||
@@ -589,7 +602,7 @@ export function governor(
             : mode === 0
               ? showPromo
                 ? "试用期满 · 正式接管四港区"
-                : "出任临湾市执政官 · 主线简报"
+                : "出任临湾市市长 · 主线简报"
               : "你的第一座算力站",
         ) +
         (mode === 0
@@ -631,7 +644,7 @@ export function governor(
         (mode === 0 ? renderIntroLegacySection(c, loadArchivedLegacy()) : "") +
         button(
           "close",
-          mode === 0 ? "开始第 1 周 ›" : "接任执政官",
+          mode === 0 ? "开始第 1 周 ›" : "出任市长",
           "primary",
         ) +
         button("worldGuide", "📖 查看规则与指标图解");
@@ -645,14 +658,18 @@ export function governor(
         audio.voiceProgress(),
       );
     if (page === "modes") html = modeMenu();
+    if (page === "act" && mode === 0) html = renderActOverviewModal(c);
     if (page === "pause")
       html =
-        title("执政官办公室") +
+        title("市长办公室") +
         recap +
         `<a class="home-return" href="${modeHref(null)}">⌂ 返回游戏首页</a>` +
+        (mode === 0
+          ? button("actBrief", "📜 三幕纪事与终局战略", "primary")
+          : "") +
         button("worldGuide", "📖 背景故事与新手指南") +
         (mode === 0 && isTutorialSkipped("standard")
-          ? button("restartTutorial", "🎓 重新开启执政引导")
+          ? button("restartTutorial", "🎓 重新开启市长引导")
           : "") +
         button("modes", "切换模式") +
         button("intro", "查看委托") +
@@ -1010,6 +1027,9 @@ export function governor(
     if (page === "log")
       html =
         title("城市年鉴") +
+        (mode === 0
+          ? button("actBrief", "📜 三幕纪事与《摇篮协议》总纲")
+          : "") +
         (families ? button("people", "回看三户人家", "primary") : "") +
         (mode === 0 && c.day >= 8
           ? button("dossier", "《谁能停机》调查卷宗")
@@ -1059,6 +1079,7 @@ export function governor(
     if (page === "issue" && ask) {
       html =
         title(ask.lines[0]) +
+        (mode === 0 ? renderCrisisActHeader(c, ask.e) : "") +
         eventBannerImg(ask.e) +
         (mode === 0
           ? renderIssueCustodyBadge(c, r.votes, r.rights, r.care)
@@ -1731,6 +1752,8 @@ export function governor(
       page = "";
     } else if (cmd === "worldGuide") {
       page = "worldGuide";
+    } else if (cmd === "actBrief" && mode === 0) {
+      page = "act";
     } else page = cmd;
     render();
   }

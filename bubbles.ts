@@ -683,7 +683,7 @@ export function renderAiProposalGuideNote(
 ): string {
   const speaker =
     c.ai === 0
-      ? "林岚 · 执政参谋"
+      ? "林岚 · 市长参谋"
       : c.ai <= 2
         ? `AI 辅助 · L${c.ai}`
         : c.ai <= 4

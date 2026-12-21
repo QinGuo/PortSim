@@ -219,9 +219,9 @@ function render() {
     ["♥", "民意", r.mood + "%", "#eb7068"],
   ];
   el("header").innerHTML =
-    `<div class="row"><svg width="45" height="44" viewBox="0 0 46 44"><circle cx="23" cy="20" r="17" fill="#ffb447"/><path d="M2 25h42M6 32h34M13 39h20" stroke="#19647a" stroke-width="4" stroke-linecap="round"/></svg><div class="homeBrand"><h1>临湾港</h1><small><button data-id="modes">主菜单 / 模式 ﹀</button></small></div><div class="day">序章 · 第 <b>${Math.min(s.day, 6)}</b> / 6 周</div>${btn("pause", "Ⅱ")}</div><div class="stats">${stats.map(([a, b, v, col], i) => `<button type="button" class="stat-cell" data-id="stat${i}" aria-label="查看${b}明细"><span><i style="color:${col}">${a}</i>${b}</span><b class="${Number(v) < 0 ? "warn" : ""}">${v}</b></button>`).join("")}</div>`;
+    `<div class="row"><svg width="45" height="44" viewBox="0 0 46 44"><circle cx="23" cy="20" r="17" fill="#ffb447"/><path d="M2 25h42M6 32h34M13 39h20" stroke="#19647a" stroke-width="4" stroke-linecap="round"/></svg><div class="homeBrand"><h1>临湾港</h1><small><button data-id="modes">主菜单 / 模式 ﹀</button></small></div><div class="day">序幕 · 第 <b>${Math.min(s.day, 6)}</b> / 6 周</div>${btn("pause", "Ⅱ")}</div><div class="stats">${stats.map(([a, b, v, col], i) => `<button type="button" class="stat-cell" data-id="stat${i}" aria-label="查看${b}明细"><span><i style="color:${col}">${a}</i>${b}</span><b class="${Number(v) < 0 ? "warn" : ""}">${v}</b></button>`).join("")}</div>`;
   el("#goal").innerHTML =
-    `<span>装运 <b>${s.total}</b> / ${target} 批</span><span>早餐铺 <b>${r.stores}</b> / 3 家</span>`;
+    `<span>复兴 <b>${s.total}</b> / ${target} 批</span><span>留灯 <b>${r.stores}</b> / 3 家</span>`;
   el("#hint").textContent = !saved
     ? "存档不可用，请保持页面打开"
     : bad

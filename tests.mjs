@@ -1926,7 +1926,7 @@ test("首页极简主菜单隐藏航程目录与口述条，点击新游戏后�
   assert.match(prolIntro, /老周/);
   assert.match(prolIntro, /阿棠/);
   assert.match(prolIntro, /无人码头/);
-  assert.match(prolIntro, /临湾港执政官/);
+  assert.match(prolIntro, /临湾港市长/);
   assert.match(prolIntro, /data-id="playWelcome"/);
   assert.match(prolIntro, /data-oral-sub/);
   assert.match(prolIntro, /class="intro-mandate"/);
@@ -1934,7 +1934,7 @@ test("首页极简主菜单隐藏航程目录与口述条，点击新游戏后�
 
   const stdIntroLead = renderStandardIntroBriefing();
   assert.match(stdIntroLead, /class="intro-story"/);
-  assert.match(stdIntroLead, /临湾港执政官/);
+  assert.match(stdIntroLead, /临湾港市长/);
   assert.match(stdIntroLead, /data-cmd="playWelcome"/);
   assert.equal(
     newGameHref(-1, "?shop=fail", "/dist/index.html"),
@@ -1969,7 +1969,7 @@ test("首页极简主菜单隐藏航程目录与口述条，点击新游戏后�
   const briefPlaying = renderHomeBriefing("?shop=fail", "/dist/index.html", WELCOME_VOICE_ID, 0.5);
   assert.match(briefPlaying, /data-oral-sub/);
   assert.match(briefPlaying, /data-oral-bar/);
-  assert.match(briefPlaying, /无人码头与外城算力/);
+  assert.match(briefPlaying, /外城算力与无人码头/);
   assert.equal(
     tutorialHref(-1, "?shop=fail", "/dist/index.html"),
     "?shop=fail&mode=-1&guide=1",
@@ -2025,7 +2025,7 @@ test("六天序章状态机覆盖 1/5 至 5/5 全部关键节点（选址/预览
   assert.match(step5r?.title ?? "", /重启/);
 });
 
-test("二十日标准局执政引导与跳过偏好完全独立于游戏存档", () => {
+test("二十日标准局市长引导与跳过偏好完全独立于游戏存档", () => {
   const mem = makeMemoryStorage({ "portsim-v1": "{\"s\":1}" });
   assert.equal(isTutorialSkipped("prologue", mem), false);
   assert.equal(isTutorialSkipped("standard", mem), false);
@@ -2037,7 +2037,7 @@ test("二十日标准局执政引导与跳过偏好完全独立于游戏存档",
 
   const c1 = newCity(0, 77);
   const s1 = computeStandardCoachStep(c1, 0, -1, false, false);
-  assert.equal(s1?.badge, "执政引导 1/4");
+  assert.equal(s1?.badge, "市长引导 1/4");
   assert.equal(s1?.tile, 6);
   const card = renderCoachCard(s1, "cmd");
   assert.match(card, /data-cmd="coachStory"/);
@@ -2050,7 +2050,7 @@ test("二十日标准局执政引导与跳过偏好完全独立于游戏存档",
 
   c1.used = 6;
   const s2 = computeStandardCoachStep(c1, 0, -1, false, false);
-  assert.equal(s2?.badge, "执政引导 2/4");
+  assert.equal(s2?.badge, "市长引导 2/4");
 
   c1.day = 2;
   c1.used = -1;
@@ -2107,8 +2107,9 @@ test("百炼 cosyvoice-v3-flash 背景口述导语体积可控、字幕分句准
   );
   assert.equal(ORAL_STORY_CUES.length, 3);
   assert.match(oralStoryCueAt(0), /清晨五点半/);
-  assert.match(oralStoryCueAt(0.5), /《?摇篮协议|AI 托管/);
-  assert.match(oralStoryCueAt(0.95), /临湾港交给你了/);
+  assert.match(oralStoryCueAt(0), /《?摇篮协议/);
+  assert.match(oralStoryCueAt(0.5), /外城算力与无人码头/);
+  assert.match(oralStoryCueAt(0.95), /证明人类依然配得上自己掌舵/);
   assert.match(renderWelcomeVoiceButton("id", -1), /data-id="playWelcome"/);
   assert.match(renderWelcomeVoiceButton("id", -1), /🔊 听林岚口述故事背景/);
   assert.match(renderWelcomeVoiceButton("cmd", WELCOME_VOICE_ID), /data-cmd="playWelcome"/);
@@ -2183,7 +2184,7 @@ test("百炼 cosyvoice-v3-flash 三户自述语音无剧透、互斥编号独立
 test("图文指南弹窗含精简防孤行标题、六种航程对比折叠表与三户自述按钮", () => {
   const html = renderWorldGuideModal("home");
   assert.match(html, /class="world-guide"/);
-  assert.match(html, /临湾港：故事背景与执政指南/);
+  assert.match(html, /临湾港：故事背景与市长指南/);
   assert.match(html, /<details class="guide-modes">/);
   for (const modeTitle of [
     "临湾港的六周",
@@ -2562,7 +2563,7 @@ test("街头微气泡严格隔离于标准局且按冲突优先级联动", () =>
 
 test("今日规划弹窗随 AI 委托等级动态切换发言人与代价说明", () => {
   const c0 = newCity(0, 42);
-  assert.match(renderAiProposalGuideNote(c0, plan(c0)), /林岚 · 执政参谋/);
+  assert.match(renderAiProposalGuideNote(c0, plan(c0)), /林岚 · 市长参谋/);
   const c3 = { ...c0, ai: 3 };
   assert.match(renderAiProposalGuideNote(c3, plan(c3)), /AI 托管 · L3/);
   assert.match(renderAiProposalGuideNote(c3, plan(c3)), /每周托管意愿 \+15%/);
@@ -2751,4 +2752,78 @@ test("x1.30 顶栏指标明细与四区一屏设施总览数学口径一致", ()
   assert.match(matrix, /data-cmd="resumeAll"/);
   assert.match(matrix, /data-cmd="jumpLot42"/);
   assert.match(matrix, /data-cmd="off42"/);
+});
+
+import {
+  actTransitionCloseLabel,
+  getStandardAct,
+  isActTransitionWeek,
+  renderActOverviewModal,
+  renderActTransitionFrontispiece,
+  renderCrisisActHeader,
+} from "./narrative.ts";
+
+test("三幕纪事、公投倒计时、转场扉页与危机条完整且全项目零残留执政文案", () => {
+  // 1. Zero remaining 执政 strings in player-facing runtime modules
+  for (const mod of ["home.ts", "tutorial.ts", "governor.ts", "bubbles.ts", "voices.ts", "narrative.ts", "theatre.ts", "main.ts", "society.ts"]) {
+    const src = readFileSync(mod, "utf8");
+    assert.doesNotMatch(src, /执政/, `Found leftover 执政 in ${mod}`);
+  }
+
+  // 2. Act mapping & countdown across all boundary weeks
+  assert.equal(getStandardAct(1).shortTag, "第一幕·潮起");
+  assert.equal(getStandardAct(1).weeksLeft, 20);
+  assert.equal(getStandardAct(6).act, 1);
+  assert.equal(getStandardAct(7).shortTag, "第二幕·暗涌");
+  assert.equal(getStandardAct(7).weeksLeft, 14);
+  assert.equal(getStandardAct(13).act, 2);
+  assert.equal(getStandardAct(14).shortTag, "第三幕·终局");
+  assert.equal(getStandardAct(14).weeksLeft, 7);
+  assert.equal(getStandardAct(20).weeksLeft, 1);
+  assert.equal(getStandardAct(21).code, "FINALE");
+  assert.equal(getStandardAct(21).weeksLeft, 0);
+
+  // 3. Act transition week gating & close button labels
+  assert.equal(isActTransitionWeek(0, 6), false);
+  assert.equal(isActTransitionWeek(0, 7), true);
+  assert.equal(isActTransitionWeek(0, 14), true);
+  assert.equal(isActTransitionWeek(1, 7), false);
+  assert.equal(actTransitionCloseLabel(0, 7), "踏入第二幕 · 开始第 7 周 ›");
+  assert.equal(actTransitionCloseLabel(0, 14), "踏入终局 · 开始第 14 周 ›");
+  assert.equal(actTransitionCloseLabel(0, 8), "开始第 8 周");
+
+  // 4. Week 7 & Week 14 frontispieces + 5 crisis countdown headers + standalone overview modal
+  const c7 = { ...newCity(0, 42), day: 7, cash: 120 };
+  const f7 = renderActTransitionFrontispiece(c7);
+  assert.match(f7, /ACT II · 第二幕开启/);
+  assert.match(f7, /距《摇篮协议》公投 14 周/);
+  assert.match(f7, /第二幕 · 暗涌：云端代管/);
+
+  const c14 = { ...newCity(0, 42), day: 14, cash: 120 };
+  c14.grid[3] = 3;
+  c14.grid[15] = 3;
+  c14.laws[8] = true;
+  const f14 = renderActTransitionFrontispiece(c14);
+  assert.match(f14, /ACT III · 终局倒计时/);
+  assert.match(f14, /双电网 <b>2\/2<\/b>/);
+  assert.match(f14, /退出权 <b>✓<\/b>/);
+
+  for (let ei = 0; ei < 5; ei++) {
+    const ch = renderCrisisActHeader(c14, ei);
+    assert.match(ch, new RegExp(`主线抉择 ${ei + 1}/5`));
+    assert.match(ch, /距《摇篮协议》公投 7 周/);
+  }
+
+  const ov = renderActOverviewModal(c14);
+  assert.match(ov, /《摇篮协议》二十周倒计时/);
+  assert.match(ov, /北极星总使命/);
+  assert.match(ov, /在运独立电网 2\/2/);
+  assert.match(ov, /已颁布 ✓/);
+  assert.match(ov, /财政储备 120\/80 ✓/);
+
+  // 5. Prologue intro hooks into 《摇篮协议》 and Mayor narration matches subtitle
+  assert.match(WELCOME_VOICE_CLIP.transcript, /市长/);
+  assert.match(WELCOME_VOICE_CLIP.transcript, /《摇篮协议》/);
+  assert.match(renderPrologueIntroBriefing(82), /《摇篮协议》/);
+  assert.match(renderStandardIntroBriefing(), /市长二十周委托/);
 });

@@ -228,7 +228,7 @@ export function renderStandardPromotionBriefing(
           PORTRAITS.tang,
           "阿棠",
           "南岸 · 早餐铺老板",
-          `旧港 ${grad.stores} 家铺子的灯一直亮着，街坊们都听说新执政官肯先看人再看账。这二十周，我们也会站在街口陪你算账。`,
+          `旧港 ${grad.stores} 家铺子的灯一直亮着，街坊们都听说新市长肯先看人再看账。这二十周，我们也会站在街口陪你算账。`,
         ],
         [
           PORTRAITS.lin,
@@ -254,8 +254,8 @@ export function renderStandardPromotionBriefing(
       .join("") +
     `</div>` +
     `<div class="intro-mandate promo-delta">` +
-    `<div><b>🗺 四港区 48 格与法典统筹</b><span>旧港 · 学园湾 · 南岸 · 东堤共享资金、余电与算力，可随时点顶栏数字查明细与一键启停设施</span></div>` +
-    `<div><b>🗳 320 批委托与第 20 周《摇篮协议》公投</b><span>应对台风洪水、听证请愿与危机取证，期末由六类市民共同决定是否交出能源托管</span></div>` +
+    `<div><b>🗺 正式出任临湾市市长 · 四港区统筹</b><span>旧港 · 学园湾 · 南岸 · 东堤共享资金、余电与算力，随时点顶栏数字查明细与一键启停设施</span></div>` +
+    `<div><b>🗳 三幕倒计时与第 20 周《摇篮协议》公投</b><span>经历「潮起 · 暗涌 · 终局」三幕危机；备齐双独立电网＋《退出权》法典可解锁「分区共存」</span></div>` +
     `</div>` +
     `<div class="oral-story-card promo-oral">` +
     renderWelcomeVoiceButton("cmd", activeVoiceId) +
@@ -302,8 +302,8 @@ export function renderHomeBriefing(
 function renderIntroStoryLead(): string {
   return (
     `<div class="intro-story">` +
-    `<p>清晨五点半，码头工人<b>老周</b>刚下夜班，在<b>阿棠</b>亮灯的早餐铺前买热包子。外城算力与<b>无人码头</b>即将进驻——货运效率会翻倍，但夜班将被撤掉，整条早餐街的灯火也可能随之熄灭。</p>` +
-    `<p><b>你出任临湾港执政官</b>：在引入算力扩建海港的同时，守住街坊的生计与烟火。</p>` +
+    `<p>二十周后，临湾市将公投表决<b>《摇篮协议》</b>——是否交出全城 98% 能源电网，由超级 AI 永久托管人类生活。清晨五点半，<b>无人码头</b>与外城算力已抵达岸线：货运效率将翻倍，但港工<b>老周</b>上了半辈子的夜班将被撤掉，<b>阿棠</b>那条亮灯的早餐街也可能随之熄灭。</p>` +
+    `<p><b>你临危出任临湾港市长</b>：既要装满远洋货轮证明这座城养得活自己，也要守住老街灯火证明发展没有把普通人清出街区。</p>` +
     `</div>`
   );
 }
@@ -315,8 +315,8 @@ export function renderPrologueIntroBriefing(
 ): string {
   const active = activeVoiceId === WELCOME_VOICE_ID;
   return (
-    `<small>潮汐：临湾港　/　序章简报</small>` +
-    `<h2 class="guide-title" tabindex="-1" autofocus>出任临湾港执政官 · 故事背景</h2>` +
+    `<small>潮汐：临湾港　/　序幕 · 风暴前夜的旧港试运行</small>` +
+    `<h2 class="guide-title" tabindex="-1" autofocus>出任临湾港市长 · 故事背景</h2>` +
     `<img class="story-banner intro-hero" src="${INTRO_HERO_BANNER}" alt="清晨阿棠早餐铺窗口递给下夜班老周热兔子包" decoding="async">` +
     renderIntroStoryLead() +
     `<div class="oral-story-card">` +
@@ -324,8 +324,8 @@ export function renderPrologueIntroBriefing(
     renderOralLiveStrip(active, voiceProgress, true) +
     `</div>` +
     `<div class="intro-mandate">` +
-    `<div><b>🎯 六周委托</b><span>累计装运 ≥ ${target} 批，且第 6 周留住 ≥ 3 家亮灯的早餐铺</span></div>` +
-    `<div><b>👆 上手方式</b><span>每周最多建 1 座设施，周结前随时可全额撤销</span></div>` +
+    `<div><b>🎯 六周试运行使命（两大底线）</b><span>海港复兴：累计装运 ≥ ${target} 批 ｜ 老街留灯：第 6 周保住 ≥ 3 家早餐铺</span></div>` +
+    `<div><b>⏳ 通往二十周终局大考</b><span>每周限建 1 座（周结前可全额撤销）；试运行期满将正式接管全城四港区，迎战《摇篮协议》公投</span></div>` +
     `</div>`
   );
 }
@@ -343,8 +343,8 @@ export function renderStandardIntroBriefing(
     renderOralLiveStrip(active, voiceProgress, true) +
     `</div>` +
     `<div class="intro-mandate">` +
-    `<div><b>🎯 二十周委托</b><span>累计装运 ≥ 320 批，且期末留住 ≥ 3 家早餐铺</span></div>` +
-    `<div><b>🗳 终局公投</b><span>第 20 周六类市民按历周意愿表决《摇篮协议》AI 托管</span></div>` +
+    `<div><b>🎯 市长二十周委托（人类自治答卷）</b><span>海港复兴：装运 ≥ 320 批 ｜ 老街留灯：期末保住 ≥ 3 家早餐铺</span></div>` +
+    `<div><b>🗳 三幕推进与《摇篮协议》终局公投</b><span>经历「潮起 · 暗涌 · 终局」三幕危机；备齐 2 座独立电网＋《退出权》法典可解锁「双电网分区共存」</span></div>` +
     `</div>`
   );
 }
@@ -400,17 +400,17 @@ export function renderWorldGuideModal(
   const ctaHtml =
     context === "home"
       ? `<a class="home-return primary-return" data-guide-start="-1" href="${tutorialHref(-1)}">🎓 我是新手 · 开始 5 分钟带教序章（推荐） ›</a>` +
-        `<a class="home-return" data-guide-start="0" href="${tutorialHref(0)}">🏛 直接进入二十周标准局（含首周执政引导） ›</a>`
+        `<a class="home-return" data-guide-start="0" href="${tutorialHref(0)}">🏛 直接进入二十周标准局（含首周市长引导） ›</a>`
       : context === "prologue" && skipped
         ? `<button type="button" data-id="restartTutorial" class="primary">🎓 重新开启底部步骤引导</button>`
         : context === "standard" && skipped
-          ? `<button type="button" data-cmd="restartTutorial" class="primary">🎓 重新开启底部执政引导</button>`
+          ? `<button type="button" data-cmd="restartTutorial" class="primary">🎓 重新开启底部市长引导</button>`
           : "";
 
   return (
     `<div class="world-guide">` +
     `<small>潮汐：临湾港　/　世界观与新手指南</small>` +
-    `<h2 class="guide-title" tabindex="-1" autofocus>临湾港：故事背景与执政指南</h2>` +
+    `<h2 class="guide-title" tabindex="-1" autofocus>临湾港：故事背景与市长指南</h2>` +
     `<img class="story-banner intro-hero" src="${INTRO_HERO_BANNER}" alt="清晨阿棠早餐铺窗口递给下夜班老周热兔子包" decoding="async">` +
     `<div class="oral-story-card">` +
     renderWelcomeVoiceButton(attr, activeVoiceId) +
@@ -418,9 +418,9 @@ export function renderWorldGuideModal(
     `</div>` +
     `<h3>一、三句话看懂背景与底线</h3>` +
     `<div class="guide-tldr">` +
-    `<div><b>🌊 算力浪潮</b><span>无人码头让货运翻倍，也会撤夜班、冷落早餐街</span></div>` +
-    `<div><b>🎯 过关底线</b><span>装运达标（序章 ≥82 / 主线 ≥320 批）＋ 留住 ≥3 家店</span></div>` +
-    `<div><b>🗳 终局公投</b><span>第 20 周《摇篮协议》公投：是否交出能源由 AI 托管</span></div>` +
+    `<div><b>🌑 时代大考</b><span>二十周后《摇篮协议》公投：是否交出 98% 电网由 AI 永久托管</span></div>` +
+    `<div><b>🎯 市长底线</b><span>海港复兴（序章 ≥82 / 主线 ≥320 批）＋ 老街留灯（≥3 家店）</span></div>` +
+    `<div><b>⚡ 终局出路</b><span>批准托管、否决留守，或建双独立电网＋退出权开启「分区共存」</span></div>` +
     `</div>` +
     `<h3>二、顶栏四大指标一眼看懂</h3>` +
     `<div class="guide-metrics">` +
@@ -589,7 +589,7 @@ export function computeStandardCoachStep(
   if (c.day === 1) {
     if (c.used === -1) {
       return {
-        badge: "执政引导 1/4",
+        badge: "市长引导 1/4",
         title: "👉 第一步：点港边发光的「＋」（或地图建议气泡）",
         body: "也可直接点下方「规划建议」一键预览首座算力站。",
         targetId: "guide",
@@ -597,7 +597,7 @@ export function computeStandardCoachStep(
       };
     }
     return {
-      badge: "执政引导 2/4",
+      badge: "市长引导 2/4",
       title: "👉 建好啦！点右下「结束本周 ›」进入第 2 周",
       body: "每周限建 1 座，结算前可随时撤销。",
       targetId: "next",
@@ -607,14 +607,14 @@ export function computeStandardCoachStep(
   if (c.day === 2) {
     if (c.used === -1) {
       return {
-        badge: "执政引导 3/4",
+        badge: "市长引导 3/4",
         title: "👉 切上方港区或点「图层」看地形加成，再建 1 座",
         body: "河岸省电、沙湾旺店、桥头加运力。",
         targetId: "layers",
       };
     }
     return {
-      badge: "执政引导 3/4",
+      badge: "市长引导 3/4",
       title: "👉 点「结束本周 ›」，下周解锁首项科技突破",
       body: "随时可点「预警」查看台风与洪水倒计时。",
       targetId: "next",
@@ -623,7 +623,7 @@ export function computeStandardCoachStep(
 
   if (hasTech) {
     return {
-      badge: "执政引导 4/4",
+      badge: "市长引导 4/4",
       title: "👉 科研已满！点右下「技术突破」三选一",
       body: "永久科技立即生效。",
       targetId: "next",
@@ -631,14 +631,14 @@ export function computeStandardCoachStep(
   }
   if (isBlocked) {
     return {
-      badge: "执政引导 4/4",
+      badge: "市长引导 4/4",
       title: "👉 供给不足！点右下「调整供给」平衡电力或算力",
       body: "暂停非急需设施或下调配额即可结算。",
       targetId: "next",
     };
   }
   return {
-    badge: "执政引导 4/4",
+    badge: "市长引导 4/4",
     title: "👉 引导完成！跟着地图气泡与预警冲刺 320 批",
     body: "第 20 周将迎来《摇篮协议》终局公投。",
     targetId: "next",

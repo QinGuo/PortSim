@@ -229,7 +229,7 @@ export function renderHomeHeader(muted: boolean, musicMuted = false): string {
     `<circle cx="23" cy="20" r="17" fill="#ffb447"/>` +
     `<path d="M2 25h42M6 32h34M13 39h20" stroke="#19647a" stroke-width="4" stroke-linecap="round"/>` +
     `</svg>` +
-    `<div class="homeBrand"><h1>潮汐：临湾港</h1><small>近未来海港建设与社会模拟</small></div>` +
+    `<div class="homeBrand"><h1>潮汐：临湾港</h1><small>AI 托管前夜 · 近未来海港城市策略</small></div>` +
     `<div class="home-header-actions">` +
     `<button type="button" data-id="music" aria-label="${musicMuted ? "开启配乐" : "关闭配乐"}">${musicMuted ? "配乐关" : "配乐"}</button>` +
     `<button type="button" data-id="sound" aria-label="${muted ? "开启音效" : "关闭音效"}">${muted ? "静音" : "音效"}</button>` +
@@ -274,7 +274,9 @@ export function renderHomeScreen(
   return (
     `<div class="home-hub">` +
     `<div class="home-hero">` +
-    `<h2>把城市交给机器之前，先去街上看一眼</h2>` +
+    `<small class="home-kicker">《摇篮协议》公投前夜 · 临湾市市长委任</small>` +
+    `<h2>超级 AI 接管前夜，掌舵最后一座人类海港</h2>` +
+    `<p>复兴远洋海港，守住老街灯火——在终局公投前交出人类自治的答卷。</p>` +
     `</div>` +
     `<nav class="home-menu" aria-label="主菜单">` +
     continueHtml +
@@ -303,8 +305,8 @@ export function renderNewGameModal(
   return (
     `<small>潮汐：临湾港　/　新游戏</small><h2>开始新游戏</h2>` +
     `<p>选择起点开启全新第 1 周（仅重置所选模式进度，其他模式存档不受影响）。</p>` +
-    `<a class="sail" data-new-mode="-1" href="${freshHref(-1, search, pathname)}">🎓 从五分钟序章开始（新手推荐）<small>临湾港的六周 · 单港区 12 格手把手引导</small></a>` +
-    `<a class="sail" data-new-mode="0" href="${freshHref(0, search, pathname)}">🏛 直接开始二十周主线<small>二十周标准局 · 四港区 48 格建设与公投</small></a>`
+    `<a class="sail" data-new-mode="-1" href="${freshHref(-1, search, pathname)}">🎓 从五分钟序幕开始（新手推荐）<small>旧港六周试运行 · 12 格手把手引导，直通主线</small></a>` +
+    `<a class="sail" data-new-mode="0" href="${freshHref(0, search, pathname)}">🏛 直接出任二十周主线市长<small>二十周标准局 · 四港区三幕建设与《摇篮协议》公投</small></a>`
   );
 }
 

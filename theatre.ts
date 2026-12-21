@@ -2,6 +2,12 @@ import { renderWeekSailStrip } from "./fx.ts";
 import { households, net, temporary } from "./families.ts";
 import { renderDockyardFollowupCard } from "./foundry.ts";
 import { forecast, upcoming } from "./hazards.ts";
+import {
+  actTransitionCloseLabel,
+  getStandardAct,
+  isActTransitionWeek,
+  renderActTransitionFrontispiece,
+} from "./narrative.ts";
 import { PORTRAITS } from "./portraits.ts";
 import { renderFollowupCard } from "./shutdown.ts";
 import {
@@ -283,7 +289,7 @@ export function renderCompactDailyReport(p: CompactReportParams): string {
   const btn = (cmd: string, label: string, cls = "") =>
     `<button type="button" data-cmd="${cmd}" class="${cls}">${label}</button>`;
 
-  let progLabel = `累计装运 ${t.cargo} / 320 批`;
+  let progLabel = `海港复兴 · 装运 ${t.cargo} / 320 批`;
   let progPct = Math.min(100, Math.round((t.cargo / 320) * 100));
   if (c.mode === 1) {
     progLabel = `累计装运 ${t.cargo} / 96 批`;
@@ -380,15 +386,28 @@ export function renderCompactDailyReport(p: CompactReportParams): string {
       `</div>`
     : "";
 
+  const actEyebrow =
+    c.mode === 0
+      ? `${modes[c.mode]} · ${getStandardAct(c.day).shortTag} · 距公投 ${getStandardAct(c.day).weeksLeft} 周`
+      : `${modes[c.mode]}　/　第 ${Math.min(c.day, duration(c))} 周`;
+  const frontispiece = isActTransitionWeek(c.mode, c.day)
+    ? renderActTransitionFrontispiece(c)
+    : "";
+  const storePillLabel =
+    c.mode === 0
+      ? `老街留灯 ${last.stores} / 3 家`
+      : `早餐铺 ${last.stores} 家`;
+
   return (
-    `<small>${modes[c.mode]}　/　第 ${Math.min(c.day, duration(c))} 周</small>` +
+    `<small>${actEyebrow}</small>` +
+    frontispiece +
     `<h2>上周 · ${last.action}</h2>` +
     renderWeekSailStrip(last.day, last.cargo, `财结 ${signed(p.budget)}`) +
     `<div class="report-mandate-card">` +
     `<div class="report-prog-row"><span>${progLabel}</span><small>上周 +${last.cargo}</small></div>` +
     `<div class="report-prog-track"><i style="width:${progPct}%"></i></div>` +
     `<div class="report-pills">` +
-    `<span class="${storesOk ? "ok" : "bad"}">早餐铺 ${last.stores} 家</span>` +
+    `<span class="${storesOk ? "ok" : "bad"}">${storePillLabel}</span>` +
     `<span>收入 ${last.income}</span>` +
     `<span>民意 ${last.mood}%</span>` +
     `</div>` +
@@ -398,7 +417,7 @@ export function renderCompactDailyReport(p: CompactReportParams): string {
     extraStrips.join("") +
     famStrip +
     `<div class="report-tomorrow">${tomorrowParts.join(" · ")}</div>` +
-    btn("close", "开始第 " + c.day + " 周", "primary")
+    btn("close", actTransitionCloseLabel(c.mode, c.day), "primary")
   );
 }
 

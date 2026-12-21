@@ -61,6 +61,7 @@ tsc --noEmit --strict main.ts  ->  vite build (portsim-inline-glb + vite-plugin-
 - **`1.8.0-x1.16`（五次危机完整取证链 + 百炼 `cosyvoice-v3-flash` 离线原声证词）产物**：新增 `tools/visual/gen_voices.py` 与零依赖 `voices.ts`（6 段 `24 kHz 20 kbps` 去静音单声道 MP3，原始合计 **`111,360 B`** / 总时长 `55.7 s`），升级 `audio.ts` 单通道互斥播放/静音关窗截停，并将 `shutdown.ts` 扩展覆盖 `GDD.md 12.2 / 13.1` 全 5 次危机（甲乙街电梯代办反例、Day 11/17/18/20/公投后维修栈桥与五卷卷宗）；`dist/index.html` 为 **`2,701,157 B`**（gzip **`1,093.77 kB`**，较上版 **`+162,485 B` / `+158.7 KiB`**，低于 `175 KiB` 预算），构建耗时 `1.17 s`。
 - **`1.8.0-x1.30`（手感音景 + 序章晋升回响 + 四区一屏调度）产物**：升级 `audio.ts`（货轮双音汽笛/盖章/落锁拟音 + 独立偏好键 `portsim-music-v1` 的五声音阶海港微旋律，零静态音频体积），新增 `fx.ts`（建造浮字/涟漪/周结货轮出港条）与 `inspector.ts`（顶栏指标点按明细与四区设施一屏启停/一键定位），于 `tutorial.ts` / `home.ts` 增加 `portsim-prologue-grad-v1` 路线回响晋升简报；`dist/index.html` 为 **`3,101,058 B`**（gzip **`1,336,787 B`**，Vite **`1,339.71 kB`**，较 `x1.29` 仅 **`+8.57 kB`**），构建耗时 `1.26 s`。
 - **`1.8.0-x1.31`（本地无损母版直出 Retina 高清包）产物**：新增 `tools/visual/repack_retina_art.py`，从 `art/source/` 无损 PNG 母版重压 15 张横幅至 **`800×450`**（`476,244 B` raw）与 6 张头像至 **`256×256`**（`53,480 B` raw），保持 `INTRO_HERO_BANNER`（`960×600`）不变；`dist/index.html` 为 **`3,460,418 B`**（gzip **`1,611,709 B`**，Vite **`1,611.08 kB`**），构建耗时 `1.32 s`。
+- **`1.8.0-x1.32`（冷峻史诗「市长」叙事与三幕纪事）产物**：新增 `narrative.ts`（三幕元数据、可点击顶栏倒计时胶囊、5 次危机倒计时条、`page === "act"` 总纲弹窗及第 7/14 周章节扉页，100% 复用既有 `BANNERS` 与 `PORTRAITS`）；全项目统一 `执政官 → 市长` 并仅重录 `welcome_harbor`（`28.54 s` / `57,072 B`）；`dist/index.html` 为 **`3,477,828 B`**（gzip **`1,618,477 B`**，Vite **`1,618.48 kB`**），构建耗时 `1.32 s`。
 
 ---
 
