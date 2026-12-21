@@ -3049,9 +3049,12 @@ import {
   LAW_SCHOOLS,
   diagnoseAutomationSyndromes,
   evaluateCrisisDilemma,
+  evaluateFinaleGovernanceReport,
   evaluatePrologueEraQuestion,
   evaluateSocialCompass,
   renderCrisisDilemmaCard,
+  renderEpilogueRetrospectiveCard,
+  renderFinaleGovernanceAnswerCard,
   renderGroupedLaws,
   renderPrologueEraQuestionCard,
   renderReplayEraComparison,
@@ -3269,6 +3272,117 @@ test("x1.37 五次危机时代两难六阶层推演与六周序章时代追问�
   assert.match(note, /<p class="replay-era-note">/);
   assert.match(note, /本局多运 \+25 箱/);
   assert.doesNotMatch(note, /<blockquote\b|<button\b|执政/i);
+});
+
+test("x1.38 终局社会演化答卷卡与公投四路平行回溯对比准确且守恒约束", () => {
+  const c = newCity(0, 42);
+  c.day = 21;
+  c.final = 3; // 分区共存
+  c.cash = 320;
+  c.grid[3] = 3;
+  c.grid[15] = 3;
+  c.laws[1] = true; // 全民分红
+  c.laws[3] = true; // 居民持股
+  c.laws[8] = true; // 迁移与退出
+  c.decisions = [2, 2, 0, 1, -1];
+  c.log = Array.from({ length: 20 }, (_, i) => ({
+    day: i + 1,
+    cargo: 17,
+    income: 86,
+    output: 190,
+    stores: 4,
+    rights: 74,
+    mood: 72,
+    science: 5,
+    votes: [48, 48, 48, 48, 48, 48],
+    // Weeks 1..10 favor 超级企业 (idx 0); Weeks 11..20 strongly favor 共享繁荣 (idx 1)
+    route: i < 10 ? [35, 10, 5, 5, 5, 5] : [10, 65, 5, 5, 5, 5],
+    story: "海湾渡轮照常开行。",
+    decision: "",
+    action: "未建设",
+  }));
+
+  const rep = evaluateFinaleGovernanceReport(c, "costly_freedom");
+  assert.equal(rep.earlyLeaderName, "超级企业");
+  assert.equal(rep.compass.primaryName, "共享繁荣");
+  assert.equal(rep.shiftedFromEarly, true);
+  assert.match(rep.trajectoryHeadline, /前期「超级企业」→ 终局定格「共享繁荣」/);
+  assert.deepEqual(rep.stanceCounts, {
+    structural: 2,
+    welfare: 1,
+    efficiency: 1,
+    pending: 1,
+  });
+  assert.equal(rep.totalLawsEnacted, 3);
+  assert.equal(rep.splitReady, true);
+  assert.equal(rep.liveGrids, 2);
+
+  // Referendum branches match morning({ ...c, final: opt }) exact math
+  for (let opt = 0; opt < 4; opt++) {
+    const b = rep.branches[opt];
+    const m = morning({ ...c, final: opt });
+    assert.equal(b.stays, m.stays);
+    assert.equal(b.service, m.service);
+    assert.equal(b.stores, m.stores);
+    assert.equal(b.chosen, opt === 3);
+    assert.equal(b.unlocked, true);
+  }
+
+  // Distinct counterfactual text across all 6 epilogue IDs + null
+  const epIds = [
+    "costly_freedom",
+    "brave_new_zoo",
+    "glass_panopticon",
+    "cyber_kowloon",
+    "lotus_in_glass",
+    "digital_vassal",
+    null,
+  ];
+  const texts = new Set(
+    epIds.map((id) => evaluateFinaleGovernanceReport(c, id).epilogueCounterfactual),
+  );
+  assert.equal(texts.size, epIds.length);
+
+  // Strict DOM, image, button, legacy-save & non-spoiler invariants
+  const finaleHtml = renderFinaleGovernanceAnswerCard(c);
+  const retroHtml = renderEpilogueRetrospectiveCard(c, "brave_new_zoo");
+  for (const h of [finaleHtml, retroHtml]) {
+    assert.doesNotMatch(h, /<button\b|<img\b|<aside\b/i);
+    assert.doesNotMatch(h, /class="pairs"/);
+    assert.doesNotMatch(h, /执政/);
+    assert.doesNotMatch(h, /街头尾声 · 《昂贵的自由》/);
+    assert.doesNotMatch(h, /十一分钟|停在一楼|0\.2 kWh/);
+  }
+  assert.match(finaleHtml, /📜 社会演化终局答卷/);
+  assert.match(finaleHtml, /✓ 本局决议/);
+  assert.match(retroHtml, /🔄 公投后回溯对比/);
+  assert.match(retroHtml, /✓ 当前决议/);
+
+  // Minimal synthetic 1-entry save safety
+  const minCity = newCity(0, 7);
+  minCity.day = 21;
+  minCity.final = 0;
+  minCity.log = [
+    {
+      day: 20,
+      cargo: 300,
+      income: 70,
+      output: 150,
+      stores: 3,
+      rights: 50,
+      mood: 55,
+      science: 2,
+      votes: [60, 60, 60, 60, 60, 60],
+      route: [10, 5, 5, 5, 5, 20],
+      story: "",
+      decision: "",
+      action: "未建设",
+    },
+  ];
+  const minRep = evaluateFinaleGovernanceReport(minCity, null);
+  assert.equal(minRep.shiftedFromEarly, false);
+  assert.equal(minRep.branches[3].unlocked, false);
+  assert.match(renderFinaleGovernanceAnswerCard(minCity), /未解锁/);
 });
 
 

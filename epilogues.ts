@@ -13,6 +13,7 @@ import { households } from "./families.ts";
 import { householdAvatarPair } from "./portraits.ts";
 import { epilogueBannerImg } from "./banners.ts";
 import { renderPostVoteTrestleNote } from "./shutdown.ts";
+import { renderEpilogueRetrospectiveCard } from "./sociology.ts";
 
 export type EpilogueId =
   | "costly_freedom"
@@ -802,6 +803,7 @@ export function renderEpilogueModal(
   if (rv) {
     html += `<h3>${finalOptions[c.final]} · 次周账目核对</h3>` + renderResolutionVisitCard(rv);
     if (!ev.isLegacySave) {
+      html += renderEpilogueRetrospectiveCard(c, ev.active?.id ?? null);
       html += renderPostVoteTrestleNote(c, activeVoiceId);
     }
   }

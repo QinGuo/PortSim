@@ -38,6 +38,7 @@ import {
 import {
   FACTION_VOTE_DRIVERS,
   renderCrisisDilemmaCard,
+  renderFinaleGovernanceAnswerCard,
   renderGroupedLaws,
   renderSocialCompassCard,
   renderSocialCompassInline,
@@ -1194,6 +1195,7 @@ export function governor(
           "摇篮协议",
           "交出 98% 的能源，换取永久托管与富足的模拟生活。六类市民按历周意愿等权计票。",
         ) +
+        renderSocialCompassInline(c) +
         `<h2>${t.support}% 支持托管</h2>` +
         factions.map((n, i) => row(n, "<b>" + t.votes[i] + "%</b>")).join("") +
         renderVoteDuelSection(audio.activeVoiceId()) +
@@ -1236,6 +1238,7 @@ export function governor(
         ) +
         recap +
         `<p>托管支持率 ${t.support}% · ${c.final < 2 ? ((c.final === 0) === t.support >= 50 ? "尊重多数选择" : "推翻多数选择") : "保留协商"}</p>` +
+        (mode !== 4 ? renderFinaleGovernanceAnswerCard(c) : "") +
         (epEval ? renderEpiloguePreview(epEval) : "") +
         (mode === 0 ? renderResultLegacySection(c) : "") +
         (mode === 3 && t.score && c.chapter < 3

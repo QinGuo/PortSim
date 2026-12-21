@@ -1,13 +1,17 @@
 import { advance, parallel, read, success, type State } from "./game.ts";
 import {
+  acts,
   duration,
   economy,
   events,
   factions,
+  finalOptions,
   incident,
   issue,
+  morning,
   paths,
   schedule,
+  tally,
   type City,
 } from "./society.ts";
 
@@ -1015,4 +1019,370 @@ export function renderReplayEraComparison(
         ? "代价：老周夜班已撤"
         : "代价：未享无人港增量";
   return `<p class="replay-era-note">⚖ 第 ${index + 1} 周对照：${diffText} · ${shopText} · ${shiftText}</p>`;
+}
+
+/* ---------- 1.8.0-x1.38: Finale Governance Answer & Referendum Counterfactual ---------- */
+
+const CRISIS_SHORT_NAMES = [
+  "早班渡轮",
+  "云端静默",
+  "十万意见",
+  "刹车踏板",
+  "不必上班",
+] as const;
+
+export interface CrisisFootprintItem {
+  eventIdx: number;
+  week: number;
+  shortName: string;
+  choice: number;
+  choiceLabel: string;
+  stanceKind: "welfare" | "efficiency" | "structural" | "pending";
+  stanceTag: string;
+}
+
+export interface LawSchoolSummaryItem {
+  icon: string;
+  title: string;
+  activeCount: number;
+  totalCount: number;
+  activeNames: string[];
+}
+
+export interface ReferendumBranchPreview {
+  option: 0 | 1 | 2 | 3;
+  name: string;
+  chosen: boolean;
+  unlocked: boolean;
+  stays: number;
+  service: number;
+  stores: number;
+  summary: string;
+}
+
+export interface FinaleGovernanceReport {
+  compass: SocialCompass;
+  earlyLeaderName: string;
+  shiftedFromEarly: boolean;
+  trajectoryHeadline: string;
+  crises: CrisisFootprintItem[];
+  stanceCounts: {
+    structural: number;
+    welfare: number;
+    efficiency: number;
+    pending: number;
+  };
+  lawSchools: LawSchoolSummaryItem[];
+  totalLawsEnacted: number;
+  branches: [
+    ReferendumBranchPreview,
+    ReferendumBranchPreview,
+    ReferendumBranchPreview,
+    ReferendumBranchPreview,
+  ];
+  splitReady: boolean;
+  liveGrids: number;
+  socialVerdict: string;
+  epilogueCounterfactual: string;
+}
+
+function branchMorningSummary(
+  option: 0 | 1 | 2 | 3,
+  stays: number,
+  service: number,
+  stores: number,
+  unlocked: boolean,
+): string {
+  if (option === 0)
+    return `恒温托管吸纳多数；留岸者仅余 ${service}% 实体供能，留灯约 ${stores} 家。`;
+  if (option === 1)
+    return `全城保留实体电网（供能 ${service}%），留灯约 ${stores} 家，需承接反对派再谈判。`;
+  if (option === 2)
+    return `动用财政买下过渡窗口，留岸 ${stays}% / 供能 ${service}%，留灯约 ${stores} 家。`;
+  return unlocked
+    ? `双电网各自运行（留岸 ${stays}% / 供能 ${service}%），渡轮往返两个世界，留灯约 ${stores} 家。`
+    : `未满足解锁（需 2 座在运独立电网 +《迁移与退出》+ 80 资金），当前不可选。`;
+}
+
+function buildEpilogueCounterfactual(
+  activeEpilogueId: string | null,
+  branches: readonly ReferendumBranchPreview[],
+  splitReady: boolean,
+  liveGrids: number,
+  hasExitLaw: boolean,
+): string {
+  const b0 = branches[0];
+  const b1 = branches[1];
+  const b3 = branches[3];
+  switch (activeEpilogueId) {
+    case "costly_freedom":
+      return `若本局早先补足《全民分红》或《居民持股》把机器利润导回街坊消费，或转向「否决协议」（留灯 ${b1.stores} 家）与「分区共存」（供能 ${b3.service}%），阿棠便不必独自用涨价扛下自治账单。`;
+    case "brave_new_zoo":
+      return `本局批准托管（留岸 ${b0.stays}% · 供能 ${b0.service}%）却未留物理返航通道（独立电网 ${liveGrids}/2、退出权 ${hasExitLaw ? "已颁" : "未颁"}）。若改选「分区共存」（${splitReady ? `预计供能 ${b3.service}% · 留灯 ${b3.stores} 家` : "补齐双独立电网与退出权后解锁"}），老周与小满仍能凭实体渡轮随时返航。`;
+    case "glass_panopticon":
+      return `公共感知带来了真实救助，但未闭环删除与复核权。若早先颁布《数据授权》与《独立审计》并在第 11 周坚持本人核验，就能保留照护效益，同时把自主权留给街坊。`;
+    case "cyber_kowloon":
+      return `开源工具帮小厂接下了远洋单，却未锁住客户迁移权。若提前颁布《迁移与退出》并升级自主算力节点，手艺与客源就能一起搬出外城平台。`;
+    case "lotus_in_glass":
+      return `补贴稳住了屋檐，却让时间表滑向奖励排期。若错开观影双倍积分并补齐第 17 周产学实训或《职业培训》，年轻一代既能安居，也能保住亲手接管城市的底气。`;
+    case "digital_vassal":
+      return `普通外城合约与独立电网短缺让本地丧失优先恢复次序。若早先切至本地托管/离线模型并补齐 2 座独立电网（当前 ${liveGrids}/2），断云周就能守住医院与港口的自主次序。`;
+    default:
+      return `本局未坠入单一极端尾声。对照四路公投：批准托管预计留灯 ${b0.stores} 家（供能 ${b0.service}%），否决协议保留 ${b1.stores} 家，双电网分区共存预计供能 ${b3.service}% · 留灯 ${b3.stores} 家。`;
+  }
+}
+
+export function evaluateFinaleGovernanceReport(
+  c: City,
+  activeEpilogueId: string | null = null,
+): FinaleGovernanceReport {
+  const compass = evaluateSocialCompass(c);
+  const t = tally(c);
+  const r = economy(c);
+  const last = c.log.at(-1);
+  const liveGrids = c.grid.filter((k, i) => k === 3 && !c.off[i]).length;
+  const splitReady = Boolean(t.split);
+
+  // Early-game archetype from the first half of logged weeks
+  let earlyLeaderName = compass.primaryName;
+  let shiftedFromEarly = false;
+  if (c.log.length >= 2) {
+    const halfCount = Math.max(1, Math.floor(c.log.length / 2));
+    const earlySlice = c.log.slice(0, halfCount);
+    const earlyTotals = paths.map((_, i) =>
+      earlySlice.reduce((acc, row) => acc + (row.route?.[i] ?? 0), 0),
+    );
+    let bestIdx = 0;
+    for (let i = 1; i < earlyTotals.length; i++) {
+      if (earlyTotals[i] > earlyTotals[bestIdx]) bestIdx = i;
+    }
+    earlyLeaderName = paths[bestIdx] ?? compass.primaryName;
+    shiftedFromEarly = earlyLeaderName !== compass.primaryName;
+  }
+
+  const trajectoryHeadline = shiftedFromEarly
+    ? `前期「${earlyLeaderName}」→ 终局定格「${compass.primaryName}」`
+    : `全程定格「${compass.primaryName}」（${compass.primaryTag}）${compass.runnerUpName ? ` · 次选「${compass.runnerUpName}」` : ""}`;
+
+  // 5-crisis dilemma stance footprint
+  const sched = schedule(c);
+  const stanceCounts = {
+    structural: 0,
+    welfare: 0,
+    efficiency: 0,
+    pending: 0,
+  };
+  const crises: CrisisFootprintItem[] = CRISIS_SHORT_NAMES.map(
+    (shortName, eventIdx) => {
+      const choice = c.decisions[eventIdx] ?? -1;
+      const meta = CRISIS_DILEMMA_META[eventIdx];
+      let stanceKind: CrisisFootprintItem["stanceKind"] = "pending";
+      let stanceTag = "未触发";
+      let choiceLabel = "尚未抉择";
+      if (choice === 0) {
+        stanceKind = "welfare";
+        stanceTag = "A · 民生兜底";
+        choiceLabel = meta.options[0].label;
+        stanceCounts.welfare++;
+      } else if (choice === 1) {
+        stanceKind = "efficiency";
+        stanceTag = "B · 效率妥协";
+        choiceLabel = meta.options[1].label;
+        stanceCounts.efficiency++;
+      } else if (choice === 2) {
+        stanceKind = "structural";
+        stanceTag = "C · 制度破局";
+        choiceLabel = meta.options[2].label;
+        stanceCounts.structural++;
+      } else {
+        stanceCounts.pending++;
+      }
+      return {
+        eventIdx,
+        week: sched[eventIdx] ?? [4, 8, 11, 14, 17][eventIdx],
+        shortName,
+        choice,
+        choiceLabel,
+        stanceKind,
+        stanceTag,
+      };
+    },
+  );
+
+  // 4 governance law schools summary
+  let totalLawsEnacted = 0;
+  const lawSchools: LawSchoolSummaryItem[] = LAW_SCHOOLS.map((school) => {
+    const activeNames = school.lawIds
+      .filter((id) => Boolean(c.laws[id]))
+      .map((id) => acts[id]?.[0] ?? `法典${id}`);
+    totalLawsEnacted += activeNames.length;
+    return {
+      icon: school.icon,
+      title: school.title,
+      activeCount: activeNames.length,
+      totalCount: school.lawIds.length,
+      activeNames,
+    };
+  });
+
+  // 4 referendum parallel counterfactual next-week mornings
+  const builtBranches = ([0, 1, 2, 3] as const).map(
+    (option): ReferendumBranchPreview => {
+      const proj =
+        c.log.length > 0
+          ? morning({ ...c, final: option })
+          : {
+              stays: option === 0 || option === 3 ? 100 - t.support : 100,
+              service:
+                option === 0
+                  ? 2
+                  : option === 3
+                    ? Math.min(100, 14 * liveGrids)
+                    : 100,
+              stores: r.stores,
+            };
+      const unlocked = option !== 3 || splitReady || c.final === 3;
+      return {
+        option,
+        name: finalOptions[option],
+        chosen: c.final === option,
+        unlocked,
+        stays: proj.stays,
+        service: proj.service,
+        stores: proj.stores,
+        summary: branchMorningSummary(
+          option,
+          proj.stays,
+          proj.service,
+          proj.stores,
+          unlocked,
+        ),
+      };
+    },
+  );
+  const branches: FinaleGovernanceReport["branches"] = [
+    builtBranches[0],
+    builtBranches[1],
+    builtBranches[2],
+    builtBranches[3],
+  ];
+
+  // 1-sentence automation social verdict
+  const lastStores = last?.stores ?? r.stores;
+  const lastRights = last?.rights ?? r.rights;
+  const retiredCount = r.absent.filter(Boolean).length;
+  const shiftDesc =
+    retiredCount > 0
+      ? `${retiredCount} 个港区撤去夜班`
+      : "全城未强撤人工夜班";
+  const socialVerdict = `累计装运 ${t.cargo} 箱，AI 委托止于 L${c.ai}，${shiftDesc}；期末在岗 ${r.jobs}/80 人、老街留灯 ${lastStores} 家、市民自主权 ${lastRights}。`;
+
+  const epilogueCounterfactual = buildEpilogueCounterfactual(
+    activeEpilogueId,
+    branches,
+    splitReady,
+    liveGrids,
+    Boolean(c.laws[8]),
+  );
+
+  return {
+    compass,
+    earlyLeaderName,
+    shiftedFromEarly,
+    trajectoryHeadline,
+    crises,
+    stanceCounts,
+    lawSchools,
+    totalLawsEnacted,
+    branches,
+    splitReady,
+    liveGrids,
+    socialVerdict,
+    epilogueCounterfactual,
+  };
+}
+
+function renderBranchGrid(
+  branches: readonly ReferendumBranchPreview[],
+  chosenBadge = "✓ 本局决议",
+): string {
+  return (
+    `<div class="fa-branch-grid">` +
+    branches
+      .map(
+        (b) =>
+          `<div class="fa-branch${b.chosen ? " chosen" : ""}${!b.unlocked ? " locked" : ""}">` +
+          `<div class="fa-branch-top">` +
+          `<b>${b.name}</b>` +
+          `<span>${b.chosen ? chosenBadge : b.unlocked ? "平行对比" : "未解锁"}</span>` +
+          `</div>` +
+          `<div class="fa-branch-metrics">留岸 ${b.stays}% · 供能 ${b.service}% · 留灯 ${b.stores} 家</div>` +
+          `<p>${b.summary}</p>` +
+          `</div>`,
+      )
+      .join("") +
+    `</div>`
+  );
+}
+
+export function renderFinaleGovernanceAnswerCard(c: City): string {
+  const rep = evaluateFinaleGovernanceReport(c, null);
+  const barsHtml = rep.compass.bars
+    .map(
+      (b) =>
+        `<div class="sc-item${b.active ? " active" : ""}">` +
+        `<div class="sc-item-top"><span>${b.name}</span><b>${b.score.toFixed(1)}</b></div>` +
+        `<div class="sc-track"><i style="width:${b.pct}%"></i></div>` +
+        `</div>`,
+    )
+    .join("");
+  const crisisHtml = rep.crises
+    .map(
+      (cr) =>
+        `<div class="fa-crisis-chip kind-${cr.stanceKind}">` +
+        `<b>W${cr.week} ${cr.shortName}</b>` +
+        `<span>${cr.stanceTag}${cr.choice >= 0 ? ` · ${cr.choiceLabel}` : ""}</span>` +
+        `</div>`,
+    )
+    .join("");
+  const schoolHtml = rep.lawSchools
+    .map(
+      (sc) =>
+        `<div class="fa-school-item${sc.activeCount > 0 ? " active" : ""}">` +
+        `<div class="fa-school-top"><b>${sc.icon} ${sc.title}</b><span>${sc.activeCount}/${sc.totalCount}</span></div>` +
+        `<small>${sc.activeNames.length ? sc.activeNames.join("、") : "未启用该流派法典"}</small>` +
+        `</div>`,
+    )
+    .join("");
+
+  return (
+    `<section class="finale-answer-card" role="region" aria-label="二十周社会演化终局答卷">` +
+    `<div class="fa-head"><b>📜 社会演化终局答卷</b><span>已施政 ${rep.totalLawsEnacted}/10 法典</span></div>` +
+    `<div class="fa-traj">${rep.trajectoryHeadline}</div>` +
+    `<div class="sc-grid">${barsHtml}</div>` +
+    `<p class="fa-verdict">${rep.socialVerdict}</p>` +
+    `<div class="fa-subhead"><b>五次危机两难立场轨迹</b><span>破局 ${rep.stanceCounts.structural} · 兜底 ${rep.stanceCounts.welfare} · 妥协 ${rep.stanceCounts.efficiency}</span></div>` +
+    `<div class="fa-crisis-list">${crisisHtml}</div>` +
+    `<div class="fa-subhead"><b>四大治港法典流派投入</b><span>独立电网 ${rep.liveGrids}/2</span></div>` +
+    `<div class="fa-school-grid">${schoolHtml}</div>` +
+    `<div class="fa-subhead"><b>公投四路平行次周回溯对比</b><span>对比不同终局的次周清晨</span></div>` +
+    renderBranchGrid(rep.branches, "✓ 本局决议") +
+    `</section>`
+  );
+}
+
+export function renderEpilogueRetrospectiveCard(
+  c: City,
+  activeEpilogueId: string | null = null,
+): string {
+  const rep = evaluateFinaleGovernanceReport(c, activeEpilogueId);
+  const verdictTag = `${rep.compass.primaryName} · ${c.final >= 0 ? finalOptions[c.final] : "待表决"}`;
+  return (
+    `<section class="epilogue-retro-card" role="region" aria-label="公投后平行回溯与改写路径">` +
+    `<div class="fa-head"><b>🔄 公投后回溯对比 · 为什么走向这一幕？</b><span>${verdictTag}</span></div>` +
+    `<p class="er-counterfactual">${rep.epilogueCounterfactual}</p>` +
+    renderBranchGrid(rep.branches, "✓ 当前决议") +
+    `<div class="er-footprint">危机破局 ${rep.stanceCounts.structural}/5 · 民生兜底 ${rep.stanceCounts.welfare}/5 · 效率妥协 ${rep.stanceCounts.efficiency}/5 · 施政法典 ${rep.totalLawsEnacted}/10 · 独立电网 ${rep.liveGrids}/2</div>` +
+    `</section>`
+  );
 }

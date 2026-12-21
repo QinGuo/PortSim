@@ -1,5 +1,23 @@
 # 版本记录（CHANGELOG）
 
+## [未发布 / 1.8.0-x1.38] - 2026-12-21
+
+### 终局社会演化答卷卡与公投四路平行回溯对比
+- **扩展纯只读模块 `sociology.ts`**：
+  - **终局社会演化答卷卡（`evaluateFinaleGovernanceReport` / `renderFinaleGovernanceAnswerCard`）**：汇聚全城前期→终局社会形态演化轨迹、六维罗盘、五次危机两难立场轨迹（`制度破局 / 民生兜底 / 效率妥协 / 未触发`）、四大治港法典流派投入、一句话自动化社会总判，以及四项公投决议（`批准托管 / 否决协议 / 延期谈判 / 分区共存`）基于 `morning()` 实算的次周清晨平行对照。
+  - **街头尾声「公投后回溯对比与改写路径」卡（`renderEpilogueRetrospectiveCard`）**：针对全部六篇街头尾声与平稳结局输出专属制度改写路径、四路公投次周对照与一行治港足迹胶囊（旧版 pre-1.8 存档严格省略；零 `<button>` / `<img>` / `<aside>` / `.pairs` / 剧透词，无循环依赖）。
+- **接线与样式（`governor.ts` / `epilogues.ts` / `style.css`）**：
+  - 在 `page === "vote"` 补充 `.sc-inline` 社会演化走向提示，在 `page === "result"`（`mode !== 4`）接入终局答卷卡，在 `renderEpilogueModal` 非旧档分支接入尾声回溯对比卡；`320×640` 竖屏单列自适应零横向溢出。
+  - 零改动经济/计票数学、存档键（`portsim-v1`、`portsim-city-1-*`）、3D 场景与 14 段离线配音。
+
+### 验收与性能
+- `npm test` **`103/103 PASS`**（`0.34 s`，新增演化轨迹切换、危机立场计数、四路 `morning()` 数值一致、6 尾声+平稳结局改写文本区分及最小旧档安全单测）。
+- `npm run build` **PASS**（`dist/index.html` **`3,617,381 B`** / `gzip -9c` **`1,688,781 B`**，Vite gzip **`1,691.26 kB`**，SHA-256 `bcb002ede8eee308e6c5f6d9c645b8282f9ea6f54db5bb61cf7993fdb8366003`；`PortSim-1.8.0.zip` **`1,692,797 B`**，SHA-256 `e52c2f8bf481d66ac6c56038459892eb7b0c2589325eab8cd7f9bb2a4225c046`）。
+- Radeon 780M 实机回归：**`21/21` 全绿**（新增 `finale-retro-x38-check.mjs` + `epilogue-check` / `material-epilogue-check` / `finale-check` 及 17 套既有回归全通过）。
+- 9 机位 SxS 对照（Radeon 780M vs `.sxs/before-x1.29`）：**全部 8 个三维机位 `changed_pct: 0.0`、`mean_delta: 0.0`、`luma_diff: 0.0`**。
+
+---
+
 ## [未发布 / 1.8.0-x1.37] - 2026-12-21
 
 ### 五次主线危机时代两难推演与六周序章时代追问卡
