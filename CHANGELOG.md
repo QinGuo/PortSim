@@ -1,5 +1,23 @@
 # 版本记录（CHANGELOG）
 
+## [未发布 / 1.8.0-x1.26] - 2026-12-21
+
+### 优化与简化（极简首页与零阅读阻力引导）
+- **极简一屏首页（`home.ts` / `tutorial.ts` / `style.css`）**：
+  - 移除重复的 `①②③` 卡片网格、重复的教学条、冗余眉标与介绍段落；将「四城战役 / 云端断供 / 就业转型 / 自由沙盒」折叠进 `<details class="home-more-fold">`（存在进行中存档时自动展开）。
+  - 全新玩家首屏置顶唯一暖金主卡 **`🎓 开始游戏 · 临湾港的六天`**（`data-home-mode="-1" data-home-tutorial="1"`），桌面端玻璃面板收窄至 `404px`（多释放 `64px` 实时海港），`1280×800` 首屏零滚动条完整呈现。
+  - 语音重绘期间保留 `.home-more-fold` 展开状态；底部工具按钮弱化为轻盈线框幽灵态。
+- **一句话动作引导与局内降噪（`tutorial.ts` / `main.ts` / `governor.ts`）**：
+  - 将六天序章 `1/5–5/5` 与二十日标准局 `1/4–4/4` 引导精简为 `👉` 单呼吸可执行指令；标准局 `intro` 压缩为 2 条底线并将主按钮前置为 **`开始第 1 天 ›`**。
+  - 六天序章在引导显示且未选中地块时去掉重复标题与说明段落，手机画布高度显著提升（`390×844`：`391 → 440 px` **`+49 px`**；`320×640`：`200 → 256 px` **`+56 px`**）；标准局第 1–2 天引导期启用 `data-calm-hud="1"` 温和柔化次要工具栏（`opacity: 0.56`，悬停/聚焦恢复 `1.0`）。
+
+### 验收与性能
+- `npm test` **92/92 PASS**（`0.31 s`）；`npm run build` **PASS**（`dist/index.html` **`2,946,747 B`**，较上版 **`-67 B`**；gzip **`1,235,072 B`**，**`-725 B`**；`PortSim-1.8.0.zip` **`1,235,213 B`**，SHA-256 `9062e7fb63675732bd82a9bf4a6c551ce6d324daac0415f4d8a86e46c10ba003`）。
+- Radeon 780M 实机回归：`tutorial-check` / `home-check` / `bubbles-check` / `placement-check` / `theatre-check` / `standard` / `smoke` / `shutdown-check` / `forensic-voice-check` / `foundry-treaty-check` / `finale-check` / `districts` **12/12 全绿**。
+- 9 机位 SxS 对照：**全部 8 个三维机位 `changed_pct: 0.0`、`luma_diff: 0.0`**（仅 `ui-portrait` `39.11%` 体现极简首页升级）。
+
+---
+
 ## [1.0.0-rc2 / 1.8.0-x1.25] - 2026-12-20
 
 ### 发布候选冻结与外部试玩包升级（零源码改动、零重新构建）

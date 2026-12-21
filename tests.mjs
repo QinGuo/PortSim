@@ -1876,15 +1876,31 @@ import {
   tutorialHref,
 } from "./tutorial.ts";
 
+import { renderHomeScreen } from "./home.ts";
+
 test("首页世界观速览与新手带教入口不碰撞 data-home-mode，tutorialHref 保留调试参数", () => {
   const brief = renderHomeBriefing("?shop=fail", "/dist/index.html");
   assert.match(brief, /你的身份 · 临湾市执政官/);
   assert.match(brief, /data-home-act="guide"/);
   assert.match(brief, /data-home-act="storyVoice"/);
-  assert.match(brief, /data-home-tutorial="1"/);
   assert.match(brief, /留住至少 3 家亮灯的早餐铺/);
   assert.doesNotMatch(brief, /class="home-brief-copy"/);
   assert.doesNotMatch(brief, /data-home-mode=/);
+  assert.doesNotMatch(brief, /class="home-steps"/);
+  assert.doesNotMatch(brief, /class="home-tutorial-cta"/);
+
+  // Deduplicated single beginner-first Home Screen with folded advanced modes
+  const homeHtml = renderHomeScreen(makeMemoryStorage());
+  assert.equal((homeHtml.match(/data-home-mode="-1"/g) ?? []).length, 1);
+  assert.equal((homeHtml.match(/data-home-tutorial="1"/g) ?? []).length, 1);
+  assert.equal((homeHtml.match(/data-home-mode="0"/g) ?? []).length, 1);
+  assert.match(homeHtml, /class="home-more-fold"/);
+  assert.doesNotMatch(homeHtml, /class="home-more-fold" open/);
+  assert.ok(
+    homeHtml.indexOf('data-home-mode="-1"') < homeHtml.indexOf('data-home-mode="0"'),
+    "Fresh player Home Screen should put 临湾港的六天 before 二十日标准局",
+  );
+
   const briefPlaying = renderHomeBriefing("?shop=fail", "/dist/index.html", WELCOME_VOICE_ID, 0.5);
   assert.match(briefPlaying, /data-oral-sub/);
   assert.match(briefPlaying, /data-oral-bar/);

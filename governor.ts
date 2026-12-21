@@ -330,6 +330,16 @@ export function governor(
     )
       get("main").dataset.coachTile = String(coach.tile);
     else delete get("main").dataset.coachTile;
+    if (
+      coach &&
+      c.day <= 2 &&
+      !cases &&
+      !protests.length &&
+      !blocked &&
+      buildLens < 0
+    )
+      get("main").dataset.calmHud = "1";
+    else delete get("main").dataset.calmHud;
     const cCls = (id: string, base = "") =>
       coach?.targetId === id ? (base ? base + " coach-pulse" : "coach-pulse") : base;
     get("footer").innerHTML =
@@ -351,7 +361,7 @@ export function governor(
         button("layers", layers[layer], cCls("layers", "switch")) +
           button("ledger", `收支 ${signed(r.budget)}　›`, "link"),
       ) +
-      '<div class="wards">' +
+      '<div class="wards gov-tools">' +
       (mode === 0
         ? button(
             "weather",
@@ -594,12 +604,12 @@ export function governor(
             `<p>每天可建设一次。四个港区共享资金、电力和算力，各自计算邻接。调度里可以分配算力或委托 AI。点击上方模式名切换存档。</p>`
           : "") +
         (mode === 0 ? renderIntroLegacySection(c, loadArchivedLegacy()) : "") +
-        button("worldGuide", "📖 查看详细规则与四大指标图解") +
         button(
           "close",
-          mode === 0 ? "接任执政官 · 开始第 1 天" : "接任执政官",
+          mode === 0 ? "开始第 1 天 ›" : "接任执政官",
           "primary",
-        );
+        ) +
+        button("worldGuide", "📖 查看规则与指标图解");
       back = false;
     }
     if (page === "worldGuide")

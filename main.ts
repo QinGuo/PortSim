@@ -118,6 +118,8 @@ function render() {
     el("main").classList.add("home");
     const homeEl = el("#homeScreen");
     const homeScroll = homeEl.scrollTop;
+    const moreOpen =
+      !!homeEl.querySelector<HTMLDetailsElement>(".home-more-fold")?.open;
     homeEl.hidden = false;
     el("header").innerHTML = renderHomeHeader(mute);
     homeEl.innerHTML = renderHomeScreen(
@@ -125,6 +127,10 @@ function render() {
       sound.activeVoiceId(),
       sound.voiceProgress(),
     );
+    if (moreOpen)
+      homeEl
+        .querySelector<HTMLDetailsElement>(".home-more-fold")
+        ?.setAttribute("open", "");
     homeEl.scrollTop = homeScroll;
     const html =
       menu === "modes"
@@ -258,8 +264,12 @@ function render() {
   else delete el("main").dataset.coachTile;
   const cCls = (id: string, base = "") =>
     coach?.targetId === id ? (base ? base + " coach-pulse" : "coach-pulse") : base;
+  const footerHead =
+    coach && sel < 0 && !used
+      ? `<div class="row compact-head"><span class="compact-title">选择要建的设施</span>${btn("manage", bad ? "⚠ 处理超载" : "运行调度 ›", cCls("manage", "link"))}</div>`
+      : `<div class="row"><h2>${first ? "港务委托" : used ? "今日建设完成" : sel >= 0 ? names[kind] : "建设计划"}</h2>${btn("manage", bad ? "⚠ 处理超载" : "运行调度 ›", cCls("manage", "link"))}</div><p>${note}</p>`;
   el("footer").innerHTML =
-    `${coach ? renderCoachCard(coach, "id", sound.activeVoiceId(), sound.voiceProgress()) : ""}<div class="row"><h2>${first ? "港务委托" : used ? "今日建设完成" : sel >= 0 ? names[kind] : "建设计划"}</h2>${btn("manage", bad ? "⚠ 处理超载" : "运行调度 ›", cCls("manage", "link"))}</div><p>${note}</p><div class="cards">${names.map((n, k) => btn("k" + k, n + "<em>" + (s.sites[k] >= 0 ? "已建成" : "● " + cost(k, sel)) + "</em>", cCls("k" + k, kind === k ? "selected" : ""), used || s.sites[k] >= 0)).join("")}</div><div class="actions">${used ? btn("undo", "撤销") : sel >= 0 ? btn("cancel", "取消") : first ? btn("suggest", "试选港边", cCls("suggest")) : btn("log", "日报")}${sel >= 0 && !used ? btn("build", "确认建设 · " + cost(kind, sel), cCls("build", "primary"), !preview) : btn("next", bad ? "调度供给" : "结束今天　+" + r.cargo + " 批", cCls("next", "primary"))}</div>`;
+    `${coach ? renderCoachCard(coach, "id", sound.activeVoiceId(), sound.voiceProgress()) : ""}${footerHead}<div class="cards">${names.map((n, k) => btn("k" + k, n + "<em>" + (s.sites[k] >= 0 ? "已建成" : "● " + cost(k, sel)) + "</em>", cCls("k" + k, kind === k ? "selected" : ""), used || s.sites[k] >= 0)).join("")}</div><div class="actions">${used ? btn("undo", "撤销") : sel >= 0 ? btn("cancel", "取消") : first ? btn("suggest", "试选港边", cCls("suggest")) : btn("log", "日报")}${sel >= 0 && !used ? btn("build", "确认建设 · " + cost(kind, sel), cCls("build", "primary"), !preview) : btn("next", bad ? "调度供给" : "结束今天　+" + r.cargo + " 批", cCls("next", "primary"))}</div>`;
   if (done && menu !== "modes" && menu !== "card") menu = "result";
   else if (s.day === 3 && s.tech < 0) menu = "tech";
   let html = "";

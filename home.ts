@@ -1,4 +1,4 @@
-import { renderHomeBriefing } from "./tutorial.ts";
+import { renderHomeBriefing, tutorialHref } from "./tutorial.ts";
 
 export interface VoyageInfo {
   mode: number;
@@ -22,16 +22,16 @@ const BASE_META: Omit<VoyageInfo, "badge" | "hasSave" | "active">[] = [
   {
     mode: -1,
     name: "临湾港的六天",
-    tag: "新手首推 · 五分钟序章",
+    tag: "新手推荐 · 5 分钟",
     scale: "单港区 12 格",
-    summary: "带交互教学引导：在 12 格海湾学会选址邻接、热浪调度与无人码头取舍",
+    summary: "12 格海湾手把手引导，零门槛学会选址与取舍",
   },
   {
     mode: 0,
     name: "二十日标准局",
     tag: "完整主线 · 20 天",
     scale: "四港区 48 格",
-    summary: "出任临湾市执政官：四港区建设、法典、灾害预警、三户命运与《摇篮协议》公投",
+    summary: "四港区建设、三户命运与第 20 天《摇篮协议》公投",
   },
   {
     mode: 1,
@@ -220,7 +220,7 @@ export function renderHomeHeader(muted: boolean): string {
     `<circle cx="23" cy="20" r="17" fill="#ffb447"/>` +
     `<path d="M2 25h42M6 32h34M13 39h20" stroke="#19647a" stroke-width="4" stroke-linecap="round"/>` +
     `</svg>` +
-    `<div class="homeBrand"><h1>潮汐：临湾港</h1><small>PORTSIM · 城市策略与社会模拟</small></div>` +
+    `<div class="homeBrand"><h1>潮汐：临湾港</h1><small>近未来海港建设与社会模拟</small></div>` +
     `<div class="home-header-actions">` +
     `<button type="button" data-id="modes" class="switch">航程目录 ﹀</button>` +
     `<button type="button" data-id="sound" aria-label="${muted ? "开启音效" : "关闭音效"}">${muted ? "静音" : "音效"}</button>` +
@@ -248,13 +248,26 @@ export function renderHomeScreen(
       `</a>`
     : "";
 
-  const featuredCard = (v: VoyageInfo, cls: string) =>
-    `<a class="home-card ${cls}" data-home-mode="${v.mode}" href="${modeHref(v.mode)}">` +
-    `<div class="home-card-top"><span class="home-tag">${v.tag}</span><span class="home-badge${v.active ? " live" : ""}">${v.badge}</span></div>` +
-    `<h3>${v.name}</h3>` +
-    `<p>${v.summary}</p>` +
-    `<div class="home-card-foot"><span>${v.scale}</span><b>出发 ›</b></div>` +
-    `</a>`;
+  const featuredCard = (
+    v: VoyageInfo,
+    cls: string,
+    isPrimaryStart = false,
+  ) => {
+    const isProl = v.mode === -1;
+    const href = isProl && !v.hasSave ? tutorialHref(-1) : modeHref(v.mode);
+    const title = isPrimaryStart
+      ? `🎓 开始游戏 · ${v.name}`
+      : v.name;
+    const cta = isPrimaryStart ? "开始 ›" : "出发 ›";
+    return (
+      `<a class="home-card ${cls}${isPrimaryStart ? " primary-start" : ""}" data-home-mode="${v.mode}"${isProl ? ' data-home-tutorial="1"' : ""} href="${href}">` +
+      `<div class="home-card-top"><span class="home-tag">${v.tag}</span><span class="home-badge${v.active ? " live" : ""}">${v.badge}</span></div>` +
+      `<h3>${title}</h3>` +
+      `<p>${v.summary}</p>` +
+      `<div class="home-card-foot"><span>${v.scale}</span><b>${cta}</b></div>` +
+      `</a>`
+    );
+  };
 
   const moreCard = (v: VoyageInfo) =>
     `<a class="home-mini-card" data-home-mode="${v.mode}" href="${modeHref(v.mode)}">` +
@@ -263,28 +276,31 @@ export function renderHomeScreen(
     `<small class="home-badge${v.active ? " live" : ""}">${v.badge}</small>` +
     `</a>`;
 
+  const moreOpen = more.some((v) => v.active);
+
   return (
     `<div class="home-hub">` +
     `<div class="home-hero">` +
-    `<small class="home-eyebrow">PORTSIM　·　实时微缩海港</small>` +
     `<h2>把城市交给机器之前，先去街上看一眼</h2>` +
-    `<p>各航程独立存档，右侧实时海港可随时拖动与巡礼。</p>` +
     `</div>` +
     renderHomeBriefing(undefined, undefined, activeVoiceId, voiceProgress) +
     `<div class="home-cta">` +
     continueHtml +
     `<div class="home-featured">` +
-    featuredCard(std, "featured-main") +
-    featuredCard(prol, "featured-prologue") +
+    (!continueVoyage
+      ? featuredCard(prol, "featured-prologue", !prol.hasSave) +
+        featuredCard(std, "featured-main")
+      : featuredCard(std, "featured-main") +
+        featuredCard(prol, "featured-prologue")) +
     `</div>` +
     `</div>` +
-    `<div class="home-more">` +
-    `<small class="home-section-label">更多航程与挑战</small>` +
+    `<details class="home-more-fold"${moreOpen ? " open" : ""}>` +
+    `<summary class="home-more-summary"><span>更多模式（四城战役 · 专题挑战 · 自由沙盒）</span><small>展开 ▾</small></summary>` +
     `<div class="home-more-grid">${more.map(moreCard).join("")}</div>` +
-    `</div>` +
+    `</details>` +
     `<div class="home-tools">` +
     `<button type="button" data-home-act="tour">海湾巡礼漫游</button>` +
-    `<button type="button" data-home-act="light">昼夜与四档画质</button>` +
+    `<button type="button" data-home-act="light">昼夜与画质</button>` +
     `</div>` +
     `</div>`
   );
