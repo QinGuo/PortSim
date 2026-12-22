@@ -1927,15 +1927,14 @@ test("首页极简主菜单隐藏航程目录与口述条，点击新游戏后�
   assert.match(prolIntro, /阿棠/);
   assert.match(prolIntro, /无人码头/);
   assert.match(prolIntro, /临湾港市长/);
-  assert.match(prolIntro, /data-id="playWelcome"/);
-  assert.match(prolIntro, /data-oral-sub/);
+  assert.doesNotMatch(prolIntro, /playWelcome|oral-story-card|oral-transcript/);
   assert.match(prolIntro, /class="intro-mandate"/);
   assert.match(prolIntro, /82 箱/);
 
   const stdIntroLead = renderStandardIntroBriefing();
   assert.match(stdIntroLead, /class="intro-story"/);
   assert.match(stdIntroLead, /临湾港市长/);
-  assert.match(stdIntroLead, /data-cmd="playWelcome"/);
+  assert.doesNotMatch(stdIntroLead, /playWelcome|oral-story-card|oral-transcript/);
   assert.equal(
     newGameHref(-1, "?shop=fail", "/dist/index.html"),
     "?shop=fail&mode=-1&guide=1&intro=1",
@@ -2040,13 +2039,12 @@ test("二十日标准局市长引导与跳过偏好完全独立于游戏存档",
   assert.equal(s1?.badge, "市长引导 1/4");
   assert.equal(s1?.tile, 6);
   const card = renderCoachCard(s1, "cmd");
-  assert.match(card, /data-cmd="coachStory"/);
-  assert.doesNotMatch(card, /data-cmd="playWelcome"/);
+  assert.doesNotMatch(card, /coachStory|playWelcome|data-oral-sub/);
   assert.match(card, /data-cmd="worldGuide"/);
   assert.match(card, /data-cmd="skipTutorial"/);
   const cardIdPlaying = renderCoachCard(s1, "id", WELCOME_VOICE_ID, 0.9);
-  assert.match(cardIdPlaying, /data-id="coachStory"/);
-  assert.match(cardIdPlaying, /data-oral-sub/);
+  assert.doesNotMatch(cardIdPlaying, /coachStory|playWelcome|data-oral-sub/);
+  assert.match(cardIdPlaying, /data-id="worldGuide"/);
 
   c1.used = 6;
   const s2 = computeStandardCoachStep(c1, 0, -1, false, false);
@@ -2115,16 +2113,12 @@ test("百炼 cosyvoice-v3-flash 背景口述导语体积可控、字幕分句准
   assert.match(renderWelcomeVoiceButton("cmd", WELCOME_VOICE_ID), /data-cmd="playWelcome"/);
   assert.match(renderWelcomeVoiceButton("cmd", WELCOME_VOICE_ID), /⏹ 停止背景口述/);
   const homeGuide = renderWorldGuideModal("home");
-  assert.match(homeGuide, /data-id="playWelcome"/);
+  assert.doesNotMatch(homeGuide, /playWelcome|oral-story-card|oral-transcript/);
   assert.match(homeGuide, /class="guide-tldr"/);
-  assert.match(homeGuide, /<details class="oral-transcript">/);
   const stdGuide = renderWorldGuideModal("standard", undefined, WELCOME_VOICE_ID, 0.5);
-  assert.match(stdGuide, /data-cmd="playWelcome"/);
-  assert.match(stdGuide, /data-oral-sub/);
+  assert.doesNotMatch(stdGuide, /playWelcome|oral-story-card|oral-transcript/);
   const stdIntro = renderStandardIntroBriefing(WELCOME_VOICE_ID, 0.9);
-  assert.match(stdIntro, /data-cmd="playWelcome"/);
-  assert.match(stdIntro, /<details class="oral-transcript">/);
-  assert.match(stdIntro, /data-oral-sub/);
+  assert.doesNotMatch(stdIntro, /playWelcome|oral-story-card|oral-transcript/);
   assert.doesNotMatch(stdIntro, /class="intro-lore"/);
 });
 
@@ -2681,7 +2675,7 @@ test("x1.30 序章直通主线晋升简报区分两条路线且独立于游戏�
   assert.match(nightBrief, /有人夜班烟火线/);
   assert.match(nightBrief, /86 箱/);
   assert.match(nightBrief, /没撤掉夜班/);
-  assert.match(nightBrief, /data-cmd="playWelcome"/);
+  assert.doesNotMatch(nightBrief, /playWelcome|oral-story-card/);
 
   const unmannedBrief = renderStandardPromotionBriefing({
     won: true,
@@ -2948,12 +2942,12 @@ test("x1.34 两段幕间旁白与科技/法典利弊分析契约完整", () => {
   assert.doesNotMatch(renderActOverviewModal(c6, -1), /playAct0/);
   assert.doesNotMatch(renderActOverviewModal(c6, -1), /playAct1/);
   const c7 = { ...c6, day: 7 };
-  assert.match(renderActTransitionFrontispiece(c7, -1), /playAct0/);
-  assert.match(renderActTransitionFrontispiece(c7, 106), /⏹ 停止第二幕幕间旁白/);
+  assert.doesNotMatch(renderActTransitionFrontispiece(c7, -1), /playAct0|playAct1|act-voice-row/);
+  assert.doesNotMatch(renderActTransitionFrontispiece(c7, 106), /playAct0|playAct1|act-voice-row/);
   assert.match(renderActOverviewModal(c7, -1), /playAct0/);
   assert.doesNotMatch(renderActOverviewModal(c7, -1), /playAct1/);
   const c14 = { ...c6, day: 14 };
-  assert.match(renderActTransitionFrontispiece(c14, -1), /playAct1/);
+  assert.doesNotMatch(renderActTransitionFrontispiece(c14, -1), /playAct0|playAct1|act-voice-row/);
   assert.match(renderActOverviewModal(c14, -1), /playAct0/);
   assert.match(renderActOverviewModal(c14, -1), /playAct1/);
 

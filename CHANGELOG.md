@@ -1,5 +1,26 @@
 # 版本记录（CHANGELOG）
 
+## [未发布 / 1.8.0-x1.41] - 2026-12-22
+
+### 精简冗余 UI 与直接自动口述
+- **开场背景与幕间旁白改为直接自动口述（`audio.ts` / `main.ts` / `governor.ts`）**：
+  - `audio.ts` 新增零 UI 根属性 `document.documentElement.dataset.activeVoice` 状态同步及冷启动一次性手势兜底（仅在浏览器拦截自动播放且未静音、非点击按钮/链接/`Escape` 时补播）。
+  - 进入序章或主线 `intro` 背景简报（含新游戏直跳、重开与暂停菜单重看）直接自动播放林岚开场口述（`WELCOME_VOICE_ID = 100`）；关闭弹窗、点击链接或静音立即中断。
+- **移除冗余手动语音卡片、文字稿折叠条与重复入口（`tutorial.ts` / `narrative.ts` / `main.ts` / `governor.ts`）**：
+  - 从序章/主线开场简报、晋升简报和 `玩法指南` 移除 `.oral-story-card`（`听林岚口述故事背景` 按钮 + 折叠文字稿）；保留 `玩法指南` 内的三户自述试听按钮。
+  - 从教学引导卡 `.tutorial-coach` 移除 `🔊 听背景`（`coachStory`）按钮及字幕条，精简为 `[？指南]` 与 `[收起 ×]`。
+  - 从第 7/14 周幕间扉页 `.act-chapter-card` 移除 `.act-voice-row` 播放按钮栏（继续自动播报，`三幕纪事` 总览弹窗仍保留回听入口）。
+  - 移除序章与主线 `intro` 简报底部重复的 `📖 查看规则与指标图解` 按钮，仅保留唯一主 CTA（`开始第 1 周 ›` / `出任市长`）；暂停菜单将 `worldGuide` 文案改为 `🧭 玩法与指标指南`，与 `📖 重看故事背景` 明确区分。
+  - 清理无用的 `.oral-transcript` 展开态恢复与 `syncOralStoryDom` 引用。
+- **更新测试契约（`tests.mjs` / `tutorial-check.mjs` / `coach-act-voice-x34-check.mjs`）**：断言精简后的简报、引导卡与幕间扉页不再包含冗余语音/文字稿按钮，同时验证进入 `intro` 与第 7/14 周幕间扉页直接自动播报（`100` / `106` / `107`）且关闭/静音即时停播。
+
+### 验收与性能
+- `npm test` **`105/105 PASS`**（`0.34 s`）。
+- `npm run build` **PASS**（`dist/index.html` **`3,621,466 B`**，Vite gzip **`1,691.18 kB`**，SHA-256 `aa06b2f20677a2d79ccc1e1375662d2fbe33a1a573f5102db69946da6123cecb`；`PortSim-1.8.0.zip` SHA-256 `3fab91c423e01e246ca7d35176ca3d10fb3eaa967bdf231f28e0b0e0342b0be9`）。
+- Radeon 780M GPU 回归：`tutorial-check` / `coach-act-voice-x34-check` / `polish-x30-check` / `home-check` / `social-compass-x36-check` / `crisis-prologue-theme-x37-check` / `finale-retro-x38-check` 全绿；HTTP `:18826` 实机点击 `▶ 新游戏` 与 `二十周标准局` 均确认 `dataset.activeVoice === "100"` 自动起播、`playWelcome`/`worldGuide`/`.oral-transcript`/`coachStory` 为 `0`、点击 `开始第 1 周 ›` 立即停播；9 机位 SxS（vs `.sxs/before`）**全部 9 机位 `changed_pct: 0.0`、`mean_delta: 0.0`、`luma_diff: 0.0`**。
+
+---
+
 ## [未发布 / 1.8.0-x1.40] - 2026-12-22
 
 ### 全流程试玩 UI 与玩法清晰度打磨

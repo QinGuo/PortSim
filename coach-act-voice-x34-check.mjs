@@ -248,7 +248,7 @@ async function run() {
     await p.locator('[data-coach-act="ok"]').last().click();
     console.log("[Standard Week 3 .kind-tech + Zero-Pin-Overlap + Undo] PASS:", JSON.stringify(stdTechClear));
 
-    // D. Week 7 Act II Frontispiece + Auto-play + Toggle + Close Cutoff
+    // D. Week 7 Act II Frontispiece + Direct Auto-Play (no redundant button) + Close Cutoff
     const city6 = makeCityAtDay(6);
     await p.evaluate((c) => {
       localStorage.setItem(
@@ -261,29 +261,21 @@ async function run() {
     await p.locator('[data-cmd="next"]').last().click();
     await p.locator("dialog .act-chapter-card").waitFor({ state: "visible" });
     await settle(p, 250);
-    const act2Chip = p.locator('dialog [data-cmd="playAct0"]');
-    await act2Chip.waitFor({ state: "visible" });
-    const act2Initial = await act2Chip.innerText();
-    assert.match(act2Initial, /⏹ 停止第二幕幕间旁白/, `Expected autoplay active state, got: ${act2Initial}`);
+    assert.equal(await p.locator('dialog .act-chapter-card [data-cmd^="playAct"]').count(), 0);
+    assert.equal(await p.evaluate(() => document.documentElement.dataset.activeVoice), "106");
     await p.screenshot({ path: path.join(OUT, "3-desk-week7-act2.png") });
-    // Toggle off & back on
-    await act2Chip.click();
-    await settle(p, 100);
-    assert.match(await act2Chip.innerText(), /▶ 听第二幕幕间旁白/);
-    await act2Chip.click();
-    await settle(p, 100);
-    assert.match(await act2Chip.innerText(), /⏹ 停止第二幕幕间旁白/);
     // Close report -> cuts off voice & verify Act Overview has Act II only
     await p.locator('dialog [data-cmd="close"]').click();
     await settle(p, 120);
+    assert.equal(await p.evaluate(() => document.documentElement.dataset.activeVoice), undefined);
     await p.locator("#goal .goal-act-chip").click();
     await p.locator("dialog .act-overview").waitFor({ state: "visible" });
     assert.equal(await p.locator('dialog [data-cmd="playAct0"]').count(), 1);
     assert.equal(await p.locator('dialog [data-cmd="playAct1"]').count(), 0);
     assert.match(await p.locator('dialog [data-cmd="playAct0"]').innerText(), /▶ 听第二幕幕间旁白/);
-    console.log("[Week 7 Act II Auto-Play + Toggle + Close Cutoff + Overview] PASS");
+    console.log("[Week 7 Act II Auto-Play + Decluttered Frontispiece + Close Cutoff + Overview] PASS");
 
-    // E. Week 14 Act III Frontispiece + Auto-play + Overview unlocks both
+    // E. Week 14 Act III Frontispiece + Direct Auto-Play (no redundant button) + Overview unlocks both
     const city13 = makeCityAtDay(13);
     await p.evaluate((c) => {
       localStorage.setItem(
@@ -296,16 +288,17 @@ async function run() {
     await p.locator('[data-cmd="next"]').last().click();
     await p.locator("dialog .act-chapter-card").waitFor({ state: "visible" });
     await settle(p, 250);
-    const act3Chip = p.locator('dialog [data-cmd="playAct1"]');
-    await act3Chip.waitFor({ state: "visible" });
-    assert.match(await act3Chip.innerText(), /⏹ 停止第三幕终局旁白/);
+    assert.equal(await p.locator('dialog .act-chapter-card [data-cmd^="playAct"]').count(), 0);
+    assert.equal(await p.evaluate(() => document.documentElement.dataset.activeVoice), "107");
     await p.screenshot({ path: path.join(OUT, "4-desk-week14-act3.png") });
     await p.locator('dialog [data-cmd="close"]').click();
+    await settle(p, 120);
+    assert.equal(await p.evaluate(() => document.documentElement.dataset.activeVoice), undefined);
     await p.locator("#goal .goal-act-chip").click();
     await p.locator("dialog .act-overview").waitFor({ state: "visible" });
     assert.equal(await p.locator('dialog [data-cmd="playAct0"]').count(), 1);
     assert.equal(await p.locator('dialog [data-cmd="playAct1"]').count(), 1);
-    console.log("[Week 14 Act III Auto-Play + Both Overview Buttons] PASS");
+    console.log("[Week 14 Act III Auto-Play + Decluttered Frontispiece + Both Overview Buttons] PASS");
     await ctx.close();
 
     // 2. Mobile 320x640 check for .kind-tech

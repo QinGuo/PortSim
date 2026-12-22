@@ -187,26 +187,12 @@ async function main() {
       assert.ok(s.dur >= 5.0 && s.peak > 0.15, `Audio QA failed: ${JSON.stringify(s)}`);
     }
 
-    // Check zero wrapped headings at 1280x800 & transcript folded by default
+    // Check zero wrapped headings at 1280x800 & no redundant manual welcome/transcript chrome
     const deskHeadings = await checkGuideHeadingsSingleLine(p, "1280x800 guide");
-    assert.equal(await p.locator(".oral-transcript").evaluate((el) => el.open), false);
-    // Screenshot Panel 2 showing the idle 🔊 听林岚口述故事背景 button at scrollTop=0
+    assert.equal(await p.locator(".oral-transcript").count(), 0);
+    assert.equal(await p.locator('[data-id="playWelcome"]').count(), 0);
     await p.screenshot({ path: path.join(OUT, "p2-world-guide.png") });
     await p.screenshot({ path: path.join(OUT, "g1-desk-top.png") });
-
-    // Verify play -> live subtitle -> transcript open-state preserved -> toggle active -> close cutoff
-    await p.locator(".oral-transcript summary").click();
-    await settleFrames(p, 80);
-    assert.equal(await p.locator(".oral-transcript").evaluate((el) => el.open), true);
-    await p.locator('[data-id="playWelcome"]').click();
-    await settleFrames(p, 160);
-    assert.match(await p.locator('[data-id="playWelcome"]').innerText(), /⏹ 停止背景口述/);
-    assert.ok(await p.locator('[data-id="playWelcome"].dark').count());
-    assert.match(await p.locator("dialog [data-oral-sub]").innerText(), /清晨五点半/);
-    assert.equal(await p.locator(".oral-transcript").evaluate((el) => el.open), true);
-    await p.locator('[data-id="playWelcome"]').click();
-    await settleFrames(p, 120);
-    assert.match(await p.locator('[data-id="playWelcome"]').innerText(), /🔊 听林岚口述故事背景/);
 
     // Expand 6-voyage table & verify 3 household voice auditions preserve open state + mutual exclusion
     await p.locator(".guide-modes-summary").click();
@@ -234,9 +220,9 @@ async function main() {
     await p.locator('[data-home-act="guide"]').click();
     await p.locator("dialog[open]").waitFor({ state: "visible" });
     await settleFrames(p, 120);
-    assert.match(await p.locator('[data-id="playWelcome"]').innerText(), /🔊 听林岚口述故事背景/);
+    assert.equal(await p.locator('[data-id="playWelcome"]').count(), 0);
     assert.match(await p.locator('[data-id="playCast2"]').innerText(), /▶ 听林岚自述/);
-    console.log(`[World Guide Modal + 4 Voices + Modes] PASS: ${guideImg.length} images, ${deskHeadings} 1-line headings, scrollTop=0, audio=${JSON.stringify(audioStats)}`);
+    console.log(`[World Guide Modal + 3 Cast Voices + Modes] PASS: ${guideImg.length} images, ${deskHeadings} 1-line headings, scrollTop=0, audio=${JSON.stringify(audioStats)}`);
 
     // Close guide modal, click ▶ 新游戏 on Home Screen, and verify Story Background Intro modal
     await p.locator('[data-id="close"]').click();
@@ -254,10 +240,8 @@ async function main() {
       return img ? { complete: img.complete, w: img.naturalWidth, h: img.naturalHeight } : null;
     });
     assert.deepEqual(prolBannerInfo, { complete: true, w: 960, h: 600 }, `Unexpected intro hero banner: ${JSON.stringify(prolBannerInfo)}`);
-    await p.locator('[data-id="playWelcome"]').click();
-    await settleFrames(p, 140);
-    assert.match(await p.locator('[data-id="playWelcome"]').innerText(), /⏹ 停止背景口述/);
-    assert.match(await p.locator("dialog [data-oral-sub]").innerText(), /清晨五点半/);
+    assert.equal(await p.locator('[data-id="playWelcome"]').count(), 0);
+    assert.equal(await p.locator('dialog [data-id="worldGuide"]').count(), 0);
     await p.screenshot({ path: path.join(OUT, "p2-world-guide.png") });
     await p.locator('[data-id="close"]').click();
     await p.locator(".tutorial-coach").waitFor({ state: "visible" });
@@ -265,15 +249,17 @@ async function main() {
     assert.equal(await p.locator("main").getAttribute("data-coach-tile"), "6");
     assert.match(await p.locator(".tutorial-coach").innerText(), /新手引导 1\/5/);
     assert.ok(await p.locator('[data-id="suggest"].coach-pulse').count());
-    // Toggle oral story inside coach card + live subtitle
-    await p.locator('[data-id="coachStory"]').click();
-    await settleFrames(p, 140);
-    assert.match(await p.locator('[data-id="coachStory"]').innerText(), /⏹ 停止/);
-    assert.match(await p.locator(".coach-oral-sub").innerText(), /清晨五点半/);
+    assert.equal(await p.locator('[data-id="coachStory"]').count(), 0);
     await p.screenshot({ path: path.join(OUT, "p3-prologue-coach.png") });
-    await p.locator('[data-id="coachStory"]').click();
-    await settleFrames(p, 100);
-    assert.match(await p.locator('[data-id="coachStory"]').innerText(), /🔊 听背景/);
+
+    // Re-open Prologue intro via pause menu -> direct auto-narration activates, close cuts off
+    await p.locator('[data-id="pause"]').click();
+    await p.locator('dialog [data-id="intro"]').click();
+    await settleFrames(p, 220);
+    assert.equal(await p.evaluate(() => document.documentElement.dataset.activeVoice), "100");
+    await p.locator('[data-id="close"]').click();
+    await settleFrames(p, 120);
+    assert.equal(await p.evaluate(() => document.documentElement.dataset.activeVoice), undefined);
 
     // Step 1 -> Step 2 (preview lot 6)
     await p.locator('[data-id="suggest"]').click();
@@ -317,34 +303,26 @@ async function main() {
     assert.match(introText, /出任临湾市市长 · 主线简报/);
     assert.match(introText, /二十周委托/);
     assert.match(introText, /《摇篮协议》/);
-    // Verify Standard Game intro welcome voice play -> close cutoff -> mute cutoff
-    await p.locator('[data-cmd="playWelcome"]').click();
-    await settleFrames(p, 120);
-    assert.match(await p.locator('[data-cmd="playWelcome"]').innerText(), /⏹ 停止背景口述/);
-    assert.match(await p.locator("dialog [data-oral-sub]").innerText(), /清晨五点半/);
+    // Verify Standard Game intro has zero manual welcome/guide buttons; re-open via pause auto-plays & mute blocks
+    assert.equal(await p.locator('[data-cmd="playWelcome"]').count(), 0);
+    assert.equal(await p.locator('dialog [data-cmd="worldGuide"]').count(), 0);
     await p.locator('[data-cmd="close"]').last().click();
     await p.locator(".tutorial-coach").waitFor({ state: "visible" });
     await settleFrames(p, 200);
     await p.locator('[data-cmd="pause"]').click();
     await p.locator('[data-cmd="intro"]').click();
+    await settleFrames(p, 180);
+    assert.equal(await p.locator('[data-cmd="playWelcome"]').count(), 0);
+    assert.equal(await p.evaluate(() => document.documentElement.dataset.activeVoice), "100");
+    await p.locator('[data-cmd="close"]').last().click();
     await settleFrames(p, 120);
-    assert.match(await p.locator('[data-cmd="playWelcome"]').innerText(), /🔊 听林岚口述故事背景/);
-    await p.locator('[data-cmd="playWelcome"]').click();
-    await settleFrames(p, 100);
-    await p.locator('[data-cmd="close"]').last().click();
-    // Also verify pause mute stops active voice
-    await p.locator('[data-cmd="pause"]').click();
-    await p.locator('dialog [data-cmd="worldGuide"]').click();
-    await p.locator('[data-cmd="playWelcome"]').click();
-    await settleFrames(p, 100);
-    assert.match(await p.locator('[data-cmd="playWelcome"]').innerText(), /⏹ 停止背景口述/);
-    await p.locator('[data-cmd="close"]').last().click();
+    assert.equal(await p.evaluate(() => document.documentElement.dataset.activeVoice), undefined);
+    // Also verify pause mute stops auto-narration when re-opening intro
     await p.locator('[data-cmd="pause"]').click();
     await p.locator('[data-cmd="audio"]').click();
-    await p.locator('dialog [data-cmd="worldGuide"]').click();
-    await p.locator('[data-cmd="playWelcome"]').click();
-    await settleFrames(p, 100);
-    assert.match(await p.locator('[data-cmd="playWelcome"]').innerText(), /🔊 听林岚口述故事背景/);
+    await p.locator('[data-cmd="intro"]').click();
+    await settleFrames(p, 150);
+    assert.equal(await p.evaluate(() => document.documentElement.dataset.activeVoice), undefined);
     await p.locator('[data-cmd="close"]').last().click();
     await p.locator('[data-cmd="pause"]').click();
     await p.locator('[data-cmd="audio"]').click();

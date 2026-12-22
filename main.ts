@@ -60,7 +60,6 @@ import {
   CAST_VOICE_CLIPS,
   WELCOME_VOICE_CLIP,
   WELCOME_VOICE_ID,
-  syncOralStoryDom,
 } from "./voices.ts";
 const canvas = document.querySelector("canvas")!,
   modal = document.querySelector("dialog")!;
@@ -188,17 +187,10 @@ function render() {
     const modesOpen =
       wasOpen &&
       !!modal.querySelector<HTMLDetailsElement>(".guide-modes")?.open;
-    const transOpen =
-      wasOpen &&
-      !!modal.querySelector<HTMLDetailsElement>(".oral-transcript")?.open;
     modal.innerHTML = html;
     if (modesOpen)
       modal
         .querySelector<HTMLDetailsElement>(".guide-modes")
-        ?.setAttribute("open", "");
-    if (transOpen)
-      modal
-        .querySelector<HTMLDetailsElement>(".oral-transcript")
         ?.setAttribute("open", "");
     if (html && !modal.open) modal.showModal();
     if (!html) modal.close();
@@ -321,9 +313,7 @@ function render() {
         target,
         sound.activeVoiceId(),
         sound.voiceProgress(),
-      ) +
-      btn("close", "开始第 1 周 ›", "primary") +
-      btn("worldGuide", "📖 查看规则与指标图解");
+      ) + btn("close", "开始第 1 周 ›", "primary");
   if (menu === "worldGuide")
     html =
       renderWorldGuideModal(
@@ -378,7 +368,7 @@ function render() {
       "</p>" +
       close() +
       btn("intro", "📖 重看故事背景") +
-      btn("worldGuide", "📖 背景故事与新手指南") +
+      btn("worldGuide", "🧭 玩法与指标指南") +
       (isTutorialSkipped("prologue")
         ? btn("restartTutorial", "🎓 重新开启步骤引导")
         : "") +
@@ -443,17 +433,10 @@ function render() {
   const modesOpen =
     wasOpen &&
     !!modal.querySelector<HTMLDetailsElement>(".guide-modes")?.open;
-  const transOpen =
-    wasOpen &&
-    !!modal.querySelector<HTMLDetailsElement>(".oral-transcript")?.open;
   modal.innerHTML = html;
   if (modesOpen)
     modal
       .querySelector<HTMLDetailsElement>(".guide-modes")
-      ?.setAttribute("open", "");
-  if (transOpen)
-    modal
-      .querySelector<HTMLDetailsElement>(".oral-transcript")
       ?.setAttribute("open", "");
   if (html && !modal.open) modal.showModal();
   if (!html) modal.close();
@@ -461,14 +444,13 @@ function render() {
   modal.scrollTop = wasOpen ? prevScroll : 0;
   draw();
 }
+function autoPlayWelcome() {
+  if (mute || sound.activeVoiceId() === WELCOME_VOICE_ID) return;
+  sound.playVoice(WELCOME_VOICE_ID, WELCOME_VOICE_CLIP.dataUri);
+}
 function playWelcomeNarration() {
   sound.unlock();
-  sound.playVoice(
-    WELCOME_VOICE_ID,
-    WELCOME_VOICE_CLIP.dataUri,
-    () => render(),
-    (r) => syncOralStoryDom(r),
-  );
+  sound.playVoice(WELCOME_VOICE_ID, WELCOME_VOICE_CLIP.dataUri, () => render());
   render();
 }
 function choose(k: number) {
@@ -550,10 +532,6 @@ document.onclick = (e) => {
     });
     return;
   }
-  if (id === "playWelcome" || id === "coachStory") {
-    playWelcomeNarration();
-    return;
-  }
   if (id.startsWith("playCast")) {
     const clip = CAST_VOICE_CLIPS[Number(id.slice(8))];
     if (clip) {
@@ -567,6 +545,7 @@ document.onclick = (e) => {
     sound.stopVoice();
     beep("click");
     menu = id;
+    if (id === "intro") autoPlayWelcome();
   } else if (id === "music") {
     sound.setMusicMuted(!sound.isMusicMuted());
     if (!mute) beep("click");
@@ -805,4 +784,5 @@ if (isGovMode) {
   if (!isHome) recordLastMode(-1);
   auto();
   render();
+  if (menu === "intro") autoPlayWelcome();
 }

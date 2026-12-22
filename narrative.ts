@@ -83,7 +83,7 @@ function splitReadiness(c: City) {
 
 export function renderActTransitionFrontispiece(
   c: City,
-  activeVoiceId = -1,
+  _activeVoiceId = -1,
 ): string {
   if (!isActTransitionWeek(c.mode, c.day)) return "";
   const isAct2 = c.day === 7;
@@ -110,7 +110,6 @@ export function renderActTransitionFrontispiece(
     `<img class="story-banner act-chapter-banner" src="${BANNERS[act.bannerKey]}" alt="${alt}" decoding="async">` +
     `<h3 class="act-chapter-title">${act.title}</h3>` +
     `<p class="act-chapter-lead">${lead}</p>` +
-    `<div class="act-voice-row">${renderActVoiceButton(isAct2 ? 0 : 1, activeVoiceId)}</div>` +
     `<div class="act-chapter-readiness">` +
     `<span>海港复兴 <b>${t.cargo}/320</b> 箱</span>` +
     `<span>老街留灯 <b>${stores}/3</b> 店（在岗 ${r.jobs}）</span>` +

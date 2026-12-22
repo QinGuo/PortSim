@@ -189,10 +189,9 @@ export function loadPrologueGraduation(
 
 export function renderStandardPromotionBriefing(
   grad: PrologueGradRecord,
-  activeVoiceId = -1,
-  voiceProgress = 0,
+  _activeVoiceId = -1,
+  _voiceProgress = 0,
 ): string {
-  const active = activeVoiceId === WELCOME_VOICE_ID;
   const unmanned = grad.route === "unmanned_port";
   const routeLabel = unmanned ? "无人码头高产线" : "有人夜班烟火线";
   const ribbonHead = grad.won ? "🎖 六周试用期圆满达成" : "📋 六周试运行结项";
@@ -256,10 +255,6 @@ export function renderStandardPromotionBriefing(
     `<div class="intro-mandate promo-delta">` +
     `<div><b>🗺 正式出任临湾市市长 · 四港区统筹</b><span>旧港 · 学园湾 · 南岸 · 东堤共享资金、余电与算力，随时点顶栏数字查明细与一键启停设施</span></div>` +
     `<div><b>🗳 三幕倒计时与第 20 周《摇篮协议》公投</b><span>经历「潮起 · 暗涌 · 终局」三幕危机；备齐双独立电网＋《退出权》法典可解锁「分区共存」</span></div>` +
-    `</div>` +
-    `<div class="oral-story-card promo-oral">` +
-    renderWelcomeVoiceButton("cmd", activeVoiceId) +
-    renderOralLiveStrip(active, voiceProgress, false) +
     `</div>`
   );
 }
@@ -310,19 +305,14 @@ function renderIntroStoryLead(): string {
 
 export function renderPrologueIntroBriefing(
   target = 82,
-  activeVoiceId = -1,
-  voiceProgress = 0,
+  _activeVoiceId = -1,
+  _voiceProgress = 0,
 ): string {
-  const active = activeVoiceId === WELCOME_VOICE_ID;
   return (
     `<small>潮汐：临湾港　/　序幕 · 风暴前夜的旧港试运行</small>` +
     `<h2 class="guide-title" tabindex="-1" autofocus>出任临湾港市长 · 故事背景</h2>` +
     `<img class="story-banner intro-hero" src="${INTRO_HERO_BANNER}" alt="清晨阿棠早餐铺窗口递给下夜班老周热兔子包" decoding="async">` +
     renderIntroStoryLead() +
-    `<div class="oral-story-card">` +
-    renderWelcomeVoiceButton("id", activeVoiceId) +
-    renderOralLiveStrip(active, voiceProgress, true) +
-    `</div>` +
     `<div class="intro-mandate">` +
     `<div><b>🎯 六周试运行使命（两大底线）</b><span>海港复兴：累计装运 ≥ ${target} 箱（每周固定拨款 +40） ｜ 老街留灯：第 6 周保住 ≥ 3 家早餐铺（就业与民生晴雨表）</span></div>` +
     `<div><b>⏳ 通往二十周终局大考</b><span>每周限建 1 座（周结前可全额撤销）；试运行期满将正式接管全城四港区，迎战《摇篮协议》公投</span></div>` +
@@ -331,17 +321,12 @@ export function renderPrologueIntroBriefing(
 }
 
 export function renderStandardIntroBriefing(
-  activeVoiceId = -1,
-  voiceProgress = 0,
+  _activeVoiceId = -1,
+  _voiceProgress = 0,
 ): string {
-  const active = activeVoiceId === WELCOME_VOICE_ID;
   return (
     `<img class="story-banner intro-hero" src="${INTRO_HERO_BANNER}" alt="清晨阿棠早餐铺窗口递给下夜班老周热兔子包" decoding="async">` +
     renderIntroStoryLead() +
-    `<div class="oral-story-card">` +
-    renderWelcomeVoiceButton("cmd", activeVoiceId) +
-    renderOralLiveStrip(active, voiceProgress, true) +
-    `</div>` +
     `<div class="intro-mandate">` +
     `<div><b>🎯 市长二十周委托（人类自治答卷）</b><span>海港复兴：装运 ≥ 320 箱（1 箱 = 10 产值，转化税收与工资） ｜ 老街留灯：期末保住 ≥ 3 家早餐铺（反映就业与居民收入）</span></div>` +
     `<div><b>🗳 三幕推进与《摇篮协议》终局公投</b><span>经历「潮起 · 暗涌 · 终局」三幕危机；备齐 2 座独立电网＋《退出权》法典可解锁「双电网分区共存」</span></div>` +
@@ -380,7 +365,7 @@ export function renderWorldGuideModal(
   context: "home" | "prologue" | "standard",
   storage: Storage | null | undefined = defaultStorage(),
   activeVoiceId = -1,
-  voiceProgress = 0,
+  _voiceProgress = 0,
 ): string {
   const skipped =
     context === "prologue"
@@ -389,7 +374,6 @@ export function renderWorldGuideModal(
         ? isTutorialSkipped("standard", storage)
         : false;
   const attr: "id" | "cmd" = context === "standard" ? "cmd" : "id";
-  const welcomeActive = activeVoiceId === WELCOME_VOICE_ID;
 
   const cast = [
     ["老周与女儿小满", "旧港 · 码头工人", "无人码头会撤掉夜班，决定他能否转岗维修。"],
@@ -412,10 +396,6 @@ export function renderWorldGuideModal(
     `<small>潮汐：临湾港　/　世界观与新手指南</small>` +
     `<h2 class="guide-title" tabindex="-1" autofocus>临湾港：故事背景与市长指南</h2>` +
     `<img class="story-banner intro-hero" src="${INTRO_HERO_BANNER}" alt="清晨阿棠早餐铺窗口递给下夜班老周热兔子包" decoding="async">` +
-    `<div class="oral-story-card">` +
-    renderWelcomeVoiceButton(attr, activeVoiceId) +
-    renderOralLiveStrip(welcomeActive, voiceProgress, true) +
-    `</div>` +
     `<h3>一、三句话看懂背景与底线</h3>` +
     `<div class="guide-tldr">` +
     `<div><b>🌑 时代大考</b><span>二十周后《摇篮协议》公投：是否交出 98% 电网由 AI 永久托管</span></div>` +
@@ -665,25 +645,20 @@ export function computeStandardCoachStep(
 export function renderCoachCard(
   step: CoachStep,
   attr: "id" | "cmd",
-  activeVoiceId = -1,
-  voiceProgress = 0,
+  _activeVoiceId = -1,
+  _voiceProgress = 0,
 ): string {
-  const active = activeVoiceId === WELCOME_VOICE_ID;
   return (
     `<div class="tutorial-coach" role="region" aria-label="新手教学引导">` +
     `<div class="tutorial-coach-top">` +
     `<span class="tutorial-badge">${step.badge}</span>` +
     `<div class="tutorial-coach-btns">` +
-    `<button type="button" data-${attr}="coachStory" class="${active ? "coach-voice-on" : ""}">${active ? "⏹ 停止" : "🔊 听背景"}</button>` +
     `<button type="button" data-${attr}="worldGuide">？指南</button>` +
     `<button type="button" data-${attr}="skipTutorial" aria-label="收起教学引导">收起 ×</button>` +
     `</div>` +
     `</div>` +
     `<strong>${step.title}</strong>` +
     `<p>${step.body}</p>` +
-    (active
-      ? `<p class="oral-story-sub coach-oral-sub" data-oral-sub>${oralStoryCueAt(voiceProgress)}</p>`
-      : "") +
     `</div>`
   );
 }

@@ -47,6 +47,24 @@ export function createAudio() {
   let voiceEl: HTMLAudioElement | null = null;
   let currentVoice = -1;
   let currentRatio = 0;
+  let pendingGestureCleanup: (() => void) | null = null;
+
+  function syncVoiceAttr() {
+    if (typeof document === "undefined") return;
+    if (currentVoice >= 0) {
+      document.documentElement.dataset.activeVoice = String(currentVoice);
+    } else {
+      delete document.documentElement.dataset.activeVoice;
+    }
+  }
+
+  function clearPendingGesture() {
+    if (pendingGestureCleanup) {
+      const cleanup = pendingGestureCleanup;
+      pendingGestureCleanup = null;
+      cleanup();
+    }
+  }
 
   function syncMusicGain() {
     if (!musicGain || !ctx) return;
@@ -55,6 +73,7 @@ export function createAudio() {
   }
 
   function stopVoice() {
+    clearPendingGesture();
     if (voiceEl) {
       voiceEl.onended = null;
       voiceEl.onerror = null;
@@ -66,6 +85,7 @@ export function createAudio() {
     }
     currentVoice = -1;
     currentRatio = 0;
+    syncVoiceAttr();
     syncMusicGain();
   }
 
@@ -290,7 +310,7 @@ export function createAudio() {
     tone(1540, 1080, 0.24, 0.009, 0.34, "sine");
   }
 
-  return {
+  const api = {
     setMuted(m: boolean) {
       muted = m;
       if (m) stopVoice();
@@ -332,6 +352,7 @@ export function createAudio() {
         voiceEl.volume = 0.9;
         currentVoice = index;
         currentRatio = 0;
+        syncVoiceAttr();
         syncMusicGain();
         voiceEl.ontimeupdate = () => {
           if (currentVoice === index && voiceEl) {
@@ -347,6 +368,7 @@ export function createAudio() {
           if (currentVoice === index) {
             currentVoice = -1;
             currentRatio = 0;
+            syncVoiceAttr();
             syncMusicGain();
             onEnded?.();
           }
@@ -355,6 +377,7 @@ export function createAudio() {
           if (currentVoice === index) {
             currentVoice = -1;
             currentRatio = 0;
+            syncVoiceAttr();
             syncMusicGain();
             onEnded?.();
           }
@@ -363,14 +386,38 @@ export function createAudio() {
           if (currentVoice === index) {
             currentVoice = -1;
             currentRatio = 0;
+            syncVoiceAttr();
             syncMusicGain();
             onEnded?.();
+          }
+          if (!muted && typeof window !== "undefined") {
+            const onGesture = (ev: Event) => {
+              clearPendingGesture();
+              if (muted) return;
+              if (
+                ev.target instanceof Element &&
+                ev.target.closest("button, a[href]")
+              ) {
+                return;
+              }
+              if (ev instanceof KeyboardEvent && ev.key === "Escape") return;
+              ensure();
+              if (ctx?.state === "suspended") ctx.resume().catch(() => {});
+              api.playVoice(index, src, onEnded, onProgress);
+            };
+            pendingGestureCleanup = () => {
+              window.removeEventListener("pointerdown", onGesture, true);
+              window.removeEventListener("keydown", onGesture, true);
+            };
+            window.addEventListener("pointerdown", onGesture, true);
+            window.addEventListener("keydown", onGesture, true);
           }
         });
         return true;
       } catch {
         currentVoice = -1;
         currentRatio = 0;
+        syncVoiceAttr();
         syncMusicGain();
         return false;
       }
@@ -434,4 +481,5 @@ export function createAudio() {
       ctx?.close().catch(() => {});
     },
   };
+  return api;
 }

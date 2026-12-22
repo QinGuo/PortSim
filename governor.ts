@@ -16,7 +16,6 @@ import {
   VOTE_VOICE_CLIPS,
   WELCOME_VOICE_CLIP,
   WELCOME_VOICE_ID,
-  syncOralStoryDom,
 } from "./voices.ts";
 import {
   analyzeStandardBuildChoice,
@@ -227,6 +226,11 @@ export function governor(
     saved = false;
   }
   audio.setMuted(muted);
+  function autoPlayWelcome() {
+    if (mode !== 0 || muted || audio.activeVoiceId() === WELCOME_VOICE_ID)
+      return;
+    audio.playVoice(WELCOME_VOICE_ID, WELCOME_VOICE_CLIP.dataUri);
+  }
   function render() {
     try {
       localStorage.setItem(key, JSON.stringify({ c, area, muted, undo }));
@@ -704,8 +708,7 @@ export function governor(
           "close",
           mode === 0 ? "开始第 1 周 ›" : "出任市长",
           "primary",
-        ) +
-        button("worldGuide", "📖 查看规则与指标图解");
+        );
       back = false;
     }
     if (page === "worldGuide")
@@ -727,12 +730,12 @@ export function governor(
         (mode === 0
           ? button("actBrief", "📜 三幕纪事与终局战略", "primary")
           : "") +
-        button("worldGuide", "📖 背景故事与新手指南") +
+        button("worldGuide", "🧭 玩法与指标指南") +
         (mode === 0 && isTutorialSkipped("standard")
           ? button("restartTutorial", "🎓 重新开启市长引导")
           : "") +
         button("modes", "切换模式") +
-        button("intro", "查看委托") +
+        button("intro", mode === 0 ? "📖 重看故事背景" : "查看委托") +
         (mode === 4
           ? button("sandbox", "沙盒设置 · 资金与科技", "primary")
           : "") +
@@ -1327,17 +1330,10 @@ export function governor(
     const modesOpen =
       modal.dataset.page === page &&
       !!modal.querySelector<HTMLDetailsElement>(".guide-modes")?.open;
-    const transOpen =
-      modal.dataset.page === page &&
-      !!modal.querySelector<HTMLDetailsElement>(".oral-transcript")?.open;
     modal.innerHTML = html;
     if (modesOpen)
       modal
         .querySelector<HTMLDetailsElement>(".guide-modes")
-        ?.setAttribute("open", "");
-    if (transOpen)
-      modal
-        .querySelector<HTMLDetailsElement>(".oral-transcript")
         ?.setAttribute("open", "");
     if (html && !modal.open) modal.showModal();
     if (!html) modal.close();
@@ -1414,8 +1410,6 @@ export function governor(
     audio.unlock();
     if (
       cmd !== "playVoice" &&
-      cmd !== "playWelcome" &&
-      cmd !== "coachStory" &&
       cmd !== "playCast" &&
       cmd !== "playVote" &&
       cmd !== "playAct" &&
@@ -1462,14 +1456,7 @@ export function governor(
     ) {
       audio.stopVoice();
     }
-    if (cmd === "playWelcome" || cmd === "coachStory") {
-      audio.playVoice(
-        WELCOME_VOICE_ID,
-        WELCOME_VOICE_CLIP.dataUri,
-        () => render(),
-        (r) => syncOralStoryDom(r),
-      );
-    } else if (cmd === "playCast") {
+    if (cmd === "playCast") {
       const clip = CAST_VOICE_CLIPS[id];
       if (clip) audio.playVoice(clip.index, clip.dataUri, () => render());
     } else if (cmd === "playVote") {
@@ -1639,6 +1626,7 @@ export function governor(
       walkReturn = "family";
       lawCoach = null;
       page = "intro";
+      autoPlayWelcome();
     } else if (cmd === "preview") {
       preview = id;
       page = "preview";
@@ -1970,7 +1958,10 @@ export function governor(
       page = "worldGuide";
     } else if (cmd === "actBrief" && mode === 0) {
       page = "act";
-    } else page = cmd;
+    } else {
+      page = cmd;
+      if (page === "intro") autoPlayWelcome();
+    }
     render();
   }
   document.onclick = (e) => {
@@ -1983,6 +1974,7 @@ export function governor(
     act("close");
   };
   render();
+  if (page === "intro") autoPlayWelcome();
   return (i: number) => {
     if (i < 0 || page === "walk" || page === "relocate" || c.day > duration(c))
       return;
