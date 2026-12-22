@@ -436,7 +436,7 @@ function render() {
   if (menu === "card") {
     if (view) view.capture();
     else draw();
-    html = `<img class="harborCard" alt="临湾港六周战报" src="${report(canvas, s, target)}"><p>长按图片保存，或点下方下载。</p><div class="row">${btn("download", "下载战报", "primary")}${location.protocol.startsWith("http") ? btn("invite", "复制挑战链接", "dark") : ""}</div><input aria-label="挑战链接" readonly hidden>${btn("close", "返回结局")}`;
+    html = `<img class="harborCard" alt="临湾港六周战报" src="${report(canvas, s, target)}"><p>长按图片保存，或点下方下载。</p><div class="row">${btn("download", "下载战报", "primary")}${location.protocol.startsWith("http") && !("tap" in window) ? btn("invite", "复制挑战链接", "dark") : ""}</div><input aria-label="挑战链接" readonly hidden>${btn("close", "返回结局")}`;
   }
   const wasOpen = modal.open && (menu === "worldGuide" || menu === "intro");
   const prevScroll = modal.scrollTop;

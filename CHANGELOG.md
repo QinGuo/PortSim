@@ -1,5 +1,23 @@
 # 版本记录（CHANGELOG）
 
+## [未发布 / 1.8.0-x1.39] - 2026-12-21
+
+### TapTap H5 合规打包加固与 TapTap / 小红书匿名首发物料包
+- **容器与隐私加固（`index.html` / `main.ts` / `.gitignore`）**：
+  - `index.html` 视口标签新增 `maximum-scale=1,user-scalable=no` 对齐 TapTap H5 WebView 规范，并将 `<meta name="description">` 更新为「二十周标准局、五分钟六周序章」。
+  - `main.ts` 战报卡在检测到 TapTap 容器（`"tap" in window`）时隐藏 `复制挑战链接` 按钮，避免内部宿主 URL 泄露。
+  - `.gitignore` 新增 `.local/` 隔离生成的发行图片与压缩包。
+- **匿名发行物料生成器（`tools/visual/build_taptap_xhs_kit.mjs`）**：
+  - 基于 Radeon 780M `极致` 画质一键生成 `01-TapTap上架物料/`（H5 ZIP、`512×512` 直角 Icon、`1920×1080` 仅含游戏标题的落日海港 Banner、`5` 张 `540×960 @ 2×` Retina 移动排版 `1080×1920` 实机图及合规填写指南）与 `02-小红书首发图文包/`（`6` 张 `1080×1440` `3:4` 零外链/零二维码/零水印轮播图 + 3 套文案与防掉马指南），并打总包 `PortSim-TapTap-XHS-Kit.zip`（`13,658,187 B`）。
+- **下载画廊（`:18826/kit/`）**：升级 `serve_portsim_web.py` 在保留 `/` 游戏试玩的同时提供素材预览、ZIP/单图下载与兼容非 HTTPS LAN 的文案一键复制。
+
+### 验收与性能
+- `npm test` **`104/104 PASS`**（`0.44 s`，新增 `x1.39` 视口元数据及源码/清单零个人身份信息扫描单测）。
+- `npm run build` **PASS**（`dist/index.html` **`3,617,433 B`** / `gzip -9c` **`1,688,824 B`**，Vite gzip **`1,691.30 kB`**，SHA-256 `ca3d8b498039c5fa10164ac7d33013526a94186c52d50c33c9a2482fa6e40c73`；`PortSim-1.8.0.zip` **`1,692,816 B`**，SHA-256 `e893afd26d46d2e558c98e1b04a03515c0fcb6905a33f66b081f01e5d7ed3db7`）。
+- Radeon 780M 实机回归：`smoke.mjs` / `home-check.mjs` / `crisis-prologue-theme-x37-check.mjs` / `finale-retro-x38-check.mjs` 全绿；9 机位 SxS（vs `.sxs/before-x1.29`）**全部 8 个三维机位 `changed_pct: 0.0`、`mean_delta: 0.0`、`luma_diff: 0.0`**。
+
+---
+
 ## [未发布 / 1.8.0-x1.38] - 2026-12-21
 
 ### 终局社会演化答卷卡与公投四路平行回溯对比

@@ -9,3 +9,4 @@ art/source/portraits/
 art/source/banners/
 art/source/voices/
 *.blend1
+.local/

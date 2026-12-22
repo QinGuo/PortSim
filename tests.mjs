@@ -3385,5 +3385,29 @@ test("x1.38 终局社会演化答卷卡与公投四路平行回溯对比准确�
   assert.match(renderFinaleGovernanceAnswerCard(minCity), /未解锁/);
 });
 
+test("x1.39 TapTap H5 视口元数据更新且源码与清单零个人身份信息残留", () => {
+  const html = readFileSync("index.html", "utf8");
+  assert.match(html, /user-scalable=no/);
+  assert.match(html, /viewport-fit=cover/);
+  assert.match(html, /二十周标准局/);
+  assert.match(html, /六周序章/);
+  assert.doesNotMatch(html, /二十日标准局|六天序章/);
+
+  const files = [
+    "index.html",
+    "package.json",
+    "style.css",
+    ...readdirSync(".").filter((f) => f.endsWith(".ts")).sort(),
+  ];
+  const forbidden = /(qinguo|qin-guo|qins-mac|jggagi)/i;
+  const leaks = [];
+  for (const fn of files) {
+    const text = readFileSync(fn, "utf8");
+    const m = text.match(forbidden);
+    if (m) leaks.push(`${fn}: ${m[0]}`);
+  }
+  assert.deepEqual(leaks, [], `Found identity leaks:\n${leaks.join("\n")}`);
+});
+
 
 
