@@ -5,7 +5,7 @@ import { avatarImg, type PortraitId } from "./portraits.ts";
 const PETITION_AVATARS: readonly PortraitId[] = ["zhou", "tang", "lin"];
 
 const signed = (x: number) => (x > 0 ? "+" + x : String(x));
-export function hearing(c: City, done: boolean) {
+export function hearing(c: City, done: boolean, diagnosisHtml = "") {
   const current = voices(c),
     r = economy(c);
   const needs = demands(c, r);
@@ -64,7 +64,7 @@ export function hearing(c: City, done: boolean) {
       return `<div class="civic-row"><b>${factions[i === 3 ? 5 : i]}</b><span>${v.trust}${next.trust !== v.trust ? " → " + next.trust : ""}</span><span>${signed(a)} 点</span></div>`;
     })
     .join("");
-  return `<div class="civic">${parts ? "<p>方案可改，周结按实际政策和营业情况认定。</p>" : ""}${parts || (done ? "" : "<p>目前没有待处理的请愿。若撤班后未转岗、营业不足四家且无全民分红，或 AI 达到 L3 且缺少独立审计，市民可在周结发起请愿。</p>")}
+  return `<div class="civic">${parts ? `<p>方案可改，周结按实际政策和营业情况认定。</p>${parts}${diagnosisHtml}` : `${diagnosisHtml}${done ? "" : "<p>目前没有待处理的请愿。若撤班后未转岗、营业不足四家且无全民分红，或 AI 达到 L3 且缺少独立审计，市民可在周结发起请愿。</p>"}`}
  <h3>市民对市政厅的信任</h3><div class="civic-row"><span>群体</span><span>${done ? "最终" : "当前 → 周结"}</span><span>托管意愿修正</span></div>${rows}
  <p>信任从 60 开始。信任越低，越倾向把城市交给 AI。修正只作用于对应群体，各群体仍等权计票。</p>
  ${done ? "" : '<p>听证选择直接调整法典或委托，按周结实际状态结算。可在结束本周前修改。</p><button data-cmd="laws">调整法典</button><button data-cmd="dispatch">调整 AI 委托</button>'}

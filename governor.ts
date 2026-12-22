@@ -76,6 +76,7 @@ import {
   renderYearbookEpilogueSection,
 } from "./epilogues.ts";
 import {
+  ROUTE_LABELS,
   applyBlueprintChoice,
   defaultFoundry,
   foundryDaySummary,
@@ -371,7 +372,7 @@ export function governor(
       !trail &&
       !done &&
       !isTutorialSkipped("standard")
-        ? computeStandardCoachStep(c, area, selected, !!tech, !!blocked)
+        ? computeStandardCoachStep(c, area, selected, !!tech, !!blocked, blocked)
         : null;
     if (
       coach?.tile !== undefined &&
@@ -417,21 +418,56 @@ export function governor(
         ? button(
             "weather",
             "预警",
-            cCls("weather", alert && alert.day - c.day <= 1 ? "alert" : ""),
+            cCls(
+              "weather",
+              alert && alert.day - c.day <= 1 ? "alert gov-ref" : "gov-ref",
+            ),
           )
         : "") +
-      ["调度", "法典", "外交", status, "年鉴"]
-        .map((a, i) =>
-          button(
-            ["dispatch", "laws", "trade", "people", "log"][i],
-            a,
-            cCls(
-              ["dispatch", "laws", "trade", "people", "log"][i],
-              i === 3 && (cases || protests.length) ? "alert" : "",
-            ),
-          ),
-        )
-        .join("") +
+      (() => {
+        const dispatchCue =
+          !done &&
+          ((c.grid.some((k, idx) => k === 2 && !c.off[idx] && !r.active[idx]) &&
+            r.capacity >= 8) ||
+            (c.tech.includes(6) &&
+              r.allocation[4] < 4 &&
+              r.remaining >= 4 &&
+              !r.managed.includes(4)) ||
+            (c.day <= 4 &&
+              r.capacity > 0 &&
+              r.remaining === r.capacity &&
+              c.ai === 0));
+        const tradeCue =
+          !done &&
+          mode === 0 &&
+          (isRenewalWindow(c.day) ||
+            (c.day >= 2 &&
+              c.day <= 3 &&
+              c.contracts.every((x) => x === 0)));
+        const cmds = ["dispatch", "laws", "trade", "people", "log"];
+        const roles = [
+          "gov-core",
+          "gov-core",
+          "gov-pact",
+          "gov-core",
+          "gov-ref",
+        ];
+        return ["调度", "法典", "外交", status, "年鉴"]
+          .map((a, i) => {
+            const isAlert = i === 3 && (cases || protests.length);
+            const hasCue =
+              !isAlert && ((i === 0 && dispatchCue) || (i === 2 && tradeCue));
+            const cls = [
+              roles[i],
+              isAlert ? "alert" : "",
+              hasCue ? "has-cue" : "",
+            ]
+              .filter(Boolean)
+              .join(" ");
+            return button(cmds[i], a, cCls(cmds[i], cls));
+          })
+          .join("");
+      })() +
       "</div>" +
       (mode === 0 && treatyLens >= 0
         ? row(
@@ -527,12 +563,11 @@ export function governor(
     const policy = (k: number) =>
       button(
         "law" + k,
-        (c.laws[k] ? "✓ " : "") +
-          acts[k][0] +
+        `<span class="law-btn-head"><span class="law-btn-title">${acts[k][0]}</span><em class="law-switch ${c.laws[k] ? "on" : "off"}">${c.laws[k] ? "✓ 已启用" : "○ 未启用"}</em></span>` +
           "<small>" +
           acts[k][1] +
           "</small>",
-        c.laws[k] ? "selected" : "",
+        c.laws[k] ? "selected law-toggle-btn" : "law-toggle-btn",
       );
     let html = "",
       back = true;
@@ -875,6 +910,22 @@ export function governor(
         button("dispatch", "配置算力与委托") +
         button("ledger", "查看经济循环");
     if (page === "dispatch") {
+      const sectorHints = [
+        c.grid.some((k, idx) => k === 2 && !c.off[idx] && !r.active[idx])
+          ? "⚠ 有无人港待机（每港需 8，工厂每座需 4）"
+          : "每 8 点驱动 1 座无人港，余每 4 点驱动 1 座工厂",
+        `本周科研 ${r.science} · 每 3 点转 +1 周财政，并降低技术人员托管票`,
+        `每点 +3 医疗保障（当前医疗 ${r.care}）`,
+        c.laws[5]
+          ? "《公共算力》自动优先保底至多 8 点"
+          : "每点增加居民工资与街区消费",
+        c.tech.includes(6)
+          ? r.allocation[4] >= 4
+            ? "✦ 《智能排泊》已激活（每周 +3 箱）"
+            : "⚠ 《智能排泊》待激活：配满 4 点每周 +3 箱"
+          : "满 4 点每周 +1 箱（有《智能排泊》为 +3 箱）",
+        "每点提升民意，也会轻微推高托管意愿",
+      ];
       html =
         title("算力调度") +
         row("剩余 / 总量", `<b>${r.remaining} / ${r.capacity}</b>`) +
@@ -882,7 +933,7 @@ export function governor(
         sectors
           .map((n, i) =>
             row(
-              n + "　" + r.allocation[i],
+              `<span class="sector-label"><b>${n}　${r.allocation[i]}</b><small class="sector-hint">${sectorHints[i]}</small></span>`,
               r.managed.includes(i) || (i === 3 && c.laws[5])
                 ? "<b>自动</b>"
                 : `<div>${button("less" + i, "−", "", c.levels[i] === 0)} ${button("more" + i, "＋", "", c.levels[i] >= (i === 0 ? 64 : [0, 12, 8, 12, 4, 8][i]))}</div>`,
@@ -892,6 +943,14 @@ export function governor(
         `<p>运行 ${r.active.filter(Boolean).length} 座无人港 · 余电 ${r.watts} · 自主权 ${r.rights}</p>` +
         (c.ai === 1 ? button("suggest", "套用本周配额建议", "primary") : "") +
         button("zero", "清空手动配额") +
+        (mode === 0
+          ? button(
+              "foundry",
+              "⚓ 《谁能开厂》配额与学徒试船 · " +
+                ROUTE_LABELS[c.foundry?.route ?? "balanced"],
+              "primary",
+            )
+          : "") +
         '<h2>AI 委托</h2>' +
         (mode === 0 ? renderDispatchAiCustodyHint(c.ai, r.votes) : "") +
         '<p>高等级包含低等级权限。L4 按工业、医疗、交通、科研、社区、文娱排序。L5 在你未施工时自动落实建议。</p><div class="pairs">' +
@@ -902,9 +961,6 @@ export function governor(
           .join("") +
         "</div>" +
         (c.ai >= 1 ? button("guide", "查看建议") : "") +
-        (mode === 0
-          ? button("foundry", "《谁能开厂》算力配额与试船", "primary")
-          : "") +
         (() => {
           const pausedCnt = c.grid.filter((k, i) => k >= 0 && c.off[i]).length;
           const autoOpen = r.watts < 0 || r.remaining < 0 || pausedCnt > 0;
@@ -949,7 +1005,8 @@ export function governor(
           : "") +
         (lawCoach ? renderLawAnalysisCard(lawCoach.analysis) : "") +
         (mode === 0
-          ? renderSocialDiagnosisCard(c, "laws") + renderSocialCompassCard(c)
+          ? renderSocialDiagnosisCard(c, "laws") +
+            renderSocialCompassCard(c, true)
           : "") +
         renderGroupedLaws(c, policy);
     if (page === "trade")
@@ -1031,8 +1088,7 @@ export function governor(
     if (page === "council" && mode === 0)
       html =
         title(done ? "听证回顾" : "市民听证会") +
-        (!done ? renderSocialDiagnosisCard(c, "council") : "") +
-        hearing(c, done);
+        hearing(c, done, !done ? renderSocialDiagnosisCard(c, "council") : "");
     if (page === "people")
       html =
         title("沿街走访") +
@@ -1116,7 +1172,7 @@ export function governor(
     if (page === "tech")
       html =
         title("技术突破 · 三选一") +
-        "<p>本局永久生效。候选受现有建筑影响。</p>" +
+        `<p>第 3、7、11、15 周固定解锁，本局永久生效。已建建筑会定向刷出对应科技；平时产出的「科研」（当前 ${r.science}/周）每 3 点转化为 +1 周财政，并降低技术人员托管倾向。</p>` +
         offers(c)
           .map((i) =>
             button(

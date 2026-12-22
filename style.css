@@ -37,7 +37,7 @@ footer {
   padding-bottom: max(16px, env(safe-area-inset-bottom));
   box-shadow: 0 -5px 0 #177f8920;
 }
-section {
+main > section {
   position: relative;
   flex: 1;
   background: linear-gradient(155deg, #a4eee0, #68d6d6 45%, #36b9c9);
@@ -556,7 +556,7 @@ blockquote strong {
 .replaying {
   min-height: 0;
 }
-.replaying section {
+.replaying > section {
   min-height: 34dvh;
 }
 .journal {
@@ -1368,7 +1368,7 @@ main[data-calm-hud="1"] .build-lens-bar:focus-within {
     position: relative;
     display: block;
   }
-  main.home:not(.photo) section {
+  main.home:not(.photo) > section {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -1604,7 +1604,7 @@ main[data-calm-hud="1"] .build-lens-bar:focus-within {
     overflow-y: auto;
     padding: 16px 20px 22px;
   }
-  main:not(.photo):not(.replaying):not(.home):not(.visiting):not(.tracking) section {
+  main:not(.photo):not(.replaying):not(.home):not(.visiting):not(.tracking) > section {
     grid-column: 2;
     grid-row: 1 / 3;
     height: 100dvh;
@@ -1635,8 +1635,8 @@ main[data-calm-hud="1"] .build-lens-bar:focus-within {
     display: block;
     box-shadow: none;
   }
-  main.visiting:not(.photo) section,
-  main.tracking:not(.photo) section {
+  main.visiting:not(.photo) > section,
+  main.tracking:not(.photo) > section {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -3754,8 +3754,8 @@ dialog .fac-jump {
 :is(.photo, .replaying, .home, .visiting, .tracking) .build-analysis-dialog {
   display: none !important;
 }
-section:has(.build-analysis-dialog:not([hidden])) .bubble-layer,
-section:has(.build-analysis-dialog:not([hidden])) .fx-layer {
+main > section:has(.build-analysis-dialog:not([hidden])) .bubble-layer,
+main > section:has(.build-analysis-dialog:not([hidden])) .fx-layer {
   opacity: 0;
   pointer-events: none;
 }
@@ -4099,6 +4099,8 @@ section:has(.build-analysis-dialog:not([hidden])) .fx-layer {
   background: #eef6f2;
   border-color: #c2dfd3;
   border-left-color: #1f7f73;
+  padding: 6px 10px;
+  margin: 6px 0 8px;
 }
 .sd-head {
   display: flex;
@@ -4203,6 +4205,16 @@ dialog .sd-rx-btn small {
   background: #102a36;
   border: 1px solid #265465;
   color: #eaf3f4;
+}
+.social-compass.compact {
+  padding: 6px 9px;
+  margin: 6px 0 8px;
+}
+.social-compass.compact .sc-top {
+  margin-bottom: 4px;
+}
+.social-compass.compact .sc-item {
+  padding: 3px 5px;
 }
 .sc-top {
   display: flex;
@@ -4801,4 +4813,82 @@ dialog .sd-rx-btn small {
   font-weight: 600;
   line-height: 1.36;
   color: #d7e8ec;
+}
+
+/* ====== 1.8.0-x1.40: Clarity Polish (Law Switch, Tool Hierarchy & Dispatch Hints) ====== */
+.law-toggle-btn .law-btn-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+.law-btn-title {
+  font-weight: 700;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.law-switch {
+  font-style: normal;
+  font-size: 10.5px;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 1.5px 7px;
+  flex-shrink: 0;
+  white-space: nowrap;
+  line-height: 1.35;
+}
+.law-switch.on {
+  background: #d9f5ea;
+  color: #0e4a41;
+}
+.law-switch.off {
+  background: #eae2cd;
+  color: #55666b;
+}
+
+.gov-tools button.gov-core:not(.alert):not(.dark) {
+  border-color: #b9cec8;
+  color: #143d49;
+  font-weight: 700;
+}
+.gov-tools button.gov-ref:not(.alert):not(.dark) {
+  background: #f3efe1;
+  color: #4f6469;
+}
+.gov-tools button.has-cue:not(.alert) {
+  position: relative;
+}
+.gov-tools button.has-cue:not(.alert)::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #d97a1f;
+  pointer-events: none;
+}
+
+.sector-label {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  flex: 1;
+}
+.sector-hint {
+  font-size: 11px;
+  color: #4e6970;
+  font-weight: 400;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+dialog .row:has(.sector-label) > div {
+  display: flex;
+  gap: 4px;
+  flex-shrink: 0;
+  align-items: center;
 }

@@ -3409,5 +3409,125 @@ test("x1.39 TapTap H5 视口元数据更新且源码与清单零个人身份信�
   assert.deepEqual(leaks, [], `Found identity leaks:\n${leaks.join("\n")}`);
 });
 
+test("x1.40 UI 与玩法清晰度打磨：section 作用域、听证顺序、压缩罗盘、引导误报、气泡与动态尾声", () => {
+  // 1. style.css scopes viewport <section> rules so <dialog> <section> never stretches to 100dvh
+  const css = readFileSync("style.css", "utf8");
+  assert.doesNotMatch(css, /^section\s*\{/m);
+  assert.doesNotMatch(css, /\.replaying\s+section\s*\{/);
+  assert.doesNotMatch(css, /main\.home:not\(\.photo\)\s+section\s*\{/);
+  assert.doesNotMatch(
+    css,
+    /main:not\(\.photo\):not\(\.replaying\):not\(\.home\):not\(\.visiting\):not\(\.tracking\)\s+section\s*\{/,
+  );
+  assert.doesNotMatch(css, /main\.visiting:not\(\.photo\)\s+section/);
+  assert.doesNotMatch(css, /main\.tracking:not\(\.photo\)\s+section/);
+  assert.match(css, /^main > section\s*\{/m);
+  assert.match(css, /\.replaying > section\s*\{/);
+
+  // 2. computeStandardCoachStep distinguishes pending crisis vs budget vs power/compute deficit
+  const cCoach = newCity(0, 42);
+  cCoach.day = 4;
+  assert.match(
+    computeStandardCoachStep(cCoach, 0, -1, false, true, "请处理本周提案")?.title ?? "",
+    /本周提案/,
+  );
+  assert.match(
+    computeStandardCoachStep(cCoach, 0, -1, false, true, "预算超支，请调整法典或合同")?.title ?? "",
+    /预算超支/,
+  );
+  assert.match(
+    computeStandardCoachStep(cCoach, 0, -1, false, true, "电力不足，暂停设施或扩建电网")?.title ?? "",
+    /供给不足/,
+  );
+  // 5-arg backward compatibility
+  assert.match(
+    computeStandardCoachStep(cCoach, 0, -1, false, true)?.title ?? "",
+    /供给不足/,
+  );
+
+  // 3. hearing() places active citizen petitions before diagnosisHtml, and diagnosisHtml first when empty
+  const diagStub = '<section class="social-diagnosis">DIAG</section>';
+  const petCity = newCity(0, 42);
+  petCity.grid[6] = 0;
+  petCity.grid[10] = 2;
+  petCity.levels[0] = 8;
+  const settledPet = settle(petCity);
+  const hearWithPet = hearing(settledPet, false, diagStub);
+  assert.ok(hearWithPet.indexOf('data-cmd="respond0"') >= 0);
+  assert.ok(hearWithPet.indexOf("social-diagnosis") > hearWithPet.indexOf('data-cmd="respond0"'));
+
+  const calmCity = newCity(0, 42);
+  const hearEmpty = hearing(calmCity, false, diagStub);
+  assert.ok(hearEmpty.indexOf("social-diagnosis") >= 0);
+  assert.ok(hearEmpty.indexOf("social-diagnosis") < hearEmpty.indexOf("目前没有待处理的请愿"));
+
+  // 4. renderSocialCompassCard(c, true) omits .sc-desc while keeping archetype names
+  const fullComp = renderSocialCompassCard(calmCity);
+  const compactComp = renderSocialCompassCard(calmCity, true);
+  assert.match(fullComp, /class="sc-desc"/);
+  assert.match(compactComp, /class="social-compass compact"/);
+  assert.doesNotMatch(compactComp, /class="sc-desc"/);
+  assert.match(compactComp, /城市社会形态罗盘/);
+
+  // 5. Post-build bubbles surface tech6 traffic, idle compute, foundry, and trade without mutating state
+  const bTech6 = newCity(0, 42);
+  bTech6.day = 3;
+  bTech6.used = 6;
+  bTech6.grid[6] = 0;
+  bTech6.tech = [6];
+  const snapTech6 = JSON.stringify(bTech6);
+  const bubbleTech6 = computeAiBubble(bTech6, 0);
+  assert.equal(bubbleTech6?.id, "ai-tech6-traffic");
+  assert.equal(JSON.stringify(bTech6), snapTech6);
+
+  const bIdle = newCity(0, 42);
+  bIdle.day = 2;
+  bIdle.used = 6;
+  bIdle.grid[6] = 0;
+  const bubbleIdle = computeAiBubble(bIdle, 0);
+  assert.equal(bubbleIdle?.id, "ai-idle-compute");
+  assert.equal(bubbleIdle?.action.type, "modal");
+
+  const bFoundry = newCity(0, 42);
+  bFoundry.day = 8;
+  bFoundry.used = 7;
+  bFoundry.grid[6] = 0;
+  bFoundry.grid[7] = 6;
+  bFoundry.levels[0] = 12;
+  const bubbleFoundry = computeAiBubble(bFoundry, 0);
+  assert.equal(bubbleFoundry?.id, "ai-foundry-discover");
+  assert.equal(bubbleFoundry?.action.page, "foundry");
+
+  const bTrade = newCity(0, 42);
+  bTrade.day = 2;
+  bTrade.used = 6;
+  const bubbleTrade = computeAiBubble(bTrade, 0);
+  assert.equal(bubbleTrade?.id, "ai-trade-discover");
+  assert.equal(bubbleTrade?.action.page, "trade");
+
+  // 6. Dynamic costly_freedom counterfactual adapts to active redistribution + final choice
+  const cfBase = newCity(0, 42);
+  cfBase.day = 21;
+  cfBase.final = 3;
+  cfBase.grid[3] = 3;
+  cfBase.grid[15] = 3;
+  cfBase.laws[8] = true;
+  cfBase.log = [{
+    day: 20, cargo: 350, income: 90, output: 200, stores: 5, rights: 90,
+    mood: 80, science: 4, votes: [40, 40, 40, 40, 40, 40], route: [10, 30, 5, 5, 5, 5],
+    story: "", decision: "", action: "未建设",
+  }];
+  const cfPlain = evaluateFinaleGovernanceReport(cfBase, "costly_freedom").epilogueCounterfactual;
+  assert.match(cfPlain, /若早先补足《全民分红》或《居民持股》/);
+
+  const cfRed = { ...cfBase, laws: cfBase.laws.slice() };
+  cfRed.laws[3] = true; // 居民持股
+  const cfWithEq = evaluateFinaleGovernanceReport(cfRed, "costly_freedom").epilogueCounterfactual;
+  assert.match(cfWithEq, /本局已启用《居民持股》/);
+  assert.match(cfWithEq, /分区共存/);
+  assert.doesNotMatch(cfWithEq, /执政|十一分钟|停在一楼|0\.2 kWh|<button|<img|<aside|class="pairs"/);
+  assert.notEqual(cfPlain, cfWithEq);
+});
+
 
 

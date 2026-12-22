@@ -431,7 +431,7 @@ function render() {
         ? "早餐铺不足 3 家。在住宅旁建集市，记得在热浪后恢复营业。"
         : "",
     ].join("");
-    html = `<small>潮汐　/　临湾港的六周</small><h2>${win ? "委托达成" : "委托未达成"} · ${r.lost ? "无人码头" : "夜班仍在"}</h2><div class="number">${s.total} 箱 · ${r.stores} 家店</div>${last ? quotation(last) : ""}<p>${tips || (r.lost ? "无人码头每周多运 5 箱，裁撤夜班后少了两家店。" : "夜班工人还在。换成无人码头，早餐街会怎样？")}</p>${rival || previous ? "<p>" + (rival || previous) + "</p>" : ""}<p>${techs[s.tech]}　·　民意 ${r.mood}%　·　目标 ${target} 箱 / 3 家</p>${renderPrologueEraQuestionCard(s, history, target)}${history.length === 6 ? btn("replay", "六周回放 · 对比平行选择", "dark") : ""}${btn("card", "保存战报 · 邀朋友挑战", "primary")}${btn("reset", "同图再试一次")}<a class="home-return primary-return" data-prologue-promote="1" href="${promotionHref()}">进入主线 · 二十周标准局（四港区） ›</a>${btn("modes", "进入标准局")}`;
+    html = `<small>潮汐　/　临湾港的六周</small><h2>${win ? "委托达成" : "委托未达成"} · ${r.lost ? "无人码头" : "夜班仍在"}</h2><div class="number">${s.total} 箱 · ${r.stores} 家店</div>${last ? quotation(last) : ""}<p>${tips || (r.lost ? "无人码头每周多运 5 箱，裁撤夜班后少了两家店。" : "夜班工人还在。换成无人码头，早餐街会怎样？")}</p>${rival || previous ? "<p>" + (rival || previous) + "</p>" : ""}<p>${techs[s.tech]}　·　民意 ${r.mood}%　·　目标 ${target} 箱 / 3 家</p>${renderPrologueEraQuestionCard(s, history, target)}${history.length === 6 ? btn("replay", "六周回放 · 对比平行选择", "dark") : ""}${btn("card", "保存战报 · 邀朋友挑战", "primary")}${btn("reset", "同图再试一次")}<a class="home-return primary-return" data-prologue-promote="1" href="${promotionHref()}">进入主线 · 二十周标准局（四港区） ›</a>${btn("modes", "选择其他模式")}`;
   }
   if (menu === "card") {
     if (view) view.capture();

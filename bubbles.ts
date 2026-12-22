@@ -1,5 +1,6 @@
 import { petitions, voices } from "./council.ts";
 import { households, projectFamilies, temporary } from "./families.ts";
+import { isFoundryUntouched } from "./foundry.ts";
 import { port, power, shops, tiles } from "./game.ts";
 import { upcoming } from "./hazards.ts";
 import { evaluateStandardLotOption } from "./placement.ts";
@@ -31,7 +32,9 @@ export type BubbleAction =
         | "issue"
         | "dossier"
         | "facilities"
-        | "weather";
+        | "weather"
+        | "foundry"
+        | "trade";
     }
   | { type: "resident"; area: number; tile: number }
   | { type: "family"; member: number }
@@ -444,6 +447,82 @@ export function computeAiBubble(
         badge: `L${c.ai}缺独立审计`,
         sub: "托管意愿逐周上升 · 点此查法典",
         action: { type: "modal", page: "laws" },
+      };
+    }
+    if (
+      c.tech.includes(6) &&
+      r.allocation[4] < 4 &&
+      r.remaining >= 4 &&
+      !r.managed.includes(4)
+    ) {
+      return {
+        id: "ai-tech6-traffic",
+        kind: "ai",
+        tone: "warn",
+        area: currentArea,
+        tile: port,
+        speaker,
+        body: "智能排泊待激活 · 需配 4 交通算力",
+        text: "排泊缺4交通算",
+        badge: "🚢排泊需4算力",
+        sub: "点此前往「调度」开启每周 +3 箱",
+        action: { type: "modal", page: "dispatch" },
+      };
+    }
+    if (c.ai === 0 && r.remaining >= 4 && c.day <= 6) {
+      return {
+        id: "ai-idle-compute",
+        kind: "ai",
+        tone: "ai",
+        area: currentArea,
+        tile: localHub >= 0 ? localHub : port,
+        speaker,
+        body: `尚有 ${r.remaining} 空闲算力可分配`,
+        text: `${r.remaining}算力待分配`,
+        badge: `▣${r.remaining}算力可配`,
+        sub: "点此在「调度」投向交通、科研或医疗",
+        action: { type: "modal", page: "dispatch" },
+      };
+    }
+    if (
+      c.mode === 0 &&
+      isFoundryUntouched(c.foundry) &&
+      r.watts >= 4 &&
+      c.grid.some((k, idx) => (k === 6 || k === 10) && !c.off[idx])
+    ) {
+      return {
+        id: "ai-foundry-discover",
+        kind: "ai",
+        tone: "ai",
+        area: currentArea,
+        tile: port,
+        speaker,
+        body: "余电充裕 · 可开启工坊试船或配额",
+        text: "可开厂与试船",
+        badge: "⚓开厂与试船",
+        sub: "点此打开《谁能开厂》调配余电试造船壳",
+        action: { type: "modal", page: "foundry" },
+      };
+    }
+    if (
+      c.mode === 0 &&
+      c.day >= 2 &&
+      c.day <= 5 &&
+      c.contracts.every((x) => x === 0) &&
+      (!c.treaties || c.treaties.records.every((rec) => rec.lastActionDay === 0))
+    ) {
+      return {
+        id: "ai-trade-discover",
+        kind: "ai",
+        tone: "ai",
+        area: currentArea,
+        tile: power,
+        speaker,
+        body: "可查阅海湾三城医疗与算力协定",
+        text: "查三城协定",
+        badge: "🌐海湾三城协定",
+        sub: "点此打开「外交」评估签约收益与断供风险",
+        action: { type: "modal", page: "trade" },
       };
     }
   }

@@ -201,7 +201,7 @@ export function evaluateSocialCompass(c: City): SocialCompass {
   };
 }
 
-export function renderSocialCompassCard(c: City): string {
+export function renderSocialCompassCard(c: City, compact = false): string {
   const comp = evaluateSocialCompass(c);
   const shiftBadge = comp.shiftingThisWeek
     ? `<em class="sc-shift">本周转向 → ${comp.liveLeaderName}</em>`
@@ -216,13 +216,13 @@ export function renderSocialCompassCard(c: City): string {
     )
     .join("");
   return (
-    `<section class="social-compass" role="region" aria-label="城市社会形态罗盘">` +
+    `<section class="social-compass${compact ? " compact" : ""}" role="region" aria-label="城市社会形态罗盘">` +
     `<div class="sc-top">` +
     `<b>🧭 城市社会形态罗盘</b>` +
     `<span class="sc-leader">当前走向：${comp.primaryName}（${comp.primaryTag}）</span>` +
     shiftBadge +
     `</div>` +
-    `<p class="sc-desc">${comp.primaryDesc}</p>` +
+    (compact ? "" : `<p class="sc-desc">${comp.primaryDesc}</p>`) +
     `<div class="sc-grid">${gridHtml}</div>` +
     `</section>`
   );
@@ -396,7 +396,7 @@ export function renderSocialDiagnosisCard(
     return (
       `<section class="social-diagnosis calm" role="region" aria-label="AI 社会症候诊断">` +
       `<div class="sd-head"><b>🌱 自动化前夜 · 四大治港工具箱</b><span>当前暂无失衡</span></div>` +
-      `<p class="sd-calm-copy">当无人港与自动工厂落地，失业、分配失衡与算法越权将接踵而至。下方四大法典流派各有代价，可随时组合或撤销。</p>` +
+      `<p class="sd-calm-copy">无人港与自动工厂落地后将触发岗位与分配诊断；下方四大法典流派可随时开启或关闭。</p>` +
       `</section>`
     );
   }
@@ -1110,13 +1110,35 @@ function buildEpilogueCounterfactual(
   splitReady: boolean,
   liveGrids: number,
   hasExitLaw: boolean,
+  hasDividend: boolean,
+  hasEquity: boolean,
+  finalChoice: number,
 ): string {
   const b0 = branches[0];
   const b1 = branches[1];
   const b3 = branches[3];
   switch (activeEpilogueId) {
-    case "costly_freedom":
-      return `若本局早先补足《全民分红》或《居民持股》把机器利润导回街坊消费，或转向「否决协议」（留灯 ${b1.stores} 家）与「分区共存」（供能 ${b3.service}%），阿棠便不必独自用涨价扛下自治账单。`;
+    case "costly_freedom": {
+      if ((hasDividend || hasEquity) && finalChoice === 3) {
+        const redName =
+          hasDividend && hasEquity
+            ? "《全民分红》与《居民持股》"
+            : hasDividend
+              ? "《全民分红》"
+              : "《居民持股》";
+        return `本局已启用${redName}把机器红利导回街坊，并在公投达成「分区共存」（保留区供能 ${b3.service}% · 留灯 ${b3.stores} 家）；阿棠挂出的新价目牌并非民生失守，而是脱离超级 AI 托管后街坊共同分担独立电网与审计的真实自治账单（对照「否决协议」全城供能 ${b1.service}% · 留灯 ${b1.stores} 家，「批准托管」仅余 ${b0.service}% 供能）。`;
+      }
+      if ((hasDividend || hasEquity) && finalChoice === 1) {
+        const redName =
+          hasDividend && hasEquity
+            ? "《全民分红》与《居民持股》"
+            : hasDividend
+              ? "《全民分红》"
+              : "《居民持股》";
+        return `本局已启用${redName}反哺街坊消费，并在公投「否决协议」全城保留实体电网（供能 ${b1.service}% · 留灯 ${b1.stores} 家）；新价目牌记录的是独立供电与审计巡检的日常自治成本（对照「分区共存」供能 ${b3.service}% · 留灯 ${b3.stores} 家，「批准托管」仅余 ${b0.service}% 供能）。`;
+      }
+      return `独立电网与退出主权守住了自治底线，但日常维护费仍需街坊分担。若早先补足《全民分红》或《居民持股》把机器利润导回街坊消费，并在「否决协议」（留灯 ${b1.stores} 家）与「分区共存」（供能 ${b3.service}%）间权衡，阿棠便不必独自用涨价扛下自治账单。`;
+    }
     case "brave_new_zoo":
       return `本局批准托管（留岸 ${b0.stays}% · 供能 ${b0.service}%）却未留物理返航通道（独立电网 ${liveGrids}/2、退出权 ${hasExitLaw ? "已颁" : "未颁"}）。若改选「分区共存」（${splitReady ? `预计供能 ${b3.service}% · 留灯 ${b3.stores} 家` : "补齐双独立电网与退出权后解锁"}），老周与小满仍能凭实体渡轮随时返航。`;
     case "glass_panopticon":
@@ -1283,6 +1305,9 @@ export function evaluateFinaleGovernanceReport(
     splitReady,
     liveGrids,
     Boolean(c.laws[8]),
+    Boolean(c.laws[1]),
+    Boolean(c.laws[3]),
+    c.final,
   );
 
   return {

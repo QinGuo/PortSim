@@ -583,6 +583,7 @@ export function computeStandardCoachStep(
   selected: number,
   hasTech: boolean,
   isBlocked: boolean,
+  blockedReason = "",
 ): CoachStep | null {
   if (c.day > 4 || c.final >= 0) return null;
 
@@ -627,6 +628,22 @@ export function computeStandardCoachStep(
       title: "👉 科研已满！点右下「技术突破」三选一",
       body: "永久科技立即生效。",
       targetId: "next",
+    };
+  }
+  if (isBlocked && blockedReason.includes("提案")) {
+    return {
+      badge: "市长引导 4/4",
+      title: "👉 危机提案到案！点右下「本周提案」审阅裁决",
+      body: "可先核查现场记录，满足电算或法典条件可解锁第三项破局方案。",
+      targetId: "next",
+    };
+  }
+  if (isBlocked && blockedReason.includes("预算")) {
+    return {
+      badge: "市长引导 4/4",
+      title: "👉 预算超支！点「法典」或「外交」缩减周支出",
+      body: "预计下周资金为负时无法结算，请先调整高支出项目。",
+      targetId: "laws",
     };
   }
   if (isBlocked) {

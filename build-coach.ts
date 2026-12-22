@@ -573,6 +573,10 @@ export function analyzeStandardTechChoice(
   if (dRights < 0) cons.push(`自主权 ${dRights}（请留意《数据授权》保护）`);
   if (dBudget < 0) cons.push(`周财政 ${dBudget}（固定维护/减收成本）`);
   if (dCargo < 0) cons.push(`装运 ${dCargo} 箱`);
+  if (techId === 6 && r1.allocation[4] < 4)
+    cons.unshift(
+      "当前交通算力未满 4，尚未触发 +3 箱：请点「调度」为交通配满 4 算力",
+    );
   if (!cons.length) cons.push("本轮只能三选一，会错过同批另外两项科技");
 
   let tone = info.tone;

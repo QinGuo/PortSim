@@ -365,6 +365,7 @@ export function renderStandardStatModal(c: City, statIdx: number): string {
         sectors.map((n, i) => (r.allocation[i] ? `${n}${r.allocation[i]}` : "")).filter(Boolean).join(" · ") || "0",
       ) +
       row("当前空闲算力", r.remaining < 0 ? `<span class="warn">${r.remaining}</span>` : String(r.remaining)) +
+      row("本周科研产出", `${r.science}（每 3 点转 +1 周财政 · 降技术阶层托管票）`) +
       `</div>` +
       (computeNodes.length
         ? `<div class="ward-matrix is-compact">${computeNodes.join("")}</div>`

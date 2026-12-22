@@ -1,5 +1,24 @@
 # 版本记录（CHANGELOG）
 
+## [未发布 / 1.8.0-x1.40] - 2026-12-22
+
+### 全流程试玩 UI 与玩法清晰度打磨
+- **修复弹窗 `<section>` 整屏空白拉伸（`style.css`）**：将 6 处视口级 `section` 规则收窄为 `main > section` / `.replaying > section` 等直接子代选择器，消除 `<dialog>` 内 `.social-diagnosis` / `.social-compass` / `.crisis-dilemma` 等卡片在桌面端被强制拉成 `100dvh` 空白框的问题。
+- **行动优先的弹窗排版（`council-view.ts` / `sociology.ts` / `governor.ts` / `style.css`）**：
+  - `市民听证会` 将老周/阿棠/林岚的请愿原话与答复按钮置顶，AI 症候诊断下移至请愿之后（无请愿时仍置顶）。
+  - `市政法典` 使用紧凑版 `renderSocialCompassCard(c, true)` 并精简 `.sd-calm-copy`，让首屏直接显示法典流派与开关按钮。
+- **法典显式开关与左栏操作层级（`governor.ts` / `style.css`）**：为法典按钮增加 `✓ 已启用` / `○ 未启用` 胶囊状态；左栏按 `gov-core` / `gov-pact` / `gov-ref` 区分核心操作与查阅工具，为待调度/协定窗口添加 `.has-cue` 零占位圆点；在 `算力调度` 中将 `⚓ 《谁能开厂》配额与学徒试船` 前置至 `AI 委托` 上方。
+- **文案与新手引导纠偏（`main.ts` / `tutorial.ts` / `governor.ts`）**：序章终局去重次级按钮为 `选择其他模式`（保留 `data-id="modes"`）；`computeStandardCoachStep` 新增可选参数 `blockedReason`，准确区分 `本周提案`、`预算超支` 与 `供给不足`。
+- **算力与科研透明化 + 发现性气泡（`governor.ts` / `build-coach.ts` / `inspector.ts` / `bubbles.ts` / `style.css`）**：六大算力部门行内新增实时微提示并锁定 `-` / `+` 按钮同行对齐；`技术突破` 与 `算力明细` 显性说明科研产出转化规则；`bubbles.ts` 建后分支新增 `ai-tech6-traffic` / `ai-idle-compute` / `ai-foundry-discover` / `ai-trade-discover` 四枚只读引导气泡。
+- **《昂贵的自由》动态回溯文案（`sociology.ts`）**：根据本局是否启用《全民分红》/《居民持股》与终局决议（`分区共存` / `否决协议`）动态输出无矛盾回溯解释，严格保留非剧透与零 `执政` 约束。
+
+### 验收与性能
+- `npm test` **`105/105 PASS`**（`0.37 s`，新增 `x1.40` 全量行为单测）。
+- `npm run build` **PASS**（`dist/index.html` **`3,623,714 B`** / `gzip -9c` **`1,690,468 B`**，Vite gzip **`1,693.59 kB`**，SHA-256 `b9061806379065ea79728f2807878e74a7c647b32c2fdb29f2f95c70e94bb63f`；`PortSim-1.8.0.zip` **`1,694,836 B`**，SHA-256 `655bbd711f412729140223880d468ca01682fdeb2d675121db28868ebbbbba3f`）。
+- Radeon 780M 实机回归：`home-check` / `tutorial-check` / `bubbles-check` / `coach-act-voice-x34` / `social-compass-x36` / `crisis-prologue-theme-x37` / `finale-retro-x38` + 6 周双线与 20 周标准局全流程（含第 16 周过热、分区共存、重返街头、切沙盒）全绿；`1280×800` 与 `320×640` 弹窗零溢出、法典开关首屏可见、`市民听证会` 请愿置顶、调度 `-`/`+` 同行零折行；9 机位 SxS（vs `.sxs/before`）**全部 9 机位 `changed_pct: 0.0`、`mean_delta: 0.0`、`luma_diff: 0.0`**。
+
+---
+
 ## [未发布 / 1.8.0-x1.39] - 2026-12-21
 
 ### TapTap H5 合规打包加固与 TapTap / 小红书匿名首发物料包
