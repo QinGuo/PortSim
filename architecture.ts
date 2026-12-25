@@ -3,11 +3,236 @@ import type { Model } from "./models";
 const ivory = 0xf3ebdd,
   slate = 0x344e60,
   blue = 0x416e7e,
+  glass = 0x416e7e,
   brick = 0xb7583d,
   copper = 0x3c9189,
   honey = 0xecab59,
   leaves = 0x6aa578;
 export const accents = [brick, copper, 0xe88767, 0x448eb1];
+
+export interface DistrictTheme {
+  seawall: number;
+  road: number;
+  mark: number;
+  laneAccent: number;
+  boardwalk: number;
+  coping: number;
+  lotRim: number;
+  lotPad: number;
+  turf: number;
+  fenders: boolean;
+  turbines: boolean;
+  craneMain: number;
+  craneBoom: number;
+  craneTrim: number;
+  containers: readonly [number, number, number, number];
+  waterTint: readonly [number, number, number];
+  uiAccent: string;
+}
+
+export const DISTRICT_THEMES: readonly DistrictTheme[] = [
+  {
+    // 0 旧港：红砖工业母港 · 灯塔巷
+    seawall: 0x8b5e4c,
+    road: 0x62666c,
+    mark: 0xefe0c4,
+    laneAccent: 0,
+    boardwalk: 0xa46b42,
+    coping: 0xcbbba4,
+    lotRim: 0xe4d4bd,
+    lotPad: 0xcbb394,
+    turf: 0x85a066,
+    fenders: true,
+    turbines: false,
+    craneMain: 0xb84a2e,
+    craneBoom: 0xd99b43,
+    craneTrim: 0x344e60,
+    containers: [0xb84a2e, 0xd99b43, 0x5c6b75, 0x8d6342],
+    waterTint: [0.93, 0.97, 0.99],
+    uiAccent: "#c85a3c",
+  },
+  {
+    // 1 学园湾：入海清河 · 铜顶学城
+    seawall: 0x8fa49e,
+    road: 0x6b7f88,
+    mark: 0xf3f6ef,
+    laneAccent: 0x3c9189,
+    boardwalk: 0xd6c39e,
+    coping: 0xdfe6e0,
+    lotRim: 0xf0f2ea,
+    lotPad: 0xd8dfd4,
+    turf: 0x95be74,
+    fenders: false,
+    turbines: false,
+    craneMain: 0x3c9189,
+    craneBoom: 0xf3ebdd,
+    craneTrim: 0x344e60,
+    containers: [0x3c9189, 0xf3ebdd, 0x71b7af, 0x416e7e],
+    waterTint: [0.87, 1.05, 0.97],
+    uiAccent: "#2d8a82",
+  },
+  {
+    // 2 南岸：白沙暖湾 · 榕树退台
+    seawall: 0xc9ab88,
+    road: 0x8d8175,
+    mark: 0xfff6e5,
+    laneAccent: 0xe88767,
+    boardwalk: 0xe4c89e,
+    coping: 0xf5ead4,
+    lotRim: 0xfbf2e1,
+    lotPad: 0xeee0c5,
+    turf: 0xa9cf7d,
+    fenders: false,
+    turbines: false,
+    craneMain: 0xe88767,
+    craneBoom: 0xf3ebdd,
+    craneTrim: 0x71b7af,
+    containers: [0xe88767, 0x71b7af, 0xf3ebdd, 0xecab59],
+    waterTint: [0.85, 1.06, 1.09],
+    uiAccent: "#d97a4a",
+  },
+  {
+    // 3 东堤：跨海大桥 · 风车智算港
+    seawall: 0x627380,
+    road: 0x4c5b68,
+    mark: 0xdff7f7,
+    laneAccent: 0x74ceca,
+    boardwalk: 0x9eb0b8,
+    coping: 0xcbd6dc,
+    lotRim: 0xe2eaee,
+    lotPad: 0xc8d3da,
+    turf: 0x78ac88,
+    fenders: true,
+    turbines: true,
+    craneMain: 0x344e60,
+    craneBoom: 0xd75638,
+    craneTrim: 0x74ceca,
+    containers: [0x344e60, 0x448eb1, 0x74ceca, 0xd75638],
+    waterTint: [0.90, 0.98, 1.08],
+    uiAccent: "#2b78a6",
+  },
+];
+
+export type WaterKind =
+  | "none"
+  | "well"
+  | "canal"
+  | "quadPool"
+  | "oasis"
+  | "lagoon"
+  | "mirror";
+
+export function districtWaterKind(area: number, lotIdx: number): WaterKind {
+  if (area === 0) return lotIdx === 6 ? "well" : "none";
+  if (area === 1)
+    return lotIdx === 0 || lotIdx === 4
+      ? "canal"
+      : lotIdx === 2
+        ? "quadPool"
+        : "none";
+  if (area === 2)
+    return lotIdx === 7
+      ? "lagoon"
+      : lotIdx === 2 || lotIdx === 5
+        ? "oasis"
+        : "none";
+  if (area === 3) return lotIdx === 6 ? "mirror" : "none";
+  return "none";
+}
+
+export function districtTree(
+  m: Model,
+  area: number,
+  x: number,
+  z: number,
+  h = 1,
+  y = 0,
+) {
+  const r = m.rand();
+  const tiltX = (m.rand() - 0.5) * 0.08;
+  const tiltZ = (m.rand() - 0.5) * 0.08;
+  const p = m.part.bind(m);
+  if (area === 0) {
+    // 旧港：沿海苍松为主 + 少量深橄榄阔叶（零樱花粉）
+    if (r < 0.68) {
+      const col = [0x387861, 0x4a8974, 0x668e45][Math.floor(m.rand() * 3)];
+      p(x, y + h * 0.06, z, 0.14 * h, 0.12 * h, 0.14 * h, 0x6c432b, 2);
+      p(x, y + h * 0.27, z, 0.08 * h, h * 0.52, 0.08 * h, 0x7c4f33, 2, tiltX * 0.4, 0, tiltZ * 0.4);
+      p(x, y + h * 0.74, z, 0.62 * h, 1.06 * h, 0.62 * h, col, 4, tiltX, 0, tiltZ);
+      p(x, y + h * 1.04, z, 0.42 * h, 0.66 * h, 0.42 * h, 0x4a8974, 4, tiltX, 0.4, tiltZ);
+    } else {
+      p(x, y + h * 0.05, z, 0.15 * h, 0.11 * h, 0.15 * h, 0x6b432c, 2);
+      p(x, y + h * 0.30, z, 0.09 * h, 0.56 * h, 0.09 * h, 0x815134, 2, tiltX * 0.5, 0, tiltZ * 0.5);
+      p(x, y + h * 0.74, z, h * 0.68, h * 0.78, h * 0.68, 0x668e45, 3, 0, r * 4);
+      p(x + h * 0.14, y + h * 0.90, z - h * 0.08, h * 0.46, h * 0.48, h * 0.44, 0x4a8974, 3);
+    }
+    return;
+  }
+  if (area === 1) {
+    // 学园湾：银杏金黄与苍翠学府阔叶对半
+    const ginkgo = r < 0.5;
+    const mainCol = ginkgo ? 0xd4b85a : 0x6aa578;
+    const topCol = ginkgo ? 0xb2c571 : 0x8cb05d;
+    p(x, y + h * 0.05, z, 0.15 * h, 0.1 * h, 0.15 * h, 0x6b432c, 2);
+    p(x, y + h * 0.30, z, 0.08 * h, 0.58 * h, 0.08 * h, 0x815134, 2, tiltX * 0.4, 0, tiltZ * 0.4);
+    p(x, y + h * 0.76, z, h * 0.70, h * 0.80, h * 0.70, mainCol, 3, 0, r * 4);
+    p(x + h * 0.12, y + h * 0.94, z - h * 0.08, h * 0.48, h * 0.50, h * 0.46, topCol, 3);
+    p(x - h * 0.15, y + h * 0.65, z + h * 0.08, h * 0.44, h * 0.44, h * 0.44, mainCol, 3);
+    return;
+  }
+  if (area === 2) {
+    // 南岸：海风棕榈 / 伞形树 + 樱粉三角梅 + 亮榕树
+    if (r < 0.42) {
+      const lean = (m.rand() - 0.5) * 0.28;
+      const topY = y + h * 0.92;
+      p(x, y + h * 0.28, z, 0.078 * h, h * 0.56, 0.078 * h, 0x8d6342, 2, lean * 0.5, 0, -lean * 0.3);
+      p(x + lean * 0.06, y + h * 0.66, z - lean * 0.04, 0.064 * h, h * 0.48, 0.064 * h, 0x9c724d, 2, lean, 0, -lean * 0.45);
+      const tx = x + lean * 0.12;
+      const tz = z - lean * 0.08;
+      for (let f = 0; f < 6; f++) {
+        const a = (f * Math.PI) / 3 + r * 2;
+        p(
+          tx + Math.cos(a) * 0.25 * h,
+          topY - 0.04 * h,
+          tz + Math.sin(a) * 0.25 * h,
+          0.34 * h,
+          0.11 * h,
+          0.16 * h,
+          f % 2 ? 0x6aa578 : 0x8cb05d,
+          3,
+          0,
+          -a,
+          -0.38,
+        );
+      }
+      p(tx, topY + 0.04 * h, tz, 0.18 * h, 0.14 * h, 0.18 * h, 0x8cb05d, 3);
+    } else if (r < 0.84) {
+      p(x, y + h * 0.05, z, 0.15 * h, 0.11 * h, 0.15 * h, 0x6b432c, 2);
+      p(x, y + h * 0.29, z, 0.08 * h, 0.56 * h, 0.08 * h, 0x815134, 2, tiltX * 0.5, 0, tiltZ * 0.5);
+      p(x, y + h * 0.74, z, h * 0.72, h * 0.76, h * 0.72, 0xf2a8b8, 3, 0, r * 3);
+      p(x + h * 0.13, y + h * 0.90, z - h * 0.09, h * 0.50, h * 0.48, h * 0.48, 0xf6c2cf, 3);
+      p(x - h * 0.16, y + h * 0.62, z + h * 0.10, h * 0.45, h * 0.44, h * 0.45, 0xf2a8b8, 3);
+    } else {
+      p(x, y + h * 0.05, z, 0.19 * h, 0.12 * h, 0.19 * h, 0x6b432c, 2);
+      p(x, y + h * 0.30, z, 0.12 * h, 0.56 * h, 0.12 * h, 0x815134, 2);
+      p(x, y + h * 0.74, z, h * 0.88, h * 0.66, h * 0.84, 0x8cb05d, 3, 0, r * 4);
+      p(x + h * 0.16, y + h * 0.88, z, h * 0.58, h * 0.44, h * 0.54, 0xb2c571, 3);
+    }
+    return;
+  }
+  // 东堤：现代规整冷青塔柏 + 球形修剪灌木
+  if (r < 0.60) {
+    const col = r < 0.30 ? 0x387861 : 0x4a8974;
+    p(x, y + h * 0.06, z, 0.12 * h, 0.1 * h, 0.12 * h, 0x4d5a62, 2);
+    p(x, y + h * 0.25, z, 0.068 * h, h * 0.46, 0.068 * h, 0x6a5547, 2);
+    p(x, y + h * 0.72, z, 0.46 * h, 1.08 * h, 0.46 * h, col, 4);
+    p(x, y + h * 1.04, z, 0.28 * h, 0.62 * h, 0.28 * h, 0x4a8974, 4);
+  } else {
+    p(x, y + h * 0.05, z, 0.12 * h, 0.09 * h, 0.12 * h, 0x4d5a62, 2);
+    p(x, y + h * 0.28, z, 0.072 * h, h * 0.50, 0.072 * h, 0x6a5547, 2);
+    p(x, y + h * 0.74, z, h * 0.62, h * 0.62, h * 0.62, 0x6aa578, 3);
+  }
+}
 function warehouse(m: Model, x: number, z: number, floors: number) {
   const p = m.part.bind(m),
     h = 0.48 * floors + 0.25;
@@ -357,5 +582,665 @@ export function commons(m: Model, area: number, id: number) {
       p(0, 0.66, z, 2.59, 0.02, 0.022, ivory);
     }
   }
-  for (const a of [-1, 1]) m.tree(a * 1.43, -1.36, 0.62 + (id % 3) * 0.16);
+  for (const a of [-1, 1]) districtTree(m, area, a * 1.32, -1.24, 0.56 + (id % 3) * 0.14);
+}
+
+// Per-district ground plazas, special terrain cues, and corner landmarks for all 8 buildable lots.
+export function districtEmptyLot(m: Model, area: number, lotIdx: number) {
+  const p = m.part.bind(m);
+  // 1) Special terrain lots aligned with sites.ts
+  if (area === 0 && (lotIdx === 0 || lotIdx === 4)) {
+    // 旧港 1、5 号山坡：花岗岩与红砖阶梯护坡墙、泄水沟与石阶（提示 +20 护坡费）
+    for (let s = 0; s < 3; s++) {
+      const h = 0.26 + s * 0.24;
+      const x = -0.92 + s * 0.42;
+      p(x, h / 2, 0, 0.42, h, 2.56 - s * 0.12, s === 1 ? brick : 0x8b867d, 1);
+      p(x, h + 0.03, 0, 0.46, 0.06, 2.62 - s * 0.12, ivory, 1);
+    }
+    for (const z of [-0.95, 0, 0.95]) {
+      p(-0.22, 0.34, z, 0.28, 0.56, 0.18, 0x7b7064, 1);
+    }
+    for (let st = 0; st < 5; st++) {
+      p(0.24 + st * 0.16, 0.12 + (4 - st) * 0.08, 0.42, 0.18, 0.09, 0.62, 0xcabca4, 1);
+    }
+    p(0.86, 0.11, -0.58, 0.68, 0.08, 0.96, 0x62666c, 1);
+    p(0.86, 0.15, -0.58, 0.52, 0.04, 0.78, 0x416e7e);
+    districtTree(m, 0, -0.92, -0.98, 0.76, 0.76);
+    districtTree(m, 0, -0.92, 0.98, 0.64, 0.76);
+    districtTree(m, 0, 1.05, 0.96, 0.66);
+    return;
+  }
+  if (area === 1 && (lotIdx === 0 || lotIdx === 4)) {
+    // 学园湾 1、5 号河岸：阶梯引水台、冷却水渠与青铜闸轮（提示 河岸省 2–3 电）
+    p(0, 0.085, 0, 2.52, 0.08, 2.38, 0xdfe6e0, 1);
+    p(-0.88, 0.16, 0, 0.68, 0.12, 2.28, 0x8fa49e, 1);
+    p(0.88, 0.14, 0, 0.66, 0.10, 2.28, 0xd6c39e, 1);
+    // Canal bed border
+    p(0, 0.12, -1.04, 1.24, 0.10, 0.18, ivory, 1);
+    p(0, 0.12, 1.04, 1.24, 0.10, 0.18, ivory, 1);
+    // Sluice gate bridge & bronze valve wheel
+    p(0, 0.24, -0.18, 1.28, 0.07, 0.42, 0xc7a372, 1);
+    for (const dx of [-0.52, 0.52]) p(dx, 0.38, -0.18, 0.08, 0.30, 0.08, copper, 2);
+    p(0, 0.49, -0.18, 0.34, 0.04, 0.34, honey, 2, Math.PI / 2);
+    districtTree(m, 1, -0.96, -0.98, 0.72, 0.20);
+    districtTree(m, 1, 0.98, -0.96, 0.66, 0.16);
+    for (let r = 0; r < 5; r++)
+      p(-0.56 + r * 0.08, 0.20, 0.78 + (r % 2) * 0.06, 0.04, 0.24, 0.04, 0x6aa578);
+    return;
+  }
+  if (area === 2 && (lotIdx === 7 || lotIdx === 11)) {
+    // 南岸 8、12 号沙湾：暖金沙丘台、白墙矮堤与海滩遮阳伞躺椅
+    p(0, 0.08, 0, 2.74, 0.07, 2.66, 0xf5dfb5, 1);
+    p(0, 0.14, -1.18, 2.52, 0.16, 0.20, ivory, 1);
+    p(-1.18, 0.14, 0, 0.20, 0.16, 2.26, ivory, 1);
+    if (lotIdx === 7) {
+      // Shallow tidal lagoon rim on lot 7 (waterKind="lagoon")
+      p(0.28, 0.105, 0.24, 1.88, 0.06, 1.44, 0xe8d0a4, 2);
+      for (const [ux, uz, col] of [
+        [-0.78, -0.58, 0xe88767],
+        [0.88, -0.78, 0x71b7af],
+      ] as const) {
+        p(ux, 0.39, uz, 0.036, 0.56, 0.036, 0x965b36, 2);
+        p(ux, 0.66, uz, 0.68, 0.18, 0.68, col, 4);
+        p(ux + 0.28, 0.145, uz + 0.14, 0.44, 0.06, 0.18, ivory, 1, 0, 0.35);
+      }
+      districtTree(m, 2, -0.96, 0.88, 0.82);
+      districtTree(m, 2, 0.96, 0.92, 0.72);
+    } else {
+      // Lot 11 keeps center (0.14, 0.07) open for Landmark_Pavilion ("沙湾海风八角亭")
+      for (const [px, pz, col] of [
+        [-1.02, 0.98, 0xe88767],
+        [1.06, -0.92, 0x71b7af],
+      ] as const) {
+        p(px, 0.37, pz, 0.036, 0.52, 0.036, 0x965b36, 2);
+        p(px, 0.63, pz, 0.58, 0.16, 0.58, col, 4);
+      }
+      districtTree(m, 2, -0.98, -0.92, 0.82);
+      districtTree(m, 2, 1.04, 0.98, 0.74);
+    }
+    return;
+  }
+  if (area === 3 && (lotIdx === 7 || lotIdx === 11)) {
+    // 东堤 8、12 号桥头：大桥红钢龙门接驳架、集装周转箱与青色 AGV 导引带（提示 桥头周运 +2 箱）
+    const bridgeRed = 0xd75638;
+    p(0, 0.078, 0, 2.74, 0.07, 2.66, 0xbac6ce, 1);
+    for (const dz of [-0.52, 0.52]) {
+      p(0, 0.12, dz, 2.38, 0.02, 0.08, 0x74ceca, 10);
+    }
+    // Red steel bridgehead transfer gantry portal
+    for (const dx of [-0.92, 0.92])
+      for (const dz of [-0.74, 0.74]) {
+        p(dx, 0.72, dz, 0.12, 1.24, 0.12, bridgeRed, 1);
+        p(dx, 0.16, dz, 0.22, 0.12, 0.22, slate, 1);
+      }
+    for (const dz of [-0.74, 0.74]) p(0, 1.32, dz, 2.02, 0.14, 0.14, bridgeRed, 1);
+    p(0, 1.24, 0, 0.14, 0.10, 1.60, slate, 1);
+    p(0, 1.12, 0, 0.24, 0.10, 0.24, 0x74ceca, 10);
+    // Staging containers & pallet rack
+    p(-0.46, 0.31, -0.05, 0.76, 0.38, 0.44, slate, 1);
+    p(0.46, 0.31, -0.05, 0.76, 0.38, 0.44, 0x448eb1, 1);
+    p(-0.46, 0.69, -0.05, 0.74, 0.34, 0.42, 0x74ceca, 1);
+    if (lotIdx === 11) {
+      // Compact smart dispatch control booth on NE side
+      p(0.88, 0.46, -0.96, 0.66, 0.68, 0.56, slate, 1);
+      p(0.88, 0.52, -0.66, 0.50, 0.26, 0.04, glass);
+      p(0.88, 0.82, -0.96, 0.72, 0.08, 0.62, ivory, 1);
+    }
+    districtTree(m, 3, -1.16, -1.12, 0.62);
+    return;
+  }
+
+  // 2) Remaining 6 empty lots per district
+  if (area === 0) {
+    if (lotIdx === 2 || lotIdx === 7) {
+      commons(m, 0, lotIdx);
+      return;
+    }
+    if (lotIdx === 5 || lotIdx === 9) {
+      // 旧港木栈缆绳船厂空地：旧船木堆垛、铸铁系缆柱与红砖矮墙
+      p(0, 0.08, 0, 2.52, 0.06, 2.46, 0xa88f74, 1);
+      p(0, 0.24, -1.16, 2.38, 0.28, 0.16, brick, 1);
+      for (const [cx, cz] of [
+        [-0.48, -0.28],
+        [0.48, -0.28],
+        [0.32, 0.62],
+      ] as const) {
+        p(cx, 0.20, cz, 0.24, 0.24, 0.24, slate, 2);
+        p(cx, 0.34, cz, 0.34, 0.06, 0.34, 0xc99f62, 2);
+      }
+      for (let t = 0; t < 4; t++) {
+        p(-0.22, 0.18 + t * 0.09, 0.58, 1.05, 0.085, 0.16, t % 2 ? 0x996340 : 0xb8844c, 1);
+      }
+      p(0.84, 0.22, 0.28, 0.54, 0.28, 0.44, 0x8d6342, 1);
+      p(0.84, 0.42, 0.28, 0.36, 0.18, 0.32, 0xc99f62, 1);
+      districtTree(m, 0, 1.05, -0.92, 0.72);
+      if (lotIdx === 5) districtTree(m, 0, -1.02, -0.82, 0.66);
+      return;
+    }
+    if (lotIdx === 6) {
+      // 旧港红砖八角古井 + 黑铁船锚纪念座（waterKind="well"）
+      p(0, 0.08, 0, 2.48, 0.06, 2.48, 0xb8a389, 1);
+      p(0.08, 0.14, 0.04, 0.96, 0.10, 0.96, slate, 2);
+      for (let k = 0; k < 8; k++) {
+        const ang = (k * Math.PI) / 4;
+        const wx = 0.08 + Math.cos(ang) * 0.52;
+        const wz = 0.04 + Math.sin(ang) * 0.52;
+        p(wx, 0.21, wz, 0.13, 0.24, 0.46, brick, 1, 0, -ang);
+        p(wx, 0.345, wz, 0.17, 0.05, 0.49, ivory, 1, 0, -ang);
+      }
+      // Black cast-iron ship anchor monument
+      p(-0.82, 0.18, 0.68, 0.48, 0.16, 0.48, 0x8b867d, 1);
+      p(-0.82, 0.56, 0.68, 0.08, 0.68, 0.08, slate, 1);
+      p(-0.82, 0.76, 0.68, 0.38, 0.07, 0.07, slate, 1);
+      p(-0.82, 0.34, 0.68, 0.42, 0.12, 0.07, slate, 1);
+      for (const a of [-0.62, 0.62]) {
+        p(a, 0.23, 1.08, 0.58, 0.07, 0.22, 0xa45e3a, 1);
+      }
+      districtTree(m, 0, -1.02, -0.95, 0.78);
+      districtTree(m, 0, 1.02, -0.95, 0.72);
+      return;
+    }
+    // lotIdx === 11: 旧港红砖铜顶信号望楼（替代八角亭）
+    p(0.10, 0.11, 0.04, 2.18, 0.12, 2.12, 0xa89278, 1);
+    p(0.10, 0.88, 0.04, 1.02, 1.44, 1.02, brick, 1);
+    for (const dx of [-0.48, 0.48])
+      for (const dz of [-0.48, 0.48])
+        p(0.10 + dx, 0.88, 0.04 + dz, 0.12, 1.46, 0.12, ivory);
+    p(0.10, 1.62, 0.04, 1.18, 0.10, 1.18, ivory, 1);
+    for (const side of [-1, 1]) {
+      p(0.10, 1.12, 0.04 + side * 0.52, 0.26, 0.34, 0.04, 0xffd078, 10);
+    }
+    p(0.10, 1.88, 0.04, 1.12, 0.44, 1.12, copper, 4);
+    // Tide-ball mast & wooden crates
+    p(0.10, 2.28, 0.04, 0.045, 0.56, 0.045, slate, 2);
+    p(0.10, 2.38, 0.04, 0.16, 0.16, 0.16, 0xd75638, 3);
+    p(-0.84, 0.28, 0.62, 0.44, 0.28, 0.38, 0x996340, 1);
+    p(-0.84, 0.50, 0.62, 0.30, 0.20, 0.28, 0xc99f62, 1);
+    districtTree(m, 0, -0.96, -0.92, 0.78);
+    districtTree(m, 0, 1.04, -0.88, 0.66);
+    return;
+  }
+
+  if (area === 1) {
+    if (lotIdx === 5 || lotIdx === 7) {
+      commons(m, 1, lotIdx);
+      return;
+    }
+    if (lotIdx === 2) {
+      // 学园湾石灰岩倒影长池（waterKind="quadPool"）
+      p(0, 0.085, 0, 2.52, 0.07, 2.46, 0xe8ede4, 1);
+      for (const dz of [-0.88, 0.88]) p(0, 0.145, dz, 2.12, 0.10, 0.16, ivory, 1);
+      for (const dx of [-1.02, 1.02]) p(dx, 0.145, 0, 0.16, 0.10, 1.92, ivory, 1);
+      for (const a of [-0.58, 0.58]) p(a, 0.22, 1.12, 0.52, 0.06, 0.20, copper, 1);
+      districtTree(m, 1, -1.04, -1.08, 0.76);
+      districtTree(m, 1, 1.04, -1.08, 0.74);
+      return;
+    }
+    if (lotIdx === 6) {
+      // 学园湾下沉露天讲坛 + 青铜浑天日晷
+      for (let r = 0; r < 3; r++) {
+        p(0, 0.10 + r * 0.11, -0.22, 2.48 - r * 0.42, 0.10, 1.96 - r * 0.34, r % 2 ? 0xe0e5dc : ivory, 2);
+      }
+      p(0, 0.42, -0.22, 0.56, 0.16, 0.56, copper, 2);
+      p(0, 0.74, -0.22, 0.08, 0.52, 0.08, honey, 2);
+      p(0, 0.92, -0.22, 0.48, 0.05, 0.48, honey, 2, 0.55);
+      p(0, 0.92, -0.22, 0.48, 0.05, 0.48, honey, 2, -0.55, 0.8);
+      districtTree(m, 1, -1.06, 0.92, 0.72);
+      districtTree(m, 1, 1.06, 0.92, 0.72);
+      return;
+    }
+    if (lotIdx === 9) {
+      // 学园湾玻璃铜肋植物温室
+      p(0, 0.11, 0, 2.38, 0.12, 1.96, ivory, 1);
+      p(0, 0.58, 0, 1.98, 0.82, 1.48, glass, 1);
+      for (let rib = -2; rib <= 2; rib++) {
+        p(rib * 0.46, 0.62, 0, 0.07, 0.92, 1.54, copper, 1);
+      }
+      p(0, 1.06, 0, 2.08, 0.12, 1.12, copper, 4);
+      p(0, 1.08, 0, 2.12, 0.07, 0.14, ivory, 1);
+      for (const px of [-0.72, 0, 0.72]) {
+        p(px, 0.22, 0.98, 0.42, 0.16, 0.28, ivory, 1);
+        p(px, 0.34, 0.98, 0.28, 0.18, 0.22, 0x8cb05d, 3);
+      }
+      districtTree(m, 1, 1.06, -0.96, 0.68);
+      return;
+    }
+    // lotIdx === 11: 铜顶水文观潮亭（替代八角亭）
+    p(0.10, 0.10, 0.05, 2.18, 0.10, 2.18, ivory, 2);
+    p(0.10, 0.18, 0.05, 1.88, 0.08, 1.88, 0xd8dfd4, 2);
+    for (let k = 0; k < 8; k++) {
+      const a = (k * Math.PI) / 4;
+      p(0.10 + Math.cos(a) * 0.74, 0.62, 0.05 + Math.sin(a) * 0.74, 0.11, 0.82, 0.11, ivory, 2);
+    }
+    p(0.10, 1.06, 0.05, 1.78, 0.12, 1.78, ivory, 2);
+    p(0.10, 1.15, 0.05, 1.62, 0.08, 1.62, honey, 2);
+    p(0.10, 1.56, 0.05, 1.48, 0.92, 1.48, copper, 7);
+    p(0.10, 2.08, 0.05, 0.08, 0.34, 0.08, honey, 2);
+    p(0.10, 2.26, 0.05, 0.14, 0.14, 0.14, 0x85dbdb, 12);
+    p(0.42, 0.44, 0.32, 0.06, 0.44, 0.06, slate, 2);
+    p(0.48, 0.66, 0.42, 0.09, 0.32, 0.09, honey, 2, 1.15);
+    districtTree(m, 1, -0.96, -0.92, 0.76);
+    districtTree(m, 1, 1.02, -0.90, 0.66);
+    return;
+  }
+
+  if (area === 2) {
+    if (lotIdx === 0 || lotIdx === 4) {
+      commons(m, 2, lotIdx);
+      return;
+    }
+    if (lotIdx === 2 || lotIdx === 5) {
+      // 南岸珊瑚瓷砖绿洲水池庭院（waterKind="oasis"）
+      p(0, 0.08, 0, 2.58, 0.06, 2.50, 0xf5ead4, 1);
+      p(0.06, 0.10, 0.04, 2.08, 0.06, 1.66, 0xe88767, 2);
+      p(0.06, 0.115, 0.04, 1.76, 0.05, 1.36, 0x71b7af, 2);
+      for (let k = 0; k < 12; k++) {
+        const ang = (k * Math.PI) / 6;
+        const ex = 0.06 + Math.cos(ang) * 0.94;
+        const ez = 0.04 + Math.sin(ang) * 0.73;
+        const ry = Math.atan2(-Math.sin(ang) * 0.94, Math.cos(ang) * 0.73);
+        p(ex, 0.15, ez, 0.15, 0.08, 0.50, 0xe88767, 1, 0, ry);
+        p(ex, 0.195, ez, 0.12, 0.03, 0.50, ivory, 1, 0, ry);
+      }
+      for (const [lx, lz] of [
+        [-0.36, -0.14],
+        [0.42, 0.12],
+        [0.08, -0.28],
+      ] as const) {
+        p(lx, 0.168, lz, 0.22, 0.02, 0.22, 0x5c9c5e, 2);
+        p(lx + 0.02, 0.19, lz, 0.09, 0.055, 0.09, 0xf6b8c4, 3);
+      }
+      districtTree(m, 2, -1.02, -0.92, 0.84);
+      districtTree(m, 2, 1.02, -0.88, 0.78);
+      return;
+    }
+    if (lotIdx === 6) {
+      // 南岸木凉棚三角梅花园茶座
+      p(0, 0.08, 0, 2.58, 0.06, 2.48, 0xf3e4c8, 1);
+      for (const dx of [-0.88, 0.88])
+        for (const dz of [-0.68, 0.68])
+          p(dx, 0.48, dz, 0.09, 0.76, 0.09, 0x965b36, 1);
+      for (let b = -3; b <= 3; b++)
+        p(b * 0.28, 0.88, 0, 0.06, 0.06, 1.62, 0xb87643);
+      p(0, 0.94, 0, 1.88, 0.08, 1.38, 0xf2a8b8, 3);
+      for (const [tx, tz, col] of [
+        [-0.44, 0.18, 0xe88767],
+        [0.44, -0.14, 0x71b7af],
+      ] as const) {
+        p(tx, 0.44, tz, 0.036, 0.62, 0.036, 0x965b36, 2);
+        p(tx, 0.72, tz, 0.68, 0.17, 0.68, col, 4);
+      }
+      districtTree(m, 2, 1.02, 0.92, 0.72);
+      return;
+    }
+    // lotIdx === 9: 南岸阳光榕树樱花散步道
+    p(0, 0.078, 0, 2.58, 0.06, 2.48, 0xf5dfb5, 1);
+    p(0, 0.11, 0, 2.18, 0.04, 0.72, ivory, 1, 0, -0.22);
+    for (const bx of [-0.66, 0.66]) {
+      p(bx, 0.22, 0.56, 0.56, 0.07, 0.22, ivory, 1);
+      p(bx, 0.22, -0.56, 0.56, 0.07, 0.22, ivory, 1);
+    }
+    districtTree(m, 2, -0.82, -0.78, 0.92);
+    districtTree(m, 2, 0.88, -0.72, 0.82);
+    districtTree(m, 2, 0.86, 0.88, 0.74);
+    return;
+  }
+
+  // area === 3: 东堤现代智算港
+  if (lotIdx === 0 || lotIdx === 5) {
+    commons(m, 3, lotIdx);
+    return;
+  }
+  if (lotIdx === 2 || lotIdx === 4) {
+    // 东堤模块化白/灰储能电池舱微广场
+    p(0, 0.08, 0, 2.56, 0.06, 2.48, 0xc2cdd4, 1);
+    for (let k = -1; k <= 1; k++) {
+      const bz = k * 0.68;
+      p(0, 0.34, bz, 1.88, 0.44, 0.48, k === 0 ? slate : ivory, 1);
+      p(0, 0.57, bz, 1.92, 0.04, 0.52, slate, 1);
+      p(0, 0.36, bz + 0.25, 1.18, 0.05, 0.02, 0x74ceca, 10);
+    }
+    districtTree(m, 3, -1.08, -1.04, 0.68);
+    districtTree(m, 3, 1.08, 1.02, 0.62);
+    return;
+  }
+  if (lotIdx === 6) {
+    // 东堤极简深板岩镜面水池与悬挑玻璃候车廊（waterKind="mirror"）
+    p(0, 0.08, 0, 2.58, 0.06, 2.50, 0xd4dde2, 1);
+    p(0, 0.11, -0.18, 2.04, 0.05, 1.34, slate, 1);
+    for (const dz of [-0.63, 0.63]) p(0, 0.15, -0.18 + dz, 2.08, 0.08, 0.10, slate, 1);
+    for (const dx of [-0.99, 0.99]) p(dx, 0.15, -0.18, 0.10, 0.08, 1.36, slate, 1);
+    p(0.18, 0.46, 0.82, 1.64, 0.56, 0.48, glass, 1);
+    p(0.18, 0.78, 0.82, 1.88, 0.08, 0.66, ivory, 1);
+    p(0.18, 0.83, 0.82, 1.88, 0.025, 0.05, 0x74ceca, 10);
+    districtTree(m, 3, -1.06, -0.96, 0.66);
+    districtTree(m, 3, 1.08, -0.96, 0.66);
+    return;
+  }
+  // lotIdx === 9: 东堤几何混凝土雕塑与蓝绿模纹花坛广场
+  p(0, 0.08, 0, 2.56, 0.06, 2.48, 0xd8e1e6, 1);
+  p(0, 0.18, 0, 1.16, 0.14, 1.16, slate, 1);
+  p(-0.18, 0.56, 0, 0.24, 0.72, 0.24, 0x448eb1, 1, 0, 0, -0.28);
+  p(0.18, 0.68, 0, 0.20, 0.94, 0.20, 0xd75638, 1, 0, 0, 0.26);
+  p(0, 1.08, 0, 0.18, 0.18, 0.18, 0x74ceca, 12);
+  for (const sx of [-0.92, 0.92])
+    for (const sz of [-0.92, 0.92])
+      p(sx, 0.17, sz, 0.48, 0.14, 0.48, 0x4a8974, 1);
+  districtTree(m, 3, -1.08, 0.98, 0.62);
+}
+
+export function districtBuiltPark(m: Model, area: number) {
+  const p = m.part.bind(m);
+  if (area === 0) {
+    // 旧港：红砖铸铁工业风凉棚 + 沿海苍松环阵
+    p(0, 0.11, 0, 1.94, 0.09, 1.94, brick, 2);
+    p(0, 0.16, 0, 1.72, 0.07, 1.72, 0x8b867d, 2);
+    for (let k = 0; k < 6; k++) {
+      const a = (k * Math.PI) / 3;
+      p(Math.cos(a) * 0.68, 0.48, Math.sin(a) * 0.68, 0.08, 0.62, 0.08, slate, 2);
+    }
+    p(0, 0.82, 0, 1.62, 0.14, 1.62, copper, 4);
+    for (let n = 0; n < 8; n++) {
+      const a = (n * Math.PI) / 4;
+      districtTree(m, 0, 1.24 * Math.cos(a), 1.24 * Math.sin(a), 0.72 + 0.14 * (n % 3));
+    }
+    return;
+  }
+  if (area === 1) {
+    // 学园湾：铜顶浑天喷泉广场 + 金黄银杏环阵
+    p(0, 0.11, 0, 2.02, 0.09, 2.02, ivory, 2);
+    p(0, 0.16, 0, 1.76, 0.08, 1.76, copper, 2);
+    p(0, 0.42, 0, 0.34, 0.54, 0.34, ivory, 2);
+    p(0, 0.76, 0, 0.64, 0.06, 0.64, honey, 2, 0.6);
+    p(0, 0.76, 0, 0.64, 0.06, 0.64, honey, 2, -0.6, 0.9);
+    for (let n = 0; n < 8; n++) {
+      const a = (n * Math.PI) / 4;
+      districtTree(m, 1, 1.26 * Math.cos(a), 1.26 * Math.sin(a), 0.74 + 0.12 * (n % 2));
+    }
+    return;
+  }
+  if (area === 2) {
+    // 南岸：珊瑚薄荷马赛克花池 + 棕榈与樱花环阵
+    p(0, 0.11, 0, 2.04, 0.09, 2.04, 0xe88767, 2);
+    p(0, 0.16, 0, 1.78, 0.08, 1.78, 0x71b7af, 2);
+    p(0, 0.34, 0, 0.44, 0.44, 0.44, ivory, 2);
+    p(0, 0.60, 0, 0.88, 0.10, 0.88, 0xfff3dc, 2);
+    for (let n = 0; n < 8; n++) {
+      const a = (n * Math.PI) / 4;
+      districtTree(m, 2, 1.26 * Math.cos(a), 1.26 * Math.sin(a), 0.76 + 0.16 * (n % 3));
+    }
+    return;
+  }
+  // 东堤：深板岩青色光影矩阵水景 + 规整冷青塔柏
+  p(0, 0.11, 0, 2.04, 0.09, 2.04, slate, 1);
+  p(0, 0.16, 0, 1.76, 0.07, 1.76, 0x448eb1, 1);
+  p(0, 0.38, 0, 0.46, 0.48, 0.46, ivory, 1);
+  p(0, 0.65, 0, 0.92, 0.08, 0.92, 0x74ceca, 10);
+  for (let n = 0; n < 8; n++) {
+    const a = (n * Math.PI) / 4;
+    districtTree(m, 3, 1.24 * Math.cos(a), 1.24 * Math.sin(a), 0.72 + 0.12 * (n % 2));
+  }
+}
+
+// Per-district power substations on Lot 3 (strictly keep south apron z > 1.22 open!).
+export function districtPowerPlant(m: Model, area: number, upgraded: boolean) {
+  const p = m.part.bind(m);
+  p(0, 0.08, -0.08, 2.86, 0.09, 2.52, area === 0 ? 0xa69682 : area === 1 ? 0xd9e1dc : 0xebe0cc, 1);
+  if (area === 0) {
+    // 旧港：红砖人字屋顶汽轮机房 + 双高耸砖石烟囱
+    p(-0.18, 0.64, -0.44, 1.98, 1.04, 1.38, brick, 1);
+    for (const d of [-1, 1]) {
+      p(-0.18, 1.26, -0.44 + d * 0.38, 2.08, 0.10, 0.88, 0x5c362e, 0, d * 0.38);
+    }
+    p(-0.18, 1.44, -0.44, 2.12, 0.09, 0.12, honey, 1);
+    for (let k = -2; k <= 2; k++) {
+      p(-0.18 + k * 0.36, 0.70, 0.26, 0.18, 0.34, 0.04, 0xffcd7b, 10);
+    }
+    const sh = upgraded ? 2.95 : 2.05;
+    for (const sx of [-0.72, 0.28]) {
+      p(sx, sh / 2 + 0.10, -0.92, 0.44, sh, 0.44, brick, 2);
+      p(sx, sh * 0.72, -0.92, 0.48, 0.11, 0.48, ivory, 2);
+      p(sx, sh + 0.04, -0.92, 0.50, 0.14, 0.50, ivory, 2);
+      p(sx, sh + 0.12, -0.92, 0.32, 0.04, 0.32, slate, 2);
+    }
+    // South switchyard transformers (z ∈ [0.45, 1.12])
+    for (const tx of [-0.56, 0.08, 0.68]) {
+      p(tx, 0.36, 0.74, 0.42, 0.46, 0.44, slate, 1);
+      p(tx, 0.65, 0.74, 0.08, 0.18, 0.08, ivory, 2);
+    }
+    if (upgraded) {
+      p(1.06, 0.48, -0.40, 0.46, 0.70, 1.24, copper, 1);
+      p(1.06, 0.54, 0.24, 0.32, 0.07, 0.03, 0x80ffe7, 10);
+    }
+    return;
+  }
+  if (area === 1) {
+    // 学园湾：象牙白与铜绿拱顶水热站 + 阶梯循环水冷池 + 规整光伏阵
+    p(0, 0.56, -0.56, 2.28, 0.88, 1.18, ivory, 1);
+    p(0, 1.06, -0.56, 2.16, 0.46, 1.16, copper, 7);
+    const spireH = upgraded ? 2.45 : 1.72;
+    p(-0.56, 1.15, -0.56, 0.92, spireH - 0.85, 0.92, copper, 7);
+    if (upgraded) {
+      p(0.56, 1.15, -0.56, 0.92, spireH - 0.85, 0.92, copper, 7);
+    }
+    // Turquoise water-cooling cascade channels
+    for (let s = 0; s < 3; s++) {
+      p(-0.62 + s * 0.62, 0.22, 0.18, 0.52, 0.12, 0.34, 0x71b7af, 1);
+    }
+    // Clean PV racks inside z ∈ [0.38, 1.08], |x| < 1.05
+    for (let a = 0; a < 3; a++) {
+      p(-0.70 + a * 0.70, 0.38, 0.76, 0.58, 0.08, 0.68, glass, 0, 0.36);
+      p(-0.70 + a * 0.70, 0.22, 0.76, 0.08, 0.22, 0.08, slate);
+    }
+    p(0.96, 0.52, -0.10, 0.12, 0.78, 0.12, honey, 2);
+    p(0.96, 0.94, -0.10, 0.14, 0.14, 0.14, 0x85dbdb, 12);
+    return;
+  }
+  // area === 2 南岸：双白珊瑚螺旋风能尖塔 + 米白逆变亭 + 赤陶光伏凉棚
+  const sh = upgraded ? 2.78 : 1.98;
+  for (const sx of [-0.68, 0.68]) {
+    p(sx, 0.24, -0.48, 0.72, 0.22, 0.72, ivory, 2);
+    p(sx, sh * 0.5 + 0.14, -0.48, 0.28, sh, 0.28, ivory, 2);
+    for (let band = 0; band < (upgraded ? 5 : 3); band++) {
+      p(
+        sx,
+        0.58 + band * 0.42,
+        -0.48,
+        0.48,
+        0.09,
+        0.16,
+        0xe88767,
+        1,
+        0,
+        band * 0.78,
+      );
+    }
+    p(sx, sh + 0.18, -0.48, 0.18, 0.18, 0.18, 0xffd279, 12);
+  }
+  p(0, 0.46, -0.48, 0.78, 0.64, 0.96, ivory, 1);
+  p(0, 0.82, -0.48, 0.88, 0.08, 1.06, 0xe88767, 1);
+  // Terracotta-framed solar shade pergolas (z ∈ [0.38, 1.06])
+  for (let a = 0; a < 3; a++) {
+    const px = -0.70 + a * 0.70;
+    p(px, 0.38, 0.74, 0.58, 0.08, 0.66, 0x416e7e, 0, 0.32);
+    p(px, 0.24, 0.74, 0.62, 0.06, 0.70, 0xe88767, 1);
+    p(px, 0.16, 0.74, 0.10, 0.14, 0.10, ivory);
+  }
+}
+
+// Per-district north/flank framing on Lot 1 (breakfast street); south queue zone stays 100% clear!
+export function districtShopsApron(m: Model, area: number) {
+  const p = m.part.bind(m);
+  if (area === 0) {
+    // 旧港：红砖镶边、北角双铸铁复古路灯与木酒桶
+    p(0, 0.09, -1.44, 2.72, 0.09, 0.14, brick, 1);
+    for (const sx of [-1.24, 1.24]) {
+      p(sx, 0.44, -1.44, 0.06, 0.72, 0.06, slate, 2);
+      p(sx, 0.82, -1.44, 0.14, 0.16, 0.14, 0xffd078, 12);
+    }
+    p(-1.42, 0.20, -0.42, 0.18, 0.24, 0.18, 0x8d6342, 2);
+    p(-1.42, 0.20, -0.18, 0.16, 0.22, 0.16, 0x9c6e49, 2);
+    return;
+  }
+  if (area === 1) {
+    // 学园湾：铜绿学府北门牌楼与东北侧单车架
+    for (const sx of [-0.62, 0.62])
+      p(sx, 0.56, -1.44, 0.10, 0.96, 0.10, copper, 1);
+    p(0, 1.06, -1.44, 1.48, 0.14, 0.18, ivory, 1);
+    p(0, 1.15, -1.44, 1.54, 0.05, 0.22, copper, 1);
+    for (let b = 0; b < 4; b++) {
+      p(1.44, 0.16, -1.08 + b * 0.26, 0.14, 0.18, 0.04, slate);
+    }
+    return;
+  }
+  if (area === 2) {
+    // 南岸：北角珊瑚/薄荷遮阳伞与陶土三角梅花箱
+    for (const [sx, col] of [
+      [-1.18, 0xe88767],
+      [1.18, 0x71b7af],
+    ] as const) {
+      p(sx, 0.36, -1.42, 0.036, 0.54, 0.036, 0x965b36, 2);
+      p(sx, 0.64, -1.42, 0.56, 0.15, 0.56, col, 4);
+    }
+    for (const fx of [-0.46, 0.46]) {
+      p(fx, 0.14, -1.44, 0.56, 0.14, 0.18, 0xd17f59, 1);
+      p(fx, 0.26, -1.44, 0.44, 0.14, 0.18, 0xf2a8b8, 3);
+    }
+    return;
+  }
+  // 东堤：现代深板岩玻璃雨棚北带 + 东北角青色电子价目柱
+  p(0, 0.58, -1.44, 2.52, 0.06, 0.24, glass, 1);
+  p(0, 0.62, -1.44, 2.58, 0.04, 0.26, slate, 1);
+  for (const sx of [-1.12, 0, 1.12])
+    p(sx, 0.32, -1.44, 0.06, 0.52, 0.06, slate);
+  p(1.42, 0.36, -0.58, 0.14, 0.58, 0.22, slate, 1);
+  p(1.42, 0.44, -0.46, 0.10, 0.26, 0.02, 0x74ceca, 10);
+}
+
+// Per-district headland beacon at (-2.6, z=10.65); lantern sits at y=2.57 to match haloSpecs[0].
+export function districtHeadlandBeacon(m: Model, area: number) {
+  const p = m.part.bind(m);
+  const x = -2.6,
+    z = 10.65;
+  if (area === 1) {
+    // 学园湾：八角白石铜顶水文航标塔 + 临水观测小屋
+    p(x, -0.02, z, 1.62, 0.46, 1.62, 0xdfe6e0, 2);
+    p(x, 0.24, z, 1.24, 0.12, 1.24, ivory, 2);
+    p(x - 0.86, 0.36, z + 0.10, 0.72, 0.48, 0.58, ivory, 1);
+    p(x - 0.86, 0.66, z + 0.10, 0.82, 0.12, 0.68, copper, 1);
+    p(x - 0.86, 0.38, z + 0.41, 0.24, 0.18, 0.03, 0xffd078, 10);
+    p(x, 1.24, z, 0.92, 2.02, 0.92, ivory, 2);
+    p(x, 2.24, z, 1.12, 0.10, 1.12, copper, 2);
+    p(x, 2.57, z, 0.66, 0.52, 0.66, 0x85dbdb, 12);
+    p(x, 3.04, z, 0.98, 0.56, 0.98, copper, 7);
+    p(x, 3.44, z, 0.08, 0.38, 0.08, honey, 2);
+    return;
+  }
+  if (area === 2) {
+    // 南岸：白石阶台双檐珊瑚海角钟亭
+    p(x, -0.02, z, 1.68, 0.46, 1.68, 0xf5dfb5, 2);
+    p(x, 0.24, z, 1.32, 0.12, 1.32, ivory, 2);
+    for (let k = 0; k < 4; k++) {
+      const a = (k * Math.PI) / 2 + Math.PI / 4;
+      p(x + Math.cos(a) * 0.44, 1.28, z + Math.sin(a) * 0.44, 0.11, 2.02, 0.11, ivory, 2);
+    }
+    p(x, 1.32, z, 0.62, 0.86, 0.62, ivory, 1);
+    p(x, 1.72, z, 1.38, 0.16, 1.38, 0xe88767, 4);
+    p(x, 2.57, z, 0.58, 0.50, 0.58, 0xffd279, 12);
+    p(x, 2.98, z, 1.16, 0.36, 1.16, 0xe88767, 4);
+    p(x, 3.24, z, 0.16, 0.22, 0.16, honey, 2);
+    districtTree(m, 2, x - 0.88, z + 0.18, 0.72, 0.18);
+    return;
+  }
+  // 东堤：深板岩玻璃海事雷达控制塔 VTS
+  p(x, -0.02, z, 1.64, 0.46, 1.64, slate, 1);
+  p(x, 1.16, z, 0.66, 2.02, 0.72, slate, 1, 0, 0, -0.08);
+  p(x + 0.08, 2.16, z, 1.24, 0.24, 0.96, ivory, 1);
+  p(x + 0.08, 2.20, z, 1.30, 0.06, 1.02, 0x74ceca, 10);
+  p(x, 2.57, z, 0.68, 0.48, 0.62, glass, 1);
+  p(x, 2.57, z, 0.46, 0.30, 0.44, 0x74ceca, 12);
+  p(x, 2.86, z, 1.12, 0.10, 0.86, slate, 1);
+  p(x, 3.16, z, 0.08, 0.52, 0.08, ivory, 2);
+  p(x, 3.36, z, 0.86, 0.08, 0.08, 0xd75638, 1);
+}
+
+// Per-district elevated rail viaduct along z = -6.92 (rail surface remains y = 0.855).
+export function districtViaduct(m: Model, area: number) {
+  const p = m.part.bind(m);
+  if (area === 0) {
+    // 旧港：红砖拱墩 + 铆接深钢桁架梁
+    for (let x = -24; x <= 24; x += 3) {
+      p(x, -0.1, -6.92, 0.44, 1.56, 0.52, brick, 1);
+      p(x, 0.52, -6.92, 0.62, 0.16, 0.72, ivory, 1);
+      p(x, -0.72, -6.92, 0.68, 0.24, 0.74, 0x5c6b75, 1);
+    }
+    p(0, 0.68, -6.92, 50, 0.26, 0.70, slate);
+    p(0, 0.81, -6.92, 50, 0.06, 0.48, 0x2b363f);
+    for (const rz of [-6.78, -7.06]) p(0, 0.855, rz, 50, 0.032, 0.04, 0x859aa0);
+    for (let x = -18; x <= 18; x += 6) {
+      for (const z of [-6.58, -7.26]) p(x, 1.32, z, 0.06, 1.05, 0.06, slate);
+      p(x, 1.82, -6.92, 0.06, 0.06, 0.72, slate);
+    }
+    for (const z of [-6.61, -7.23]) {
+      p(0, 0.85, z, 50, 0.07, 0.07, brick);
+      for (let a = -17; a <= 17; a += 1.5) p(a, 0.90, z, 0.26, 0.05, 0.05, 0xffcc84, 10);
+    }
+    return;
+  }
+  if (area === 1) {
+    // 学园湾：象牙白展开墩柱 + 铜绿声屏障护栏
+    for (let x = -24; x <= 24; x += 3) {
+      p(x, -0.1, -6.92, 0.30, 1.56, 0.40, ivory, 2);
+      p(x, 0.52, -6.92, 0.58, 0.16, 0.70, ivory, 1);
+      p(x, -0.72, -6.92, 0.56, 0.24, 0.62, 0x8fa49e, 1);
+    }
+    p(0, 0.68, -6.92, 50, 0.26, 0.68, ivory);
+    p(0, 0.81, -6.92, 50, 0.06, 0.48, slate);
+    for (const rz of [-6.78, -7.06]) p(0, 0.855, rz, 50, 0.032, 0.04, 0x859aa0);
+    for (let x = -18; x <= 18; x += 6) {
+      for (const z of [-6.58, -7.26]) p(x, 1.32, z, 0.05, 1.05, 0.05, copper);
+      p(x, 1.82, -6.92, 0.045, 0.045, 0.72, copper);
+    }
+    for (const z of [-6.61, -7.23]) {
+      p(0, 0.90, z, 50, 0.16, 0.06, copper);
+      for (let a = -17; a <= 17; a += 1.4) p(a, 1.0, z, 0.22, 0.04, 0.05, 0xffdf99, 10);
+    }
+    return;
+  }
+  if (area === 2) {
+    // 南岸：暖砂岩墩柱 + 珊瑚陶护栏与绿化花箱
+    for (let x = -24; x <= 24; x += 3) {
+      p(x, -0.1, -6.92, 0.36, 1.56, 0.44, 0xe6d2b5, 1);
+      p(x, 0.52, -6.92, 0.58, 0.16, 0.72, 0xf5ead4, 1);
+      p(x, -0.72, -6.92, 0.62, 0.24, 0.68, 0xc9ab88, 1);
+    }
+    p(0, 0.68, -6.92, 50, 0.26, 0.68, 0xf5ead4);
+    p(0, 0.81, -6.92, 50, 0.06, 0.48, 0x8d8175);
+    for (const rz of [-6.78, -7.06]) p(0, 0.855, rz, 50, 0.032, 0.04, 0x859aa0);
+    for (const z of [-6.61, -7.23]) {
+      p(0, 0.85, z, 50, 0.08, 0.08, 0xe88767);
+      for (let a = -16; a <= 16; a += 2.2) {
+        p(a, 0.94, z, 0.64, 0.12, 0.12, leaves, 3);
+      }
+    }
+    return;
+  }
+  // 东堤：深石墨 V 型墩 + 银灰桥面与青色智能导引灯带
+  for (let x = -24; x <= 24; x += 3) {
+    for (const side of [-1, 1]) {
+      p(x + side * 0.14, -0.1, -6.92, 0.18, 1.62, 0.36, slate, 1, 0, 0, side * 0.16);
+    }
+    p(x, -0.72, -6.92, 0.72, 0.24, 0.66, 0x26323f, 1);
+  }
+  p(0, 0.68, -6.92, 50, 0.26, 0.70, 0x9eb0b8);
+  p(0, 0.81, -6.92, 50, 0.06, 0.48, 0x26323f);
+  for (const rz of [-6.78, -7.06]) p(0, 0.855, rz, 50, 0.032, 0.04, 0x859aa0);
+  for (let x = -18; x <= 18; x += 6) {
+    for (const z of [-6.58, -7.26]) p(x, 1.32, z, 0.055, 1.05, 0.055, slate);
+    p(x, 1.82, -6.92, 0.05, 0.05, 0.72, 0x74ceca, 10);
+  }
+  for (const z of [-6.61, -7.23]) {
+    p(0, 0.85, z, 50, 0.065, 0.07, slate);
+    p(0, 0.89, z, 50, 0.025, 0.03, 0x74ceca, 10);
+  }
 }

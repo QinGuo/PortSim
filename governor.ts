@@ -346,6 +346,7 @@ export function governor(
       "风险",
     ];
     get("#goal").classList.toggle("terrain", layer === 6 || layer === 7);
+    get("main").dataset.area = String(area);
     if (mode === 0 && layer === 0) {
       const act = getStandardAct(c.day);
       const liveStores = last?.stores ?? r.stores;

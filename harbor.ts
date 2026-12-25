@@ -13,7 +13,8 @@ import { optics } from "./optics";
 import { shipMotion } from "./motion.ts";
 import { clearActiveAhTangShop, clearActiveBoardwalkStalls, getShopAssetMode, isAhTangShopReady, onAhTangShopReady, syncAhTangShop } from "./shop";
 import { onCharactersReady, syncCharacters } from "./characters";
-import { clearLotLandmarks, isLandmarksReady, onLandmarksReady, syncLandmarks } from "./landmarks";
+import { clearLighthouseLandmark, clearLotLandmarks, isLandmarksReady, onLandmarksReady, syncLandmarks } from "./landmarks";
+import { DISTRICT_THEMES, districtWaterKind } from "./architecture";
 import { DISTANT_CITY_POSES, createDistantCities } from "./distant-cities";
 import * as T from "three";
 import {
@@ -219,6 +220,8 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
   scene.add(halos);
   const pondGeo = new T.CircleGeometry(1, 32);
   pondGeo.rotateX(-Math.PI / 2);
+  const rectWaterGeo = new T.PlaneGeometry(1, 1);
+  rectWaterGeo.rotateX(-Math.PI / 2);
   const pondMat = new T.ShaderMaterial({
     transparent: true,
     depthWrite: false,
@@ -240,6 +243,28 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
  vec3 sky=mix(mix(vec3(.45,.72,.86),vec3(.88,.48,.24),gold*.68),vec3(.06,.14,.32),dusk);
  vec3 col=mix(base*tint,sky,.16+shimmer*.18);
  float rim=smoothstep(.78,.99,r);
+ gl_FragColor=vec4(col+sky*rim*.14,.92);}`,
+  });
+  const rectWaterMat = new T.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms: {
+      clock: film.time,
+      dusk: weather.dusk,
+      gold: weather.gold,
+      tint: film.tint,
+    },
+    vertexShader: `varying vec2 v;void main(){v=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader: `varying vec2 v;uniform float clock,dusk,gold;uniform vec3 tint;
+ void main(){
+ float r=max(abs(v.x),abs(v.y));
+ float ring=sin(length(v)*18.-clock*2.0)*.5+.5;
+ float ring2=sin(v.x*14.+clock*1.4)*.5+.5;
+ float shimmer=smoothstep(.66,.98,ring*.55+ring2*.45);
+ vec3 base=mix(vec3(.018,.20,.28),vec3(.06,.38,.44),1.-r*r*.55);
+ vec3 sky=mix(mix(vec3(.45,.72,.86),vec3(.88,.48,.24),gold*.68),vec3(.06,.14,.32),dusk);
+ vec3 col=mix(base*tint,sky,.18+shimmer*.16);
+ float rim=smoothstep(.82,1.,r);
  gl_FragColor=vec4(col+sky*rim*.14,.92);}`,
   });
   const harborLife = waterfront(scene),
@@ -355,6 +380,28 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
   skiff.position.set(-0.25, -0.61, 10.45);
   skiff.rotation.y = 0.52;
   scene.add(skiff);
+  // Two resort sailboats visible strictly off South Shore's sandy bay (area === 2).
+  const southShoreSails = new T.Group();
+  southShoreSails.visible = false;
+  const resortSailSpecs: [number, number, number, number][] = [
+    [6.8, 9.8, -0.62, coral],
+    [9.4, 9.2, 0.42, mint],
+  ];
+  const resortBoats = resortSailSpecs.map(([rx, rz, ry, stripeCol]) => {
+    const rm = new Model();
+    rm.part(0, 0.06, 0, 0.92, 0.14, 0.34, cream, 1);
+    rm.part(0.46, 0.08, 0, 0.24, 0.12, 0.20, cream, 1, 0, Math.PI / 4);
+    rm.part(0, 0.01, 0, 0.88, 0.07, 0.32, stripeCol, 1);
+    rm.part(0.03, 0.64, 0, 0.032, 0.98, 0.032, ink, 2);
+    rm.part(-0.15, 0.64, 0, 0.38, 0.84, 0.04, 0xfffaf0, 4);
+    rm.part(0.20, 0.54, 0, 0.25, 0.64, 0.035, stripeCol, 4);
+    const rg = rm.finish();
+    rg.position.set(rx, -0.61, rz);
+    rg.rotation.y = ry;
+    southShoreSails.add(rg);
+    return rg;
+  });
+  scene.add(southShoreSails);
   // 3D Substation Meter & Breaker Inspection Kiosk on Lot 3 (power) SW corner for 谁能停机 (mode === 0).
   const kiosk = new T.Group();
   kiosk.name = "SubstationInspectionKiosk";
@@ -1676,6 +1723,12 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
     }
     sun.shadow.radius = 1.4 + 1.62 * (1 - dir.y);
     film.tint.value.copy(skyAt.sea);
+    if (skylineArea >= 0) {
+      const wt = DISTRICT_THEMES[skylineArea].waterTint;
+      film.tint.value.r *= wt[0];
+      film.tint.value.g *= wt[1];
+      film.tint.value.b *= wt[2];
+    }
     film.night.value = night;
     film.gold.value = gold;
     film.mist.value = skyAt.mist;
@@ -1886,9 +1939,14 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
       weather.shopCount.value=stores;
       let geometryChanged=false;
       if((s.city?.area??-1)!==skylineArea){
+        const prevArea = skylineArea;
         scene.remove(skyline)
         skyline.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose()})
         skylineArea=s.city?.area??-1
+        if (prevArea <= 0 && skylineArea > 0) clearLighthouseLandmark();
+        turbines.forEach((g) => (g.visible = skylineArea < 0 || skylineArea === 3));
+        beacon.visible = skylineArea < 0 || skylineArea === 0;
+        southShoreSails.visible = skylineArea === 2;
         film.terrain(skylineArea)
         skyline=city(skylineArea)
         scene.add(skyline)
@@ -1986,12 +2044,45 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
         });
         root.clear();
         root.add(district(i, s, k, chosen, linked));
-        if (k < 0 && slot!==7 && i !== 11 && i % 3 === 2) {
+        if (s.city && k < 0 && slot !== 7) {
+          const wk = districtWaterKind(s.city.area, i);
+          if (wk === "well") {
+            const pond = new T.Mesh(pondGeo, pondMat);
+            pond.position.set(0.08, 0.25, 0.04);
+            pond.scale.set(0.48, 1, 0.48);
+            root.add(pond);
+          } else if (wk === "canal") {
+            const w = new T.Mesh(rectWaterGeo, rectWaterMat);
+            w.position.set(0, 0.145, 0);
+            w.scale.set(0.92, 1, 1.92);
+            root.add(w);
+          } else if (wk === "quadPool") {
+            const w = new T.Mesh(rectWaterGeo, rectWaterMat);
+            w.position.set(0, 0.145, 0);
+            w.scale.set(1.88, 1, 1.60);
+            root.add(w);
+          } else if (wk === "oasis") {
+            const pond = new T.Mesh(pondGeo, pondMat);
+            pond.position.set(0.06, 0.158, 0.04);
+            pond.scale.set(0.88, 1, 0.68);
+            root.add(pond);
+          } else if (wk === "lagoon") {
+            const pond = new T.Mesh(pondGeo, pondMat);
+            pond.position.set(0.28, 0.145, 0.24);
+            pond.scale.set(0.82, 1, 0.60);
+            root.add(pond);
+          } else if (wk === "mirror") {
+            const w = new T.Mesh(rectWaterGeo, rectWaterMat);
+            w.position.set(0, 0.158, -0.18);
+            w.scale.set(1.88, 1, 1.18);
+            root.add(w);
+          }
+        } else if (!s.city && k < 0 && slot!==7 && i !== 11 && i % 3 === 2) {
           const pond = new T.Mesh(pondGeo, pondMat);
           pond.position.set(0.1, 0.158, 0.07);
           pond.scale.set(1.12, 1, 0.785);
           root.add(pond);
-        } else if (k < 0 && slot!==7 && i === 6) {
+        } else if (!s.city && k < 0 && slot!==7 && i === 6) {
           for (const [fx, fz] of [
             [-0.48, 0.46],
             [0.13, -0.28],
@@ -2068,6 +2159,12 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
     sailboat.rotation.x = Math.cos(t * 0.9) * 0.03;
     skiff.position.y = -0.61 + Math.sin(t * 1.65 + 1.9) * 0.03;
     skiff.rotation.z = Math.cos(t * 1.4) * 0.06;
+    if (southShoreSails.visible) {
+      resortBoats.forEach((rb, ri) => {
+        rb.position.y = -0.61 + Math.sin(t * 1.25 + ri * 1.8) * 0.035;
+        rb.rotation.z = Math.sin(t * 1.05 + ri * 1.3) * 0.05;
+      });
+    }
     const sd = s.city?.shutdown;
     kiosk.visible = !!sd;
     if (sd) {

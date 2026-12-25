@@ -1,4 +1,5 @@
-import {blocks} from "./society";
+import { blocks } from "./society";
+import { DISTRICT_THEMES } from "./architecture";
 import {
   tiles,
   home,
@@ -42,6 +43,9 @@ export function paint(
     c.fillStyle = color;
     c.fill();
   }
+  const area = s.city ? s.city.area : -1;
+  const theme = area >= 0 && area < DISTRICT_THEMES.length ? DISTRICT_THEMES[area] : null;
+  const hex = (n: number) => "#" + n.toString(16).padStart(6, "0");
   const white = "#fffbe6",
     ink = "#204761",
     teal = "#248e97",
@@ -117,17 +121,20 @@ export function paint(
     box(x + 1, y - z - 6, 4, 4, 3, white, "#c2c9bb", "#879fad");
   }
   function crane(x: number, y: number) {
+    const mast = theme ? hex(theme.craneMain) : gold;
+    const boom = theme ? hex(theme.craneBoom) : gold;
+    const trim = theme ? hex(theme.craneTrim) : ink;
     for (const dx of [-9, 9]) {
-      path(ink, [x + dx, y, x, y - 27], 5);
-      path(gold, [x + dx, y - 2, x, y - 27], 3);
+      path(trim, [x + dx, y, x, y - 27], 5);
+      path(mast, [x + dx, y - 2, x, y - 27], 3);
     }
-    path(ink, [x, y - 25, x, y - 58], 5);
-    path(gold, [x - 1, y - 25, x - 1, y - 58], 3);
-    path(ink, [x - 15, y - 36, x, y - 58, x + 30, y - 55], 1);
-    path(gold, [x - 15, y - 35, x + 31, y - 55], 5);
-    path(ink, [x + 25, y - 52, x + 25, y - 30], 1);
+    path(trim, [x, y - 25, x, y - 58], 5);
+    path(mast, [x - 1, y - 25, x - 1, y - 58], 3);
+    path(trim, [x - 15, y - 36, x, y - 58, x + 30, y - 55], 1);
+    path(boom, [x - 15, y - 35, x + 31, y - 55], 5);
+    path(trim, [x + 25, y - 52, x + 25, y - 30], 1);
     box(x + 25, y - 27, 4, 4, 5, white, red, "#b44938");
-    box(x, y - 29, 6, 6, 8, white, teal, ink);
+    box(x, y - 29, 6, 6, 8, white, theme ? mast : teal, trim);
   }
   function ship(x: number, y: number, f: number) {
     c.save();
@@ -158,6 +165,16 @@ export function paint(
   }
   let seed = 43;
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const rippleColors: readonly [string, string][] = [
+    ["#e0ecf580", "#3a698838"],
+    ["#d9f7ee88", "#1d918038"],
+    ["#e5fff790", "#1fa3ad38"],
+    ["#d6eeff85", "#245d8c40"],
+  ];
+  const [rippleLight, rippleDeep] =
+    area >= 0 && area < rippleColors.length
+      ? rippleColors[area]
+      : ["#ecfffb85", "#039ba43a"];
   for (let i = 0; i < 240; i++) {
     const x = rand() * 680 - 125,
       y = rand() * 590 - 100;
@@ -166,7 +183,7 @@ export function paint(
       y,
       1 + rand() * 8,
       0.5 + rand() * 0.8,
-      i % 3 ? "#ecfffb85" : "#039ba43a",
+      i % 3 ? rippleLight : rippleDeep,
     );
   }
   for (const [x, y] of [
@@ -181,6 +198,48 @@ export function paint(
     tree(x, y + 3);
     tree(x + 9, y, 0.5);
   }
+  if (area === 0) {
+    // 旧港：西侧山脊与红砖信号望塔
+    path("#72887b", [-6, 134, 24, 62, 54, 96, 78, 72, 114, 114, -6, 134]);
+    path("#8ea386", [24, 62, 54, 96, 40, 118, 8, 120]);
+    box(30, 82, 6, 6, 26, "#f3ebdd", "#b7583d", "#843d2a");
+    box(30, 56, 7, 7, 6, "#3c9189", "#2c6d67", "#1e4b47");
+    oval(30, 51, 3.5, 3.5, "#ffd078");
+  } else if (area === 1) {
+    // 学园湾：入海清河与木拱桥
+    path("#3ba6a099", [60, -10, 46, 56, 86, 110, 118, 146], 18);
+    path("#8be0d899", [60, -10, 46, 56, 86, 110, 118, 146], 8);
+    path("#a66e46", [52, 74, 84, 58], 7);
+    path("#e8c89e", [52, 73, 84, 57], 3);
+  } else if (area === 2) {
+    // 南岸：东侧金色沙滩与遮阳伞
+    oval(388, 296, 48, 22, "#e8fff899");
+    oval(388, 295, 42, 18, "#f7e2a8");
+    for (const [ux, uy, col] of [
+      [372, 290, "#e88767"],
+      [402, 292, "#71b7af"],
+    ] as const) {
+      path("#8d6342", [ux, uy, ux, uy - 10], 1.5);
+      oval(ux, uy - 10, 9, 4, col);
+    }
+  } else if (area === 3) {
+    // 东堤：东北红钢斜拉桥与海上风车
+    path("#d75638", [318, 66, 376, 102], 4);
+    path("#f3ebdd", [336, 76, 336, 44], 3.5);
+    path("#f3ebdd", [358, 89, 358, 56], 3.5);
+    path("#dff7f7cc", [320, 68, 336, 46, 352, 85], 1.2);
+    path("#dff7f7cc", [342, 80, 358, 58, 375, 100], 1.2);
+    for (const [wx, wy] of [
+      [386, 134],
+      [408, 152],
+    ]) {
+      path("#e9f2f5", [wx, wy, wx, wy - 28], 2.2);
+      for (let b = 0; b < 3; b++) {
+        const a = t * 1.4 + (b * Math.PI * 2) / 3;
+        path("#ffffff", [wx, wy - 28, wx + Math.cos(a) * 11, wy - 28 + Math.sin(a) * 11], 1.6);
+      }
+    }
+  }
   ship(90 + ((t * 8) % 580), 354, 0.82);
   ship(315 + ((t * 4) % 550), 95, 0.53);
   for (let i = 0; i < 3; i++) {
@@ -190,21 +249,31 @@ export function paint(
   }
   // Reclaimed waterfront and road network
   const rim = [190, 90, 390, 210, 240, 300, 40, 180];
-  for (const [dy, color, line] of [
-    [12, "#c8fff1", 13],
-    [9, "#327888", 6],
-    [5, "#afb6a0", 5],
-    [0, "#fff2c6", 4],
-    [0, "#748e91", 0],
-  ] as const) {
+  const rimLayers = theme
+    ? ([
+        [12, area === 2 ? "#e8fff8" : "#c8fff1", 13],
+        [9, hex(theme.seawall), 6],
+        [5, hex(theme.boardwalk), 5],
+        [0, hex(theme.coping), 4],
+        [0, hex(theme.road), 0],
+      ] as const)
+    : ([
+        [12, "#c8fff1", 13],
+        [9, "#327888", 6],
+        [5, "#afb6a0", 5],
+        [0, "#fff2c6", 4],
+        [0, "#748e91", 0],
+      ] as const);
+  for (const [dy, color, line] of rimLayers) {
     const p = rim.map((v, i) => (i % 2 ? v + dy : v));
     path(color, [...p, ...p.slice(0, 2)], line);
   }
   c.setLineDash([4, 5]);
+  const laneCol = theme ? hex(theme.laneAccent || theme.mark) : white;
   for (let i = 1; i < 4; i++)
-    path(white, [190 + 50 * i, 90 + 30 * i, 40 + 50 * i, 180 + 30 * i], 1);
+    path(laneCol, [190 + 50 * i, 90 + 30 * i, 40 + 50 * i, 180 + 30 * i], 1);
   for (let i = 1; i < 3; i++)
-    path(white, [190 - 50 * i, 90 + 30 * i, 390 - 50 * i, 210 + 30 * i], 1);
+    path(laneCol, [190 - 50 * i, 90 + 30 * i, 390 - 50 * i, 210 + 30 * i], 1);
   c.setLineDash([]);
   for (const [x, y] of [
     [113, 136],
@@ -231,11 +300,21 @@ export function paint(
       44,
       44,
       3,
-      green ? "#aed87b" : "#f1d6ae",
-      "#f8e6b8",
-      "#c5b794",
+      green ? (theme ? hex(theme.turf) : "#aed87b") : theme ? hex(theme.lotPad) : "#f1d6ae",
+      theme ? hex(theme.lotRim) : "#f8e6b8",
+      theme ? hex(theme.seawall) : "#c5b794",
     );
-    if (green) box(x, y + 24, 40, 40, 1, "#bfdf86", "#9fc878", "#9ab67a");
+    if (green)
+      box(
+        x,
+        y + 24,
+        40,
+        40,
+        1,
+        theme ? hex(theme.turf) : "#bfdf86",
+        theme ? hex(theme.coping) : "#9fc878",
+        "#9ab67a",
+      );
     if (empty) {
       path(
         "#effab0",
@@ -318,21 +397,58 @@ export function paint(
       tree(x + 25, y + 3, 0.75);
     }
     if (i === power) {
-      for (const dx of [-9, 7]) {
-        box(x + dx, y, 10, 10, k === 3 ? 39 : 28, white, "#fff2d0", "#86aab2");
-        oval(x + dx, y - (k === 3 ? 45 : 34), 7, 3, ink);
-        for (let j = 0; j < 3; j++) {
-          let v = (j * 7 + t * 6) % 21;
-          oval(
-            x + dx + v * 0.34,
-            y - (k === 3 ? 49 : 38) - v,
-            3 + v / 5,
-            3 + v / 6,
-            "#ffffff92",
-          );
+      if (area === 0) {
+        // 旧港：红砖双烟囱热电厂
+        box(x, y + 6, 18, 14, 14, "#cbbba4", "#b7583d", "#843d2a");
+        for (const dx of [-10, 6]) {
+          box(x + dx, y - 2, 7, 7, k === 3 ? 38 : 29, "#efe0c4", "#b7583d", "#743425");
+          oval(x + dx, y - (k === 3 ? 44 : 35), 5.5, 2.5, "#344e60");
+          for (let j = 0; j < 3; j++) {
+            const v = (j * 7 + t * 5) % 18;
+            oval(x + dx + v * 0.35, y - (k === 3 ? 47 : 38) - v, 3 + v / 5, 2.5 + v / 6, "#e8dfd299");
+          }
         }
+      } else if (area === 1) {
+        // 学园湾：铜顶微电网与光伏板
+        box(x - 6, y + 4, 13, 12, 16, "#f0f2ea", "#d8dfd4", "#8fa49e");
+        oval(x - 6, y - 14, 12, 8, "#3c9189");
+        oval(x - 6, y - 17, 6, 3.5, "#71b7af");
+        for (const py of [-4, 6]) {
+          path("#416e7e", [x + 4, y + py, x + 22, y + py + 7, x + 18, y + py + 14, x, y + py + 7]);
+          path("#74ceca", [x + 5, y + py + 1, x + 20, y + py + 7], 1.2);
+        }
+      } else if (area === 2) {
+        // 南岸：双白红风光储电塔
+        box(x, y + 10, 15, 11, 9, "#fbf2e1", "#e88767", "#b56044");
+        for (const dx of [-10, 10]) {
+          path("#e2eaee", [x + dx, y + 2, x + dx, y - 34], 3.5);
+          oval(x + dx, y - 34, 3.5, 3.5, "#e88767");
+          for (let b = 0; b < 3; b++) {
+            const a = t * 1.5 + dx + (b * Math.PI * 2) / 3;
+            path(white, [x + dx, y - 34, x + dx + Math.cos(a) * 14, y - 34 + Math.sin(a) * 14], 2.2);
+          }
+        }
+      } else {
+        // area === -1 default & area === 3 东堤双冷却塔
+        const towerTop = area === 3 ? "#dff7f7" : white;
+        const towerLeft = area === 3 ? "#cbd6dc" : "#fff2d0";
+        const towerRight = area === 3 ? "#4c5b68" : "#86aab2";
+        for (const dx of [-9, 7]) {
+          box(x + dx, y, 10, 10, k === 3 ? 39 : 28, towerTop, towerLeft, towerRight);
+          oval(x + dx, y - (k === 3 ? 45 : 34), 7, 3, ink);
+          for (let j = 0; j < 3; j++) {
+            const v = (j * 7 + t * 6) % 21;
+            oval(
+              x + dx + v * 0.34,
+              y - (k === 3 ? 49 : 38) - v,
+              3 + v / 5,
+              3 + v / 6,
+              "#ffffff92",
+            );
+          }
+        }
+        box(x, y + 11, 14, 12, 11, area === 3 ? "#344e60" : "#427fa1", area === 3 ? "#74ceca" : teal, ink);
       }
-      box(x, y + 11, 14, 12, 11, "#427fa1", teal, ink);
       path(gold, [
         x,
         y - 6,
@@ -350,6 +466,9 @@ export function paint(
     }
     if (i === port) {
       crane(x - 8, y + 2);
+      const boxPalette = theme
+        ? theme.containers.map(hex)
+        : [red, gold, teal, red];
       for (let j = 0; j < 4; j++)
         box(
           x - 16 + j * 9,
@@ -358,7 +477,7 @@ export function paint(
           6,
           7,
           white,
-          [red, gold, teal, red][j],
+          boxPalette[j],
           ink,
         );
       if (k === 2) crane(x + 12, y + 9);

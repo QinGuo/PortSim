@@ -5069,3 +5069,16 @@ dialog .row:has(.sector-label) > div {
   color: #84251e;
   border-color: #e4aca5;
 }
+/* 1.8.0-x1.43: Subtle per-district active tab signature accent (zero box-size change) */
+main[data-area="0"] footer .wards button[data-cmd^="area"].dark {
+  box-shadow: inset 0 -3px 0 #c85a3c;
+}
+main[data-area="1"] footer .wards button[data-cmd^="area"].dark {
+  box-shadow: inset 0 -3px 0 #2d8a82;
+}
+main[data-area="2"] footer .wards button[data-cmd^="area"].dark {
+  box-shadow: inset 0 -3px 0 #d97a4a;
+}
+main[data-area="3"] footer .wards button[data-cmd^="area"].dark {
+  box-shadow: inset 0 -3px 0 #2b78a6;
+}

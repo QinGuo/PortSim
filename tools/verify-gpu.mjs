@@ -38,6 +38,7 @@ const TIERS = {
     "crisis-prologue-theme-x37-check.mjs",
     "finale-retro-x38-check.mjs",
     "districts.mjs",
+    "district-identity-x43-check.mjs",
     "shop-check.mjs",
     "lighting.mjs",
   ],

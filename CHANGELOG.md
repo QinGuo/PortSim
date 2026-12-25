@@ -1,5 +1,30 @@
 # 版本记录（CHANGELOG）
 
+## [未发布 / 1.8.0-x1.43] - 2026-12-25
+
+### 临湾市四城区 3D 建筑、地形、植被、基建、色调与 2D 地图差异化
+- **四套城区主题与建筑/景观重构（`architecture.ts` / `models.ts`）**：
+  - 导出 `DISTRICT_THEMES`、`districtWaterKind()`、`districtTree()`、`districtEmptyLot()`、`districtBuiltPark()`、`districtPowerPlant()`、`districtShopsApron()`、`districtHeadlandBeacon()` 与 `districtViaduct()`，为 `0` 旧港、`1` 学园湾、`2` 南岸、`3` 东堤赋予完全独立的材质、植被、水体、高架桥墩与海角信标造型；补齐 `glass = 0x416e7e` 并移除 `models.ts` 未使用的 `commons` 导入。
+  - 修复三处地块水体池沿（`well` 八角红砖井圈、`oasis` 12 段珊瑚象牙椭圆池沿、`mirror` 深板岩围边），确保水面完整外露且无破缝/闪烁。
+  - 严格隔离地标挂载（`Landmark_Lighthouse` 仅 `area === 0`、3 台风车仅 `area === 3`、`Landmark_Pavilion` 仅 `area === 2`、`Landmark_Power` 仅 `area === 3`）；并修复 `models.ts` 港口顶排 3 只集装箱在 `area === -1` 下误用 `cPalette[(a + 1) % 4]` 的回归，确保首页与 6 周序章 100% 保持原貌。
+- **水域渲染、南岸帆船与 UI 城区指示条（`harbor.ts` / `governor.ts` / `style.css`）**：
+  - 新增矩形无裁切水面 `rectWaterGeo`/`rectWaterMat` 与南岸专属双帆船 `southShoreSails`；按城区切换 `film.tint` 水色调并在离开 `area <= 0` 时调用 `clearLighthouseLandmark()`。
+  - `<main data-area="0..3">` 为当前选中城区按钮显示 3px 主题色底线。
+- **2D 兜底地图同步区分四城区（`map.ts`）**：
+  - 仅在 `s.city` 存在时按城区切换波纹色、岸外地标（西山脊与望塔 / 清河木桥 / 金色沙滩与遮阳伞 / 斜拉桥与风车）、岸墙/道路/地块底色、吊机/集装箱色及四类电站轮廓；`!s.city` 保持完全不变。
+- **校验与测试（`tests.mjs` / `district-identity-x43-check.mjs` / `tools/verify-gpu.mjs`）**：
+  - 新增 `x1.43 四城区主题、水体分类与建筑几何签名两两区分` 单测；新增 `district-identity-x43-check.mjs`（加入 `verify-gpu.mjs` `full` 档），验证 6 组中央港区 `[15%..85%]` 裁剪差异 `>= 30%`、地标/早餐街门控、回退降级、窄屏零溢出及 2D 兜底 4 哈希互异；并将 NotoSansCJK-VF 置顶确保拼图中文标题清晰。
+
+### 验收与性能
+- `npm test` **`110/110 PASS`**（`906.15 ms`）。
+- `npm run build` **PASS**（`dist/index.html` **`3,670,014 B`** / `gzip -9c` **`1,706,066 B`**，Vite gzip **`1,709.64 kB`**，SHA-256 `4691965f0c2728faed145f696fc5240b439db15d4f9b10622e1bbe8ef7d95283`；`PortSim-1.8.0.zip` **`1,710,610 B`**，SHA-256 `9532bc6b9142028fff74fc5efae56280ebdb15dbbb69b46082b880b5c0cf0783`，`unzip -l` 仅含 `index.html`）。
+- `district-identity-x43-check.mjs` **PASS**：`0-1: 73.58%`、`0-2: 78.69%`、`0-3: 74.46%`、`1-2: 70.87%`、`1-3: 72.03%`、`2-3: 78.76%`（`> 12` 阈值，`> 8` 为 `75.92%–81.01%`）；`shop=4` 全城区成立；`3 -> 0` 往返恢复灯塔；`?landmarks=fail` / `?shop=fail` 4/4 通过；`320×640` / `390×844` 零溢出；2D 兜底 4 哈希互异。
+- Radeon 780M `npm run verify:fast` **`5/5 PASS`（`181.2 s`）**（`smoke.mjs` `38.4 s`、`standard.mjs` `35.5 s`、`home-check.mjs` `26.7 s`、`tutorial-check.mjs` `38.2 s`、`ux-guard-x42-check.mjs` `42.5 s`）。
+- 9 机位同后端无头 SxS（vs `.sxs/before`）：**全部 9 机位 `changed_pct: 0.0`、`mean_delta: 0.0`、`luma_diff: 0.0`、`size_mismatch: 0.0`**。
+- 前序同批（仅差 `models.ts` `area === -1` 顶排 3 只集装箱 1 行修复）已通过 `districts.mjs`、`shop-check.mjs`、`shutdown-check.mjs`、`foundry-treaty-check.mjs`、`epilogue-check.mjs`、`placement-check.mjs`、`bubbles-check.mjs` 全部 7 项专项 GPU 回归。
+
+---
+
 ## [未发布 / 1.8.0-x1.42] - 2026-12-25
 
 ### 移动端捏合缩放、WebGL 恢复、浮动字幕 `CC`、快捷键、跨端存档与文档同步

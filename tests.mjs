@@ -3678,6 +3678,80 @@ test("x1.42 桌面快捷键解析保护 Tab 焦点、按钮 Space、弹窗与输
   assert.equal(resolveHarborKeyCommand({ ...base, key: "r", isTracking: true }), null);
 });
 
+import {
+  DISTRICT_THEMES,
+  districtWaterKind,
+  districtEmptyLot,
+  districtBuiltPark,
+  districtPowerPlant,
+  districtShopsApron,
+  districtHeadlandBeacon,
+  districtViaduct,
+} from "./architecture.ts";
+
+test("x1.43 四城区主题、水体分类与建筑几何签名两两区分", () => {
+  assert.equal(DISTRICT_THEMES.length, 4);
+  for (let a = 0; a < 4; a++) {
+    const th = DISTRICT_THEMES[a];
+    assert.equal(th.containers.length, 4);
+    assert.equal(th.waterTint.length, 3);
+    assert.match(th.uiAccent, /^#[0-9a-f]{6}$/i);
+  }
+  assert.equal(DISTRICT_THEMES[3].turbines, true);
+  assert.deepEqual(
+    DISTRICT_THEMES.map((t) => t.turbines),
+    [false, false, false, true],
+  );
+  // Water kinds only appear on matching themed water lots, never on market/tennis/bridge/hill lots
+  assert.equal(districtWaterKind(0, 6), "well");
+  assert.equal(districtWaterKind(0, 0), "none");
+  assert.equal(districtWaterKind(0, 2), "none");
+  assert.equal(districtWaterKind(1, 0), "canal");
+  assert.equal(districtWaterKind(1, 4), "canal");
+  assert.equal(districtWaterKind(1, 2), "quadPool");
+  assert.equal(districtWaterKind(1, 5), "none");
+  assert.equal(districtWaterKind(2, 7), "lagoon");
+  assert.equal(districtWaterKind(2, 2), "oasis");
+  assert.equal(districtWaterKind(2, 5), "oasis");
+  assert.equal(districtWaterKind(2, 0), "none");
+  assert.equal(districtWaterKind(3, 6), "mirror");
+  assert.equal(districtWaterKind(3, 11), "none");
+  assert.equal(districtWaterKind(-1, 6), "none");
+
+  const capture = (fn) => {
+    const calls = [];
+    let seed = 17;
+    const mock = {
+      rand() {
+        seed = (seed * 16807) % 2147483647;
+        return seed / 2147483647;
+      },
+      part(...args) {
+        calls.push(args.map((v) => (typeof v === "number" ? Number(v.toFixed(3)) : v)));
+      },
+    };
+    fn(mock);
+    return JSON.stringify(calls);
+  };
+  const distinctFour = (name, fn) => {
+    const sigs = [0, 1, 2, 3].map((a) => capture((m) => fn(m, a)));
+    assert.equal(new Set(sigs).size, 4, `${name} must produce 4 distinct geometries`);
+  };
+  distinctFour("districtEmptyLot(all 8 buildable)", (m, a) => {
+    for (const lot of [0, 2, 4, 5, 6, 7, 9, 11]) districtEmptyLot(m, a, lot);
+  });
+  distinctFour("districtBuiltPark", (m, a) => districtBuiltPark(m, a));
+  distinctFour("districtShopsApron", (m, a) => districtShopsApron(m, a));
+  distinctFour("districtViaduct", (m, a) => districtViaduct(m, a));
+  // Power plants for areas 0..2 are pairwise distinct (area 3 uses Landmark_Power)
+  const powSigs = [0, 1, 2].map((a) => capture((m) => districtPowerPlant(m, a, false)));
+  assert.equal(new Set(powSigs).size, 3);
+  // Headland beacons for areas 1..3 are pairwise distinct (area 0 uses Landmark_Lighthouse)
+  const beaconSigs = [1, 2, 3].map((a) => capture((m) => districtHeadlandBeacon(m, a)));
+  assert.equal(new Set(beaconSigs).size, 3);
+});
+
+
 
 
 

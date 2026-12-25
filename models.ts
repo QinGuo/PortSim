@@ -1,5 +1,17 @@
 import * as T from "three";
-import {skylineBlock,waterfrontHomes,accents,commons} from "./architecture"
+import {
+  skylineBlock,
+  waterfrontHomes,
+  accents,
+  DISTRICT_THEMES,
+  districtTree,
+  districtEmptyLot,
+  districtBuiltPark,
+  districtPowerPlant,
+  districtShopsApron,
+  districtHeadlandBeacon,
+  districtViaduct,
+} from "./architecture";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { home, port, shops, power, read, type State } from "./game.ts";
@@ -403,31 +415,35 @@ export class Model {
       p(x, top + 1.04, z, 0.105, 0.105, 0.105, coral, 12);
     }
   }
-  crane(x: number, z: number, automated = false, hdMode = true) {
+  crane(x: number, z: number, automated = false, hdMode = true, area = -1) {
     const p = this.part.bind(this);
+    const theme = area >= 0 ? DISTRICT_THEMES[area] : null;
+    const cMain = theme ? theme.craneMain : coral;
+    const cBoom = theme ? theme.craneBoom : amber;
+    const cTrim = theme ? theme.craneTrim : ink;
     if (!hdMode) {
       for (const u of [-1, 1])
         for (const v of [-1, 1]) {
-          p(x + u * 0.43, 0.85, z + v * 0.35, 0.15, 1.85, 0.15, coral, 0, 0, 0, u * 0.24);
-          p(x + u * 0.61, 0.15, z + v * 0.35, 0.3, 0.27, 0.34, ink);
+          p(x + u * 0.43, 0.85, z + v * 0.35, 0.15, 1.85, 0.15, cMain, 0, 0, 0, u * 0.24);
+          p(x + u * 0.61, 0.15, z + v * 0.35, 0.3, 0.27, 0.34, cTrim);
         }
-      p(x, 1.68, z, 1.45, 0.21, 1.12, coral);
-      p(x, 2.2, z - 0.26, 0.2, 1.2, 0.23, coral);
-      p(x, 2, z + 1.08, 0.23, 0.16, 4.05, amber);
+      p(x, 1.68, z, 1.45, 0.21, 1.12, cMain);
+      p(x, 2.2, z - 0.26, 0.2, 1.2, 0.23, cMain);
+      p(x, 2, z + 1.08, 0.23, 0.16, 4.05, cBoom);
       for (let i = 0; i < 9; i++)
-        p(x, 2.13, z - 0.76 + i * 0.43, 0.075, 0.43, 0.065, coral, 0, i % 2 ? 1.09 : -1.09);
-      p(x, 2.25, z + 1.08, 0.11, 0.08, 4.05, coral);
+        p(x, 2.13, z - 0.76 + i * 0.43, 0.075, 0.43, 0.065, cMain, 0, i % 2 ? 1.09 : -1.09);
+      p(x, 2.25, z + 1.08, 0.11, 0.08, 4.05, cMain);
       p(x, 2.51, z + 0.96, 0.036, 2.55, 0.035, ink, 0, 1.81);
       p(x, 2.48, z - 0.88, 0.036, 1.38, 0.035, ink, 0, -1.12);
-      p(x, 2.02, z - 1.24, 0.72, 0.34, 0.42, ink, 1);
-      p(x, 2.02, z - 1.46, 0.68, 0.09, 0.03, amber);
+      p(x, 2.02, z - 1.24, 0.72, 0.34, 0.42, cTrim, 1);
+      p(x, 2.02, z - 1.46, 0.68, 0.09, 0.03, cBoom);
       for (const v of [-1, 1]) {
-        p(x, 0.96, z + v * 0.35, 0.055, 1.26, 0.055, coral, 0, 0, 0, 0.68);
-        p(x, 0.96, z + v * 0.35, 0.055, 1.26, 0.055, coral, 0, 0, 0, -0.68);
+        p(x, 0.96, z + v * 0.35, 0.055, 1.26, 0.055, cMain, 0, 0, 0, 0.68);
+        p(x, 0.96, z + v * 0.35, 0.055, 1.26, 0.055, cMain, 0, 0, 0, -0.68);
       }
       for (let q = 0; q < 7; q++)
         p(x - 0.56 + q * 0.03, 0.42 + q * 0.18, z - 0.45, 0.14, 0.022, 0.022, ink);
-      p(x, 2.86, z - 0.26, 0.11, 0.11, 0.11, coral, 12);
+      p(x, 2.86, z - 0.26, 0.11, 0.11, 0.11, cMain, 12);
       p(x + 0.37, 1.98, z + 0.3, 0.41, 0.45, 0.49, cream, 1);
       p(x + 0.58, 2, z + 0.3, 0.025, 0.22, 0.4, glass);
       return;
@@ -445,7 +461,7 @@ export class Model {
     // Steel outbound staging bolsters at lot-local z = 0.57 (world z = 4.57, top at y = 0.185) so container never floats!
     for (const dx of [-0.24, 0.24]) {
       p(x + dx, 0.115, 0.57, 0.095, 0.14, 0.52, steel, 1);
-      p(x + dx, 0.180, 0.57, 0.115, 0.02, 0.54, amber);
+      p(x + dx, 0.180, 0.57, 0.115, 0.02, 0.54, cBoom);
       for (const dz of [-0.23, 0.23]) {
         p(x + dx, 0.205, 0.57 + dz, 0.045, 0.04, 0.045, ink);
       }
@@ -453,12 +469,12 @@ export class Model {
     for (const u of [-1, 1])
       for (const v of [-1, 1]) {
         // Portal leg
-        p(x + u * 0.43, 0.88, z + v * 0.35, 0.15, 1.76, 0.15, coral, 0, 0, 0, u * 0.24);
+        p(x + u * 0.43, 0.88, z + v * 0.35, 0.15, 1.76, 0.15, cMain, 0, 0, 0, u * 0.24);
         // Bogie wheel carriage housing + twin cylindrical steel wheels
-        p(x + u * 0.61, 0.195, z + v * 0.35, 0.34, 0.14, 0.24, ink, 1);
+        p(x + u * 0.61, 0.195, z + v * 0.35, 0.34, 0.14, 0.24, cTrim, 1);
         for (const wx of [-0.10, 0.10]) {
           p(x + u * 0.61 + wx, 0.125, z + v * 0.35, 0.105, 0.085, 0.105, 0x8a9aa4, 2, Math.PI / 2);
-          p(x + u * 0.61 + wx, 0.125, z + v * 0.35, 0.045, 0.11, 0.045, amber, 2, Math.PI / 2);
+          p(x + u * 0.61 + wx, 0.125, z + v * 0.35, 0.045, 0.11, 0.045, cBoom, 2, Math.PI / 2);
         }
         // Automated mode pale-cyan positioning beacon on each lower leg corner
         if (automated) {
@@ -466,19 +482,19 @@ export class Model {
         }
       }
     // Cross deck beam & apex A-frame tower
-    p(x, 1.68, z, 1.48, 0.20, 1.12, coral, 1);
+    p(x, 1.68, z, 1.48, 0.20, 1.12, cMain, 1);
     p(x, 1.79, z, 1.50, 0.03, 1.14, steel);
-    p(x, 2.22, z - 0.26, 0.20, 1.24, 0.23, coral, 1);
+    p(x, 2.22, z - 0.26, 0.20, 1.24, 0.23, cMain, 1);
     // Twin open Warren truss boom chords (lower + upper)
     for (const bx of [-0.105, 0.105]) {
-      p(x + bx, 2.00, z + 1.08, 0.055, 0.12, 4.08, amber);
-      p(x + bx, 2.28, z + 1.08, 0.052, 0.065, 4.08, coral);
+      p(x + bx, 2.00, z + 1.08, 0.055, 0.12, 4.08, cBoom);
+      p(x + bx, 2.28, z + 1.08, 0.052, 0.065, 4.08, cMain);
     }
     for (let i = 0; i < 9; i++) {
       const bz = z - 0.76 + i * 0.43;
       const tilt = i % 2 ? 1.06 : -1.06;
       for (const bx of [-0.105, 0.105]) {
-        p(x + bx, 2.14, bz, 0.038, 0.44, 0.038, coral, 0, tilt);
+        p(x + bx, 2.14, bz, 0.038, 0.44, 0.038, cMain, 0, tilt);
       }
       p(x, 2.28, bz, 0.24, 0.036, 0.036, steel);
     }
@@ -493,17 +509,17 @@ export class Model {
       p(x + bx, 2.48, z - 0.88, 0.026, 1.38, 0.026, ink, 0, -1.12);
     }
     // Rear ballast counterweight block with hazard stripe
-    p(x, 2.02, z - 1.24, 0.74, 0.34, 0.42, ink, 1);
-    p(x, 2.02, z - 1.46, 0.70, 0.09, 0.03, amber);
+    p(x, 2.02, z - 1.24, 0.74, 0.34, 0.42, cTrim, 1);
+    p(x, 2.02, z - 1.46, 0.70, 0.09, 0.03, cBoom);
     // Cross X-bracing & service ladder
     for (const v of [-1, 1]) {
-      p(x, 0.96, z + v * 0.35, 0.055, 1.26, 0.055, coral, 0, 0, 0, 0.68);
-      p(x, 0.96, z + v * 0.35, 0.055, 1.26, 0.055, coral, 0, 0, 0, -0.68);
+      p(x, 0.96, z + v * 0.35, 0.055, 1.26, 0.055, cMain, 0, 0, 0, 0.68);
+      p(x, 0.96, z + v * 0.35, 0.055, 1.26, 0.055, cMain, 0, 0, 0, -0.68);
     }
     for (let q = 0; q < 7; q++)
       p(x - 0.56 + q * 0.03, 0.42 + q * 0.18, z - 0.45, 0.14, 0.022, 0.022, ink);
     // Aviation / status beacon on top of apex tower
-    p(x, 2.88, z - 0.26, 0.11, 0.11, 0.11, automated ? 0x74ceca : coral, 12);
+    p(x, 2.88, z - 0.26, 0.11, 0.11, 0.11, automated ? 0x74ceca : cMain, 12);
 
     // Hollowed 3-sided glass operator cab (floor, roof, rear wall, corner mullions, clear glazing)
     const cx = x + 0.38, cy = 2.00, cz = z + 0.30;
@@ -699,8 +715,19 @@ export function district(
     p = m.part.bind(m);
   m.seed = 432 + i * 781 + (s.city?.area??0)*2729;
   const park = k < 0;
-  p(0, -0.055, 0, 3.47, 0.16, 3.47, cream, 1);
-  p(0, 0.027, 0, 3.31, 0.07, 3.31, park ? grass : 0xd8c6ac, 1);
+  const area = s.city ? s.city.area : -1;
+  const theme = area >= 0 ? DISTRICT_THEMES[area] : null;
+  p(0, -0.055, 0, 3.47, 0.16, 3.47, theme ? theme.lotRim : cream, 1);
+  p(
+    0,
+    0.027,
+    0,
+    3.31,
+    0.07,
+    3.31,
+    park ? (theme ? theme.turf : grass) : theme ? theme.lotPad : 0xd8c6ac,
+    1,
+  );
   if (selected || linked)
     for (const a of [-1, 1]) {
       p(
@@ -724,18 +751,29 @@ export function district(
         10,
       );
     }
-  if (park && s.city?.grid[i]===7) {
-    p(0,.11,0,1.98,.09,1.98,cream,2);
-    p(0,.16,0,1.75,.08,1.75,mint,2);
-    p(0,.37,0,.39,.54,.39,cream,2);
-    p(0,.68,0,.91,.12,.91,cream,2);
-    for(let n=0;n<8;n++){
-      const a=n*Math.PI/4;
-      m.tree(1.36*Math.cos(a),1.36*Math.sin(a),.78+.17*(n%3));
-      p(.72*Math.cos(a),.32,.72*Math.sin(a),.07,.29,.07,0xbff4ef,2);
+  if (park && s.city?.grid[i] === 7) {
+    districtBuiltPark(m, area);
+  } else if (park && s.city) {
+    districtEmptyLot(m, area, i);
+    if (i === 11 && area === 2) {
+      const pav = isLandmarksReady() ? createPavilionLandmark() : null;
+      if (pav) {
+        (m as unknown as { __pavilion?: T.Group }).__pavilion = pav;
+      } else {
+        // Procedural pavilion fallback for South Shore sand-bay lot 11 (?landmarks=fail)
+        p(0.14, 0.09, 0.07, 2.02, 0.08, 2.02, 0xc9bca4, 2);
+        p(0.14, 0.15, 0.07, 1.82, 0.08, 1.82, 0xcfa679, 2);
+        for (let a = 0; a < 8; a++) {
+          const t = (a * Math.PI) / 4;
+          p(0.14 + 0.66 * Math.cos(t), 0.58, 0.07 + 0.66 * Math.sin(t), 0.072, 0.86, 0.072, 0xae5233, 2);
+        }
+        p(0.14, 1.01, 0.07, 2.08, 0.09, 2.08, cream, 2);
+        p(0.14, 1.24, 0.07, 2.12, 0.38, 2.12, 0x428684, 4);
+        p(0.14, 1.44, 0.07, 1.28, 0.075, 1.28, cream, 2);
+        p(0.14, 1.62, 0.07, 1.24, 0.3, 1.24, 0x357472, 4);
+        p(0.14, 1.79, 0.07, 0.34, 0.08, 0.34, amber, 2);
+      }
     }
-  } else if(park&&s.city&&(i===7||i===4)){
-    commons(m,s.city.area,i)
   } else if (park) {
     if (i === 11) {
       const pav = isLandmarksReady() ? createPavilionLandmark() : null;
@@ -904,40 +942,47 @@ export function district(
         -0.4,
       );
   } else if (s.city && ![home,shops,power,port].includes(i) && k>=4){
-    const faded=s.city.paused[i], accent=faded?ink:[mint,coral,amber,mint,coral,amber,glass,coral,mint,amber][k-4];
+    const faded = s.city.paused[i];
+    const wardWall = [0xb7583d, cream, 0xf5ead4, 0x344e60][area];
+    const wardTrim = [0xd99b43, 0x3c9189, 0xe88767, 0x74ceca][area];
+    const accent = faded
+      ? ink
+      : area >= 0
+        ? [wardTrim, coral, amber, mint, 0x448eb1, wardTrim, glass, coral, mint, amber][k - 4]
+        : [mint, coral, amber, mint, coral, amber, glass, coral, mint, amber][k - 4];
     if(k===8){
       m.tower(-.63,-.32,1.54,1.82,6,accent);
-      m.tower(.84,.36,1.05,1.26,4,amber);
+      m.tower(.84,.36,1.05,1.26,4,wardTrim);
     }else if(k===9||k===13){
-      m.market(faded?0:4);
+      m.market(faded?0:4, area);
     }else if(k===6||k===11){
       for(const x of [-.72,.72]){
-        p(x,.54,0,1.33,1,2.47,cream,1);
+        p(x,.54,0,1.33,1,2.47,wardWall,1);
         p(x,1.08,0,1.38,.18,2.53,accent,1);
         for(let j=0;j<6;j++)p(x,1.2,-1+j*.4,1.19,.09,.32,glass,0,.22);
         p(x,.42,1.245,.86,.64,.04,ink);
         for(let j=0;j<5;j++)p(x,.17+j*.115,1.28,.78,.04,.025,accent);
         if(k===11){
-          p(x,1.73,-.85,.34,1.43,.34,cream,2);
-          for(const h of [2.08,2.33])p(x,h,-.85,.36,.12,.36,coral,2);
+          p(x,1.73,-.85,.34,1.43,.34,wardWall,2);
+          for(const h of [2.08,2.33])p(x,h,-.85,.36,.12,.36,wardTrim,2);
         }
       }
     }else{
       m.tower(-.34,-.52,2.25,1.46,k===10?7:k===12?5:3,accent);
-      p(.38,.41,.72,2.22,.75,1.24,cream,1);
+      p(.38,.41,.72,2.22,.75,1.24,wardWall,1);
       p(.38,.83,.72,2.31,.12,1.32,accent,1);
       for(let q=0;q<6;q++)p(-.48+q*.34,.45,1.35,.25,.5,.04,glass);
       if(k===5){
         for(const a of [0,1])p(.38,.914,.72,a?.19:.77,.06,a?.77:.19,coral);
       }else if(k===4){
         for(let q=0;q<5;q++)p(-.5+q*.44,.43,1.46,.09,.75,.09,cream,2);
-        p(.38,.86,1.45,2.19,.12,.34,amber);
+        p(.38,.86,1.45,2.19,.12,.34,wardTrim);
       }else{
         p(.38,.98,.72,.84,.27,.84,ink,2);
-        p(.38,1.13,.72,.72,.7,.72,mint,3);
+        p(.38,1.13,.72,.72,.7,.72,area===2?0xf2a8b8:wardTrim,3);
       }
     }
-    for(const z of [.12,.73,1.34])m.tree(-1.4,z,.63);
+    for(const z of [.12,.73,1.34]) districtTree(m, area, -1.4, z, 0.63);
   }else if(i===home&&s.city){waterfrontHomes(m,s.city.area,s.city.growth)
   } else if (i === home) {
     if (isLandmarksReady()) {
@@ -958,6 +1003,7 @@ export function district(
   } else if (i === shops || k === 1) {
     const stores = i === shops ? read(s).stores : (s.city?.paused[i] ?? s.off[1]) ? 0 : 4;
     const useHero = i === shops && isAhTangShopReady();
+    if (i === shops && area >= 0) districtShopsApron(m, area);
     m.market(stores, s.city?.area, useHero);
     const out = m.finish();
     if (useHero) {
@@ -969,8 +1015,9 @@ export function district(
   else if (i === port) {
     const portAutomated = read(s).lost;
     const hdPort = isAhTangShopReady();
-    m.crane(-0.68, 0.46, portAutomated, hdPort);
-    if (s.sites[2] >= 0) m.crane(0.64, 0.46, portAutomated, hdPort);
+    m.crane(-0.68, 0.46, portAutomated, hdPort, area);
+    if (s.sites[2] >= 0) m.crane(0.64, 0.46, portAutomated, hdPort, area);
+    const cPalette = theme ? theme.containers : [coral, glass, amber, mint];
     for (let a = 0; a < 3; a++)
       for (let b = 0; b < 3; b++) {
         const x = -1.03 + a * 1.02,
@@ -982,7 +1029,7 @@ export function district(
           0.96,
           0.41,
           0.4,
-          [coral, glass, amber, mint][(a + b) % 4],
+          cPalette[(a + b) % 4],
         );
         for (let q = 0; q < 7; q++)
           p(
@@ -994,14 +1041,44 @@ export function district(
             0.022,
             0x996c54,
           );
-        if (b === 0) p(x, 0.62, z, 0.96, 0.38, 0.4, [amber, cream, coral][a]);
+        if (b === 0) p(x, 0.62, z, 0.96, 0.38, 0.4, theme ? cPalette[(a + 1) % 4] : [amber, cream, coral][a]);
       }
-    // Yellow/black safety hazard apron stripe & stacked wooden pallets.
+    // Yellow/black safety hazard apron stripe & stacked wooden pallets (or district port shed).
     for (let s2 = 0; s2 < 10; s2++)
-      p(-1.44 + s2 * 0.32, 0.066, 1.54, 0.2, 0.012, 0.08, s2 % 2 ? ink : amber);
-    p(-1.28, 0.095, 1.05, 0.42, 0.05, 0.36, 0xb8844c);
-    p(-1.28, 0.175, 1.05, 0.34, 0.12, 0.28, 0xd49d5e, 1);
-    p(-1.28, 0.295, 1.05, 0.22, 0.12, 0.2, coral, 1);
+      p(
+        -1.44 + s2 * 0.32,
+        0.066,
+        1.54,
+        0.2,
+        0.012,
+        0.08,
+        s2 % 2 ? (theme ? theme.craneTrim : ink) : theme ? theme.craneBoom : amber,
+      );
+    if (area === 0) {
+      // 旧港：红砖记账小屋
+      p(-1.28, 0.24, 1.08, 0.46, 0.36, 0.40, 0xb7583d, 1);
+      p(-1.28, 0.45, 1.08, 0.52, 0.08, 0.46, cream, 1);
+      p(-1.28, 0.26, 1.29, 0.20, 0.16, 0.02, 0xffd078, 10);
+    } else if (area === 1) {
+      // 学园湾：铜绿监测棚
+      p(-1.28, 0.22, 1.08, 0.46, 0.32, 0.40, cream, 1);
+      p(-1.28, 0.41, 1.08, 0.52, 0.07, 0.46, 0x3c9189, 1);
+      p(-1.28, 0.25, 1.29, 0.26, 0.14, 0.02, glass);
+    } else if (area === 2) {
+      // 南岸：条纹海港遮阳棚
+      for (const dx of [-0.18, 0.18]) p(-1.28 + dx, 0.25, 1.08, 0.04, 0.36, 0.04, 0x965b36);
+      p(-1.28, 0.44, 1.08, 0.52, 0.07, 0.46, 0xe88767, 1, 0.15);
+      p(-1.28, 0.46, 1.08, 0.22, 0.07, 0.48, cream, 1, 0.15);
+    } else if (area === 3) {
+      // 东堤：深板岩青色 AGV 调度舱
+      p(-1.28, 0.25, 1.08, 0.48, 0.38, 0.42, 0x344e60, 1);
+      p(-1.28, 0.46, 1.08, 0.52, 0.06, 0.46, 0x74ceca, 10);
+      p(-1.28, 0.27, 1.30, 0.28, 0.14, 0.02, 0x74ceca, 10);
+    } else {
+      p(-1.28, 0.095, 1.05, 0.42, 0.05, 0.36, 0xb8844c);
+      p(-1.28, 0.175, 1.05, 0.34, 0.12, 0.28, 0xd49d5e, 1);
+      p(-1.28, 0.295, 1.05, 0.22, 0.12, 0.2, coral, 1);
+    }
     if (hdPort) {
       const out = m.finish();
       const paneMat = new T.MeshStandardMaterial({
@@ -1029,8 +1106,18 @@ export function district(
       return out;
     }
   } else if (i === power) {
+    const upgraded = s.city ? s.city.grid[i] === 3 : s.sites[3] >= 0;
+    if (area >= 0 && area !== 3) {
+      districtPowerPlant(m, area, upgraded);
+      return m.finish();
+    }
+    if (area === 3) {
+      // Sleek slate/cyan GIS portal frame framing Landmark_Power in East Embankment (north edge z = -1.28)
+      p(0, 0.08, -1.28, 2.72, 0.06, 0.22, 0x344e60, 1);
+      for (const px of [-1.18, 1.18]) p(px, 0.48, -1.28, 0.12, 0.78, 0.12, 0x344e60, 1);
+      p(0, 0.88, -1.28, 2.52, 0.09, 0.12, 0x74ceca, 10);
+    }
     if (isLandmarksReady()) {
-      const upgraded = s.city ? s.city.grid[i] === 3 : s.sites[3] >= 0;
       const lm = createPowerLandmark(upgraded);
       if (lm) {
         const out = m.finish();
@@ -1109,6 +1196,13 @@ export function district(
       p(-1.08 + i * 0.71, 0.568, 0.984, 0.02, 0.02, 1.09, cream, 0, 0.39);
     }
   } else if (k === 0) {
+    if (theme) {
+      const curbCol = [0xb7583d, 0x3c9189, 0xe88767, 0x74ceca][area];
+      for (const a of [-1, 1]) {
+        p(1.56 * a, 0.075, 0, 0.09, 0.06, 3.16, curbCol, area === 3 ? 10 : 1);
+        p(0, 0.075, 1.56 * a, 3.16, 0.06, 0.09, curbCol, area === 3 ? 10 : 1);
+      }
+    }
     if (isLandmarksReady()) {
       const active = !(s.city?.paused[i] ?? s.off[0]);
       const lm = createComputeLandmark(i, active);
@@ -1208,62 +1302,78 @@ export function district(
 export function city(area=-1) {
   const m = new Model(),
     p = m.part.bind(m);
-  p(0, -0.49, 0, 16.48, 0.8, 12.48, 0x92796c, 1);
-  p(0, -0.105, 0, 16.36, 0.14, 12.36, 0x75818b);
+  const theme = area >= 0 ? DISTRICT_THEMES[area] : null;
+  p(0, -0.49, 0, 16.48, 0.8, 12.48, theme ? theme.seawall : 0x92796c, 1);
+  p(0, -0.105, 0, 16.36, 0.14, 12.36, theme ? theme.road : 0x75818b);
   for (let i = -8; i <= 8; i += 4)
     for (let j = -5.9; j < 6; j += 0.65)
-      p(i, -0.026, j, 0.037, 0.012, 0.31, cream);
+      p(i, -0.026, j, 0.037, 0.012, 0.31, theme ? theme.mark : cream);
   for (let i = -6; i <= 6; i += 4)
     for (let j = -7.9; j < 8; j += 0.65)
-      p(j, -0.025, i, 0.31, 0.012, 0.037, cream);
+      p(j, -0.025, i, 0.31, 0.012, 0.037, theme ? theme.mark : cream);
+  if (theme && theme.laneAccent) {
+    for (const edge of [-1, 1]) {
+      for (const i of [-4, 0, 4])
+        p(i + edge * 0.24, -0.028, 0, 0.026, 0.01, 11.7, theme.laneAccent, area === 3 ? 10 : 0);
+      for (const i of [-2, 2])
+        p(0, -0.028, i + edge * 0.24, 15.6, 0.01, 0.026, theme.laneAccent, area === 3 ? 10 : 0);
+    }
+  }
   for (let a = -1; a <= 1; a++)
     for (let b of [-2, 2]) {
       for (let j = -2; j <= 2; j++)
-        p(a * 4 + j * 0.102, -0.019, b + 0.37, 0.06, 0.018, 0.24, cream);
+        p(a * 4 + j * 0.102, -0.019, b + 0.37, 0.06, 0.018, 0.24, theme ? theme.mark : cream);
       p(a * 4 - 0.32, 0.31, b - 0.31, 0.038, 0.65, 0.038, ink);
       p(a * 4 - 0.32, 0.64, b - 0.31, 0.13, 0.18, 0.13, 0xffdc91, 12);
     }
   for (const side of [-1, 1]) {
     for (let j = -2; j <= 2; j++)
-      p(-side * 0.69, -0.019, side * 2 + j * 0.1, 0.37, 0.018, 0.065, cream);
+      p(-side * 0.69, -0.019, side * 2 + j * 0.1, 0.37, 0.018, 0.065, theme ? theme.mark : cream);
     p(-side * 0.97, 0.33, side * 2.33, 0.045, 0.75, 0.045, ink);
     p(-side * 0.97, 0.704, side * 2.33, 0.09, 0.26, 0.123, ink);
   }
   for (let a = -7.8; a < 8; a += 0.51) {
-    p(a, -0.045, 6.24, 0.49, 0.13, 0.46, 0xc08b5e);
+    p(a, -0.045, 6.24, 0.49, 0.13, 0.46, theme ? theme.boardwalk : 0xc08b5e);
     p(a, 0.03, 6.32, 0.038, 0.03, 0.05, ink);
     if (Math.abs(a - 2) > 2 && Math.floor((a + 8) * 2) % 3 === 0) {
       p(a, 0.277, 6.39, 0.059, 0.48, 0.059, ink);
-      p(a, 0.54, 6.39, 0.12, 0.14, 0.12, 0xffc46b, 12);
+      p(a, 0.54, 6.39, 0.12, 0.14, 0.12, area === 3 ? 0x74ceca : 0xffc46b, 12);
     }
-    // Cast-iron mooring bollards, coiled rope & heavy rubber tire fenders along granite quay.
     if (Math.floor((a + 8) * 2) % 5 === 0) {
-      p(a + 0.12, 0.095, 6.38, 0.1, 0.14, 0.1, ink, 2);
-      p(a + 0.12, 0.17, 6.38, 0.135, 0.036, 0.135, ink, 2);
-      p(a + 0.12, 0.06, 6.38, 0.16, 0.035, 0.16, 0xc99f62, 2);
-      // Heavy marine rubber tire fender + white iron mounting bracket & rim core
-      p(a + 0.12, -0.22, 6.49, 0.34, 0.34, 0.12, 0x1e232e, 2, Math.PI / 2);
-      p(a + 0.12, -0.22, 6.535, 0.15, 0.15, 0.08, 0x3b444f, 2, Math.PI / 2);
-      p(a + 0.12, -0.02, 6.44, 0.08, 0.22, 0.05, ink);
+      if (!theme || theme.fenders) {
+        // Cast-iron mooring bollards, coiled rope & heavy rubber tire fenders along industrial quay.
+        p(a + 0.12, 0.095, 6.38, 0.1, 0.14, 0.1, ink, 2);
+        p(a + 0.12, 0.17, 6.38, 0.135, 0.036, 0.135, ink, 2);
+        p(a + 0.12, 0.06, 6.38, 0.16, 0.035, 0.16, 0xc99f62, 2);
+        p(a + 0.12, -0.22, 6.49, 0.34, 0.34, 0.12, 0x1e232e, 2, Math.PI / 2);
+        p(a + 0.12, -0.22, 6.535, 0.15, 0.15, 0.08, 0x3b444f, 2, Math.PI / 2);
+        p(a + 0.12, -0.02, 6.44, 0.08, 0.22, 0.05, ink);
+        if (area === 3) p(a + 0.12, 0.21, 6.38, 0.08, 0.05, 0.08, 0x74ceca, 12);
+      } else {
+        // White/copper coastal promenade balustrade posts (学园湾 / 南岸)
+        const postCol = area === 1 ? 0x3c9189 : cream;
+        p(a + 0.12, 0.14, 6.39, 0.08, 0.26, 0.08, postCol, 2);
+        p(a + 0.12, 0.28, 6.39, 0.11, 0.05, 0.11, area === 1 ? 0xecab59 : 0xe88767, 2);
+      }
     }
   }
   // Continuous dressed granite coping blocks framing the harbor quay rim (zero PRNG touch).
   for (let a = -7.6; a <= 7.8; a += 1.02) {
-    p(a, -0.015, 6.45, 0.98, 0.075, 0.14, 0xd8cdb9, 1);
+    p(a, -0.015, 6.45, 0.98, 0.075, 0.14, theme ? theme.coping : 0xd8cdb9, 1);
   }
   for (let a = -8; a <= 8; a += 0.53) {
     p(a, -0.27, 6.2, 0.19, 0.69, 0.19, ink, 2);
-    p(a, 0.075, 6.2, 0.19, 0.08, 0.19, cream, 2);
+    p(a, 0.075, 6.2, 0.19, 0.08, 0.19, theme ? theme.coping : cream, 2);
   }
   for (let a = -6; a < 6; a += 0.58) {
     p(8.2, -0.23, a, 0.21, 0.68, 0.21, ink, 2);
-    if (Math.floor((a + 6) * 2) % 4 === 0) {
+    if ((!theme || theme.fenders) && Math.floor((a + 6) * 2) % 4 === 0) {
       p(8.26, -0.22, a, 0.11, 0.30, 0.30, 0x1e232e, 2, 0, 0, Math.PI / 2);
     }
   }
   // Neighbouring district across the channel
-  p(-6, -0.51, -10.7, 23, 0.99, 6.2, 0xc5aa87, 1);
-  p(-6, -0.05, -10.7, 23, 0.17, 6.1, grass, 1);
+  p(-6, -0.51, -10.7, 23, 0.99, 6.2, theme ? theme.seawall : 0xc5aa87, 1);
+  p(-6, -0.05, -10.7, 23, 0.17, 6.1, theme ? theme.turf : grass, 1);
   for (let i = 0; i < 11; i++) {
     const x = i * 1.91 - 15;
     if(area>=0){skylineBlock(m,area,i,x);continue}
@@ -1314,39 +1424,54 @@ export function city(area=-1) {
       );
     if (i % 3 !== 0) m.tower(x, -9.32, 1.5, 1.44, 3 + (i % 4), cream);
   }
-  for (let j = 0; j < 55; j++)
-    m.tree(
-      -16 + m.rand() * 21,
-      -7.91 - m.rand() * 0.58,
-      0.63 + m.rand() * 0.92,
-    );
-  for (let j = 0; j < 22; j++)
-    m.tree(-10.3 + m.rand() * 2, -7.8 - m.rand() * 4, 1.3);
+  for (let j = 0; j < 55; j++) {
+    const tx = -16 + m.rand() * 21;
+    const tz = -7.91 - m.rand() * 0.58;
+    const th = 0.63 + m.rand() * 0.92;
+    if (area >= 0) districtTree(m, area, tx, tz, th);
+    else m.tree(tx, tz, th);
+  }
+  for (let j = 0; j < 22; j++) {
+    const tx = -10.3 + m.rand() * 2;
+    const tz = -7.8 - m.rand() * 4;
+    if (area >= 0) districtTree(m, area, tx, tz, 1.3);
+    else m.tree(tx, tz, 1.3);
+  }
   // Elevated rail crossing with flared pier capitals, footings, steel rails & catenary portals.
-  for (let x = -24; x <= 24; x += 3) {
-    p(x, -0.1, -6.92, 0.34, 1.56, 0.44, cream, 1);
-    p(x, 0.52, -6.92, 0.56, 0.16, 0.68, cream, 1);
-    p(x, -0.72, -6.92, 0.62, 0.24, 0.68, 0x859aa0, 1);
+  if (area >= 0) {
+    districtViaduct(m, area);
+  } else {
+    for (let x = -24; x <= 24; x += 3) {
+      p(x, -0.1, -6.92, 0.34, 1.56, 0.44, cream, 1);
+      p(x, 0.52, -6.92, 0.56, 0.16, 0.68, cream, 1);
+      p(x, -0.72, -6.92, 0.62, 0.24, 0.68, 0x859aa0, 1);
+    }
+    p(0, 0.68, -6.92, 50, 0.26, 0.68, cream);
+    p(0, 0.81, -6.92, 50, 0.06, 0.48, ink);
+    for (const rz of [-6.78, -7.06])
+      p(0, 0.855, rz, 50, 0.032, 0.04, 0x859aa0);
+    // Overhead catenary portal masts spanning the viaduct.
+    for (let x = -18; x <= 18; x += 6) {
+      for (const z of [-6.58, -7.26])
+        p(x, 1.32, z, 0.055, 1.05, 0.055, ink);
+      p(x, 1.82, -6.92, 0.05, 0.05, 0.72, ink);
+    }
+    // Curbs and safety lights on the elevated guideway.
+    for (const z of [-6.61, -7.23]) {
+      p(0, 0.85, z, 50, 0.064, 0.07, 0x99afb6);
+      for (let a = -17; a <= 17; a += 1.25)
+        p(a, 0.9, z, 0.29, 0.05, 0.055, 0xffcc84, 10);
+    }
   }
-  p(0, 0.68, -6.92, 50, 0.26, 0.68, cream);
-  p(0, 0.81, -6.92, 50, 0.06, 0.48, ink);
-  for (const rz of [-6.78, -7.06])
-    p(0, 0.855, rz, 50, 0.032, 0.04, 0x859aa0);
-  // Overhead catenary portal masts spanning the viaduct.
-  for (let x = -18; x <= 18; x += 6) {
-    for (const z of [-6.58, -7.26])
-      p(x, 1.32, z, 0.055, 1.05, 0.055, ink);
-    p(x, 1.82, -6.92, 0.05, 0.05, 0.72, ink);
+  if (!theme || theme.turbines) {
+    for (const x of [9.6, 12.4, 15.2]) {
+      p(x, 1.32, -3.95, 0.13, 4.12, 0.13, cream, 2);
+      p(x, -0.41, -3.95, 0.48, 0.68, 0.48, amber, 2);
+    }
   }
-  // Curbs and safety lights on the elevated guideway.
-  for (const z of [-6.61, -7.23]) {
-    p(0, 0.85, z, 50, 0.064, 0.07, 0x99afb6);
-    for (let a = -17; a <= 17; a += 1.25)
-      p(a, 0.9, z, 0.29, 0.05, 0.055, 0xffcc84, 10);
-  }
-  for (const x of [9.6, 12.4, 15.2]) {
-    p(x, 1.32, -3.95, 0.13, 4.12, 0.13, cream, 2);
-    p(x, -0.41, -3.95, 0.48, 0.68, 0.48, amber, 2);
+  if (area > 0) {
+    districtHeadlandBeacon(m, area);
+    return m.finish();
   }
   if (isLandmarksReady()) {
     const lm = createLighthouseLandmark();
