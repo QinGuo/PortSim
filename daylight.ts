@@ -179,23 +179,31 @@ function makeSkyEnv(
   const sky = new T.DataTexture(rgba, w, h, T.RGBAFormat, T.HalfFloatType);
   sky.mapping = T.EquirectangularReflectionMapping;
   sky.needsUpdate = true;
-  const tex = pmrem.fromEquirectangular(sky).texture;
+  const rt = pmrem.fromEquirectangular(sky);
   sky.dispose();
-  return tex;
+  return rt;
 }
 export function studioSky(renderer: T.WebGLRenderer, scene: T.Scene) {
-  if (!renderer.extensions.has("EXT_color_buffer_float"))
-    return (_hour: number) => {};
-  const pmrem = new T.PMREMGenerator(renderer);
-  const envs = {
-    dawn: makeSkyEnv(pmrem, 0x7b96de, 0xffbfa6, 0x4c4252, 0xffc690, 1.1, 0.28, 3.8),
-    noon: makeSkyEnv(pmrem, 0x78b6f2, 0xffebd1, 0x5c625e, 0xfff4df, 2.8, 0.72, 4.0),
-    sunset: makeSkyEnv(pmrem, 0x6f74be, 0xff9b5a, 0x423542, 0xff9e44, 4.4, 0.24, 5.2),
-    night: makeSkyEnv(pmrem, 0x162b5a, 0x2f4d7a, 0x181c29, 0x9ec6ff, 0.6, 0.55, 2.2),
+  if (!renderer.extensions.has("EXT_color_buffer_float")) {
+    const noop = (_hour: number) => {};
+    return Object.assign(noop, { rebuild: () => {} });
+  }
+  const buildTargets = () => {
+    const pmrem = new T.PMREMGenerator(renderer);
+    const created = {
+      dawn: makeSkyEnv(pmrem, 0x7b96de, 0xffbfa6, 0x4c4252, 0xffc690, 1.1, 0.28, 3.8),
+      noon: makeSkyEnv(pmrem, 0x78b6f2, 0xffebd1, 0x5c625e, 0xfff4df, 2.8, 0.72, 4.0),
+      sunset: makeSkyEnv(pmrem, 0x6f74be, 0xff9b5a, 0x423542, 0xff9e44, 4.4, 0.24, 5.2),
+      night: makeSkyEnv(pmrem, 0x162b5a, 0x2f4d7a, 0x181c29, 0x9ec6ff, 0.6, 0.55, 2.2),
+    };
+    pmrem.dispose();
+    return created;
   };
-  pmrem.dispose();
+  let envs = buildTargets();
   let current: keyof typeof envs | "" = "";
-  return (hours: number) => {
+  let lastHours = 7.5;
+  const setSky = (hours: number) => {
+    lastHours = hours;
     const h = cycle(hours, 24);
     const next: keyof typeof envs =
       h >= 5.25 && h < 7.25
@@ -207,7 +215,15 @@ export function studioSky(renderer: T.WebGLRenderer, scene: T.Scene) {
             : "night";
     if (next !== current) {
       current = next;
-      scene.environment = envs[next];
+      scene.environment = envs[next].texture;
     }
   };
+  return Object.assign(setSky, {
+    rebuild: () => {
+      Object.values(envs).forEach((rt) => rt.dispose());
+      envs = buildTargets();
+      current = "";
+      setSky(lastHours);
+    },
+  });
 }

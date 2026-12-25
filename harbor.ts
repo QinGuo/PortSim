@@ -1,4 +1,5 @@
 import {followControls} from "./follow";
+import { computePinchZoom } from "./gestures.ts";
 import { clockLabel, daylight, quality, studioSky } from "./daylight";
 import { bake } from "./bounce";
 import { weather } from "./finishes";
@@ -34,7 +35,7 @@ const labels: Record<number, string> = {
   [power]: "电站",
   [shops]: "早餐街",
 };
-export function harbor(canvas: HTMLCanvasElement) {
+export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
@@ -1314,10 +1315,32 @@ export function harbor(canvas: HTMLCanvasElement) {
   let rainMix = 0,
     heatMix = 0;
   let lastState:State|undefined
+  let contextLost = false;
+  let disposed = false;
+  const webglGuard = {
+    contextLost: false,
+    lossCount: 0,
+    restoreCount: 0,
+    fallback2d: false,
+  };
+  (
+    window as Window & { __PORTSIM_WEBGL_GUARD__?: typeof webglGuard }
+  ).__PORTSIM_WEBGL_GUARD__ = webglGuard;
+  const guardBanner = document.createElement("div");
+  guardBanner.className = "webgl-guard-banner";
+  guardBanner.hidden = true;
+  guardBanner.setAttribute("role", "status");
+  guardBanner.innerHTML =
+    '<span>三维画面正在恢复…</span><button type="button" data-webgl-fallback="2d">切换二维简图</button>';
+  guardBanner.querySelector("button")!.onclick = () => {
+    webglGuard.fallback2d = true;
+    onFallback2D?.();
+  };
+  parent.append(guardBanner);
   const portraitLight=new T.PointLight(0xffdeb0,1.2,2.3,2)
   let walkPhase:number|undefined
   let restoreWalk:{hour:number;speed:number;zoom:number;yaw:number;focus:T.Vector3}|undefined
-  const track=followControls(parent,()=>{if(lastState?.city?.follow)paint(lastState,-1,4,lastTime,1)})
+  const track=followControls(parent,()=>{if(!disposed&&!contextLost&&lastState?.city?.follow)paint(lastState,-1,4,lastTime,1)})
   function updateLife(s:State,t:number){
     const life=streetLife(s,panel.state.hour)
     harborLife(t,s,life.steam)
@@ -1325,14 +1348,44 @@ export function harbor(canvas: HTMLCanvasElement) {
     syncCharacters(scene,t,life,s.city?.walkers,panel.state.hour,walkPhase)
   }
   const panel = lightingPanel(parent, () => {
+    if (disposed) return;
     rainMix = panel.state.rain || lastState?.city?.rain ? 1 : 0;
     weather.rain.value = rainMix;
     resize();
     light();
     // Reduced motion has no continuous frame loop. Refresh the street on manual time changes too.
     if(lastState)updateLife(lastState,lastTime)
-    film.draw(true);
+    if (!contextLost) film.draw(true);
   });
+  const onContextLost = (e: Event) => {
+    e.preventDefault();
+    contextLost = true;
+    webglGuard.contextLost = true;
+    webglGuard.lossCount++;
+    panel.stop();
+    guardBanner.hidden = false;
+  };
+  const onContextRestored = () => {
+    if (disposed) return;
+    contextLost = false;
+    webglGuard.contextLost = false;
+    webglGuard.restoreCount++;
+    guardBanner.hidden = true;
+    setSky.rebuild();
+    film.invalidate();
+    stateKey = "";
+    skylineArea = -2;
+    lots.forEach((l) => (l.key = ""));
+    light();
+    project();
+    if (lastState) {
+      paint(lastState, lastSel, lastKind, lastTime < 0 ? 4 : lastTime, 1);
+    } else {
+      film.draw(true);
+    }
+  };
+  canvas.addEventListener("webglcontextlost", onContextLost);
+  canvas.addEventListener("webglcontextrestored", onContextRestored);
   panel.guardStats.maxSamples = film.maxSafeSamples;
   panel.guardStats.compressedTrimFormat = film.trimFormat;
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -1349,23 +1402,26 @@ export function harbor(canvas: HTMLCanvasElement) {
   let slowSumMs = 0;
   let guardCooldownUntil = 0;
   onAhTangShopReady(() => {
+    if (disposed) return;
     stateKey = "";
     skylineArea = -2;
     lots[shops].key = "";
     lots[home].key = "";
     lots[port].key = "";
     lots[power].key = "";
-    if (lastState) paint(lastState, -1, 4, lastTime, 1);
+    if (!contextLost && lastState) paint(lastState, -1, 4, lastTime, 1);
   });
   onCharactersReady(() => {
+    if (disposed) return;
     stateKey = "";
-    if (lastState) paint(lastState, -1, 4, lastTime, 1);
+    if (!contextLost && lastState) paint(lastState, -1, 4, lastTime, 1);
   });
   onLandmarksReady(() => {
+    if (disposed) return;
     stateKey = "";
     skylineArea = -2;
     lots.forEach((l) => (l.key = ""));
-    if (lastState) paint(lastState, -1, 4, lastTime, 1);
+    if (!contextLost && lastState) paint(lastState, -1, 4, lastTime, 1);
   });
   const path = new T.CatmullRomCurve3(
     [
@@ -1482,6 +1538,19 @@ export function harbor(canvas: HTMLCanvasElement) {
       panel.state.level,
     );
     layoutBubbles();
+    (
+      window as Window & {
+        __PORTSIM_CAMERA__?: {
+          zoom: number;
+          yaw: number;
+          focus: [number, number, number];
+        };
+      }
+    ).__PORTSIM_CAMERA__ = {
+      zoom,
+      yaw,
+      focus: [focus.x, focus.y, focus.z],
+    };
   }
   function pick(x: number, y: number) {
     const p = world(x, y),
@@ -1489,20 +1558,68 @@ export function harbor(canvas: HTMLCanvasElement) {
       b = Math.floor((p.z + 6) / 4);
     return a >= 0 && a < 4 && b >= 0 && b < 3 ? a + b * 4 : -1;
   }
+  const pointers = new Map<number, { x: number; y: number }>();
   let dragged = false,
     anchor: T.Vector3 | undefined,
     startX = 0,
-    startY = 0;
+    startY = 0,
+    pinchDist = 0,
+    pinchZoomStart = 1,
+    pinchWorld: T.Vector3 | undefined,
+    suppressClickUntil = 0;
+  function pointerPair(): [{ x: number; y: number }, { x: number; y: number }] | null {
+    if (pointers.size < 2) return null;
+    const vals = [...pointers.values()];
+    return [vals[0], vals[1]];
+  }
   canvas.onpointerdown = (e) => {
-    if(restoreWalk)return
+    if (restoreWalk) return;
     panel.stop();
-    canvas.setPointerCapture(e.pointerId);
-    anchor = world(e.offsetX, e.offsetY);
-    startX = e.offsetX;
-    startY = e.offsetY;
-    dragged = false;
+    try {
+      canvas.setPointerCapture(e.pointerId);
+    } catch {}
+    pointers.set(e.pointerId, { x: e.offsetX, y: e.offsetY });
+    if (pointers.size === 1) {
+      anchor = world(e.offsetX, e.offsetY);
+      startX = e.offsetX;
+      startY = e.offsetY;
+      dragged = false;
+      pinchDist = 0;
+      pinchWorld = undefined;
+      suppressClickUntil = 0;
+    } else {
+      const pair = pointerPair()!;
+      dragged = true;
+      anchor = undefined;
+      pinchDist = Math.max(
+        8,
+        Math.hypot(pair[1].x - pair[0].x, pair[1].y - pair[0].y),
+      );
+      pinchZoomStart = zoom;
+      pinchWorld = world(
+        (pair[0].x + pair[1].x) / 2,
+        (pair[0].y + pair[1].y) / 2,
+      );
+    }
   };
   canvas.onpointermove = (e) => {
+    if (!pointers.has(e.pointerId)) return;
+    pointers.set(e.pointerId, { x: e.offsetX, y: e.offsetY });
+    const pair = pointerPair();
+    if (pair && pinchDist > 0 && pinchWorld) {
+      dragged = true;
+      const dist = Math.hypot(pair[1].x - pair[0].x, pair[1].y - pair[0].y);
+      const mx = (pair[0].x + pair[1].x) / 2;
+      const my = (pair[0].y + pair[1].y) / 2;
+      zoom = computePinchZoom(pinchZoomStart, pinchDist, dist);
+      project();
+      focus.add(pinchWorld.clone().sub(world(mx, my)));
+      focus.x = T.MathUtils.clamp(focus.x, -8, 8);
+      focus.z = T.MathUtils.clamp(focus.z, -8, 8);
+      project();
+      if (!contextLost) film.draw(true);
+      return;
+    }
     if (
       !anchor ||
       (Math.hypot(e.offsetX - startX, e.offsetY - startY) < 5 && !dragged)
@@ -1513,9 +1630,30 @@ export function harbor(canvas: HTMLCanvasElement) {
     focus.x = T.MathUtils.clamp(focus.x, -8, 8);
     focus.z = T.MathUtils.clamp(focus.z, -8, 8);
     project();
-    film.draw(true);
+    if (!contextLost) film.draw(true);
   };
-  canvas.onpointerup = canvas.onpointercancel = () => (anchor = undefined);
+  const endPointer = (e: PointerEvent) => {
+    const wasMulti = pointers.size >= 2 || pinchDist > 0;
+    pointers.delete(e.pointerId);
+    if (wasMulti) {
+      suppressClickUntil = performance.now() + 260;
+      dragged = true;
+    }
+    if (pointers.size === 1) {
+      const rem = [...pointers.values()][0];
+      anchor = world(rem.x, rem.y);
+      startX = rem.x;
+      startY = rem.y;
+      pinchDist = 0;
+      pinchWorld = undefined;
+      dragged = true;
+    } else if (pointers.size === 0) {
+      anchor = undefined;
+      pinchDist = 0;
+      pinchWorld = undefined;
+    }
+  };
+  canvas.onpointerup = canvas.onpointercancel = endPointer;
   function light() {
     const skyAt = daylight(panel.state.hour);
     setSky(panel.state.hour);
@@ -1552,11 +1690,13 @@ export function harbor(canvas: HTMLCanvasElement) {
   light();
   const toolbar = document.createElement("aside");
   parent.append(toolbar);
+  let photoButton: HTMLButtonElement | null = null;
   for (const [i, label] of ["＋", "−", "↻", "⌂", "☀", "观景"].entries()) {
     const b = document.createElement("button");
     b.textContent = label;
     b.title = ["放大", "缩小", "旋转", "回到全景", "切换光照", "观景模式"][i];
     b.setAttribute("aria-label", b.title);
+    if (i === 5) photoButton = b;
     b.onclick = () => {
       if (i !== 4) panel.stop();
       if (i < 2)
@@ -1581,7 +1721,7 @@ export function harbor(canvas: HTMLCanvasElement) {
         return;
       }
       project();
-      film.draw(true);
+      if (!contextLost) film.draw(true);
     };
     toolbar.append(b);
   }
@@ -1603,7 +1743,7 @@ export function harbor(canvas: HTMLCanvasElement) {
       yaw = angle;
       zoom = mag;
       project();
-      film.draw(true);
+      if (!contextLost) film.draw(true);
     };
     stops.append(button);
   }
@@ -1621,7 +1761,7 @@ export function harbor(canvas: HTMLCanvasElement) {
     yaw = angle;
     zoom = scale;
     project();
-    film.draw(true);
+    if (!contextLost) film.draw(true);
   };
   stops.append(landscape);
   const postcard = document.createElement("button");
@@ -1629,7 +1769,7 @@ export function harbor(canvas: HTMLCanvasElement) {
   postcard.title = "导出当前画面为 PNG 明信片";
   postcard.onclick = () => {
     panel.stop();
-    film.draw(true);
+    if (!contextLost) film.draw(true);
     const a = document.createElement("a");
     a.download =
       "portsim-" + clockLabel(panel.state.hour).replace(":", "") + ".png";
@@ -1645,7 +1785,7 @@ export function harbor(canvas: HTMLCanvasElement) {
     e.preventDefault();
     zoom = T.MathUtils.clamp(zoom * Math.exp(-e.deltaY * 0.002), 1, 4.8);
     project();
-    film.draw(true);
+    if (!contextLost) film.draw(true);
   };
   let stateKey = "";
   function paint(s: State, sel: number, kind: number, t: number, rise: number) {
@@ -2108,7 +2248,9 @@ export function harbor(canvas: HTMLCanvasElement) {
       waterfallStreams: distantCities.stats.waterfallStreams,
       focus: [focus.x, focus.y, focus.z],
     };
-    film.draw(changed || skylineChanged || rise < 1 || (!!shot && !dt));
+    if (!contextLost) {
+      film.draw(changed || skylineChanged || rise < 1 || (!!shot && !dt));
+    }
     const nowWall = performance.now();
     if (!panel.state.locked && !reducedMotion.matches && nowWall >= guardCooldownUntil) {
       if (forceSlowGuard) {
@@ -2153,13 +2295,80 @@ export function harbor(canvas: HTMLCanvasElement) {
     }
     project();
   }
+  function zoomBy(factor: number) {
+    if (disposed || restoreWalk) return;
+    panel.stop();
+    zoom = T.MathUtils.clamp(zoom * factor, 1, 4.8);
+    project();
+    if (!contextLost) film.draw(true);
+  }
+  function rotateQuarter() {
+    if (disposed || restoreWalk) return;
+    panel.stop();
+    yaw += Math.PI / 2;
+    project();
+    if (!contextLost) film.draw(true);
+  }
+  function resetCamera() {
+    if (disposed || restoreWalk) return;
+    panel.stop();
+    zoom = 1;
+    yaw = Math.PI / 4;
+    focus.set(0, 0.48, 0);
+    const mainEl = parent.closest("main");
+    if (mainEl?.classList.contains("photo")) {
+      mainEl.classList.remove("photo");
+      if (photoButton) photoButton.textContent = "观景";
+    }
+    project();
+    if (!contextLost) film.draw(true);
+  }
+  function togglePhoto() {
+    if (disposed || restoreWalk) return;
+    photoButton?.click();
+  }
+  function dispose() {
+    if (disposed) return;
+    disposed = true;
+    canvas.removeEventListener("webglcontextlost", onContextLost);
+    canvas.removeEventListener("webglcontextrestored", onContextRestored);
+    panel.stop();
+    toolbar.remove();
+    stops.remove();
+    guardBanner.remove();
+    bubbleLayer.remove();
+    lots.forEach((l) => l.btn.remove());
+    parent
+      .querySelectorAll(".lighting,.suntime,.cinema,.walk-ui")
+      .forEach((el) => el.remove());
+    try {
+      renderer.dispose();
+    } catch {}
+  }
   return {
     recall,
-    capture: () => film.draw(true),
-    paint,
+    capture: () => {
+      if (!contextLost && !disposed) film.draw(true);
+    },
+    paint: (s: State, sel: number, kind: number, t: number, rise: number) => {
+      if (!disposed) paint(s, sel, kind, t, rise);
+    },
     isRaining: () => panel.state.rain || !!lastState?.city?.rain,
     interval: () => quality[panel.state.level].ms,
     pick: (x: number, y: number) =>
-      dragged || parent.closest(".photo") ? -1 : pick(x, y),
+      dragged || performance.now() < suppressClickUntil || parent.closest(".photo")
+        ? -1
+        : pick(x, y),
+    zoomBy,
+    rotateQuarter,
+    resetCamera,
+    togglePhoto,
+    cameraState: () => ({
+      zoom,
+      yaw,
+      focus: [focus.x, focus.y, focus.z] as [number, number, number],
+      contextLost,
+    }),
+    dispose,
   };
 }

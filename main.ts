@@ -61,8 +61,16 @@ import {
   WELCOME_VOICE_CLIP,
   WELCOME_VOICE_ID,
 } from "./voices.ts";
-const canvas = document.querySelector("canvas")!,
-  modal = document.querySelector("dialog")!;
+import {
+  copySaveCodeToClipboard,
+  exportSaveBundle,
+  importSaveBundle,
+  renderSaveTransferModal,
+  triggerSaveJsonDownload,
+} from "./save-transfer.ts";
+import { resolveHarborKeyCommand } from "./shortcuts.ts";
+let canvas = document.querySelector("canvas")!;
+const modal = document.querySelector("dialog")!;
 const el = (q: string) => document.querySelector<HTMLElement>(q)!;
 const params = new URLSearchParams(location.search);
 const hasModeParam = params.has("mode");
@@ -129,6 +137,8 @@ let erected = -1000;
 let erectedTile = -1;
 let sel = -1,
   kind = 0,
+  saveMsg = "",
+  saveErr = false,
   menu =
     !isHome && !isGovMode && !rival && (wantIntro || wantFresh) ? "intro" : "";
 const sound = createAudio();
@@ -174,6 +184,9 @@ function render() {
         ? modeMenu() + btn("close", "返回主菜单", "dark")
         : menu === "newGame"
           ? renderNewGameModal() + btn("close", "返回主菜单", "dark")
+          : menu === "saveTransfer"
+            ? renderSaveTransferModal("id", -1, undefined, saveMsg, saveErr) +
+              btn("close", "返回主菜单", "dark")
           : menu === "worldGuide"
             ? renderWorldGuideModal(
                 "home",
@@ -183,6 +196,7 @@ function render() {
               ) + btn("close", "返回主菜单", "dark")
             : "";
     const wasOpen = modal.open && (menu === "worldGuide" || menu === "intro");
+    const openingModal = Boolean(html && !modal.open);
     const prevScroll = modal.scrollTop;
     const modesOpen =
       wasOpen &&
@@ -194,6 +208,7 @@ function render() {
         ?.setAttribute("open", "");
     if (html && !modal.open) modal.showModal();
     if (!html) modal.close();
+    if (openingModal) sound.syncCaptionLayer();
     closeBuildAnalysisDialog();
     modal.scrollTop = wasOpen ? prevScroll : 0;
     draw();
@@ -307,6 +322,9 @@ function render() {
   else if (s.day === 3 && s.tech < 0) menu = "tech";
   let html = "";
   if (menu === "modes") html = modeMenu() + close();
+  if (menu === "saveTransfer")
+    html =
+      renderSaveTransferModal("id", -1, undefined, saveMsg, saveErr) + close();
   if (menu === "intro")
     html =
       renderPrologueIntroBriefing(
@@ -375,7 +393,9 @@ function render() {
       `<a class="home-return" href="${modeHref(null)}">⌂ 返回主菜单</a>` +
       btn("modes", "切换其他模式") +
       btn("music", sound.isMusicMuted() ? "开启海港配乐" : "关闭海港配乐") +
+      btn("cc", sound.isCaptionsEnabled() ? "关闭语音字幕" : "开启语音字幕") +
       btn("sound", mute ? "开启音效" : "关闭音效") +
+      btn("saveTransfer", "💾 存档备份与跨端续玩") +
       btn("restart", "重新开始");
   if (menu.startsWith("stat"))
     html = renderPrologueStatModal(s, Number(menu.slice(4)) || 0, target) + close();
@@ -429,6 +449,7 @@ function render() {
     html = `<img class="harborCard" alt="临湾港六周战报" src="${report(canvas, s, target)}"><p>长按图片保存，或点下方下载。</p><div class="row">${btn("download", "下载战报", "primary")}${location.protocol.startsWith("http") && !("tap" in window) ? btn("invite", "复制挑战链接", "dark") : ""}</div><input aria-label="挑战链接" readonly hidden>${btn("close", "返回结局")}`;
   }
   const wasOpen = modal.open && (menu === "worldGuide" || menu === "intro");
+  const openingModal = Boolean(html && !modal.open);
   const prevScroll = modal.scrollTop;
   const modesOpen =
     wasOpen &&
@@ -440,6 +461,7 @@ function render() {
       ?.setAttribute("open", "");
   if (html && !modal.open) modal.showModal();
   if (!html) modal.close();
+  if (openingModal) sound.syncCaptionLayer();
   if (html || snapshot) closeBuildAnalysisDialog();
   modal.scrollTop = wasOpen ? prevScroll : 0;
   draw();
@@ -539,6 +561,72 @@ document.onclick = (e) => {
       sound.playVoice(clip.index, clip.dataUri, () => render());
       render();
     }
+    return;
+  }
+  if (id === "saveTransfer") {
+    sound.stopVoice();
+    beep("click");
+    saveMsg = "";
+    saveErr = false;
+    menu = "saveTransfer";
+    render();
+    return;
+  }
+  if (id === "copySaveCode") {
+    const { code } = exportSaveBundle(-1);
+    copySaveCodeToClipboard(code, modal).then((ok) => {
+      saveMsg = ok
+        ? "✓ 已复制 PS1: 存档码，可粘贴到其他设备导入。"
+        : "请全选上方文本框手动复制存档码。";
+      saveErr = !ok;
+      render();
+    });
+    return;
+  }
+  if (id === "downloadSaveJson") {
+    const { json } = exportSaveBundle(-1);
+    triggerSaveJsonDownload(json);
+    saveMsg = "✓ 已生成 .json 离线备份文件。";
+    saveErr = false;
+    render();
+    return;
+  }
+  if (id === "applySaveImport") {
+    const raw =
+      modal.querySelector<HTMLTextAreaElement>("[data-save-import]")?.value ??
+      "";
+    const res = importSaveBundle(raw);
+    if (!res.ok) {
+      beep("warn");
+      saveMsg = res.error;
+      saveErr = true;
+    } else {
+      beep("stamp");
+      if (!isHome && !isGovMode) {
+        try {
+          const loaded = JSON.parse(localStorage.getItem(key) || "null");
+          if (loaded?.s && Array.isArray(loaded.history)) {
+            s = loaded.s;
+            history = loaded.history;
+            mute = Boolean(loaded.mute);
+            sound.setMuted(mute);
+            if (loaded.target === 72 || loaded.target === cargoGoal) {
+              target = loaded.target;
+            }
+            auto();
+          }
+        } catch {}
+      }
+      saveMsg = `✓ 已导入 ${res.slotCount} 个存档槽位（${res.summary}）。`;
+      saveErr = false;
+    }
+    render();
+    return;
+  }
+  if (id === "cc") {
+    sound.setCaptionsEnabled(!sound.isCaptionsEnabled());
+    if (!mute) beep("click");
+    render();
     return;
   }
   if (["card", "pause", "manage", "log", "restart", "modes", "worldGuide", "newGame", "intro", "stat0", "stat1", "stat2", "stat3"].includes(id)) {
@@ -678,8 +766,42 @@ modal.oncancel = (e) => {
   menu = "";
   render();
 };
-const view = canvas.getContext("webgl2", { antialias: true })
-  ? harbor(canvas)
+function bindCanvasEvents(cEl: HTMLCanvasElement) {
+  cEl.onclick = (e) => {
+    if (view) return selectTile(view.pick(e.offsetX, e.offsetY));
+    const { width: w, height: h } = cEl.getBoundingClientRect(),
+      z = Math.min(w / 430, h / 385);
+    const i = tiles.findIndex(
+      ({ x, y }) =>
+        Math.abs((e.offsetX - w / 2) / z + 215 - x) / 50 +
+          Math.abs((e.offsetY - h / 2) / z + 192 - y) / 30 <=
+        1.01,
+    );
+    selectTile(i);
+  };
+}
+const resizeObs = new ResizeObserver(draw);
+function switchTo2DFallback() {
+  if (!view) return;
+  view.dispose();
+  view = null;
+  resizeObs.disconnect();
+  const nextCanvas = document.createElement("canvas");
+  canvas.replaceWith(nextCanvas);
+  canvas = nextCanvas;
+  canvas.parentElement!.classList.remove("three");
+  const wGuard = (
+    window as Window & {
+      __PORTSIM_WEBGL_GUARD__?: { fallback2d: boolean };
+    }
+  ).__PORTSIM_WEBGL_GUARD__;
+  if (wGuard) wGuard.fallback2d = true;
+  bindCanvasEvents(canvas);
+  resizeObs.observe(canvas);
+  draw();
+}
+let view = canvas.getContext("webgl2", { antialias: true })
+  ? harbor(canvas, switchTo2DFallback)
   : null;
 canvas.parentElement!.classList.toggle("three", !!view);
 canvas.parentElement!.addEventListener("click", (e) => {
@@ -688,18 +810,7 @@ canvas.parentElement!.addEventListener("click", (e) => {
   );
   if (pin) selectTile(Number(pin.dataset.tile));
 });
-canvas.onclick = (e) => {
-  if (view) return selectTile(view.pick(e.offsetX, e.offsetY));
-  const { width: w, height: h } = canvas.getBoundingClientRect(),
-    z = Math.min(w / 430, h / 385);
-  const i = tiles.findIndex(
-    ({ x, y }) =>
-      Math.abs((e.offsetX - w / 2) / z + 215 - x) / 50 +
-        Math.abs((e.offsetY - h / 2) / z + 192 - y) / 30 <=
-      1.01,
-  );
-  selectTile(i);
-};
+bindCanvasEvents(canvas);
 function selectTile(i: number) {
   if (isHome || snapshot || i < 0) return;
   if (cityPick) return cityPick(i);
@@ -748,7 +859,119 @@ function draw() {
     reduced.matches ? 1 : Math.min(1, (performance.now() - erected) / 380),
   );
 }
-new ResizeObserver(draw).observe(canvas);
+resizeObs.observe(canvas);
+document.addEventListener("change", (e) => {
+  if (isGovMode) return;
+  const input = e.target as HTMLInputElement | null;
+  if (!input || !input.matches("input[data-save-file]")) return;
+  const file = input.files?.[0];
+  input.value = "";
+  if (!file) return;
+  file
+    .text()
+    .then((text) => {
+      const box = modal.querySelector<HTMLTextAreaElement>("[data-save-import]");
+      if (box) box.value = text;
+      const res = importSaveBundle(text);
+      if (!res.ok) {
+        beep("warn");
+        saveMsg = res.error;
+        saveErr = true;
+      } else {
+        beep("stamp");
+        if (!isHome && !isGovMode) {
+          try {
+            const loaded = JSON.parse(localStorage.getItem(key) || "null");
+            if (loaded?.s && Array.isArray(loaded.history)) {
+              s = loaded.s;
+              history = loaded.history;
+              mute = Boolean(loaded.mute);
+              sound.setMuted(mute);
+              if (loaded.target === 72 || loaded.target === cargoGoal) {
+                target = loaded.target;
+              }
+              auto();
+            }
+          } catch {}
+        }
+        saveMsg = `✓ 已从文件导入 ${res.slotCount} 个存档槽位（${res.summary}）。`;
+        saveErr = false;
+      }
+      render();
+    })
+    .catch(() => {
+      saveMsg = "读取备份文件失败。";
+      saveErr = true;
+      render();
+    });
+});
+if (!isGovMode) {
+  window.addEventListener("keydown", (e) => {
+    const active = document.activeElement;
+    const isInputFocused =
+      active instanceof HTMLElement &&
+      (active.tagName === "INPUT" ||
+        active.tagName === "TEXTAREA" ||
+        active.tagName === "SELECT" ||
+        active.isContentEditable);
+    const isInteractiveFocused =
+      active instanceof HTMLElement &&
+      !!active.closest("button, a[href], summary, [role='button']");
+    const mainEl = el("main");
+    const cmd = resolveHarborKeyCommand({
+      key: e.key,
+      code: e.code,
+      ctrlKey: e.ctrlKey,
+      metaKey: e.metaKey,
+      altKey: e.altKey,
+      shiftKey: e.shiftKey,
+      isHome,
+      modalOpen: modal.open,
+      isReplaying: mainEl.classList.contains("replaying"),
+      isTracking: mainEl.classList.contains("tracking"),
+      isInputFocused,
+      isInteractiveFocused,
+      isGovernor: false,
+    });
+    if (!cmd) return;
+    if (cmd === "rotate") {
+      e.preventDefault();
+      view?.rotateQuarter();
+    } else if (cmd === "homeCam") {
+      e.preventDefault();
+      view?.resetCamera();
+    } else if (cmd === "zoomIn") {
+      e.preventDefault();
+      view?.zoomBy(1.35);
+    } else if (cmd === "zoomOut") {
+      e.preventDefault();
+      view?.zoomBy(1 / 1.35);
+    } else if (cmd === "photo") {
+      e.preventDefault();
+      view?.togglePhoto();
+    } else if (cmd === "worldGuide") {
+      e.preventDefault();
+      sound.stopVoice();
+      beep("click");
+      menu = "worldGuide";
+      render();
+    } else if (cmd.startsWith("card")) {
+      const idx = Number(cmd.slice(4));
+      if (s.action < 0 && s.sites[idx] < 0) {
+        e.preventDefault();
+        beep("click");
+        choose(idx);
+        render();
+      }
+    } else if (cmd === "undo" && s.action >= 0) {
+      e.preventDefault();
+      document.querySelector<HTMLButtonElement>('[data-id="undo"]')?.click();
+    } else if (cmd === "next" && sel < 0 && s.day <= 6) {
+      e.preventDefault();
+      document.querySelector<HTMLButtonElement>('[data-id="next"]')?.click();
+    }
+  });
+}
 let clock = 4,
   lastFrame = 0;
 function frame(now: number) {
@@ -779,6 +1002,12 @@ if (isGovMode) {
     sound,
     wantFresh,
     wantPromo,
+    {
+      zoomBy: (f) => view?.zoomBy(f),
+      rotateQuarter: () => view?.rotateQuarter(),
+      resetCamera: () => view?.resetCamera(),
+      togglePhoto: () => view?.togglePhoto(),
+    },
   );
 } else {
   if (!isHome) recordLastMode(-1);

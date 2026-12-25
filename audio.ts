@@ -1,5 +1,8 @@
 // Zero-asset synthesized Web Audio soundscape & procedural harbor music for PortSim.
+import { voiceSubtitleAt } from "./voices.ts";
+
 export const MUSIC_STORAGE_KEY = "portsim-music-v1";
+export const CAPTION_STORAGE_KEY = "portsim-cc-v1";
 
 export type SoundKind =
   | "click"
@@ -31,6 +34,14 @@ function readMusicMuted(): boolean {
   }
 }
 
+function readCaptionsEnabled(): boolean {
+  try {
+    return typeof localStorage === "undefined" || localStorage.getItem(CAPTION_STORAGE_KEY) !== "0";
+  } catch {
+    return true;
+  }
+}
+
 export function createAudio() {
   let ctx: AudioContext | undefined;
   let master: GainNode | undefined;
@@ -40,6 +51,7 @@ export function createAudio() {
   let noiseBuf: AudioBuffer | undefined;
   let muted = false;
   let musicMuted = readMusicMuted();
+  let captionsEnabled = readCaptionsEnabled();
   let rainTarget = 0;
   let gullTimer: number | undefined;
   let musicTimer: number | undefined;
@@ -56,6 +68,65 @@ export function createAudio() {
     } else {
       delete document.documentElement.dataset.activeVoice;
     }
+  }
+
+  function syncCaptionDom() {
+    if (typeof document === "undefined") return;
+    const el = document.getElementById("voiceCaption") as
+      | (HTMLElement & { showPopover?: () => void; hidePopover?: () => void })
+      | null;
+    if (!el) return;
+    const sub =
+      currentVoice >= 0 && captionsEnabled
+        ? voiceSubtitleAt(currentVoice, currentRatio)
+        : null;
+    if (!sub) {
+      try {
+        el.hidePopover?.();
+      } catch {}
+      el.hidden = true;
+      return;
+    }
+    let spkEl = el.querySelector<HTMLElement>(".vc-speaker");
+    let txtEl = el.querySelector<HTMLElement>(".vc-text");
+    let fillEl = el.querySelector<HTMLElement>(".vc-fill");
+    if (!spkEl || !txtEl || !fillEl) {
+      el.innerHTML =
+        '<b class="vc-speaker"></b><span class="vc-text"></span><i class="vc-bar"><u class="vc-fill"></u></i>';
+      spkEl = el.querySelector<HTMLElement>(".vc-speaker");
+      txtEl = el.querySelector<HTMLElement>(".vc-text");
+      fillEl = el.querySelector<HTMLElement>(".vc-fill");
+    }
+    const nextSpeaker = sub.speaker + "：";
+    if (spkEl && spkEl.textContent !== nextSpeaker) {
+      spkEl.textContent = nextSpeaker;
+    }
+    if (txtEl && txtEl.textContent !== sub.text) {
+      txtEl.textContent = sub.text;
+    }
+    if (fillEl) {
+      fillEl.style.width =
+        Math.round(Math.max(4, Math.min(100, currentRatio * 100))) + "%";
+    }
+    if (el.hidden) {
+      el.hidden = false;
+      try {
+        el.showPopover?.();
+      } catch {}
+    }
+  }
+
+  function syncCaptionLayer() {
+    if (typeof document === "undefined") return;
+    if (currentVoice < 0 || !captionsEnabled) return;
+    const el = document.getElementById("voiceCaption") as
+      | (HTMLElement & { showPopover?: () => void; hidePopover?: () => void })
+      | null;
+    if (!el || el.hidden) return;
+    try {
+      el.hidePopover?.();
+      el.showPopover?.();
+    } catch {}
   }
 
   function clearPendingGesture() {
@@ -86,6 +157,7 @@ export function createAudio() {
     currentVoice = -1;
     currentRatio = 0;
     syncVoiceAttr();
+    syncCaptionDom();
     syncMusicGain();
   }
 
@@ -328,6 +400,19 @@ export function createAudio() {
       } catch {}
       syncMusicGain();
     },
+    isCaptionsEnabled() {
+      return captionsEnabled;
+    },
+    setCaptionsEnabled(enabled: boolean) {
+      captionsEnabled = enabled;
+      try {
+        if (typeof localStorage !== "undefined") {
+          localStorage.setItem(CAPTION_STORAGE_KEY, enabled ? "1" : "0");
+        }
+      } catch {}
+      syncCaptionDom();
+    },
+    syncCaptionLayer,
     stopVoice,
     activeVoiceId() {
       return currentVoice;
@@ -353,6 +438,7 @@ export function createAudio() {
         currentVoice = index;
         currentRatio = 0;
         syncVoiceAttr();
+        syncCaptionDom();
         syncMusicGain();
         voiceEl.ontimeupdate = () => {
           if (currentVoice === index && voiceEl) {
@@ -361,6 +447,7 @@ export function createAudio() {
               d > 0 && Number.isFinite(d)
                 ? Math.min(1, voiceEl.currentTime / d)
                 : 0;
+            syncCaptionDom();
             onProgress?.(currentRatio, voiceEl.currentTime);
           }
         };
@@ -369,6 +456,7 @@ export function createAudio() {
             currentVoice = -1;
             currentRatio = 0;
             syncVoiceAttr();
+            syncCaptionDom();
             syncMusicGain();
             onEnded?.();
           }
@@ -378,6 +466,7 @@ export function createAudio() {
             currentVoice = -1;
             currentRatio = 0;
             syncVoiceAttr();
+            syncCaptionDom();
             syncMusicGain();
             onEnded?.();
           }
@@ -387,6 +476,7 @@ export function createAudio() {
             currentVoice = -1;
             currentRatio = 0;
             syncVoiceAttr();
+            syncCaptionDom();
             syncMusicGain();
             onEnded?.();
           }
@@ -418,6 +508,7 @@ export function createAudio() {
         currentVoice = -1;
         currentRatio = 0;
         syncVoiceAttr();
+        syncCaptionDom();
         syncMusicGain();
         return false;
       }

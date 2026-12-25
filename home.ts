@@ -324,6 +324,7 @@ export function renderModeMenu(
           `<a class="sail" href="${modeHref(v.mode)}">${v.name}<small>${v.tag} · ${v.scale} · ${v.badge}</small></a>`,
       )
       .join("") +
+    `<button type="button" class="save-transfer-entry" data-id="saveTransfer" data-cmd="saveTransfer">💾 存档备份与跨端续玩</button>` +
     `<a class="home-return" data-home-return href="${modeHref(null)}">⌂ 返回主菜单</a>`
   );
 }

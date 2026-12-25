@@ -1,12 +1,22 @@
 # 《潮汐：临湾港》（PortSim）当前进度
 
-> 最后更新：`2026-12-22`  
-> 当前版本：**`1.8.0-x1.41`（精简冗余 UI 与直接自动口述）**（已完成 `1.8.0-x1.40` 全流程 UI/玩法清晰度打磨、阶段三任务 A–D、画质冲顶 `1.8.0-x1.6/x1.7`、**`GDD.md` 第 14 节远期一至五全部 `5/5` 闭环**、**`12.2 / 13.1` 五次危机完整取证链与甲乙街电梯反例**、**TapTap H5 容器加固与发行素材套件 + 终局社会演化答卷/公投四路平行回溯/尾声改写推演 + 五次危机两难推演/六周序章第一道时代追问/平行回放对照 + AI 社会症候诊断/四大治港法典流派/六大社会形态罗盘 + 货运 `批→箱` 与产值/就业因果链 + 教学建造/科技/法典全链路利弊与机制分析 + 冷峻史诗三幕主线与北极星总使命 + 纯净极简主菜单 + `960×600` 兔子包高清开场简报 + `800×450` 局内横幅×15 + `256×256` 头像×6 + 「周」制节奏 + Web Audio 海港拟音与程序化微旋律 + 建造浮字/涟漪/出港条 + 序章晋升回响 + 顶栏指标明细与四区一屏启停**、**3 秒精简战报与一键切镜现场 + 地图选址直觉角标/试放透视 + AI 主动提案与街头双气泡**、**14 段 `cosyvoice-v3-flash` 离线语音（含第 7/14 周幕间旁白）**、**远景隔海三城 3D 天际线**、**微距红砖/混凝土/烤漆精准掩码** 及 **RC2 发布说明/速查卡/外部试玩验收包**）  
+> 最后更新：`2026-12-25`  
+> 当前版本：**`1.8.0-x1.42`（移动端捏合缩放、WebGL 恢复、浮动字幕 `CC`、快捷键、跨端存档备份与文档同步）**（已完成 `1.8.0-x1.41` 精简冗余 UI 与直接自动口述、`1.8.0-x1.40` 全流程 UI/玩法清晰度打磨、阶段三任务 A–D、画质冲顶 `1.8.0-x1.6/x1.7`、**`GDD.md` 第 14 节远期一至五全部 `5/5` 闭环**、**`12.2 / 13.1` 五次危机完整取证链与甲乙街电梯反例**、**TapTap H5 容器加固与发行素材套件 + 终局社会演化答卷/公投四路平行回溯/尾声改写推演 + 五次危机两难推演/六周序章第一道时代追问/平行回放对照 + AI 社会症候诊断/四大治港法典流派/六大社会形态罗盘 + 货运 `批→箱` 与产值/就业因果链 + 教学建造/科技/法典全链路利弊与机制分析 + 冷峻史诗三幕主线与北极星总使命 + 纯净极简主菜单 + `960×600` 兔子包高清开场简报 + `800×450` 局内横幅×15 + `256×256` 头像×6 + 「周」制节奏 + Web Audio 海港拟音与程序化微旋律 + 建造浮字/涟漪/出港条 + 序章晋升回响 + 顶栏指标明细与四区一屏启停**、**3 秒精简战报与一键切镜现场 + 地图选址直觉角标/试放透视 + AI 主动提案与街头双气泡**、**14 段 `cosyvoice-v3-flash` 离线语音（含第 7/14 周幕间旁白）**、**远景隔海三城 3D 天际线**、**微距红砖/混凝土/烤漆精准掩码** 及 **全面同步的 `1.8.0-x1.42` 文档/速查卡/外部试玩验收包**）  
 > 工作主机：X1 Lite（`AMD Ryzen 7 255` / `AMD Radeon 780M` / Fedora 45 / Node `24.22.3` / Blender `5.3.0`）
 
 ---
 
-## 1. 本轮完成状态（`1.8.0-x1.41`：精简冗余 UI 与直接自动口述）
+## 1. 本轮完成状态（`1.8.0-x1.42`：Package 1 + 2 移动端与发布加固、无障碍字幕、快捷键与跨端备份）
+
+- [x] **双指捏合缩放与防跳变/防误触（`gestures.ts` / `harbor.ts`）**：纯函数 `computePinchZoom`（`1.0×–4.8×`）；多点触控中点锚定捏合，抬起单指时重锚不跳变，并设置 `260 ms` 防误点击保护窗口；为 `setPointerCapture` 补充异常容错。
+- [x] **WebGL 上下文丢失恢复与二维降级（`daylight.ts` / `optics.ts` / `harbor.ts` / `main.ts`）**：`studioSky` 暴露 `.rebuild()` 重建 4 张 HDR PMREM 目标；`optics` 暴露 `.invalidate()` 刷新光学/反射/阴影贴图；丢失时暂停动画并弹出 `.webgl-guard-banner`，点击「切换二维简图」挂载全新 2D `<canvas>` 重绘并更新 `__PORTSIM_WEBGL_GUARD__.fallback2d = true`。
+- [x] **顶层浮动自动口述字幕 `CC`（`voices.ts` / `audio.ts` / `index.html` / `style.css`）**：`#voiceCaption[popover="manual"]` 仅在音频播放时显现（`pointer-events: none`，零 `<button>`/`<img>`/`<aside>`），随进度分句切换；暂停菜单提供独立 `portsim-cc-v1` 开关。
+- [x] **桌面端快捷键（`shortcuts.ts` / `main.ts` / `governor.ts` / `tutorial.ts`）**：纯函数 `resolveHarborKeyCommand` 支持 `1–4`、`R`、`H`/`0`、`+`/`=`、`-`/`_`、`V`、`L`、`Z`/`Ctrl+Z`/`Cmd+Z`、`Space`（无交互元素聚焦时）与 `?`，绝不劫持 `Tab`/`Escape` 与浏览器刷新/重做组合键，输入框与弹窗期间自动避让。
+- [x] **零后端离线存档备份与跨端续玩（`save-transfer.ts` / `home.ts` / `main.ts` / `governor.ts`）**：支持 `PS1:<base64url>` 存档码与 `.json` 备份文件导出/导入，严格白名单与槽位校验，损坏数据零污染原 `localStorage`；同步在 `renderModeMenu()` 顶部增加入口（保留 6 个 `.sail` 模式）。
+- [x] **分层硬件 GPU 校验脚本与全量文档同步（`tools/verify-gpu.mjs` / `package.json` / 6 份文档）**：新增 `npm run verify:fast`（5 套）与 `npm run verify:gpu`（21 套）；同步 `README.md`、`RELEASE_NOTES.md`、`docs/QUICK_REFERENCE.md`、`docs/PLAYTEST_KIT.md`、`PROGRESS.md`、`CHANGELOG.md` 至 `1.8.0-x1.42`（统一 `市长`/`周`/`箱` 与 14 段离线 MP3）。
+- [x] **实机验证全绿**：`npm test` **`109/109 PASS`**；`npm run build` **PASS**（`dist/index.html` **`3,645,664 B`** / `gzip -9c` **`1,698,163 B`**，Vite gzip **`1,701.26 kB`**，SHA-256 `f45e134b560c2c319c896d16b7b157f5e6c5b12dc4e8b679edc1f5d8bbab18b5`；`PortSim-1.8.0.zip` **`1,702,468 B`**，SHA-256 `5906f1e5d32bc5dde878124162581f74203add7ad9c63b0a41e8e37bb11ae627`，`unzip -l` 仅含 `index.html`）；Radeon 780M `npm run verify:fast` **`5/5 PASS`（`131.0 s`）** + `CHECK_SHARE=1` `smoke.mjs` **PASS** + `social-compass-x36` / `crisis-prologue-theme-x37` / `finale-retro-x38` **PASS**（以及前序同构建 `polish-x30` / `portrait` / `coach-act-voice-x34` **PASS**）；9 机位同后端无头 SxS（vs `.sxs/before`）**全部 9 机位 `changed_pct: 0.0`、`mean_delta: 0.0`、`luma_diff: 0.0`**。
+
+### 上一轮完成状态（`1.8.0-x1.41`：精简冗余 UI 与直接自动口述）
 
 - [x] **直接自动口述与冷启动手势兜底（`audio.ts` / `main.ts` / `governor.ts`）**：新增零 UI 的 `document.documentElement.dataset.activeVoice` 状态同步与一次性非关闭手势兜底（仅在浏览器拦截冷启动自动播放且未静音、非点击按钮/链接/`Escape` 时补播），进入序章与主线 `intro` 背景简报（含新游戏直跳、重开与暂停菜单重看）时直接自动播放林岚开场口述（`WELCOME_VOICE_ID = 100`）；关闭弹窗、跳转链接或静音立即中断。
 - [x] **移除冗余语音与文字稿卡片（`tutorial.ts` / `narrative.ts`）**：从序章/主线开场简报、晋升简报及 `玩法指南` 中移除重复的 `.oral-story-card`（`听林岚口述故事背景` 按钮 + 折叠文字稿）；从引导卡 `.tutorial-coach` 移除 `🔊 听背景`（`coachStory`）与字幕条，仅保留 `[？指南]` 与 `[收起 ×]`；从第 7/14 周幕间扉页 `.act-chapter-card` 移除重复的 `.act-voice-row` 播放按钮栏（继续在扉页自动播报，并保留 `三幕纪事` 总览弹窗里的回听按钮）。

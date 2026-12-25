@@ -424,6 +424,8 @@ export function renderWorldGuideModal(
       )
       .join("") +
     `</div>` +
+    `<h3>五、触控、快捷键与跨端备份</h3>` +
+    `<p class="guide-shortcuts">手机端支持双指捏合缩放港湾；桌面端支持 <b>1–4</b> 切港区/设施、<b>R</b> 旋转、<b>H</b> 回全景、<b>+/−</b> 缩放、<b>V</b> 观景、<b>L</b> 切图层、<b>Z</b> 撤销、<b>Space</b> 推进本周。暂停菜单提供语音字幕开关与 <code>PS1:</code> 离线存档备份。</p>` +
     renderGuideModesDetails() +
     ctaHtml +
     `</div>`

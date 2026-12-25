@@ -715,6 +715,12 @@ export function optics(
     terrain,
     animateCoast: (t: number, closed=false) => coast.tick(t,closed),
     draw,
+    invalidate() {
+      previous = -1;
+      dirty = true;
+      last = -1;
+      renderer.shadowMap.needsUpdate = true;
+    },
     time,
     tint,
     night,

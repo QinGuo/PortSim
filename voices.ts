@@ -275,3 +275,46 @@ export function renderActVoiceButton(
   const stateText = active ? `⏹ 停止${tag}` : `▶ 听${tag}`;
   return `<button type="button" data-cmd="playAct${actIndex}" class="voice-chip voice-chip-sm act-voice-chip${active ? " dark" : ""}">${stateText}（${clip.durationSec.toFixed(1)}s）</button>`;
 }
+
+export const ALL_VOICE_CLIPS: readonly VoiceClip[] = [
+  ...VOICE_CLIPS,
+  WELCOME_VOICE_CLIP,
+  ...CAST_VOICE_CLIPS,
+  ...VOTE_VOICE_CLIPS,
+  ...ACT_VOICE_CLIPS,
+];
+
+export function findVoiceClip(voiceId: number): VoiceClip | undefined {
+  return ALL_VOICE_CLIPS.find((c) => c.index === voiceId);
+}
+
+export function voiceSubtitleAt(
+  voiceId: number,
+  ratio = 0,
+): { speaker: string; text: string } | null {
+  if (voiceId === WELCOME_VOICE_ID) {
+    return { speaker: "林岚", text: oralStoryCueAt(ratio) };
+  }
+  const clip = findVoiceClip(voiceId);
+  if (!clip) return null;
+  const speaker = clip.speaker.split(" · ")[0].trim() || clip.label;
+  const transcript = clip.transcript.trim();
+  if (!transcript) return null;
+  const segments = transcript
+    .match(/[^。！？]+[。！？]?/g)
+    ?.map((s) => s.trim())
+    .filter(Boolean) ?? [transcript];
+  if (segments.length <= 1) {
+    return { speaker, text: transcript };
+  }
+  const r = Math.max(0, Math.min(1, ratio));
+  const totalLen = segments.reduce((sum, s) => sum + s.length, 0);
+  let acc = 0;
+  for (const seg of segments) {
+    acc += seg.length;
+    if (r <= acc / totalLen) {
+      return { speaker, text: seg };
+    }
+  }
+  return { speaker, text: segments[segments.length - 1] };
+}

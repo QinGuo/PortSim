@@ -1,5 +1,32 @@
 # 版本记录（CHANGELOG）
 
+## [未发布 / 1.8.0-x1.42] - 2026-12-25
+
+### 移动端捏合缩放、WebGL 恢复、浮动字幕 `CC`、快捷键、跨端存档与文档同步
+- **双指捏合缩放与防跳变/防误触（`gestures.ts` / `harbor.ts`）**：
+  - 新增纯函数 `computePinchZoom`（`1.0×–4.8×`）；替换单指拖拽为多指针追踪表，支持双指中点锚定捏合缩放、单指抬起自动重锚防视角跳变、`260 ms` 捏合后防误点击窗口及 `setPointerCapture` 容错。
+- **WebGL 上下文丢失恢复与二维降级（`daylight.ts` / `optics.ts` / `harbor.ts` / `main.ts`）**：
+  - `studioSky` 追踪并暴露 `.rebuild()`（释放旧 RT 并重建 4 张 HDR PMREM 天空目标）；`optics` 暴露 `.invalidate()`（重置阴影/光学/反射目标）。
+  - `harbor.ts` 监听 `webglcontextlost` / `webglcontextrestored`，弹出 `.webgl-guard-banner` 提供一键「切换二维简图」（`main.ts` 替换全新 2D `<canvas>` 并重绘），并暴露 `__PORTSIM_CAMERA__`、`__PORTSIM_WEBGL_GUARD__` 与 `zoomBy` / `rotateQuarter` / `resetCamera` / `togglePhoto` / `cameraState` / `dispose`。
+- **顶层浮动自动口述字幕 `CC`（`voices.ts` / `audio.ts` / `index.html` / `style.css`）**：
+  - 新增 `ALL_VOICE_CLIPS`、`findVoiceClip` 与 `voiceSubtitleAt`（`welcome_harbor` 三段切分，其余按句长比例分配）；
+  - 新增 `#voiceCaption[popover="manual"]` 顶层字幕条（`pointer-events: none`，零 `<button>`/`<img>`/`<aside>`），仅在播音期间显现，并在暂停菜单新增独立 `portsim-cc-v1` 开关。
+- **桌面端快捷键（`shortcuts.ts` / `main.ts` / `governor.ts` / `tutorial.ts`）**：
+  - 新增纯函数 `resolveHarborKeyCommand`，支持 `1–4`、`R`、`H`/`0`、`+`/`=`、`-`/`_`、`V`、`L`、`Z`/`Ctrl+Z`/`Cmd+Z`、`Space`（仅无交互元素聚焦时）与 `?`，不劫持 `Tab`、`Escape` 或浏览器组合键，弹窗与输入聚焦期间自动避让。
+- **零后端离线存档备份与跨端续玩（`save-transfer.ts` / `home.ts` / `main.ts` / `governor.ts`）**：
+  - 支持 `PS1:<base64url>` 存档码与 `.json` 备份文件导出/导入，白名单覆盖各模式存档、`portsim-prologue-grad-v1`、`portsim-legacy-v1` 与 `portsim-last-mode`，严格槽位校验确保损坏数据零污染原 `localStorage`；`home.ts` 保留 6 个 `.sail` 模式入口。
+- **分层硬件 GPU 校验与文档同步（`tools/verify-gpu.mjs` / `package.json` / `README.md` / `RELEASE_NOTES.md` / `docs/QUICK_REFERENCE.md` / `docs/PLAYTEST_KIT.md` / `PROGRESS.md`）**：
+  - 新增 `npm run verify:fast`（5 套）与 `npm run verify:gpu`（21 套），非侵入式注入 Radeon 780M ANGLE OpenGL 启动参数。
+  - 将全部说明与验收文档同步至 `1.8.0-x1.42`（统一 `市长`/`周`/`箱`、14 段离线 MP3 清单、双指捏合/WebGL 恢复/`CC` 字幕/快捷键/`PS1:` 存档备份）。
+
+### 验收与性能
+- `npm test` **`109/109 PASS`**（新增 `voiceSubtitleAt`、`computePinchZoom`、`save-transfer.ts` 与 `resolveHarborKeyCommand` 4 项单测）。
+- `npm run build` **PASS**（`dist/index.html` **`3,645,664 B`** / `gzip -9c` **`1,698,163 B`**，Vite gzip **`1,701.26 kB`**，SHA-256 `f45e134b560c2c319c896d16b7b157f5e6c5b12dc4e8b679edc1f5d8bbab18b5`；`PortSim-1.8.0.zip` **`1,702,468 B`**，SHA-256 `5906f1e5d32bc5dde878124162581f74203add7ad9c63b0a41e8e37bb11ae627`，`unzip -l` 仅含 `index.html`）。
+- Radeon 780M GPU 回归：`npm run verify:fast` **`5/5 PASS`（`131.0 s`）**（`smoke.mjs` `25.6 s`、`standard.mjs` `21.2 s`、`home-check.mjs` `21.3 s`、`tutorial-check.mjs` `32.4 s`、`ux-guard-x42-check.mjs` `30.4 s`）；`CHECK_SHARE=1` `smoke.mjs` **PASS**；`social-compass-x36-check.mjs` / `crisis-prologue-theme-x37-check.mjs` / `finale-retro-x38-check.mjs` **PASS**；同轮前序 `polish-x30-check.mjs` / `portrait-check.mjs` / `coach-act-voice-x34-check.mjs` **PASS**。
+- 9 机位同后端无头 SxS（vs `.sxs/before`）：**全部 9 机位 `changed_pct: 0.0`、`mean_delta: 0.0`、`luma_diff: 0.0`、`size_mismatch: 0.0`**（注：跨后端直接对比 Radeon 780M ANGLE OpenGL 与旧 SwiftShader 仅见 `0.6%–1.87%`、`luma_diff +0.2–+0.4` 抗锯齿与玻璃模糊微差）。
+
+---
+
 ## [未发布 / 1.8.0-x1.41] - 2026-12-22
 
 ### 精简冗余 UI 与直接自动口述

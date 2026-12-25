@@ -3523,5 +3523,161 @@ test("x1.40 UI 与玩法清晰度打磨：section 作用域、听证顺序、压
   assert.notEqual(cfPlain, cfWithEq);
 });
 
+import { ALL_VOICE_CLIPS, voiceSubtitleAt } from "./voices.ts";
+import { computePinchZoom } from "./gestures.ts";
+import {
+  exportSaveBundle,
+  importSaveBundle,
+  renderSaveTransferModal,
+  validateSaveSlot,
+} from "./save-transfer.ts";
+import { resolveHarborKeyCommand } from "./shortcuts.ts";
+
+test("x1.42 浮动语音字幕映射覆盖全部 14 段离线原声且正确按比例切句", () => {
+  assert.equal(ALL_VOICE_CLIPS.length, 14);
+  const w0 = voiceSubtitleAt(100, 0.1);
+  const w1 = voiceSubtitleAt(100, 0.55);
+  const w2 = voiceSubtitleAt(100, 0.9);
+  assert.equal(w0?.speaker, "林岚");
+  assert.match(w0?.text ?? "", /清晨五点半/);
+  assert.match(w1?.text ?? "", /无人码头/);
+  assert.match(w2?.text ?? "", /至少三家老店/);
+
+  const act2Start = voiceSubtitleAt(106, 0.05);
+  const act2End = voiceSubtitleAt(106, 0.95);
+  assert.equal(act2Start?.speaker, "林岚");
+  assert.notEqual(act2Start?.text, act2End?.text);
+
+  const voteSingle = voiceSubtitleAt(105, 0.5);
+  assert.match(voteSingle?.speaker ?? "", /早班渡轮常客/);
+  assert.match(voteSingle?.text ?? "", /渡轮还开吗/);
+
+  assert.equal(voiceSubtitleAt(999, 0.5), null);
+});
+
+test("x1.42 双指捏合缩放计算严格钳制在 [1, 4.8] 并防零除异常", () => {
+  assert.equal(computePinchZoom(1, 100, 200), 2);
+  assert.equal(computePinchZoom(2, 200, 100), 1);
+  assert.equal(computePinchZoom(2, 100, 500), 4.8);
+  assert.equal(computePinchZoom(1.5, 200, 20), 1);
+  assert.equal(computePinchZoom(1.5, 0, 0), 1.5);
+});
+
+test("x1.42 离线存档备份支持 PS1: 与 JSON 无损往返并拒绝损坏载荷", () => {
+  const srcStore = makeMemoryStorage();
+  const proSave = {
+    s: start(),
+    history: [],
+    mute: false,
+    target: 82,
+  };
+  proSave.s.day = 2;
+  proSave.s.cash = 260;
+  proSave.s.total = 13;
+  const stdCity = newCity(0, 77);
+  stdCity.day = 3;
+  stdCity.cash = 215;
+  stdCity.grid[6] = 0;
+  stdCity.used = 6;
+  srcStore.setItem("portsim-v1", JSON.stringify(proSave));
+  srcStore.setItem(
+    "portsim-city-1-0",
+    JSON.stringify({ c: stdCity, area: 0, muted: false, undo: null }),
+  );
+  srcStore.setItem(
+    "portsim-prologue-grad-v1",
+    JSON.stringify({ won: true, route: "night_shift", cargo: 86, stores: 4, tech: 0, mood: 72 }),
+  );
+  srcStore.setItem(
+    "portsim-legacy-v1",
+    JSON.stringify({ version: 1, seed: 42, path: "共享繁荣", final: 3, cargo: 350, stores: 4, treatyCity: 0, publicBlueprints: 1, trainedCount: 5 }),
+  );
+  srcStore.setItem("portsim-last-mode", "0");
+  srcStore.setItem("unrelated-key", "must-not-export");
+
+  const exported = exportSaveBundle(0, srcStore);
+  assert.ok(exported.code.startsWith("PS1:"));
+  assert.equal(exported.slotCount, 5);
+  assert.doesNotMatch(exported.json, /unrelated-key/);
+
+  // Round-trip via PS1: compact code
+  const dst1 = makeMemoryStorage();
+  const res1 = importSaveBundle(exported.code, dst1);
+  assert.equal(res1.ok, true);
+  assert.equal(dst1.getItem("portsim-last-mode"), "0");
+  assert.equal(JSON.parse(dst1.getItem("portsim-city-1-0")).c.cash, 215);
+  assert.equal(JSON.parse(dst1.getItem("portsim-v1")).s.total, 13);
+
+  // Round-trip via raw JSON
+  const dst2 = makeMemoryStorage();
+  const res2 = importSaveBundle(exported.json, dst2);
+  assert.equal(res2.ok, true);
+  assert.equal(dst2.getItem("portsim-legacy-v1"), srcStore.getItem("portsim-legacy-v1"));
+
+  // Corrupt / invalid payloads must NEVER mutate existing storage
+  const guarded = makeMemoryStorage({ "portsim-v1": JSON.stringify(proSave) });
+  const before = guarded.getItem("portsim-v1");
+  assert.equal(importSaveBundle("", guarded).ok, false);
+  assert.equal(importSaveBundle("PS1:!!!invalid!!!", guarded).ok, false);
+  assert.equal(importSaveBundle(JSON.stringify({ app: "other", schema: 1, slots: {} }), guarded).ok, false);
+  assert.equal(
+    importSaveBundle(
+      JSON.stringify({
+        app: "portsim",
+        schema: 1,
+        slots: { "portsim-city-1-0": { c: { ...stdCity, grid: [0, 1] } } },
+      }),
+      guarded,
+    ).ok,
+    false,
+  );
+  assert.equal(validateSaveSlot("portsim-city-1-0", { c: { ...stdCity, mode: 1 } }), false);
+  assert.equal(validateSaveSlot("portsim-last-mode", "9"), false);
+  assert.equal(guarded.getItem("portsim-v1"), before);
+
+  const modalHtml = renderSaveTransferModal("cmd", 0, srcStore);
+  assert.match(modalHtml, /存档备份与跨端续玩/);
+  assert.match(modalHtml, /PS1:/);
+  assert.doesNotMatch(modalHtml, /执政|<img/);
+});
+
+test("x1.42 桌面快捷键解析保护 Tab 焦点、按钮 Space、弹窗与输入框", () => {
+  const base = {
+    isHome: false,
+    modalOpen: false,
+    isReplaying: false,
+    isTracking: false,
+    isInputFocused: false,
+    isInteractiveFocused: false,
+    isGovernor: true,
+  };
+  assert.equal(resolveHarborKeyCommand({ ...base, key: "1" }), "slot0");
+  assert.equal(resolveHarborKeyCommand({ ...base, key: "4" }), "slot3");
+  assert.equal(resolveHarborKeyCommand({ ...base, isGovernor: false, key: "2" }), "card1");
+  assert.equal(resolveHarborKeyCommand({ ...base, key: "r" }), "rotate");
+  assert.equal(resolveHarborKeyCommand({ ...base, key: "H" }), "homeCam");
+  assert.equal(resolveHarborKeyCommand({ ...base, key: "+" }), "zoomIn");
+  assert.equal(resolveHarborKeyCommand({ ...base, key: "=" }), "zoomIn");
+  assert.equal(resolveHarborKeyCommand({ ...base, key: "-" }), "zoomOut");
+  assert.equal(resolveHarborKeyCommand({ ...base, key: "v" }), "photo");
+  assert.equal(resolveHarborKeyCommand({ ...base, key: "l" }), "cycleLayer");
+  assert.equal(resolveHarborKeyCommand({ ...base, isGovernor: false, key: "l" }), null);
+  assert.equal(resolveHarborKeyCommand({ ...base, key: "z" }), "undo");
+  assert.equal(resolveHarborKeyCommand({ ...base, key: "z", metaKey: true }), "undo");
+  assert.equal(resolveHarborKeyCommand({ ...base, key: "r", metaKey: true }), null);
+  assert.equal(resolveHarborKeyCommand({ ...base, key: "z", ctrlKey: true, shiftKey: true }), null);
+  assert.equal(resolveHarborKeyCommand({ ...base, key: " ", code: "Space" }), "next");
+  assert.equal(resolveHarborKeyCommand({ ...base, key: " ", code: "Space", isInteractiveFocused: true }), null);
+  assert.equal(resolveHarborKeyCommand({ ...base, key: "Tab" }), null);
+  assert.equal(resolveHarborKeyCommand({ ...base, key: "Escape" }), null);
+  assert.equal(resolveHarborKeyCommand({ ...base, key: "?" }), "worldGuide");
+  assert.equal(resolveHarborKeyCommand({ ...base, key: "r", modalOpen: true }), null);
+  assert.equal(resolveHarborKeyCommand({ ...base, key: "r", isHome: true }), null);
+  assert.equal(resolveHarborKeyCommand({ ...base, key: "r", isInputFocused: true }), null);
+  assert.equal(resolveHarborKeyCommand({ ...base, key: "r", isReplaying: true }), null);
+  assert.equal(resolveHarborKeyCommand({ ...base, key: "r", isTracking: true }), null);
+});
+
+
 
 

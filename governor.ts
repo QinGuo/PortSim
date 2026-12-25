@@ -18,6 +18,14 @@ import {
   WELCOME_VOICE_ID,
 } from "./voices.ts";
 import {
+  copySaveCodeToClipboard,
+  exportSaveBundle,
+  importSaveBundle,
+  renderSaveTransferModal,
+  triggerSaveJsonDownload,
+} from "./save-transfer.ts";
+import { resolveHarborKeyCommand } from "./shortcuts.ts";
+import {
   analyzeStandardBuildChoice,
   analyzeStandardLawChoice,
   analyzeStandardTechChoice,
@@ -180,12 +188,19 @@ const fixedSeed = () => {
   return Number.isInteger(q) && q > 0 ? q : 0;
 };
 const seed = () => fixedSeed() || Math.floor(Math.random() * 100000) + 1;
+export interface CameraControl {
+  zoomBy(factor: number): void;
+  rotateQuarter(): void;
+  resetCamera(): void;
+  togglePhoto(): void;
+}
 export function governor(
   mode: number,
   display: (state: State, sel: number, builtTile?: number) => void,
   audio: ReturnType<typeof import("./audio").createAudio>,
   fresh = false,
   promo = false,
+  cameraControl?: CameraControl,
 ) {
   recordLastMode(mode);
   const key = "portsim-city-1-" + mode;
@@ -206,6 +221,8 @@ export function governor(
     lawCoach: { lawId: number; analysis: BuildChoiceAnalysis } | null = null,
     activeBubbles: HarborBubble[] = [],
     walkReturn: "family" | "report" | "map" = "family",
+    saveMsg = "",
+    saveErr = false,
     muted = false,
     saved = true,
     undo: City | null = null;
@@ -719,6 +736,8 @@ export function governor(
         audio.voiceProgress(),
       );
     if (page === "modes") html = modeMenu();
+    if (page === "saveTransfer")
+      html = renderSaveTransferModal("cmd", mode, undefined, saveMsg, saveErr);
     if (page !== "laws" && lawCoach) lawCoach = null;
     if (page === "act" && mode === 0)
       html = renderActOverviewModal(c, audio.activeVoiceId());
@@ -740,7 +759,9 @@ export function governor(
           ? button("sandbox", "沙盒设置 · 资金与科技", "primary")
           : "") +
         button("music", audio.isMusicMuted() ? "开启海港配乐" : "关闭海港配乐") +
+        button("cc", audio.isCaptionsEnabled() ? "关闭语音字幕" : "开启语音字幕") +
         button("audio", muted ? "打开声音" : "关闭声音") +
+        button("saveTransfer", "💾 存档备份与跨端续玩") +
         button("reset", "重新开局");
     if (page.startsWith("stat"))
       html = renderStandardStatModal(c, Number(page.slice(4)) || 0);
@@ -1327,6 +1348,7 @@ export function governor(
     if (html && back)
       html += button("close", done ? "返回结局" : "返回港区", "dark");
     const scroll = modal.scrollTop;
+    const openingModal = Boolean(html && !modal.open);
     const modesOpen =
       modal.dataset.page === page &&
       !!modal.querySelector<HTMLDetailsElement>(".guide-modes")?.open;
@@ -1337,6 +1359,7 @@ export function governor(
         ?.setAttribute("open", "");
     if (html && !modal.open) modal.showModal();
     if (!html) modal.close();
+    if (openingModal) audio.syncCaptionLayer();
     if (html) closeBuildAnalysisDialog();
     if (html)
       modal.scrollTop =
@@ -1444,6 +1467,7 @@ export function governor(
         "fresh",
         "reset",
         "modes",
+        "saveTransfer",
         "intro",
         "pause",
         "worldGuide",
@@ -1588,6 +1612,52 @@ export function governor(
       audio.setMuted(muted);
     } else if (cmd === "music") {
       audio.setMusicMuted(!audio.isMusicMuted());
+    } else if (cmd === "cc") {
+      audio.setCaptionsEnabled(!audio.isCaptionsEnabled());
+    } else if (cmd === "saveTransfer") {
+      saveMsg = "";
+      saveErr = false;
+      page = "saveTransfer";
+    } else if (cmd === "copySaveCode") {
+      const { code } = exportSaveBundle(mode);
+      copySaveCodeToClipboard(code, modal).then((ok) => {
+        saveMsg = ok
+          ? "✓ 已复制 PS1: 存档码，可粘贴到其他设备导入。"
+          : "请全选上方文本框手动复制存档码。";
+        saveErr = !ok;
+        render();
+      });
+      return;
+    } else if (cmd === "downloadSaveJson") {
+      const { json } = exportSaveBundle(mode);
+      triggerSaveJsonDownload(json);
+      saveMsg = "✓ 已生成 .json 离线备份文件。";
+      saveErr = false;
+    } else if (cmd === "applySaveImport") {
+      const raw =
+        modal.querySelector<HTMLTextAreaElement>("[data-save-import]")?.value ??
+        "";
+      const res = importSaveBundle(raw);
+      if (!res.ok) {
+        audio.play("warn");
+        saveMsg = res.error;
+        saveErr = true;
+      } else {
+        audio.play("stamp");
+        try {
+          const parsed = JSON.parse(localStorage.getItem(key) || "null");
+          if (parsed?.c) {
+            ({ c, area, muted, undo } = parsed);
+            audio.setMuted(Boolean(muted));
+            selected = -1;
+            buildLens = -1;
+            lawCoach = null;
+          }
+        } catch {}
+        saveMsg = `✓ 已导入 ${res.slotCount} 个存档槽位（${res.summary}）。`;
+        saveErr = false;
+      }
+      page = "saveTransfer";
     } else if (cmd === "stat") {
       page = "stat" + Math.max(0, Math.min(3, id));
     } else if (cmd === "statOff") {
@@ -1973,6 +2043,115 @@ export function governor(
     e.preventDefault();
     act("close");
   };
+  document.addEventListener("change", (e) => {
+    const input = e.target as HTMLInputElement | null;
+    if (!input || !input.matches("input[data-save-file]")) return;
+    const file = input.files?.[0];
+    input.value = "";
+    if (!file) return;
+    file
+      .text()
+      .then((text) => {
+        const box =
+          modal.querySelector<HTMLTextAreaElement>("[data-save-import]");
+        if (box) box.value = text;
+        const res = importSaveBundle(text);
+        if (!res.ok) {
+          audio.play("warn");
+          saveMsg = res.error;
+          saveErr = true;
+        } else {
+          audio.play("stamp");
+          try {
+            const parsed = JSON.parse(localStorage.getItem(key) || "null");
+            if (parsed?.c) {
+              ({ c, area, muted, undo } = parsed);
+              audio.setMuted(Boolean(muted));
+              selected = -1;
+              buildLens = -1;
+              lawCoach = null;
+            }
+          } catch {}
+          saveMsg = `✓ 已从文件导入 ${res.slotCount} 个存档槽位（${res.summary}）。`;
+          saveErr = false;
+        }
+        page = "saveTransfer";
+        render();
+      })
+      .catch(() => {
+        saveMsg = "读取备份文件失败。";
+        saveErr = true;
+        page = "saveTransfer";
+        render();
+      });
+  });
+  window.addEventListener("keydown", (e) => {
+    const active = document.activeElement;
+    const isInputFocused =
+      active instanceof HTMLElement &&
+      (active.tagName === "INPUT" ||
+        active.tagName === "TEXTAREA" ||
+        active.tagName === "SELECT" ||
+        active.isContentEditable);
+    const isInteractiveFocused =
+      active instanceof HTMLElement &&
+      !!active.closest("button, a[href], summary, [role='button']");
+    const mainEl = get("main");
+    const cmd = resolveHarborKeyCommand({
+      key: e.key,
+      code: e.code,
+      ctrlKey: e.ctrlKey,
+      metaKey: e.metaKey,
+      altKey: e.altKey,
+      shiftKey: e.shiftKey,
+      isHome: false,
+      modalOpen: modal.open,
+      isReplaying: mainEl.classList.contains("replaying"),
+      isTracking: mainEl.classList.contains("tracking"),
+      isInputFocused,
+      isInteractiveFocused,
+      isGovernor: true,
+    });
+    if (!cmd) return;
+    if (cmd === "rotate") {
+      e.preventDefault();
+      cameraControl?.rotateQuarter();
+    } else if (cmd === "homeCam") {
+      e.preventDefault();
+      cameraControl?.resetCamera();
+    } else if (cmd === "zoomIn") {
+      e.preventDefault();
+      cameraControl?.zoomBy(1.35);
+    } else if (cmd === "zoomOut") {
+      e.preventDefault();
+      cameraControl?.zoomBy(1 / 1.35);
+    } else if (cmd === "photo") {
+      e.preventDefault();
+      cameraControl?.togglePhoto();
+    } else if (cmd === "worldGuide") {
+      e.preventDefault();
+      act("worldGuide");
+    } else if (cmd.startsWith("slot")) {
+      const idx = Number(cmd.slice(4));
+      e.preventDefault();
+      if (page === "visit") {
+        if (lookCity >= 0 && idx <= 2) act("lookCity" + idx);
+        else act("visitArea" + idx);
+      } else {
+        act("area" + idx);
+      }
+    } else if (cmd === "cycleLayer" && page === "") {
+      e.preventDefault();
+      const maxLayer = upcoming(c) ? 7 : 6;
+      act("layer" + ((layer + 1) % (maxLayer + 1)));
+    } else if (cmd === "undo" && undo) {
+      e.preventDefault();
+      act("undo");
+    } else if (cmd === "next" && c.day <= duration(c) && page === "") {
+      e.preventDefault();
+      act("next");
+    }
+  });
   render();
   if (page === "intro") autoPlayWelcome();
   return (i: number) => {
