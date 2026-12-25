@@ -15,7 +15,13 @@ import { clearActiveAhTangShop, clearActiveBoardwalkStalls, getShopAssetMode, is
 import { onCharactersReady, syncCharacters } from "./characters";
 import { clearLighthouseLandmark, clearLotLandmarks, isLandmarksReady, onLandmarksReady, syncLandmarks } from "./landmarks";
 import { DISTRICT_THEMES, districtWaterKind } from "./architecture";
-import { WARD_X } from "./relief.ts";
+import {
+  WARD_POSES,
+  WARD_X,
+  CITY_RAIL_POINTS,
+  wardToWorld,
+  worldToWard,
+} from "./relief.ts";
 import { DISTANT_CITY_POSES, createDistantCities } from "./distant-cities";
 import * as T from "three";
 import {
@@ -960,17 +966,27 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
     };
   });
   // Unified 4-ward scene graph (active only when !!s.city; area === -1 keeps original scene untouched).
-  const wardCenterX = () => (skylineArea >= 0 ? WARD_X[skylineArea] : 0);
+  const wardPose = (w = skylineArea) => (w >= 0 ? WARD_POSES[w] : { x: 0, z: 0, yaw: 0 });
+  const wardDefaultYaw = (w = skylineArea) =>
+    Math.PI / 4 + (w >= 0 ? WARD_POSES[w].yaw : 0);
+  const cityRailCurve = new T.CatmullRomCurve3(
+    CITY_RAIL_POINTS.map(([x, y, z]) => new T.Vector3(x, y, z)),
+  );
   const wardHaloSpecs: [number, number, number, number, number][] = [];
+  const wardHaloOwner: number[] = [];
   for (let w = 0; w < 4; w++) {
-    const ox = WARD_X[w];
-    if (w === 0) wardHaloSpecs.push([ox - 2.6, 2.57, 10.65, 2.25, 0xffd278]);
+    const pushHalo = (lx: number, y: number, lz: number, sz: number, c: number) => {
+      const [wx, wz] = wardToWorld(w, lx, lz);
+      wardHaloSpecs.push([wx, y, wz, sz, c]);
+      wardHaloOwner.push(w);
+    };
+    if (w === 0) pushHalo(-2.6, 2.57, 10.65, 2.25, 0xffd278);
     for (const a of [-1, 0, 1])
       for (const b of [-2, 2])
-        wardHaloSpecs.push([ox + a * 4 - 0.32, 0.64, b - 0.31, 0.88, 0xffcf7a]);
+        pushHalo(a * 4 - 0.32, 0.64, b - 0.31, 0.88, 0xffcf7a);
     for (let a = -7.8; a < 8; a += 0.51)
       if (Math.abs(a - 2) > 2 && Math.floor((a + 8) * 2) % 3 === 0)
-        wardHaloSpecs.push([ox + a, 0.54, 6.39, 0.72, w === 3 ? 0x74ceca : 0xffbd66]);
+        pushHalo(a, 0.54, 6.39, 0.72, w === 3 ? 0x74ceca : 0xffbd66);
   }
   const neighborHalos = new T.InstancedMesh(
     new T.PlaneGeometry(1, 1),
@@ -978,9 +994,6 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
     wardHaloSpecs.length,
   );
   neighborHalos.frustumCulled = false;
-  const wardHaloOwner = wardHaloSpecs.map(([x]) =>
-    x < -24 ? 0 : x < 0 ? 1 : x < 24 ? 2 : 3,
-  );
   const syncNeighborHalos = (activeW: number) => {
     wardHaloSpecs.forEach(([x, y, z, sz, c], idx) => {
       haloTmp.position.set(x, y, z);
@@ -1010,16 +1023,18 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
         w.skyline.traverse((o) => {
           if (o instanceof T.InstancedMesh) o.dispose();
         });
-        w.skyline = city(w.area, 12);
+        w.skyline = city(w.area);
         w.group.add(w.skyline);
       });
       citySkyDirty = false;
       return;
     }
     cityWards = [0, 1, 2, 3].map((w) => {
+      const wp = WARD_POSES[w];
       const group = new T.Group();
-      group.position.set(WARD_X[w], 0, 0);
-      const skyG = city(w, 12);
+      group.position.set(wp.x, 0, wp.z);
+      group.rotation.y = wp.yaw;
+      const skyG = city(w);
       group.add(skyG);
       const cells = Array.from({ length: 12 }, (_, i) => {
         const cx = 4 * ((i % 4) - 1.5),
@@ -1611,7 +1626,9 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
     const phase = (elapsed / 72) % 1;
     const theta = phase * Math.PI * 2;
     const target = path.getPoint(phase);
-    target.x += wardCenterX();
+    const wp = wardPose();
+    const [tx, tz] = skylineArea >= 0 ? wardToWorld(skylineArea, target.x, target.z) : [target.x, target.z];
+    target.set(tx, target.y, tz);
     const cinemaZoom =
       1.02 +
       1.32 * Math.sin(Math.PI * phase) ** 2 +
@@ -1621,7 +1638,7 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
     yaw =
       startYaw +
       blend *
-        (Math.atan2(Math.sin(0.74 - startYaw), Math.cos(0.74 - startYaw)) +
+        (Math.atan2(Math.sin(0.74 + wp.yaw - startYaw), Math.cos(0.74 + wp.yaw - startYaw)) +
           0.48 * Math.sin(theta - 0.6));
     project();
   }
@@ -1664,7 +1681,7 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
   }
   let laneView=0;
   let birdseyeBtn: HTMLButtonElement | null = null;
-  const minZoom = () => (skylineArea >= 0 ? 0.21 : 1);
+  const minZoom = () => (skylineArea >= 0 ? 0.22 : 1);
   let flyState: {
     active: boolean;
     t: number;
@@ -1731,7 +1748,8 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
         b.hidden = true;
         return;
       }
-      const pt = new T.Vector3(WARD_X[w], 3.2, -0.4).project(camera);
+      const wp = WARD_POSES[w];
+      const pt = new T.Vector3(wp.x, 3.2, wp.z).project(camera);
       const sx = ((pt.x + 1) * width) / 2;
       const sy = ((1 - pt.y) * height) / 2;
       if (
@@ -1749,7 +1767,7 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
         b.innerHTML =
           areas[w] + (count > 0 ? `<small>${count}座</small>` : "");
       } else {
-        b.textContent = w > skylineArea ? `${areas[w]} ›` : `‹ ${areas[w]}`;
+        b.textContent = sx < width / 2 ? `‹ ${areas[w]}` : `${areas[w]} ›`;
       }
       b.style.left = `${Math.max(40, Math.min(width - 40, sx))}px`;
       b.style.top = `${Math.max(36, Math.min(height - 36, sy))}px`;
@@ -1773,9 +1791,13 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
     film.focusDepth.value = camera.position.distanceTo(focus);
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
-    const ox = wardCenterX();
     for (const lot of lots) {
-      lot.point.set(ox + lot.localPoint.x, lot.localPoint.y, lot.localPoint.z);
+      if (skylineArea >= 0) {
+        const [wx, wz] = wardToWorld(skylineArea, lot.localPoint.x, lot.localPoint.z);
+        lot.point.set(wx, lot.localPoint.y, wz);
+      } else {
+        lot.point.copy(lot.localPoint);
+      }
       const v = lot.point.clone().project(camera);
       lot.btn.style.left = ((v.x + 1) * width) / 2 + "px";
       lot.btn.style.top = ((1 - v.y) * height) / 2 + "px";
@@ -1822,6 +1844,7 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
           unified: boolean;
           activeArea: number;
           wardX: number[];
+          wardPoses: { x: number; z: number; yaw: number }[];
           birdseye: boolean;
         };
       }
@@ -1829,6 +1852,7 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
       unified: skylineArea >= 0,
       activeArea: skylineArea,
       wardX: [...WARD_X],
+      wardPoses: WARD_POSES.map((p) => ({ x: p.x, z: p.z, yaw: p.yaw })),
       birdseye: skylineArea >= 0 && zoom < 0.62,
     };
   }
@@ -1836,19 +1860,20 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
     const p = world(x, y);
     if (skylineArea >= 0) {
       if (zoom >= 0.62) {
-        const lx = p.x - WARD_X[skylineArea];
+        const [lx, lz] = worldToWard(skylineArea, p.x, p.z);
         const a = Math.floor((lx + 8) / 4),
-          b = Math.floor((p.z + 6) / 4);
+          b = Math.floor((lz + 6) / 4);
         if (a >= 0 && a < 4 && b >= 0 && b < 3) return a + b * 4;
         for (let w = 0; w < 4; w++) {
-          if (w !== skylineArea && Math.abs(p.x - WARD_X[w]) <= 9.5 && Math.abs(p.z) <= 8.5)
-            return 100 + w;
+          if (w === skylineArea) continue;
+          const [wx, wz] = worldToWard(w, p.x, p.z);
+          if (Math.abs(wx) <= 9.6 && Math.abs(wz) <= 8.8) return 100 + w;
         }
         return -1;
       }
       for (let w = 0; w < 4; w++) {
-        if (Math.abs(p.x - WARD_X[w]) <= 11.8 && Math.abs(p.z) <= 11.0)
-          return 100 + w;
+        const [wx, wz] = worldToWard(w, p.x, p.z);
+        if (Math.abs(wx) <= 11.2 && Math.abs(wz) <= 10.5) return 100 + w;
       }
       return -1;
     }
@@ -1912,8 +1937,8 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
       zoom = computePinchZoom(pinchZoomStart, pinchDist, dist, minZoom());
       project();
       focus.add(pinchWorld.clone().sub(world(mx, my)));
-      const limX = skylineArea >= 0 ? 48 : 8;
-      const limZ = skylineArea >= 0 ? 11 : 8;
+      const limX = skylineArea >= 0 ? 42 : 8;
+      const limZ = skylineArea >= 0 ? 36 : 8;
       focus.x = T.MathUtils.clamp(focus.x, -limX, limX);
       focus.z = T.MathUtils.clamp(focus.z, -limZ, limZ);
       project();
@@ -1928,8 +1953,8 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
     flyState = null;
     dragged = true;
     focus.add(anchor.clone().sub(world(e.offsetX, e.offsetY)));
-    const limX = skylineArea >= 0 ? 48 : 8;
-    const limZ = skylineArea >= 0 ? 11 : 8;
+    const limX = skylineArea >= 0 ? 42 : 8;
+    const limZ = skylineArea >= 0 ? 36 : 8;
     focus.x = T.MathUtils.clamp(focus.x, -limX, limX);
     focus.z = T.MathUtils.clamp(focus.z, -limZ, limZ);
     project();
@@ -2034,8 +2059,8 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
       if (i === 3) {
         flyState = null;
         zoom = 1;
-        yaw = Math.PI / 4;
-        focus.set(wardCenterX(), 0.48, 0);
+        yaw = wardDefaultYaw();
+        focus.set(wardPose().x, 0.48, wardPose().z);
       }
       if (i === 4) {
         toggleBirdseye();
@@ -2047,8 +2072,8 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
         if (!mode) {
           flyState = null;
           zoom = 1;
-          yaw = Math.PI / 4;
-          focus.set(wardCenterX(), 0.48, 0);
+          yaw = wardDefaultYaw();
+          focus.set(wardPose().x, 0.48, wardPose().z);
         }
       }
       if (i === 5) {
@@ -2076,8 +2101,10 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
     button.onclick = () => {
       panel.stop();
       flyState = null;
-      focus.set(wardCenterX() + x, y, z);
-      yaw = angle;
+      const wp = wardPose();
+      const [wx, wz] = skylineArea >= 0 ? wardToWorld(skylineArea, x, z) : [x, z];
+      focus.set(wx, y, wz);
+      yaw = angle + wp.yaw;
       zoom = mag;
       project();
       if (!contextLost) film.draw(true);
@@ -2095,8 +2122,10 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
     ][Math.max(0, skylineArea)];
     panel.stop();
     flyState = null;
-    focus.set(wardCenterX() + x, y, z);
-    yaw = angle;
+    const wp = wardPose();
+    const [wx, wz] = skylineArea >= 0 ? wardToWorld(skylineArea, x, z) : [x, z];
+    focus.set(wx, y, wz);
+    yaw = angle + wp.yaw;
     zoom = scale;
     project();
     if (!contextLost) film.draw(true);
@@ -2149,28 +2178,27 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
       panel.state.speed = 0;
       panel.state.hour = shot.hour;
       const march = s.city?.follow?.mode === "strike";
-      const fxOff = wardCenterX();
-      focus.set(
-        fxOff + shot.pose.x - (march ? 0.51 : 0),
-        march ? 0.44 : 0.32,
-        shot.pose.z,
-      );
-      portraitLight.position.set(fxOff + shot.pose.x + 0.32, 1.01, shot.pose.z + 0.58);
-      portraitLight.intensity =
-        shot.hour < 6.5 || shot.hour >= 19 ? 1.55 : 0.38;
-      zoom =
-        Math.max(21.6, (16.8 * width) / height) /
-        Math.max(march ? 2.7 : 1.84, (3.2 * width) / height);
-      // Look down the road from the lane side instead of through the orchard.
+      const wp = wardPose();
+      const localFx = shot.pose.x - (march ? 0.51 : 0);
+      const [fwx, fwz] = skylineArea >= 0 ? wardToWorld(skylineArea, localFx, shot.pose.z) : [localFx, shot.pose.z];
+      focus.set(fwx, march ? 0.44 : 0.32, fwz);
       const lane =
         s.city?.follow?.who === 1 && s.city.follow.mode === "work"
           ? T.MathUtils.smoothstep(shot.pose.z, -2.38, -1.3) *
             (1 - T.MathUtils.smoothstep(shot.pose.z, 4.25, 5.6))
           : 0;
-      laneView=lane;
-      yaw = 0.42 - .55 * lane;
-      portraitLight.position.x-=lane*.45;
-      portraitLight.intensity*=1-.55*lane;
+      const [pwx, pwz] =
+        skylineArea >= 0
+          ? wardToWorld(skylineArea, shot.pose.x + 0.32 - lane * 0.45, shot.pose.z + 0.58)
+          : [shot.pose.x + 0.32 - lane * 0.45, shot.pose.z + 0.58];
+      portraitLight.position.set(pwx, 1.01, pwz);
+      portraitLight.intensity =
+        (shot.hour < 6.5 || shot.hour >= 19 ? 1.55 : 0.38) * (1 - 0.55 * lane);
+      zoom =
+        Math.max(21.6, (16.8 * width) / height) /
+        Math.max(march ? 2.7 : 1.84, (3.2 * width) / height);
+      laneView = lane;
+      yaw = 0.42 - 0.55 * lane + wp.yaw;
       project();
     } else if (restoreWalk) {
       laneView=0;
@@ -2352,33 +2380,38 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
       };
 
       if (s.city) {
+        const wp = WARD_POSES[skylineArea];
         weather.cityMap.value = 1;
-        weather.bounceCenter.value.set(WARD_X[skylineArea], 0);
+        weather.bouncePose.value.set(wp.x, wp.z, Math.cos(wp.yaw), Math.sin(wp.yaw));
         skyline.visible = false;
         lots.forEach((l) => (l.root.visible = false));
         cityStage.visible = true;
         ensureCityWards();
-        activeStage.position.set(WARD_X[skylineArea], 0, 0);
+        activeStage.position.set(wp.x, 0, wp.z);
+        activeStage.rotation.y = wp.yaw;
         turbines.forEach((g, idx) => {
-          g.position.set(WARD_X[3] + [9.6, 12.4, 15.2][idx], 3.36, -3.8);
+          const [tx, tz] = wardToWorld(3, [9.6, 12.4, 15.2][idx], -3.8);
+          g.position.set(tx, 3.36, tz);
+          g.rotation.y = WARD_POSES[3].yaw;
           g.visible = true;
         });
-        beacon.position.set(WARD_X[0] - 2.6, 2.57, 10.65);
+        const [bx, bz] = wardToWorld(0, -2.6, 10.65);
+        beacon.position.set(bx, 2.57, bz);
         beacon.visible = true;
-        southShoreSails.position.set(WARD_X[2], 0, 0);
+        southShoreSails.position.set(WARD_POSES[2].x, 0, WARD_POSES[2].z);
+        southShoreSails.rotation.y = WARD_POSES[2].yaw;
         southShoreSails.visible = true;
         syncNeighborHalos(skylineArea);
         if (areaChanged) {
           if (!cityCamInit) {
             cityCamInit = true;
             flyState = null;
-            focus.set(WARD_X[skylineArea], 0.48, 0);
+            focus.set(wp.x, 0.48, wp.z);
             zoom = 1;
-            yaw = Math.PI / 4;
+            yaw = wardDefaultYaw(skylineArea);
           } else if (prevArea >= 0) {
             const targetZoom = zoom < 0.72 ? 1 : zoom;
-            const targetYaw = zoom < 0.72 ? Math.PI / 4 : yaw;
-            flyTo(WARD_X[skylineArea], 0.48, 0, targetZoom, targetYaw, 0.26);
+            flyTo(wp.x, 0.48, wp.z, targetZoom, wardDefaultYaw(skylineArea), 0.28);
           }
           geometryChanged = true;
         }
@@ -2459,23 +2492,26 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
           }
         }
         if (geometryChanged) {
+          const wp = WARD_POSES[skylineArea];
           bake(
             [
               cityWards[skylineArea].skyline,
               ...cityWards[skylineArea].cells.map((c) => c.root),
             ],
-            WARD_X[skylineArea],
-            0,
+            wp.x,
+            wp.z,
+            wp.yaw,
           );
         }
         project();
       } else {
         weather.cityMap.value = 0;
-        weather.bounceCenter.value.set(0, 0);
+        weather.bouncePose.value.set(0, 0, 1, 0);
         cityStage.visible = false;
         skyline.visible = true;
         lots.forEach((l) => (l.root.visible = true));
         activeStage.position.set(0, 0, 0);
+        activeStage.rotation.y = 0;
         if (areaChanged) {
           scene.remove(skyline);
           skyline.traverse((o) => {
@@ -2484,10 +2520,12 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
           if (prevArea > 0) citySkyDirty = true;
           turbines.forEach((g, idx) => {
             g.position.set([9.6, 12.4, 15.2][idx], 3.36, -3.8);
+            g.rotation.y = 0;
             g.visible = true;
           });
           beacon.position.set(-2.6, 2.57, 10.65);
           beacon.visible = true;
+          southShoreSails.rotation.y = 0;
           southShoreSails.visible = false;
           skyline = city(-1);
           scene.add(skyline);
@@ -2597,14 +2635,27 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
     beacon.rotation.y = t * 0.52;
     film.time.value = t;
     const sm = shipMotion(t);
-    film.shipPose.value.set(activeStage.position.x + sm.x, sm.y, sm.z, Math.min(1, sm.speed));
+    if (s.city) {
+      const wp = WARD_POSES[skylineArea];
+      const [swx, swz] = wardToWorld(skylineArea, sm.x, sm.z);
+      film.shipYaw.value = wp.yaw;
+      film.shipPose.value.set(swx, sm.y, swz, Math.min(1, sm.speed));
+    } else {
+      film.shipYaw.value = 0;
+      film.shipPose.value.set(sm.x, sm.y, sm.z, Math.min(1, sm.speed));
+    }
     film.animateCoast(t,s.city?.closed)
     lastState=s;
     updateLife(s,t);
     if (s.city) {
-      train.position.set(((t * 2.6 + 64) % 128) - 64, 0.86, -6.92);
+      const u = (t * 0.045) % 1;
+      const tp = cityRailCurve.getPoint(u);
+      const tt = cityRailCurve.getTangent(u);
+      train.position.set(tp.x - tt.x * 2.75, 0.86, tp.z - tt.z * 2.75);
+      train.rotation.y = Math.atan2(-tt.z, tt.x);
     } else {
       train.position.set(((t * 2.2 + 12) % 52) - 26, 0.86, -6.92);
+      train.rotation.y = 0;
     }
     buoys.forEach((b, i) => {
       b.position.y = -0.62 + Math.sin(t * 1.8 + i * 2.1) * 0.045;
@@ -2780,8 +2831,8 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
       } else {
         distantCities.group.visible = false;
         flyState = null;
-        focus.set(wardCenterX(), 0.48, 0);
-        yaw = Math.PI / 4;
+        focus.set(wardPose().x, 0.48, wardPose().z);
+        yaw = wardDefaultYaw();
         zoom = 1;
       }
       light();
@@ -2872,8 +2923,8 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
     panel.stop();
     flyState = null;
     zoom = 1;
-    yaw = Math.PI / 4;
-    focus.set(wardCenterX(), 0.48, 0);
+    yaw = wardDefaultYaw();
+    focus.set(wardPose().x, 0.48, wardPose().z);
     const mainEl = parent.closest("main");
     if (mainEl?.classList.contains("photo")) {
       mainEl.classList.remove("photo");
@@ -2887,11 +2938,11 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
     if (disposed || restoreWalk || skylineArea < 0) return;
     panel.stop();
     if (zoom < 0.62) {
-      flyTo(WARD_X[skylineArea], 0.48, 0, 1, Math.PI / 4, 0.28);
+      flyTo(wardPose().x, 0.48, wardPose().z, 1, wardDefaultYaw(), 0.28);
     } else {
       const spanRatio = Math.max(21.6, (16.8 * width) / Math.max(1, height));
-      const fitZoom = T.MathUtils.clamp(spanRatio / 102, 0.21, 0.38);
-      flyTo(0, 0.48, -0.5, fitZoom, Math.PI / 4, 0.28);
+      const fitZoom = T.MathUtils.clamp(spanRatio / 76, 0.25, 0.38);
+      flyTo(1.0, 0.48, -1.0, fitZoom, Math.PI / 4, 0.28);
     }
     light();
     project();
@@ -2901,7 +2952,8 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
     if (disposed || restoreWalk || skylineArea < 0) return;
     if (targetArea < 0 || targetArea > 3) return;
     panel.stop();
-    flyTo(WARD_X[targetArea], 0.48, 0, 1, Math.PI / 4, 0.26);
+    const wp = WARD_POSES[targetArea];
+    flyTo(wp.x, 0.48, wp.z, 1, wardDefaultYaw(targetArea), 0.28);
     light();
     project();
     if (!contextLost) film.draw(true);

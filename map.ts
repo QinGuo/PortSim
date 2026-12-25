@@ -250,17 +250,24 @@ export function paint(
   // Reclaimed waterfront and road network
   const rim = [190, 90, 390, 210, 240, 300, 40, 180];
   if (area >= 0) {
-    // Subtle west/east railway & coastline continuation showing the unified bay corridor
-    if (area > 0) {
-      path("#5d747e99", [-30, 108, 128, 108], 9);
-      path(white, [-30, 108, 128, 108], 1.2);
-      path("#c9e5da88", [-30, 165, 58, 184], 5);
-    }
-    if (area < 3) {
-      path("#5d747e99", [296, 134, 460, 134], 9);
-      path(white, [296, 134, 460, 134], 1.2);
-      path("#c9e5da88", [372, 206, 460, 226], 5);
-    }
+    // Subtle crescent-bay minimap badge indicating the 4 non-collinear wards around the inner sea.
+    c.save();
+    c.fillStyle = "#19384acc";
+    c.beginPath();
+    c.roundRect(12, 12, 76, 56, 10);
+    c.fill();
+    path("#72d4c866", [26, 36, 44, 21, 60, 26, 74, 38], 2);
+    path("#72d4c866", [26, 36, 42, 54], 2);
+    const pts: [number, number][] = [
+      [26, 36],
+      [44, 21],
+      [42, 54],
+      [74, 38],
+    ];
+    pts.forEach(([px, py], wi) => {
+      oval(px, py, wi === area ? 4.8 : 3.2, wi === area ? 4.8 : 3.2, wi === area ? "#ffbe48" : "#dceef2");
+    });
+    c.restore();
   }
   const rimLayers = theme
     ? ([

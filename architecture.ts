@@ -1251,3 +1251,266 @@ export function districtViaduct(m: Model, area: number, spanHalf = 25) {
     p(0, 0.89, z, deckLen, 0.025, 0.03, 0x74ceca, 10);
   }
 }
+
+// Heterogeneous per-district urban tissue & perimeter landform replacing the 4x cloned slab/viaduct.
+export function districtBackdrop(m: Model, area: number) {
+  const p = m.part.bind(m);
+  if (area === 0) {
+    // 0 旧港：L 型山脚红砖挡土台地 + 错落老仓 + 西山高台钟楼 + 货运铁路支线与西山洞口 + 老港突堤
+    p(-3.8, -0.52, -10.8, 22.8, 0.96, 5.8, 0x8b5e4c, 1);
+    p(-3.8, -0.02, -10.8, 22.2, 0.14, 5.4, 0xb8a389, 1);
+    p(-11.4, -0.18, -2.6, 5.6, 1.56, 14.8, 0x7d5849, 1);
+    p(-11.4, 0.62, -2.6, 5.2, 0.16, 14.2, 0xa8957e, 1);
+    // Stepped brick retaining terrace walls & stone stairways
+    p(-9.6, 0.24, -11.4, 8.6, 0.52, 4.0, 0x8b5e4c, 1);
+    p(-9.6, 0.54, -11.4, 8.4, 0.10, 3.8, 0xbfac93, 1);
+    for (let st = 0; st < 5; st++) {
+      p(-4.8 + st * 0.22, 0.06 + st * 0.09, -9.2, 0.24, 0.12 + st * 0.18, 0.9, ivory);
+    }
+    // Staggered red-brick warehouse blocks (varied heights, elevations & rotated gables)
+    const oldBlocks: [number, number, number, number][] = [
+      [-12.2, -11.2, 4, 0.60],
+      [-8.4, -11.4, 3, 0.60],
+      [-3.8, -11.2, 5, 0.06],
+      [-0.8, -9.6, 2, 0.06],
+      [2.4, -11.0, 4, 0.06],
+      [5.4, -9.6, 3, 0.06],
+      [-11.8, -3.2, 3, 0.70],
+      [-11.4, 1.0, 2, 0.70],
+    ];
+    for (const [bx, bz, bh, by] of oldBlocks) {
+      if (by > 0.2) {
+        p(bx, by * 0.5, bz, 2.02, by, 2.02, 0x8b5e4c, 1);
+      }
+      warehouse(m, bx, bz, bh + (by > 0.4 ? 1 : 0));
+    }
+    // Smokestacks framing Old Port's industrial skyline
+    for (const [sx, sz, sh] of [
+      [-6.1, -12.1, 4.9],
+      [4.2, -11.9, 4.2],
+    ]) {
+      p(sx, sh * 0.5, sz, 0.46, sh, 0.46, brick, 2);
+      p(sx, sh - 0.35, sz, 0.52, 0.22, 0.52, ivory, 2);
+      p(sx, sh + 0.06, sz, 0.50, 0.14, 0.50, slate, 2);
+    }
+    // Elevated western bluff Clock Tower
+    p(-11.2, 0.65, -7.8, 1.55, 1.3, 1.55, 0x8b5e4c, 1);
+    clockTower(m, -11.2, -7.8, 5.2);
+
+    // Freight Rail Spur along z = -6.92 (x ∈ [-15.5, +9.5]) connecting to curved bay rail
+    for (let x = -14.5; x <= 8.8; x += 2.9) {
+      p(x, -0.1, -6.92, 0.44, 1.56, 0.52, brick, 1);
+      p(x, 0.52, -6.92, 0.62, 0.16, 0.72, ivory, 1);
+      p(x, -0.72, -6.92, 0.68, 0.24, 0.74, 0x5c6b75, 1);
+    }
+    p(-3.0, 0.68, -6.92, 25.0, 0.26, 0.70, slate);
+    p(-3.0, 0.81, -6.92, 25.0, 0.06, 0.48, 0x2b363f);
+    for (const rz of [-6.78, -7.06]) p(-3.0, 0.855, rz, 25.0, 0.032, 0.04, 0x859aa0);
+    for (const rz of [-6.61, -7.23]) {
+      p(-3.0, 0.85, rz, 25.0, 0.07, 0.07, brick);
+      for (let a = -14; a <= 8; a += 2.0) p(a, 0.90, rz, 0.24, 0.05, 0.05, 0xffcc84, 10);
+    }
+    // West masonry mountain tunnel portal at x = -15.6
+    p(-15.6, 1.24, -6.92, 0.74, 1.42, 1.58, 0x7d5849, 1);
+    p(-15.6, 1.98, -6.92, 0.88, 0.18, 1.72, ivory, 1);
+    p(-15.6, 1.22, -6.92, 0.78, 0.82, 0.78, 0x1b222a, 1);
+    // East industrial rail-yard gantry arch
+    for (const rz of [-6.45, -7.39]) p(8.2, 1.38, rz, 0.12, 1.24, 0.12, slate);
+    p(8.2, 1.98, -6.92, 0.14, 0.12, 1.12, 0xd75638, 1);
+    // Old Timber-and-Stone Finger Pier jutting SW (-9.2, +5.0)
+    p(-10.1, -0.38, 5.0, 3.6, 0.56, 1.55, 0x8b5e4c, 1);
+    p(-10.1, -0.05, 5.0, 3.55, 0.10, 1.48, 0xab7b52, 1);
+    for (const px of [-11.5, -10.3, -9.1]) {
+      for (const pz of [4.35, 5.65]) p(px, -0.36, pz, 0.14, 0.96, 0.14, 0x563d2c, 2);
+    }
+    p(-11.2, 0.24, 4.75, 0.58, 0.42, 0.44, 0xb8844c, 1);
+    p(-10.6, 0.20, 5.28, 0.46, 0.34, 0.42, brick, 1);
+    p(-11.5, 0.72, 5.25, 0.12, 1.32, 0.12, slate, 2);
+    p(-11.1, 1.18, 5.25, 0.96, 0.08, 0.08, honey, 0, 0, 0, 0.35);
+    for (let j = 0; j < 26; j++) {
+      const tx = -13.4 + m.rand() * 18.8;
+      const tz = -8.0 - m.rand() * 1.1;
+      districtTree(m, 0, tx, tz, 0.65 + m.rand() * 0.72);
+    }
+    return;
+  }
+  if (area === 1) {
+    // 1 学园湾：清渠林荫步行道（零高架桥）+ 半圆弧梯田草坪与铜顶圆厅图书馆 + 西侧亲水石阶码头
+    // Botanical Water Canal & Linden Promenade along z = -6.92
+    for (const rz of [-6.35, -7.49]) {
+      p(0, -0.06, rz, 16.5, 0.26, 0.34, ivory, 1);
+      p(0, 0.08, rz, 16.5, 0.05, 0.38, 0xd8cdb9, 1);
+    }
+    p(0, -0.22, -6.92, 16.4, 0.12, 0.88, 0x2f8f8d);
+    p(0, -0.15, -6.92, 16.2, 0.04, 0.76, 0x4dbcb8, 10);
+    // 3 arched ivory footbridges over the canal at x = -4, 0, +4
+    for (const bx of [-4.0, 0.0, 4.0]) {
+      p(bx, 0.12, -6.92, 1.12, 0.10, 1.24, ivory, 1);
+      for (const side of [-0.52, 0.52]) {
+        p(bx + side, 0.24, -6.92, 0.06, 0.22, 1.22, copper);
+        p(bx + side, 0.38, -6.92, 0.10, 0.10, 0.10, 0xffdf99, 12);
+      }
+    }
+    // Semicircular fan-shaped campus botanical lawn terraces (low, graceful turf steps with slim stone curb)
+    for (let rIdx = 0; rIdx < 3; rIdx++) {
+      const r = 9.8 - rIdx * 1.4;
+      const segs = 14;
+      for (let s = 0; s < segs; s++) {
+        const a = Math.PI * (0.06 + (s / (segs - 1)) * 0.88);
+        const cx = Math.cos(a) * r;
+        const cz = -6.8 - Math.sin(a) * r * 0.86;
+        const ty = -0.04 + rIdx * 0.06;
+        const tCol = rIdx === 0 ? 0x8fb57d : rIdx === 1 ? 0x99be86 : 0xa2c48e;
+        p(cx, ty, cz, 2.35, 0.16, 1.85, tCol, 1, 0, -a + Math.PI / 2);
+        p(cx, ty + 0.09, cz, 2.36, 0.04, 1.88, ivory, 1, 0, -a + Math.PI / 2);
+      }
+    }
+    p(0, -0.06, -11.4, 14.2, 0.20, 7.6, 0x9fbd8a, 1);
+    p(0, 0.08, -11.8, 10.6, 0.12, 5.4, 0xadc997, 1);
+    // Grand Copper-Domed Rotunda Library at (0, -13.6)
+    observatory(m, 0, -13.6, 3.6);
+    // Flanking curved academic colonnade wings with pitched copper roofs, warm windows & aligned pillars
+    for (const side of [-1, 1]) {
+      const a1 = (26 * Math.PI) / 180;
+      const ang = side * a1 * 0.9;
+      const wx1 = side * Math.sin(a1) * 7.8;
+      const wz1 = -6.8 - Math.cos(a1) * 6.4;
+      const cA = Math.cos(ang),
+        sA = Math.sin(ang);
+      p(wx1, 0.95, wz1, 2.8, 1.72, 1.55, ivory, 1, 0, ang);
+      // Warm glowing window bands on south-facing facade
+      for (const wy of [0.62, 1.18]) {
+        p(wx1 + sA * 0.78, wy, wz1 + cA * 0.78, 2.24, 0.28, 0.05, 0xffd27a, 50, 0, ang);
+      }
+      // Pitched copper roof & ridge cap
+      for (const rSide of [-1, 1]) {
+        p(
+          wx1 + sA * rSide * 0.42,
+          1.96,
+          wz1 + cA * rSide * 0.42,
+          2.96,
+          0.14,
+          1.06,
+          copper,
+          1,
+          rSide * 0.38,
+          ang,
+        );
+      }
+      p(wx1, 2.16, wz1, 2.98, 0.08, 0.14, honey, 1, 0, ang);
+      // Properly rotated colonnade pillars along front porch
+      for (let q = -1; q <= 1; q++) {
+        const px = wx1 + cA * q * 0.72 + sA * 0.86;
+        const pz = wz1 - sA * q * 0.72 + cA * 0.86;
+        p(px, 0.88, pz, 0.11, 1.56, 0.11, ivory, 2);
+      }
+      const a2 = (52 * Math.PI) / 180;
+      const wx2 = side * Math.sin(a2) * 8.4;
+      const wz2 = -6.8 - Math.cos(a2) * 6.1;
+      observatory(m, wx2, wz2, 2.15);
+    }
+    // Linden & ginkgo avenue lining the canal promenade
+    for (let tx = -7.6; tx <= 7.6; tx += 1.9) {
+      if (Math.abs(tx) < 1.2 || Math.abs(Math.abs(tx) - 4) < 0.9) continue;
+      districtTree(m, 1, tx, -6.12, 0.85);
+      districtTree(m, 1, tx + 0.55, -7.85, 0.98);
+    }
+    // West riverside stepped white-limestone water steps & wooden rowing dock (x = -8.45)
+    for (let st = 0; st < 3; st++) {
+      p(-8.42 - st * 0.34, -0.06 - st * 0.14, 0, 0.38, 0.18, 10.6, ivory, 1);
+    }
+    p(-9.55, -0.44, -1.6, 1.45, 0.14, 2.8, 0xc08b5e, 1);
+    for (const dz of [-2.8, -0.4]) p(-10.1, -0.58, dz, 0.12, 0.58, 0.12, slate, 2);
+    return;
+  }
+  if (area === 2) {
+    // 2 南岸：榕树三角梅花廊（零高架桥）+ 三座独立错落海景丘陵别墅岛 + 东侧柚木沙滩露台
+    // Banyan & Bougainvillea Garden Walk along z = -6.92
+    p(0, -0.04, -6.92, 16.2, 0.16, 1.48, 0xe8d9bf, 1);
+    p(0, 0.05, -6.92, 16.0, 0.04, 1.22, 0xf5ead4, 1);
+    for (const px of [-5.8, -1.9, 1.9, 5.8]) {
+      for (const rz of [-6.38, -7.46]) p(px - 0.9, 0.56, rz, 0.08, 1.12, 0.08, 0x965b36, 2);
+      for (const rz of [-6.38, -7.46]) p(px + 0.9, 0.56, rz, 0.08, 1.12, 0.08, 0x965b36, 2);
+      for (let b = -3; b <= 3; b++) {
+        p(px + b * 0.28, 1.14, -6.92, 0.08, 0.07, 1.28, 0x965b36);
+      }
+      // Bougainvillea flowering clusters draping pergolas
+      p(px, 1.20, -6.92, 1.65, 0.18, 0.92, 0xf2a8b8, 3);
+      p(px + 0.65, 0.56, -6.36, 0.12, 0.14, 0.12, 0xffd078, 12);
+    }
+    // 3 separate flared grassy garden knolls merging softly into the peninsula
+    const knolls: [number, number, number, number, number][] = [
+      [-8.4, -9.8, 3.2, 0.42, 4],
+      [-0.4, -11.0, 3.6, 0.58, 5],
+      [6.0, -9.4, 3.0, 0.36, 4],
+    ];
+    for (const [kx, kz, kr, kh, stories] of knolls) {
+      // Sloped grassy hill skirt (frustum flare) + soft turf cap + low coral retaining rim
+      p(kx, kh * 0.4 - 0.24, kz, kr * 2.28, kh + 0.48, kr * 1.94, 0x7ea868, 4);
+      p(kx, kh - 0.04, kz, kr * 1.88, 0.22, kr * 1.58, 0x95bc7b, 2);
+      p(kx, kh + 0.03, kz, kr * 1.70, 0.08, kr * 1.44, 0xe8d5bc, 2);
+      p(kx, kh + 0.07, kz, kr * 1.60, 0.06, kr * 1.36, 0x9ec481, 2);
+      terraces(m, kx, kz - 0.15, stories);
+      districtTree(m, 2, kx - kr * 0.62, kz + kr * 0.36, 0.92, kh + 0.08);
+      districtTree(m, 2, kx + kr * 0.64, kz + kr * 0.22, 0.85, kh + 0.08);
+      // Base shrubs softening the slope transition onto the peninsula lawn
+      for (let sb = 0; sb < 5; sb++) {
+        const ang = Math.PI * (0.1 + sb * 0.2);
+        const sx = kx + Math.cos(ang) * kr * 0.96;
+        const sz = kz + Math.sin(ang) * kr * 0.84;
+        p(sx, 0.16, sz, 0.54, 0.34, 0.48, sb % 2 ? 0x6ea05b : 0xf2a8b8, 3);
+      }
+    }
+    for (const fx of [-4.4, 2.9]) {
+      districtTree(m, 2, fx, -7.8, 0.78);
+    }
+    // East teakwood beach sun-deck & timber steps descending onto the golden sand
+    p(8.46, -0.02, 0.4, 0.92, 0.16, 10.6, 0xc08b5e, 1);
+    for (let pz = -4.2; pz <= 5.0; pz += 1.15) {
+      p(8.98, -0.14, pz, 0.26, 0.12, 0.72, 0xd8a878, 1);
+      p(9.18, -0.26, pz, 0.26, 0.12, 0.72, 0xd8a878, 1);
+    }
+    for (const rz of [-4.6, 5.4]) {
+      p(8.46, 0.28, rz, 0.10, 0.48, 0.10, ivory, 2);
+      p(8.46, 0.56, rz, 0.14, 0.14, 0.14, 0xffd078, 12);
+    }
+    return;
+  }
+  // 3 东堤：360° 切角深玄武岩人工岛沉箱台基 + 防波堤消浪块 + 高密度摩天楼簇 + 直升机停机坪 + 跨海桥头闸门
+  p(0, -0.52, -9.1, 14.4, 0.98, 4.4, slate, 1);
+  p(0, -0.02, -9.1, 13.8, 0.14, 4.0, 0x455866, 1);
+  // 45° chamfered corners & north/west concrete wave-breaker armor blocks
+  for (const sx of [-1, 1]) {
+    p(sx * 6.8, -0.42, -10.8, 1.8, 0.92, 1.6, 0x344e60, 1, 0, sx * (Math.PI / 4));
+  }
+  for (let wx = -6.8; wx <= 6.8; wx += 1.35) {
+    p(wx, -0.44, -11.55, 0.76, 0.54, 0.76, 0x7b8992, 3, 0.2, wx * 0.6, 0.15);
+  }
+  for (let wz = -10.8; wz <= -6.8; wz += 1.25) {
+    p(-7.55, -0.44, wz, 0.72, 0.52, 0.72, 0x7b8992, 3, 0.15, wz * 0.7, 0.2);
+  }
+  // Clean illuminated north edge deck strip
+  p(0, 0.06, -6.92, 14.4, 0.04, 0.86, 0x2f4350);
+  p(0, 0.09, -7.30, 14.2, 0.03, 0.06, 0x74ceca, 10);
+  // Asymmetric high-density cyber/grid skyscraper cluster
+  energy(m, -4.2, -9.3, 5.2);
+  m.tower(-1.3, -9.4, 1.72, 2.2, 8, 0x4a9db3);
+  m.tower(1.0, -9.0, 1.56, 2.0, 10, 0x2d7f9c);
+  m.tower(3.1, -9.6, 1.44, 1.85, 6, slate);
+  energy(m, -0.1, -8.3, 3.8);
+  p(1.0, 9.0, -9.0, 0.06, 1.5, 0.06, ivory, 2);
+  p(1.0, 9.8, -9.0, 0.14, 0.14, 0.14, 0x74ceca, 12);
+  // Circular Helipad (H) on east deck (+5.2, -9.2)
+  p(5.2, 0.08, -9.2, 2.45, 0.08, 2.45, 0x3b4954, 2);
+  p(5.2, 0.13, -9.2, 2.10, 0.02, 2.10, 0x4c5d6b, 2);
+  p(5.2, 0.15, -9.2, 1.90, 0.015, 1.90, honey, 2);
+  p(5.2, 0.16, -9.2, 1.66, 0.015, 1.66, 0x3b4954, 2);
+  for (const hx of [-0.34, 0.34]) p(5.2 + hx, 0.175, -9.2, 0.14, 0.015, 0.92, ivory);
+  p(5.2, 0.175, -9.2, 0.68, 0.015, 0.14, ivory);
+  // Cross-Sea Bridge Automated Gateway Portal at NW landing (-7.8, -4.8)
+  p(-7.8, -0.12, -4.8, 2.2, 0.64, 2.4, 0x344e60, 1);
+  p(-7.8, 0.22, -4.8, 2.35, 0.08, 2.55, 0x9eb0b8, 1);
+  for (const gz of [-5.75, -3.85]) p(-7.8, 1.15, gz, 0.24, 1.85, 0.24, slate, 1);
+  p(-7.8, 2.10, -4.8, 0.34, 0.24, 2.22, 0x344e60, 1);
+  p(-7.8, 2.10, -4.8, 0.38, 0.08, 1.85, 0x74ceca, 10);
+}

@@ -1,5 +1,28 @@
 # 版本记录（CHANGELOG）
 
+## [未发布 / 1.8.0-x1.45] - 2026-12-25
+
+### 临湾市二维马蹄形环湾海岬大地图与四城区异构街区肌理（打破直线共线与四倍复制）
+- **二维非共线环湾地貌与跨海交通体系（`relief.ts` / `coast.ts` / `structures.ts` / `distant-cities.ts` / `distant-poses.ts`）**：
+  - 将 `WARD_X = [-36, -12, 12, 36]` 重构为 `WARD_POSES` 四朝向环湾布局：`0 旧港 (-26, -1, +0.44)`、`1 学园湾 (-1, -21, -0.16)`、`2 南岸 (0, +19, +0.20)`、`3 东堤 (+29, +2, -0.44)`；导出 `wardToWorld`、`worldToWard`、`nearestWard(x, z)`、`CITY_RAIL_POINTS`、`BAY_CAPE` 与 `ISLAND_LANDING`。
+  - `elevationCity()` 升级为 `112×96`（`416×352` 网格、`417×353` 海岸掩码）有机海湾：西山嶙峋岩峰（信号塔按 `elevationCity` 实测高度立于峰顶）并柔化西北挡土台地接缝、北麓丘陵与东北海岬桥头、西岸半岛颈、南岸金沙沙咀、蜿蜒清河峡谷、中心深水内海与 360° 东水道（边缘柔和入海）。
+  - `interWardConnectors(m, land)` 新增弧形跨河铁路高架（配切线转向列车与东北山洞口）、环湾西路滨海公园道（含连桥八角观景亭）、21 单位红钢斜拉跨海大桥（双塔拉索与往返接驳车）及环湾双层客运渡轮；隔海三城外移至 `(-68, -58)`、`(22.5, 60.5)`、`(76, 5.5)`。
+- **四套异构城区街区肌理（`architecture.ts` / `models.ts`）**：
+  - 新增 `districtBackdrop(m, area)`，在 `area >= 0` 下完全移除共享 `23×6.2` 矩形背板、11 连排 `skylineBlock` 与 4× 复制直高架：旧港为 L 型砖砌台地/老仓烟囱/高台钟楼/货运铁路支线与突堤；学园湾无高架，配清渠林荫步行道、三座拱桥、低阶梯绿草坪半圆剧场、铜顶圆厅图书馆与带坡顶铜瓦/暖窗/对齐柱廊的对称学馆翼楼及亲水石阶；南岸无高架，配榕树三角梅花廊、三座斜坡绿丘别墅岛与柚木沙滩露台；东堤为 360° 深玄武岩切角沉箱人工岛，配消浪块、高密度摩天楼簇、`H` 直升机坪与跨海桥闸门。
+- **旋转场景图、姿态感知 GI/海面与 2D 兜底图（`harbor.ts` / `bounce.ts` / `finishes.ts` / `landmarks.ts` / `shop.ts` / `street.ts` / `optics.ts` / `map.ts`）**：
+  - 将 `bounceCenter` 升级为 `bouncePose`（`vec4(cx, cz, cosY, sinY)`），同步更新 `bake(..., originX, originZ, yaw)` 与 5 处着色器；`optics.ts` 恢复 `PlaneGeometry(200, 200)` 并在 `area === 99` 时 `scale = 1.8`，补齐 `shipYaw` / `wardPoses[4]`，让序章与首页重回全机位精确 `0.0%`；`harbor.ts` 对齐四城区旋转朝向、3D `pick()`、鸟瞰 `(1, 0.48, -1)` 与 `stops`/`山海`/`follow`/`travel()`；`map.ts` 替换为简洁 C 形环湾徽章。
+- **测试与校验（`tests.mjs` / `bigmap-x44-check.mjs` / `district-identity-x43-check.mjs`）**：
+  - 更新 `x1.45` 单测校验非共线三角面积、最小间距、中心海湾与 360° 东水道及 4 套异构 `districtBackdrop` 签名；更新 `bigmap-x44-check.mjs` 校验二维屏幕跨度（`spreadX > 260`、`spreadY > 200`）与零浮标重叠。
+
+### 验收与性能
+- `npm test` **`111/111 PASS`**（`802.78 ms`）。
+- `npm run build` **PASS**（`dist/index.html` **`3,699,297 B`** / `gzip -9c` **`1,717,516 B`**，Vite gzip **`1,721.40 kB`**，SHA-256 `9cf1484ee24913f75869e421900b791d6716d9a12199812455fadcf97693982e`；`PortSim-1.8.0.zip` **`1,722,263 B`**，SHA-256 `26c17e91f578e05e8d7959e7cf84ecf21070f0abd77cf90a5364a982fb02de55`，`unzip -l` 仅含 `index.html`）。
+- `bigmap-x44-check.mjs` **PASS**（`zoom = 0.284`、`spreadX = 416px`、`spreadY = 285px`、`旧港1座 / 学园湾1座 / 南岸1座 / 东堤2座`、顺滑飞掠与旋转地面直点、序章隔离、`390×844` / `320×640` 零溢出零重叠）；`district-identity-x43-check.mjs` **PASS**（中央港区裁剪差异 `> 12` 达 **`85.52%–92.03%`**、`> 8` 达 **`90.16%–94.88%`**）。
+- Radeon 780M `npm run verify:fast` **`5/5 PASS`（`185.2 s`）**；`districts.mjs`、`shop-check.mjs`、`placement-check.mjs`、`bubbles-check.mjs`、`finale-check.mjs` 全部 **PASS**（根目录无残留 PNG）。
+- 9 机位同后端无头 SxS（首页与序章 `area === -1`，vs `.sxs/before`）：**全部 9 机位精确 `changed_pct: 0.0`、`mean_delta: 0.0`、`luma_diff: 0.0`、`size_mismatch: 0.0`**。
+
+---
+
 ## [未发布 / 1.8.0-x1.44] - 2026-12-25
 
 ### 临湾市四城区无缝连续海岸线大地图、全城总览鸟瞰与顺滑飞掠切区（方案 B · 阶段 1）

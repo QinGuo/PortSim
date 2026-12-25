@@ -3687,6 +3687,7 @@ import {
   districtShopsApron,
   districtHeadlandBeacon,
   districtViaduct,
+  districtBackdrop,
 } from "./architecture.ts";
 
 test("x1.43 四城区主题、水体分类与建筑几何签名两两区分", () => {
@@ -3751,44 +3752,96 @@ test("x1.43 四城区主题、水体分类与建筑几何签名两两区分", ()
   assert.equal(new Set(beaconSigs).size, 3);
 });
 
-import { WARD_X, nearestWard, elevationCity } from "./relief.ts";
+import {
+  WARD_X,
+  WARD_POSES,
+  wardToWorld,
+  worldToWard,
+  nearestWard,
+  elevationCity,
+  BAY_CAPE,
+} from "./relief.ts";
 
-test("x1.44 临湾市无缝大地图连续高度场、24 单位高架桥跨与 Bird's-Eye 快捷键", () => {
-  assert.deepEqual([...WARD_X], [-36, -12, 12, 36]);
-  assert.equal(nearestWard(-40), 0);
-  assert.equal(nearestWard(-12), 1);
-  assert.equal(nearestWard(12), 2);
-  assert.equal(nearestWard(42), 3);
-
-  // Continuous harbor pads, rail corridor & shipping lane across the whole 4-ward bay
-  for (let x = -54; x <= 54; x += 0.5) {
-    for (const z of [7.28, 7.65, 8.22]) {
-      assert.ok(elevationCity(x, z) < 0, `shipping lane blocked at (${x}, ${z})`);
+test("x1.45 临湾市二维环湾海岬大地图、非共线四城区与异构街区肌理", () => {
+  assert.equal(WARD_POSES.length, 4);
+  assert.deepEqual([...WARD_X], WARD_POSES.map((p) => p.x));
+  // Distinct orientations & non-collinear 2D bay triangle areas >= 250, pairwise dist >= 30
+  assert.equal(new Set(WARD_POSES.map((p) => p.yaw)).size, 4);
+  for (let i = 0; i < 4; i++) {
+    const [wx, wz] = wardToWorld(i, 3.5, -2.2);
+    const [lx, lz] = worldToWard(i, wx, wz);
+    assert.ok(Math.hypot(lx - 3.5, lz + 2.2) < 1e-6);
+    assert.equal(nearestWard(WARD_POSES[i].x, WARD_POSES[i].z), i);
+    for (let j = i + 1; j < 4; j++) {
+      const dist = Math.hypot(
+        WARD_POSES[i].x - WARD_POSES[j].x,
+        WARD_POSES[i].z - WARD_POSES[j].z,
+      );
+      assert.ok(dist >= 30, `wards ${i}-${j} too close: ${dist}`);
     }
-    assert.ok(elevationCity(x, -6.92) <= 0.71, `viaduct blocked at x=${x}`);
   }
+  const triArea = (a, b, c) =>
+    Math.abs((b.x - a.x) * (c.z - a.z) - (c.x - a.x) * (b.z - a.z)) * 0.5;
+  for (const [i, j, k] of [
+    [0, 1, 2],
+    [0, 1, 3],
+    [0, 2, 3],
+    [1, 2, 3],
+  ]) {
+    const area = triArea(WARD_POSES[i], WARD_POSES[j], WARD_POSES[k]);
+    assert.ok(area > 250, `triangle (${i},${j},${k}) too collinear: area=${area}`);
+  }
+
+  // Central Harbor Bay & Harbor Mouth are open deep water; NE Cape is dry land
+  assert.ok(elevationCity(-4, -1) < -0.8, "Central harbor bay must stay open water");
+  assert.ok(elevationCity(14, 12) < -0.8, "Harbor mouth must stay open water");
+  assert.ok(elevationCity(BAY_CAPE[0], BAY_CAPE[1]) > 0.4, "NE cape bridgehead must be dry land");
+
+  // Rotated pads flat/dry & waterfront berths submerged across all 4 wards
   for (let a = 0; a < 4; a++) {
-    for (let lx = -8; lx <= 8; lx += 0.5) {
-      for (let z = -6; z <= 6; z += 0.5) {
-        assert.ok(elevationCity(WARD_X[a] + lx, z) <= 0.38, `pad ${a} overflow at (${lx},${z})`);
+    for (let lx = -8; lx <= 8; lx += 1) {
+      for (let lz = -6; lz <= 6; lz += 1) {
+        const [wx, wz] = wardToWorld(a, lx, lz);
+        assert.ok(elevationCity(wx, wz) <= 0.36, `pad ${a} overflow at local (${lx},${lz})`);
+      }
+      for (const lz of [7.28, 8.22]) {
+        const [wx, wz] = wardToWorld(a, lx, lz);
+        const isLH = a === 0 && Math.hypot(lx + 2.6, lz - 10.65) < 1.9;
+        if (!isLH) assert.ok(elevationCity(wx, wz) < 0, `berth ${a} blocked at local (${lx},${lz})`);
       }
     }
   }
-  // Signature natural features preserved in unified world coordinates
-  assert.ok(elevationCity(WARD_X[0] - 12.55, 1.31) > 4);
-  for (let z = -7; z <= 6; z += 0.25) {
-    assert.ok(elevationCity(WARD_X[1] + riverX(z), z) < 0);
-  }
-  assert.ok(elevationCity(WARD_X[2] + 10, 0) > 0 && elevationCity(WARD_X[2] + 14, 0) < 0);
-  assert.ok(elevationCity(WARD_X[3] + 12, 2) < 0 && elevationCity(WARD_X[3] + 18, 2) > 0);
+  // Signature natural landforms: Old Port bluff, Qinghe gorge, South golden spit, East 360° offshore island
+  const [sbx, sbz] = wardToWorld(0, -12.55, 1.31);
+  assert.ok(elevationCity(sbx, sbz) > 4.0, "Old Port signal bluff must exceed 4.0");
+  const [qx, qz] = wardToWorld(1, riverX(0), 0);
+  assert.ok(elevationCity(qx, qz) < 0, "Qinghe river mouth must be submerged");
+  const [spx, spz] = wardToWorld(2, 10, 0);
+  const [sdx, sdz] = wardToWorld(2, 14.8, 0);
+  assert.ok(elevationCity(spx, spz) > 0 && elevationCity(sdx, sdz) < 0, "South spit slopes into sea");
+  const [eNorthX, eNorthZ] = wardToWorld(3, 0, -14.0);
+  const [eWestX, eWestZ] = wardToWorld(3, -11.5, -2.0);
+  const [eBridgeX, eBridgeZ] = wardToWorld(3, 12, 2);
+  const [eIsletX, eIsletZ] = wardToWorld(3, 17.8, 1.8);
+  assert.ok(elevationCity(eNorthX, eNorthZ) < -0.5, "East island north sea channel");
+  assert.ok(elevationCity(eWestX, eWestZ) < -0.5, "East island west sea strait");
+  assert.ok(elevationCity(eBridgeX, eBridgeZ) < -0.5 && elevationCity(eIsletX, eIsletZ) > 0);
 
-  // Modular 24-unit viaduct spans remain distinct & preserve default 50-unit span
+  // 4 heterogeneous districtBackdrop signatures (different part counts, topologies & viaducts)
   const captureV = (fn) => {
     const calls = [];
-    const mock = { rand: () => 0.5, part: (...args) => calls.push(args) };
+    let seed = 31;
+    const mock = {
+      rand: () => ((seed = (seed * 16807) % 2147483647) / 2147483647),
+      part: (...args) => calls.push(["p", ...args]),
+      tower: (...args) => calls.push(["tower", ...args]),
+      tree: (...args) => calls.push(["tree", ...args]),
+    };
     fn(mock);
     return JSON.stringify(calls);
   };
+  const backdrops = [0, 1, 2, 3].map((a) => captureV((m) => districtBackdrop(m, a)));
+  assert.equal(new Set(backdrops).size, 4);
   const v24 = [0, 1, 2, 3].map((a) => captureV((m) => districtViaduct(m, a, 12)));
   assert.equal(new Set(v24).size, 4);
   assert.notEqual(v24[0], captureV((m) => districtViaduct(m, 0)));

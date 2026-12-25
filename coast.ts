@@ -1,16 +1,25 @@
 import * as T from "three";
 import { Model } from "./models";
 
-import { elevation, elevationCity, nearestWard, WARD_X } from "./relief.ts";
+import {
+  elevation,
+  elevationCity,
+  nearestWard,
+  WARD_POSES,
+  wardToWorld,
+  worldToWard,
+  BAY_CAPE,
+  ISLAND_LANDING,
+} from "./relief.ts";
 import { coastalStructures, interWardConnectors } from "./structures";
 import { districtTree } from "./architecture";
 import { illumination, weather } from "./finishes";
 export function shoreline(area = -1) {
   const isCity = area === 99;
-  const sizeX = isCity ? 448 : 224,
-    sizeZ = isCity ? 160 : 224,
-    extentX = isCity ? 132 : 44,
-    extentZ = 44;
+  const sizeX = isCity ? 416 : 224,
+    sizeZ = isCity ? 352 : 224,
+    extentX = isCity ? 112 : 44,
+    extentZ = isCity ? 96 : 44;
   const terrain = new T.PlaneGeometry(extentX, extentZ, sizeX, sizeZ);
   terrain.rotateX(-Math.PI / 2);
   const vertices = terrain.attributes.position;
@@ -43,7 +52,8 @@ export function shoreline(area = -1) {
       .lerp(pine, T.MathUtils.smoothstep(h, 0.6, 2.6))
       .multiplyScalar(0.89 + props.rand() * 0.17);
     if (isCity) {
-      if (x - WARD_X[0] < -8.3 && h > 1.05) {
+      const [l0x] = worldToWard(0, x, z);
+      if (l0x < -8.3 && h > 1.05) {
         const slope =
           Math.hypot(
             elevationCity(x + 0.1, z) - h,
@@ -54,7 +64,8 @@ export function shoreline(area = -1) {
           1 + 0.075 * Math.sin(h * 18 + x + z * 0.3),
         );
       }
-      if (z > -4.5 && z < 6.8 && x - WARD_X[2] > 8.2 && x - WARD_X[2] < 14.2) {
+      const [l2x, l2z] = worldToWard(2, x, z);
+      if (l2z > -5.2 && l2z < 6.8 && l2x > 8.0 && l2x < 14.5) {
         c.lerp(
           pale,
           T.MathUtils.smoothstep(h, 0.0, 0.105) *
@@ -111,7 +122,7 @@ export function shoreline(area = -1) {
     shader.fragmentShader =
       `uniform float breeze, dusk, gold, rain, cool, lamps, cityMap;
  uniform vec3 sunVector;
- uniform vec2 bounceCenter;
+ uniform vec4 bouncePose;
  uniform sampler2D harborBounce, microDetail;
  varying vec3 vLandW;
  float _subCaustic(vec2 p, float t){
@@ -160,7 +171,8 @@ export function shoreline(area = -1) {
           "#include <opaque_fragment>",
           `vec4 tSpill;
  if(cityMap>0.5){
-   vec2 buv=(vLandW.xz-bounceCenter)/32.+.5;
+   vec2 bd=vLandW.xz-bouncePose.xy;
+   vec2 buv=vec2(bd.x*bouncePose.z-bd.y*bouncePose.w,bd.x*bouncePose.w+bd.y*bouncePose.z)/32.+.5;
    float bIn=1.-smoothstep(.44,.50,max(abs(buv.x-.5),abs(buv.y-.5)));
    tSpill=mix(vec4(0.,0.,0.,1.),texture2D(harborBounce,buv),bIn);
  }else{
@@ -182,32 +194,42 @@ export function shoreline(area = -1) {
   };
   const land = new T.Mesh(terrain, landMat);
   land.receiveShadow = land.castShadow = true;
-  const scatterCount = isCity ? 32000 : 11500;
+  const scatterCount = isCity ? 34000 : 11500;
   for (let i = 0; i < scatterCount; i++) {
-    const x = isCity ? props.rand() * 128 - 64 : props.rand() * 38 - 19,
-      z = isCity ? props.rand() * 34 - 17 : props.rand() * 32 - 16,
+    const x = isCity ? props.rand() * 108 - 54 : props.rand() * 38 - 19,
+      z = isCity ? props.rand() * 92 - 46 : props.rand() * 32 - 16,
       h = isCity ? elevationCity(x, z) : elevation(x, z, area);
     if (isCity) {
-      if (h < -0.32 || Math.abs(z + 6.92) < 0.72 || (z > 6.3 && z < 9.6)) continue;
+      if (h < -0.32) continue;
       let skip = false;
       for (let a = 0; a < 4; a++) {
-        const lx = x - WARD_X[a];
+        const [lx, lz] = worldToWard(a, x, z);
         if (
-          (Math.abs(lx) < 8.45 && Math.abs(z) < 6.38) ||
-          (z < -7.36 && z > -14 && lx > -17.5 && lx < 5.6) ||
-          Math.hypot(lx + 2.6, z - 10.65) < 1.0
+          (Math.abs(lx) < 8.7 && Math.abs(lz) < 6.7) ||
+          (lz < -6.3 && lz > -15.8 && Math.abs(lx) < 14.5) ||
+          (Math.abs(lx) < 9.5 && lz > 6.3 && lz < 10.6) ||
+          (a === 0 && Math.hypot(lx + 2.6, lz - 10.65) < 1.2) ||
+          (a === 0 && Math.hypot(lx + 12.55, lz - 1.31) < 1.15) ||
+          (a === 0 && lx < -8.2 && lz > -11.8 && lz < 6.0) ||
+          (a === 1 && lx < -8.0 && Math.abs(lz - 2.0) < 1.05) ||
+          (a === 2 && lx > 8.0 && lx < 14.5 && lz > -5.2 && lz < 6.8) ||
+          (a === 3 && lx > 8.0 && Math.abs(lz - 2.0) < 1.8)
         ) {
           skip = true;
           break;
         }
       }
       if (skip) continue;
-      if (Math.hypot(x - (WARD_X[0] - 12.55), z - 1.31) < 1) continue;
-      if (Math.abs(x - (WARD_X[1] - 11.4)) < 3.8 && Math.abs(z - 2) < 1.05) continue;
-      if (Math.abs(z - 2) < 0.85 && ((x > -28 && x < -20) || (x > -4.2 && x < 4.2))) continue;
-      if (Math.abs(z + 2.37) < 0.85 && x > 19.8 && x < 28.2) continue;
-      if (x - WARD_X[2] > 8.2 && x - WARD_X[2] < 14.5 && z > -4.5 && z < 6.8) continue;
-      if (x - WARD_X[3] > 8.0 && Math.abs(z - 2) < 1.65) continue;
+      // Keep Cross-Sea Bridge landing & NE cape plaza clear
+      const bDx = ISLAND_LANDING[0] - BAY_CAPE[0],
+        bDz = ISLAND_LANDING[1] - BAY_CAPE[1];
+      const bLen2 = bDx * bDx + bDz * bDz || 1;
+      const bt = Math.max(0, Math.min(1, ((x - BAY_CAPE[0]) * bDx + (z - BAY_CAPE[1]) * bDz) / bLen2));
+      if (Math.hypot(x - (BAY_CAPE[0] + bDx * bt), z - (BAY_CAPE[1] + bDz * bt)) < 1.9) continue;
+      if (Math.hypot(x - BAY_CAPE[0], z - BAY_CAPE[1]) < 2.2) continue;
+      // Keep West-Bay parkway & northern curved rail clear
+      if (z < -10 && z > -40 && x > -22 && x < 10 && Math.abs(x + 12 + (z + 20) * 0.45) < 1.3) continue;
+      if (z > 13 && z < 20 && x > -28 && x < -10) continue;
     } else {
       if (
         h < -0.32 ||
@@ -220,7 +242,7 @@ export function shoreline(area = -1) {
       if (area === 3 && x > 8 && Math.abs(z - 2) < 1.56) continue;
       if (area === 1 && x < -8 && Math.abs(z - 2) < 0.8) continue;
     }
-    if ((isCity ? x - WARD_X[0] < -8.3 : area === 0 && x < -8.3) && h > 1.05) {
+    if ((isCity ? worldToWard(0, x, z)[0] < -8.3 : area === 0 && x < -8.3) && h > 1.05) {
       const slope =
         Math.hypot(
           (isCity ? elevationCity(x + 0.1, z) : elevation(x + 0.1, z, area)) - h,
@@ -284,11 +306,11 @@ export function shoreline(area = -1) {
       h > 0.41 &&
       props.rand() < 0.38 &&
       (isCity || Math.hypot(x + 2.6, z - 10.65) > 0.94) &&
-      Math.abs(z + 6.92) > 0.65
+      (isCity || Math.abs(z + 6.92) > 0.65)
     ) {
       const s = 0.28 + props.rand() * Math.min(h, 1.2);
       if (i % 3) {
-        if (isCity) districtTree(props, nearestWard(x), x, z, s, h - 0.71);
+        if (isCity) districtTree(props, nearestWard(x, z), x, z, s, h - 0.71);
         else props.tree(x, z, s, h - 0.71);
       } else props.part(x, h - 0.62, z, s, 0.48 * s, s * 0.76, 0x668e45, 3, 0, i);
     }
@@ -319,21 +341,43 @@ export function shoreline(area = -1) {
   };
   let tick: (t: number, closed?: boolean) => void;
   if (isCity) {
-    coastalStructures(0, props, land, WARD_X[0]);
-    coastalStructures(1, props, land, WARD_X[1]);
-    coastalStructures(2, props, land, WARD_X[2]);
-    tick = coastalStructures(3, props, land, WARD_X[3]);
-    interWardConnectors(props);
+    coastalStructures(0, props, land, WARD_POSES[0]);
+    coastalStructures(1, props, land, WARD_POSES[1]);
+    coastalStructures(2, props, land, WARD_POSES[2]);
+    const tick3 = coastalStructures(3, props, land, WARD_POSES[3]);
+    const tickBridge = interWardConnectors(props, land);
+    tick = (t: number, closed = false) => {
+      tick3(t, closed);
+      tickBridge(t, closed);
+    };
     for (let a = 0; a < 4; a++) {
-      const ox = WARD_X[a];
-      stampObstacle(ox - 2.6, 10.65, 0.72, 0.2);
-      stampObstacle(ox - 0.25, 10.45, 0.36, -0.05);
-      stampObstacle(ox - 5.65, 9.85, 0.24, -0.05);
-      stampObstacle(ox + 4.45, 9.95, 0.24, -0.05);
+      for (const [ox, oz, rad, elev] of [
+        [-2.6, 10.65, 0.72, 0.2],
+        [-0.25, 10.45, 0.36, -0.05],
+        [-5.65, 9.85, 0.24, -0.05],
+        [4.45, 9.95, 0.24, -0.05],
+      ] as const) {
+        const [wx, wz] = wardToWorld(a, ox, oz);
+        stampObstacle(wx, wz, rad, elev);
+      }
     }
-    stampObstacle(WARD_X[3] + 10.49, 2.0, 0.65, 0.25);
-    stampObstacle(WARD_X[3] + 15.91, 2.0, 0.65, 0.25);
-    stampObstacle(WARD_X[3] + 18.8, 2.0, 0.78, 0.25);
+    for (const [ox, oz, rad] of [
+      [10.49, 2.0, 0.65],
+      [15.91, 2.0, 0.65],
+      [18.8, 2.0, 0.78],
+    ] as const) {
+      const [wx, wz] = wardToWorld(3, ox, oz);
+      stampObstacle(wx, wz, rad, 0.25);
+    }
+    // Cross-sea bridge pylon caissons in East Sea Strait
+    for (const pu of [0.3, 0.7]) {
+      stampObstacle(
+        BAY_CAPE[0] + (ISLAND_LANDING[0] - BAY_CAPE[0]) * pu,
+        BAY_CAPE[1] + (ISLAND_LANDING[1] - BAY_CAPE[1]) * pu,
+        1.15,
+        -0.02,
+      );
+    }
   } else {
     tick = coastalStructures(area, props, land);
     // Stamp static harbor seawall perimeter, lighthouse terrace, moored skiff, buoys & area 3 bridge piers.
@@ -364,21 +408,23 @@ export function shoreline(area = -1) {
     [-9.15, 5.4, 1.35, 6],
     [-8.4, 7.25, 1.1, 5],
   ];
-  const reefOffsets = isCity ? WARD_X : [0];
-  for (const ox of reefOffsets) {
+  const wardList = isCity ? [0, 1, 2, 3] : [-1];
+  for (const wIdx of wardList) {
     for (const [cx, cz, radius, count] of reefClusters) {
       for (let r = 0; r < count; r++) {
         const ang = (r / count) * Math.PI * 2 + (props.rand() - 0.5) * 0.55;
         const dist = (0.18 + props.rand() * 0.85) * radius;
         const rxLocal = cx + Math.cos(ang) * dist;
-        const rx = ox + rxLocal;
-        const rz = cz + Math.sin(ang) * dist;
+        const rzLocal = cz + Math.sin(ang) * dist;
         // Avoid encroaching on the main cargo shipping lane around z ≈ 8.2–9.4 inside x ∈ [-6, 6].
-        if (rz > 7.75 && rz < 9.55 && rxLocal > -5.5 && rxLocal < 5.5) continue;
+        if (rzLocal > 7.75 && rzLocal < 9.55 && rxLocal > -5.5 && rxLocal < 5.5) continue;
         // Keep the moored wooden skiff at (-0.25, 10.45) clear of reef boulders.
-        if (Math.hypot(rxLocal + 0.25, rz - 10.45) < 0.85) continue;
-        // In unified city map, keep South Shore -> East Causeway beach cove clear of reefs.
-        if (isCity && rx > WARD_X[2] + 8 && rx < WARD_X[3] - 7 && rz < 7.8) continue;
+        if (Math.hypot(rxLocal + 0.25, rzLocal - 10.45) < 0.85) continue;
+        // Keep South Shore's sandy beach apron clear of reefs.
+        if (isCity && wIdx === 2 && rxLocal > 7.0 && rzLocal < 7.8) continue;
+        const [rx, rz] = wIdx >= 0 ? wardToWorld(wIdx, rxLocal, rzLocal) : [rxLocal, rzLocal];
+        // Keep Central Harbor Bay ferry loop clear
+        if (isCity && ((rx + 3.0) / 11.2) ** 2 + ((rz + 0.5) / 9.4) ** 2 < 0.9) continue;
         const w = 0.28 + props.rand() * 0.62;
         const d = w * (0.62 + props.rand() * 0.58);
         const tall = 0.14 + props.rand() * 0.24;

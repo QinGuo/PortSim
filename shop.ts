@@ -198,7 +198,7 @@ function hookHarborLighting(mat: T.MeshStandardMaterial, key: string) {
         `vShopWorld=(modelMatrix*vec4(transformed,1.)).xyz;\n#include <project_vertex>`,
       );
     shader.fragmentShader =
-      "uniform float lamps,breeze,dusk,gold,rain,cool,cityMap; uniform vec2 bounceCenter; uniform sampler2D harborBounce; varying vec3 vShopWorld;\n" +
+      "uniform float lamps,breeze,dusk,gold,rain,cool,cityMap; uniform vec4 bouncePose; uniform sampler2D harborBounce; varying vec3 vShopWorld;\n" +
       shader.fragmentShader
         .replace(
           "#include <color_fragment>",
@@ -214,7 +214,8 @@ function hookHarborLighting(mat: T.MeshStandardMaterial, key: string) {
           "#include <opaque_fragment>",
           `vec4 shopSpill;
  if(cityMap>0.5){
-   vec2 sbuv=(vShopWorld.xz-bounceCenter)/32.+.5;
+   vec2 bd=vShopWorld.xz-bouncePose.xy;
+   vec2 sbuv=vec2(bd.x*bouncePose.z-bd.y*bouncePose.w,bd.x*bouncePose.w+bd.y*bouncePose.z)/32.+.5;
    float sbIn=1.-smoothstep(.44,.50,max(abs(sbuv.x-.5),abs(sbuv.y-.5)));
    shopSpill=mix(vec4(0.,0.,0.,1.),texture2D(harborBounce,sbuv),sbIn);
  }else{

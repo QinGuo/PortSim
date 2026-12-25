@@ -2,6 +2,7 @@ import * as T from "three";
 import { quality } from "./daylight";
 import { weather } from "./finishes";
 import { shoreline, shorelineCity } from "./coast";
+import { WARD_POSES } from "./relief.ts";
 import { initArchTrimTexture } from "./trim-atlas";
 
 const noise = `
@@ -57,6 +58,12 @@ export function optics(
       shore: { value: coast.mask },
       shoreExtent: { value: new T.Vector2(44, 44) },
       cityMap: weather.cityMap,
+      shipYaw: { value: 0 },
+      wardPoses: {
+        value: WARD_POSES.map(
+          (p) => new T.Vector4(p.x, p.z, Math.cos(p.yaw), Math.sin(p.yaw)),
+        ),
+      },
       area: { value: -1 },
       reflection: { value: reflected.texture },
       mirrorVP: { value: new T.Matrix4() },
@@ -67,10 +74,12 @@ export function optics(
     vertexShader: `varying vec3 pos;uniform mat4 mirrorVP; varying vec2 uvMirror;
  void main(){pos=(modelMatrix*vec4(position,1.)).xyz;uvMirror=(mirrorVP*vec4(pos,1.)).xy*.5+.5;gl_Position=projectionMatrix*viewMatrix*vec4(pos,1.);}`,
     fragmentShader: `varying vec3 pos;varying vec2 uvMirror;
- uniform float time,night,gold,rain,heat,area,cityMap;uniform vec3 tint,sunVector;uniform vec4 shipPose;uniform vec2 shoreExtent;uniform float mist;uniform sampler2D shore,reflection;
+ uniform float time,night,gold,rain,heat,area,cityMap,shipYaw;uniform vec3 tint,sunVector;uniform vec4 shipPose,wardPoses[4];uniform vec2 shoreExtent;uniform float mist;uniform sampler2D shore,reflection;
  ${noise}
  float shipHullSDF(vec2 p, vec2 c){
- vec2 q=p-c;
+ vec2 d0=p-c;
+ float sc=cos(shipYaw), ss=sin(shipYaw);
+ vec2 q=vec2(d0.x*sc-d0.y*ss, d0.x*ss+d0.y*sc);
  // Curved-bow harbor cargo vessel footprint (~4.36 x 1.22).
  float bowTaper=mix(1.,0.22,smoothstep(0.65,2.18,q.x));
  float sternTaper=mix(1.,0.52,smoothstep(-1.45,-2.16,q.x));
@@ -93,6 +102,10 @@ export function optics(
  float c2=abs(sin(b.x*1.18-cos(b.y+t*.38))*cos(b.y*1.08+sin(b.x-t*.29)));
  return pow(clamp(1.-min(c1,c2),0.,1.),4.2);
  }
+ vec2 toLocal(vec2 wp, vec4 wpPose){
+   vec2 d=wp-wpPose.xy;
+   return vec2(d.x*wpPose.z-d.y*wpPose.w, d.x*wpPose.w+d.y*wpPose.z);
+ }
  void main(){
  float px=max(fwidth(pos.x),fwidth(pos.z));
  float micro=1.-smoothstep(.045,.22,px);
@@ -112,9 +125,14 @@ export function optics(
  float n=noise(q*vec2(1.43,8.2)+vec2(time*.5,time*.64));
  float ripple=noise(q*vec2(.73,4.3)-time*.51);
  float swell=noise(q*.54+time*.21);
- float padCenter=cityMap>.5?clamp(floor((pos.x+48.)/24.)*24.-36.,-36.,36.):0.;
- float localX=pos.x-padCenter;
- float coast=length(max(abs(vec2(localX,pos.z))-vec2(8.22,6.21),0.));
+ float coast=length(max(abs(pos.xz)-vec2(8.22,6.21),0.));
+ if(cityMap>.5){
+   coast=99.;
+   for(int i=0;i<4;i++){
+     vec2 lp=toLocal(pos.xz,wardPoses[i]);
+     coast=min(coast,length(max(abs(lp)-vec2(8.22,6.21),0.)));
+   }
+ }
  vec4 rawShore=cityMap>.5?texture2D(shore,vec2(pos.x/shoreExtent.x+.5,pos.z/shoreExtent.y+.5)):texture2D(shore,pos.xz/44.+.5);
  float rawDepth=1.5-rawShore.r*2.;
  // Wave-refracted seabed coordinates for crisp underwater reef contours & caustics.
@@ -124,8 +142,14 @@ export function optics(
  float obstProx=rawShore.b;
  float shelf=1.-smoothstep(.01,1.48,depth);
  float reefN=noise(refrXZ*.58+vec2(2.4,-1.7))*.6+noise(refrXZ*1.45-vec2(4.1,3.2))*.4+refrShore.g*.18;
- vec2 refrLocal=vec2(cityMap>.5?(refrXZ.x-padCenter):refrXZ.x,refrXZ.y);
- float headland=exp(-dot(refrLocal-vec2(-2.6,10.65),refrLocal-vec2(-2.6,10.65))/12.5)+exp(-dot(refrLocal-vec2(10.8,6.8),refrLocal-vec2(10.8,6.8))/16.);
+ float headland=exp(-dot(refrXZ-vec2(-2.6,10.65),refrXZ-vec2(-2.6,10.65))/12.5)+exp(-dot(refrXZ-vec2(10.8,6.8),refrXZ-vec2(10.8,6.8))/16.);
+ if(cityMap>.5){
+   headland=0.;
+   for(int i=0;i<4;i++){
+     vec2 rl=toLocal(refrXZ,wardPoses[i]);
+     headland+=exp(-dot(rl-vec2(-2.6,10.65),rl-vec2(-2.6,10.65))/12.5)+exp(-dot(rl-vec2(10.8,6.8),rl-vec2(10.8,6.8))/16.);
+   }
+ }
  float reefMask=smoothstep(.46,.76,reefN+headland*.26)*smoothstep(.04,.22,depth)*(1.-smoothstep(.45,1.25,depth));
  float foamNoise=noise(pos.xz*2.6+time*vec2(.19,-.14))*.6+noise(pos.xz*5.8-time*.22)*.4;
  float waveFront1=1.-smoothstep(.005,.07,abs(depth-.045-.052*sin(2.1*time+swell*8.5)+.044*(foamNoise-.5)));
@@ -138,8 +162,14 @@ export function optics(
  float hullAO=1.-smoothstep(-0.06,0.58,hullD);
  float foam=(waveFront1+waveFront2)*smoothstep(.22,.82,foamNoise+.12)+reefSurf+rockCollar*.62+hullCollar*.82;
  float wash=exp(-coast*2.9);
- float beach=cityMap>.5?(smoothstep(20.,21.,pos.x)*(1.-smoothstep(25.8,27.2,pos.x))):step(1.5,area)*step(area,2.5)*smoothstep(8.,9.,pos.x);
- float river=cityMap>.5?(smoothstep(-27.2,-25.8,pos.x)*(1.-smoothstep(-21.,-19.8,pos.x))):step(.5,area)*step(area,1.5)*smoothstep(8.,9.,-pos.x);
+ float beach=step(1.5,area)*step(area,2.5)*smoothstep(8.,9.,pos.x);
+ float river=step(.5,area)*step(area,1.5)*smoothstep(8.,9.,-pos.x);
+ if(cityMap>.5){
+   vec2 lp1=toLocal(pos.xz,wardPoses[1]);
+   vec2 lp2=toLocal(pos.xz,wardPoses[2]);
+   beach=smoothstep(7.8,9.2,lp2.x)*(1.-smoothstep(13.5,16.5,lp2.x))*(1.-smoothstep(5.5,8.2,abs(lp2.y-0.5)));
+   river=smoothstep(-7.8,-9.2,lp1.x)*(1.-smoothstep(12.,16.,abs(lp1.x+11.4)))*(1.-smoothstep(12.,18.,abs(lp1.y+2.)));
+ }
  foam+=beach*.66*(1.-smoothstep(.0,.058,abs(depth-.27-.055*sin(time*1.3+pos.z*1.7))))*foamNoise;
  // Shallow-water jewel turquoise absorption with underwater reef ledges & seabed caustics.
  vec3 deep=vec3(.005,.095,.18);
@@ -165,9 +195,12 @@ export function optics(
  waterCol=mix(waterCol,vec3(.055,.39,.34),river*.58);
  vec3 wardTint=vec3(1.);
  if(cityMap>.5){
-   wardTint=mix(vec3(.93,.97,.99),vec3(.87,1.05,.97),smoothstep(-30.,-18.,pos.x));
-   wardTint=mix(wardTint,vec3(.85,1.06,1.09),smoothstep(-6.,6.,pos.x));
-   wardTint=mix(wardTint,vec3(.90,.98,1.08),smoothstep(18.,30.,pos.x));
+   float w0=exp(-dot(pos.xz-wardPoses[0].xy,pos.xz-wardPoses[0].xy)/520.);
+   float w1=exp(-dot(pos.xz-wardPoses[1].xy,pos.xz-wardPoses[1].xy)/520.);
+   float w2=exp(-dot(pos.xz-wardPoses[2].xy,pos.xz-wardPoses[2].xy)/520.);
+   float w3=exp(-dot(pos.xz-wardPoses[3].xy,pos.xz-wardPoses[3].xy)/520.);
+   float wSum=max(w0+w1+w2+w3,1e-4);
+   wardTint=(w0*vec3(.93,.97,.99)+w1*vec3(.87,1.05,.97)+w2*vec3(.85,1.06,1.09)+w3*vec3(.90,.98,1.08))/wSum;
  }
  vec3 base=waterCol*tint*wardTint*(1.-hullAO*0.30);
  vec3 color=mix(base,skyRefl,clamp(fresnel*.48,.03,.30)*(1.-mirror.a));
@@ -210,12 +243,12 @@ export function optics(
  float dEff=max(rawDepth,depth);
  float shallowAlpha=smoothstep(0.0,0.026,dEff)*(0.22+0.78*(1.0-exp(-max(rawDepth,0.0)*4.4)));
  float deepOpaque=smoothstep(0.42,0.68,dEff);
- float outerSea=cityMap>.5?max(smoothstep(62.5,65.5,abs(pos.x)),smoothstep(20.2,21.8,abs(pos.z))):smoothstep(20.2,21.8,max(abs(pos.x),abs(pos.z)));
+ float outerSea=cityMap>.5?max(smoothstep(52.,55.5,abs(pos.x)),smoothstep(44.,47.5,abs(pos.z))):smoothstep(20.2,21.8,max(abs(pos.x),abs(pos.z)));
  float alpha=clamp(max(shallowAlpha+foamTotal*0.82+fresnel*0.34*smoothstep(0.0,0.04,max(rawDepth,0.0)),max(deepOpaque,outerSea)),0.0,1.0);
  gl_FragColor=vec4(color,alpha);
  }`,
   });
-  const sea = new T.Mesh(new T.PlaneGeometry(360, 320), water);
+  const sea = new T.Mesh(new T.PlaneGeometry(200, 200), water);
   sea.rotation.x = -Math.PI / 2;
   sea.position.y = -0.63;
   sea.renderOrder = -10;
@@ -720,7 +753,11 @@ export function optics(
     coast.dispose();
     coast = next;
     water.uniforms.shore.value = next.mask;
-    water.uniforms.shoreExtent.value.set(targetArea === 99 ? 132 : 44, 44);
+    water.uniforms.shoreExtent.value.set(
+      targetArea === 99 ? 112 : 44,
+      targetArea === 99 ? 96 : 44,
+    );
+    sea.scale.setScalar(targetArea === 99 ? 1.8 : 1);
     water.uniforms.area.value = targetArea;
     scene.add(next.land);
     dirty = true;
@@ -743,6 +780,7 @@ export function optics(
     mist,
     focusDepth,
     shipPose,
+    shipYaw: water.uniforms.shipYaw,
     trimFormat,
     maxSafeSamples,
   };

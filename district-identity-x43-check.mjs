@@ -128,9 +128,16 @@ try {
         `shop instances must be 4 on area ${a}, got ${stats.shop?.instances}`,
       );
       assert.equal(stats.big?.unified, true, `expected unified big map on area ${a}`);
+      const expectedPoses = [
+        { x: -26, z: -1 },
+        { x: -1, z: -21 },
+        { x: 0, z: 19 },
+        { x: 29, z: 2 },
+      ];
       assert.ok(
-        Math.abs(stats.cam.focus[0] - [-36, -12, 12, 36][a]) < 0.05,
-        `focus.x mismatch on area ${a}: ${stats.cam.focus[0]}`,
+        Math.abs(stats.cam.focus[0] - expectedPoses[a].x) < 0.1 &&
+          Math.abs(stats.cam.focus[2] - expectedPoses[a].z) < 0.1,
+        `focus mismatch on area ${a}: ${JSON.stringify(stats.cam.focus)}`,
       );
       assert.equal(
         stats.lm?.lighthouseMounted,
@@ -153,19 +160,20 @@ try {
       );
     }
 
-    // Round-trip 3 -> 0 keeps all landmarks mounted & returns camera to Old Harbor (-36)
+    // Round-trip 3 -> 0 keeps all landmarks mounted & returns camera to Old Harbor (-26, -1)
     await button("观景模式");
     await click("area0");
     await settle(page, 260);
     const rt = await page.evaluate(() => ({
       area: document.querySelector("main")?.dataset.area,
       fx: Math.round(window.__PORTSIM_CAMERA__?.focus[0] ?? 999),
+      fz: Math.round(window.__PORTSIM_CAMERA__?.focus[2] ?? 999),
       lh: window.__PORTSIM_LANDMARK_STATS__?.lighthouseMounted,
       pw: window.__PORTSIM_LANDMARK_STATS__?.powerMounted,
       pv: window.__PORTSIM_LANDMARK_STATS__?.pavilionMounted,
       shop: window.__PORTSIM_SHOP_STATS__?.instances,
     }));
-    assert.deepEqual(rt, { area: "0", fx: -36, lh: true, pw: true, pv: true, shop: 4 });
+    assert.deepEqual(rt, { area: "0", fx: -26, fz: -1, lh: true, pw: true, pv: true, shop: 4 });
     console.log("[Round-trip 3->0] PASS", rt);
 
     // 6. Responsive 320x640 and 390x844 overflow check

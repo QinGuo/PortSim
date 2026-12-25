@@ -1,6 +1,5 @@
 import * as T from "three";
 import {
-  skylineBlock,
   waterfrontHomes,
   accents,
   DISTRICT_THEMES,
@@ -10,7 +9,7 @@ import {
   districtPowerPlant,
   districtShopsApron,
   districtHeadlandBeacon,
-  districtViaduct,
+  districtBackdrop,
 } from "./architecture";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -1301,6 +1300,7 @@ export function district(
   return out;
 }
 export function city(area = -1, viaductHalfSpan = 25) {
+  void viaductHalfSpan;
   const m = new Model(),
     p = m.part.bind(m);
   const theme = area >= 0 ? DISTRICT_THEMES[area] : null;
@@ -1367,17 +1367,20 @@ export function city(area = -1, viaductHalfSpan = 25) {
     p(a, 0.075, 6.2, 0.19, 0.08, 0.19, theme ? theme.coping : cream, 2);
   }
   for (let a = -6; a < 6; a += 0.58) {
+    if (area === 1 || area === 2) continue;
     p(8.2, -0.23, a, 0.21, 0.68, 0.21, ink, 2);
     if ((!theme || theme.fenders) && Math.floor((a + 6) * 2) % 4 === 0) {
       p(8.26, -0.22, a, 0.11, 0.30, 0.30, 0x1e232e, 2, 0, 0, Math.PI / 2);
     }
   }
+  if (area >= 0) {
+    districtBackdrop(m, area);
+  } else {
   // Neighbouring district across the channel
   p(-6, -0.51, -10.7, 23, 0.99, 6.2, theme ? theme.seawall : 0xc5aa87, 1);
   p(-6, -0.05, -10.7, 23, 0.17, 6.1, theme ? theme.turf : grass, 1);
   for (let i = 0; i < 11; i++) {
     const x = i * 1.91 - 15;
-    if(area>=0){skylineBlock(m,area,i,x);continue}
     if (i === 8 || i === 5) {
       // Stepped glass observatory with a planted sky deck
       for (let j = 0; j < 3; j++) {
@@ -1429,19 +1432,14 @@ export function city(area = -1, viaductHalfSpan = 25) {
     const tx = -16 + m.rand() * 21;
     const tz = -7.91 - m.rand() * 0.58;
     const th = 0.63 + m.rand() * 0.92;
-    if (area >= 0) districtTree(m, area, tx, tz, th);
-    else m.tree(tx, tz, th);
+    m.tree(tx, tz, th);
   }
   for (let j = 0; j < 22; j++) {
     const tx = -10.3 + m.rand() * 2;
     const tz = -7.8 - m.rand() * 4;
-    if (area >= 0) districtTree(m, area, tx, tz, 1.3);
-    else m.tree(tx, tz, 1.3);
+    m.tree(tx, tz, 1.3);
   }
   // Elevated rail crossing with flared pier capitals, footings, steel rails & catenary portals.
-  if (area >= 0) {
-    districtViaduct(m, area, viaductHalfSpan);
-  } else {
     for (let x = -24; x <= 24; x += 3) {
       p(x, -0.1, -6.92, 0.34, 1.56, 0.44, cream, 1);
       p(x, 0.52, -6.92, 0.56, 0.16, 0.68, cream, 1);

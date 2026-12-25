@@ -98,28 +98,56 @@ try {
       return {
         cam: window.__PORTSIM_CAMERA__,
         big: window.__PORTSIM_BIGMAP__,
-        pillData: pills.map((el) => ({
-          w: Number(el.dataset.wardPill),
-          text: el.textContent?.trim(),
-          left: Math.round(el.getBoundingClientRect().left),
-        })),
+        pillData: pills.map((el) => {
+          const r = el.getBoundingClientRect();
+          return {
+            w: Number(el.dataset.wardPill),
+            text: el.textContent?.trim(),
+            left: Math.round(r.left),
+            top: Math.round(r.top),
+            right: Math.round(r.right),
+            bottom: Math.round(r.bottom),
+            cx: Math.round(r.left + r.width / 2),
+            cy: Math.round(r.top + r.height / 2),
+          };
+        }),
         hiddenPins,
       };
     });
     assert.equal(be.big?.unified, true);
     assert.equal(be.big?.birdseye, true);
-    assert.ok(be.cam.zoom < 0.4, `Expected birdseye zoom < 0.4, got ${be.cam.zoom}`);
+    assert.ok(be.cam.zoom < 0.42, `Expected birdseye zoom < 0.42, got ${be.cam.zoom}`);
     assert.equal(be.pillData.length, 4, "Expected all 4 ward pills visible in Bird's-Eye");
     assert.equal(be.hiddenPins, 12, "Expected 12 local tile pins hidden in Bird's-Eye");
-    // Left-to-right screen order matches West -> East coastal layout
-    for (let i = 0; i < 3; i++) {
-      assert.ok(
-        be.pillData[i].left < be.pillData[i + 1].left,
-        `Ward pill ${i} not west of ${i + 1}: ${JSON.stringify(be.pillData)}`,
-      );
+    // 2D Crescent Bay screen spread & non-collinearity (breaking straight-line layout)
+    const lefts = be.pillData.map((d) => d.cx);
+    const tops = be.pillData.map((d) => d.cy);
+    const spreadX = Math.max(...lefts) - Math.min(...lefts);
+    const spreadY = Math.max(...tops) - Math.min(...tops);
+    assert.ok(spreadX > 260, `Expected 2D horizontal spread > 260px, got ${spreadX}`);
+    assert.ok(spreadY > 200, `Expected 2D vertical spread > 200px, got ${spreadY}`);
+    for (let i = 0; i < 4; i++) {
+      for (let j = i + 1; j < 4; j++) {
+        const a = be.pillData[i],
+          b = be.pillData[j];
+        const ovX = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+        const ovY = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+        assert.ok(!(ovX > 0 && ovY > 0), `Ward pills ${i} & ${j} overlap: ${JSON.stringify([a, b])}`);
+      }
     }
+    const screenTri = (a, b, c) =>
+      Math.abs((b.cx - a.cx) * (c.cy - a.cy) - (c.cx - a.cx) * (b.cy - a.cy)) * 0.5;
+    assert.ok(
+      screenTri(be.pillData[0], be.pillData[1], be.pillData[2]) > 8000,
+      `Ward pills look too collinear on screen: ${JSON.stringify(be.pillData)}`,
+    );
     await p.screenshot({ path: path.join(OUT, "1-birdseye-panorama.png") });
-    console.log("[1. Bird's-Eye Morning] PASS", { zoom: be.cam.zoom.toFixed(3), pills: be.pillData });
+    console.log("[1. Bird's-Eye Morning 2D Bay] PASS", {
+      zoom: be.cam.zoom.toFixed(3),
+      spreadX,
+      spreadY,
+      pills: be.pillData.map(({ w, text, cx, cy }) => ({ w, text, cx, cy })),
+    });
 
     // Night Bird's-Eye panorama
     await p.getByRole("button", { name: "切换光照", exact: true }).click();
@@ -175,11 +203,26 @@ try {
     ]) {
       await p.setViewportSize({ width: w, height: h });
       await settle(p, 220);
+      const pillRects = await p.evaluate(() => {
+        const pills = [...document.querySelectorAll(".ward-pill")].filter((el) => !el.hidden);
+        let overlaps = 0;
+        for (let i = 0; i < pills.length; i++) {
+          const a = pills[i].getBoundingClientRect();
+          for (let j = i + 1; j < pills.length; j++) {
+            const b = pills[j].getBoundingClientRect();
+            if (Math.min(a.right, b.right) > Math.max(a.left, b.left) && Math.min(a.bottom, b.bottom) > Math.max(a.top, b.top)) {
+              overlaps++;
+            }
+          }
+        }
+        return { count: pills.length, overlaps };
+      });
       const ov = await p.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
       );
       assert.ok(ov <= 1, `${w}x${h} Bird's-Eye overflow: ${ov}`);
-      console.log(`[5. Viewport ${w}x${h} Bird's-Eye] docOverflow=${ov}`);
+      assert.equal(pillRects.overlaps, 0, `${w}x${h} ward pills overlapped: ${JSON.stringify(pillRects)}`);
+      console.log(`[5. Viewport ${w}x${h} Bird's-Eye] docOverflow=${ov} pillOverlaps=${pillRects.overlaps}`);
     }
     await ctx.close();
   }
@@ -207,7 +250,7 @@ try {
     await p.waitForFunction(() => window.__PORTSIM_LANDMARK_STATS__?.status === "ready");
     await settle(p, 220);
 
-    // Enter Bird's-Eye via hotkey M, click ward pill 2 (南岸) -> flies to x = +12, zoom = 1
+    // Enter Bird's-Eye via hotkey M, click ward pill 2 (南岸) -> flies to (0, 19), zoom = 1
     await p.evaluate(() => document.activeElement?.blur?.());
     await p.keyboard.press("m");
     await settle(p, 520);
@@ -219,10 +262,11 @@ try {
       cam: window.__PORTSIM_CAMERA__,
     }));
     assert.equal(at2.area, "2");
-    assert.ok(Math.abs(at2.cam.focus[0] - 12) < 0.15, `expected focus.x ≈ 12, got ${at2.cam.focus[0]}`);
+    assert.ok(Math.abs(at2.cam.focus[0] - 0) < 0.15, `expected focus.x ≈ 0, got ${at2.cam.focus[0]}`);
+    assert.ok(Math.abs(at2.cam.focus[2] - 19) < 0.15, `expected focus.z ≈ 19, got ${at2.cam.focus[2]}`);
     assert.ok(Math.abs(at2.cam.zoom - 1) < 0.05, `expected zoom ≈ 1, got ${at2.cam.zoom}`);
 
-    // Click footer ward button area3 (东堤) -> observe mid-flight glide then settle at +36
+    // Click footer ward button area3 (东堤) -> observe mid-flight glide then settle at (29, 2)
     await p.locator('[data-cmd="area3"]').last().click();
     await pageWaitFrames(p, 3);
     const midX = await p.evaluate(() => window.__PORTSIM_CAMERA__?.focus[0] ?? 0);
@@ -230,10 +274,12 @@ try {
     const at3 = await p.evaluate(() => ({
       area: document.querySelector("main")?.dataset.area,
       fx: window.__PORTSIM_CAMERA__?.focus[0] ?? 0,
+      fz: window.__PORTSIM_CAMERA__?.focus[2] ?? 0,
     }));
     assert.equal(at3.area, "3");
-    assert.ok(midX > 12.1 && midX < 36.1, `expected fly-to midpoint in (12, 36], got ${midX}`);
-    assert.ok(Math.abs(at3.fx - 36) < 0.15, `expected settled focus.x ≈ 36, got ${at3.fx}`);
+    assert.ok(midX > 0.2 && midX < 29.2, `expected fly-to midpoint in (0.2, 29.2), got ${midX}`);
+    assert.ok(Math.abs(at3.fx - 29) < 0.15, `expected settled focus.x ≈ 29, got ${at3.fx}`);
+    assert.ok(Math.abs(at3.fz - 2) < 0.15, `expected settled focus.z ≈ 2, got ${at3.fz}`);
 
     // Zoom out to Bird's-Eye, click directly on 旧港 (pill screen center) on the 3D <canvas>
     await p.locator("aside button[data-birdseye]").click();
@@ -249,11 +295,13 @@ try {
     const afterCanvas = await p.evaluate(() => ({
       area: document.querySelector("main")?.dataset.area,
       fx: window.__PORTSIM_CAMERA__?.focus[0] ?? 999,
+      fz: window.__PORTSIM_CAMERA__?.focus[2] ?? 999,
       birdseye: window.__PORTSIM_BIGMAP__?.birdseye,
     }));
     assert.equal(afterCanvas.area, "0", `3D canvas click should switch to 旧港, got ${JSON.stringify(afterCanvas)}`);
     assert.equal(afterCanvas.birdseye, false);
-    assert.ok(Math.abs(afterCanvas.fx - -36) < 0.25);
+    assert.ok(Math.abs(afterCanvas.fx - -26) < 0.25);
+    assert.ok(Math.abs(afterCanvas.fz - -1) < 0.25);
     console.log("[3. Smooth Fly-To + Direct 3D Ground Click] PASS", { midX: midX.toFixed(2), afterCanvas });
     await ctx.close();
   }

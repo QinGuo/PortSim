@@ -54,7 +54,7 @@ export function street(scene: T.Object3D) {
       );
     shader.fragmentShader =
       `uniform float lamps, dusk, cool, cityMap;
- uniform vec2 bounceCenter;
+ uniform vec4 bouncePose;
  uniform sampler2D harborBounce;
  varying vec3 vStW;
  ` +
@@ -62,7 +62,8 @@ export function street(scene: T.Object3D) {
         "#include <opaque_fragment>",
         `vec4 stSp;
  if(cityMap>0.5){
-   vec2 sbu=(vStW.xz-bounceCenter)/32.+.5;
+   vec2 bd=vStW.xz-bouncePose.xy;
+   vec2 sbu=vec2(bd.x*bouncePose.z-bd.y*bouncePose.w,bd.x*bouncePose.w+bd.y*bouncePose.z)/32.+.5;
    float sbM=1.-smoothstep(.44,.50,max(abs(sbu.x-.5),abs(sbu.y-.5)));
    stSp=mix(vec4(0.,0.,0.,1.),texture2D(harborBounce,sbu),sbM);
  }else{
