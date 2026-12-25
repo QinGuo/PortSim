@@ -1,13 +1,17 @@
 import * as T from "three";
 import { Model } from "./models";
 
-import { elevation } from "./relief.ts";
-import { coastalStructures } from "./structures";
+import { elevation, elevationCity, nearestWard, WARD_X } from "./relief.ts";
+import { coastalStructures, interWardConnectors } from "./structures";
+import { districtTree } from "./architecture";
 import { illumination, weather } from "./finishes";
 export function shoreline(area = -1) {
-  const size = 224,
-    extent = 44;
-  const terrain = new T.PlaneGeometry(extent, extent, size, size);
+  const isCity = area === 99;
+  const sizeX = isCity ? 448 : 224,
+    sizeZ = isCity ? 160 : 224,
+    extentX = isCity ? 132 : 44,
+    extentZ = 44;
+  const terrain = new T.PlaneGeometry(extentX, extentZ, sizeX, sizeZ);
   terrain.rotateX(-Math.PI / 2);
   const vertices = terrain.attributes.position;
   const colors = [],
@@ -26,7 +30,7 @@ export function shoreline(area = -1) {
   for (let i = 0; i < vertices.count; i++) {
     const x = vertices.getX(i),
       z = vertices.getZ(i),
-      h = elevation(x, z, area);
+      h = isCity ? elevationCity(x, z) : elevation(x, z, area);
     vertices.setY(i, h - 0.63);
     depth[i] = T.MathUtils.clamp((h + 1.5) / 2, 0, 1);
     const micro = 0.5 + 0.5 * Math.sin(x * 3.1 + z * 2.7) * Math.cos(z * 4.3 - x * 1.9);
@@ -38,24 +42,46 @@ export function shoreline(area = -1) {
       .lerp(green, T.MathUtils.smoothstep(h + props.rand() * 0.07, 0.21, 0.43))
       .lerp(pine, T.MathUtils.smoothstep(h, 0.6, 2.6))
       .multiplyScalar(0.89 + props.rand() * 0.17);
-    if (area === 0 && x < -8.3 && h > 1.05) {
-      const slope =
-        Math.hypot(
-          elevation(x + 0.1, z, area) - h,
-          elevation(x, z + 0.1, area) - h,
-        ) * 10;
-      const rock = T.MathUtils.smoothstep(slope, 0.7, 1.65);
-      c.lerp(stone, rock * 0.88).multiplyScalar(
-        1 + 0.075 * Math.sin(h * 18 + x + z * 0.3),
-      );
+    if (isCity) {
+      if (x - WARD_X[0] < -8.3 && h > 1.05) {
+        const slope =
+          Math.hypot(
+            elevationCity(x + 0.1, z) - h,
+            elevationCity(x, z + 0.1) - h,
+          ) * 10;
+        const rock = T.MathUtils.smoothstep(slope, 0.7, 1.65);
+        c.lerp(stone, rock * 0.88).multiplyScalar(
+          1 + 0.075 * Math.sin(h * 18 + x + z * 0.3),
+        );
+      }
+      if (z > -4.5 && z < 6.8 && x - WARD_X[2] > 8.2 && x - WARD_X[2] < 14.2) {
+        c.lerp(
+          pale,
+          T.MathUtils.smoothstep(h, 0.0, 0.105) *
+            (1 - T.MathUtils.smoothstep(h, 0.31, 0.47)) *
+            0.96,
+        );
+      }
+    } else {
+      if (area === 0 && x < -8.3 && h > 1.05) {
+        const slope =
+          Math.hypot(
+            elevation(x + 0.1, z, area) - h,
+            elevation(x, z + 0.1, area) - h,
+          ) * 10;
+        const rock = T.MathUtils.smoothstep(slope, 0.7, 1.65);
+        c.lerp(stone, rock * 0.88).multiplyScalar(
+          1 + 0.075 * Math.sin(h * 18 + x + z * 0.3),
+        );
+      }
+      if (area === 2 && z > -4.5 && z < 6.8 && x > 8.2)
+        c.lerp(
+          pale,
+          T.MathUtils.smoothstep(h, 0.0, 0.105) *
+            (1 - T.MathUtils.smoothstep(h, 0.31, 0.47)) *
+            0.96,
+        );
     }
-    if (area === 2 && z > -4.5 && z < 6.8 && x > 8.2)
-      c.lerp(
-        pale,
-        T.MathUtils.smoothstep(h, 0.0, 0.105) *
-          (1 - T.MathUtils.smoothstep(h, 0.31, 0.47)) *
-          0.96,
-      );
     colors.push(c.r, c.g, c.b);
   }
   terrain.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
@@ -83,8 +109,9 @@ export function shoreline(area = -1) {
         `vLandW=(modelMatrix*vec4(transformed,1.)).xyz;\n#include <project_vertex>`,
       );
     shader.fragmentShader =
-      `uniform float breeze, dusk, gold, rain, cool, lamps;
+      `uniform float breeze, dusk, gold, rain, cool, lamps, cityMap;
  uniform vec3 sunVector;
+ uniform vec2 bounceCenter;
  uniform sampler2D harborBounce, microDetail;
  varying vec3 vLandW;
  float _subCaustic(vec2 p, float t){
@@ -131,7 +158,14 @@ export function shoreline(area = -1) {
         )
         .replace(
           "#include <opaque_fragment>",
-          `vec4 tSpill=texture2D(harborBounce,vLandW.xz/32.+.5);
+          `vec4 tSpill;
+ if(cityMap>0.5){
+   vec2 buv=(vLandW.xz-bounceCenter)/32.+.5;
+   float bIn=1.-smoothstep(.44,.50,max(abs(buv.x-.5),abs(buv.y-.5)));
+   tSpill=mix(vec4(0.,0.,0.,1.),texture2D(harborBounce,buv),bIn);
+ }else{
+   tSpill=texture2D(harborBounce,vLandW.xz/32.+.5);
+ }
  outgoingLight*=mix(1.,tSpill.a,.45);
  float tCloud=sin(vLandW.x*.39+vLandW.z*.12-breeze*.18)+sin(vLandW.z*.47-breeze*.12)+.39*sin(vLandW.x*.76+vLandW.z*.9+breeze*.15);
  outgoingLight*=1.-.22*smoothstep(.3,1.9,tCloud)*(1.-dusk);
@@ -148,25 +182,49 @@ export function shoreline(area = -1) {
   };
   const land = new T.Mesh(terrain, landMat);
   land.receiveShadow = land.castShadow = true;
-  for (let i = 0; i < 11500; i++) {
-    const x = props.rand() * 38 - 19,
-      z = props.rand() * 32 - 16,
-      h = elevation(x, z, area);
-    if (
-      h < -0.32 ||
-      (Math.abs(x) < 8.41 && Math.abs(z) < 6.34) ||
-      (z < -7.36 && z > -14 && x > -17.5 && x < 5.6)
-    )
-      continue;
-    if (area === 0 && Math.hypot(x + 12.55, z - 1.31) < 1) continue;
-    if (area === 2 && x > 8.2 && z > -4.5 && z < 6.8) continue;
-    if (area === 3 && x > 8 && Math.abs(z - 2) < 1.56) continue;
-    if (area === 1 && x < -8 && Math.abs(z - 2) < 0.8) continue;
-    if (area === 0 && x < -8.3 && h > 1.05) {
+  const scatterCount = isCity ? 32000 : 11500;
+  for (let i = 0; i < scatterCount; i++) {
+    const x = isCity ? props.rand() * 128 - 64 : props.rand() * 38 - 19,
+      z = isCity ? props.rand() * 34 - 17 : props.rand() * 32 - 16,
+      h = isCity ? elevationCity(x, z) : elevation(x, z, area);
+    if (isCity) {
+      if (h < -0.32 || Math.abs(z + 6.92) < 0.72 || (z > 6.3 && z < 9.6)) continue;
+      let skip = false;
+      for (let a = 0; a < 4; a++) {
+        const lx = x - WARD_X[a];
+        if (
+          (Math.abs(lx) < 8.45 && Math.abs(z) < 6.38) ||
+          (z < -7.36 && z > -14 && lx > -17.5 && lx < 5.6) ||
+          Math.hypot(lx + 2.6, z - 10.65) < 1.0
+        ) {
+          skip = true;
+          break;
+        }
+      }
+      if (skip) continue;
+      if (Math.hypot(x - (WARD_X[0] - 12.55), z - 1.31) < 1) continue;
+      if (Math.abs(x - (WARD_X[1] - 11.4)) < 3.8 && Math.abs(z - 2) < 1.05) continue;
+      if (Math.abs(z - 2) < 0.85 && ((x > -28 && x < -20) || (x > -4.2 && x < 4.2))) continue;
+      if (Math.abs(z + 2.37) < 0.85 && x > 19.8 && x < 28.2) continue;
+      if (x - WARD_X[2] > 8.2 && x - WARD_X[2] < 14.5 && z > -4.5 && z < 6.8) continue;
+      if (x - WARD_X[3] > 8.0 && Math.abs(z - 2) < 1.65) continue;
+    } else {
+      if (
+        h < -0.32 ||
+        (Math.abs(x) < 8.41 && Math.abs(z) < 6.34) ||
+        (z < -7.36 && z > -14 && x > -17.5 && x < 5.6)
+      )
+        continue;
+      if (area === 0 && Math.hypot(x + 12.55, z - 1.31) < 1) continue;
+      if (area === 2 && x > 8.2 && z > -4.5 && z < 6.8) continue;
+      if (area === 3 && x > 8 && Math.abs(z - 2) < 1.56) continue;
+      if (area === 1 && x < -8 && Math.abs(z - 2) < 0.8) continue;
+    }
+    if ((isCity ? x - WARD_X[0] < -8.3 : area === 0 && x < -8.3) && h > 1.05) {
       const slope =
         Math.hypot(
-          elevation(x + 0.1, z, area) - h,
-          elevation(x, z + 0.1, area) - h,
+          (isCity ? elevationCity(x + 0.1, z) : elevation(x + 0.1, z, area)) - h,
+          (isCity ? elevationCity(x, z + 0.1) : elevation(x, z + 0.1, area)) - h,
         ) * 10;
       if (slope > 1.05) {
         if (i % 9 === 0)
@@ -225,28 +283,30 @@ export function shoreline(area = -1) {
     } else if (
       h > 0.41 &&
       props.rand() < 0.38 &&
-      Math.hypot(x + 2.6, z - 10.65) > 0.94 &&
+      (isCity || Math.hypot(x + 2.6, z - 10.65) > 0.94) &&
       Math.abs(z + 6.92) > 0.65
     ) {
       const s = 0.28 + props.rand() * Math.min(h, 1.2);
-      if (i % 3) props.tree(x, z, s, h - 0.71);
-      else props.part(x, h - 0.62, z, s, 0.48 * s, s * 0.76, 0x668e45, 3, 0, i);
+      if (i % 3) {
+        if (isCity) districtTree(props, nearestWard(x), x, z, s, h - 0.71);
+        else props.tree(x, z, s, h - 0.71);
+      } else props.part(x, h - 0.62, z, s, 0.48 * s, s * 0.76, 0x668e45, 3, 0, i);
     }
   }
-  const stride = size + 1;
+  const strideX = sizeX + 1;
   const stampObstacle = (ox: number, oz: number, radius: number, elevBias = -1) => {
     const pad = radius + 0.44;
-    const gx0 = Math.max(0, Math.floor(((ox - pad) / extent + 0.5) * size));
-    const gx1 = Math.min(size, Math.ceil(((ox + pad) / extent + 0.5) * size));
-    const gz0 = Math.max(0, Math.floor(((oz - pad) / extent + 0.5) * size));
-    const gz1 = Math.min(size, Math.ceil(((oz + pad) / extent + 0.5) * size));
+    const gx0 = Math.max(0, Math.floor(((ox - pad) / extentX + 0.5) * sizeX));
+    const gx1 = Math.min(sizeX, Math.ceil(((ox + pad) / extentX + 0.5) * sizeX));
+    const gz0 = Math.max(0, Math.floor(((oz - pad) / extentZ + 0.5) * sizeZ));
+    const gz1 = Math.min(sizeZ, Math.ceil(((oz + pad) / extentZ + 0.5) * sizeZ));
     for (let gz = gz0; gz <= gz1; gz++) {
-      const z = (gz / size - 0.5) * extent;
+      const z = (gz / sizeZ - 0.5) * extentZ;
       for (let gx = gx0; gx <= gx1; gx++) {
-        const x = (gx / size - 0.5) * extent;
+        const x = (gx / sizeX - 0.5) * extentX;
         const d = Math.hypot(x - ox, z - oz) - radius;
         if (d < 0.44) {
-          const idx = gz * stride + gx;
+          const idx = gz * strideX + gx;
           const prox = d <= 0 ? 1 : 1 - d / 0.44;
           if (prox > obstacle[idx]) obstacle[idx] = prox;
           if (elevBias > 0 && d <= 0.08) {
@@ -257,16 +317,35 @@ export function shoreline(area = -1) {
       }
     }
   };
-  const tick = coastalStructures(area, props, land);
-  // Stamp static harbor seawall perimeter, lighthouse terrace, moored skiff, buoys & area 3 bridge piers.
-  stampObstacle(-2.6, 10.65, 0.72, 0.2);
-  stampObstacle(-0.25, 10.45, 0.36, -0.05);
-  stampObstacle(-5.65, 9.85, 0.24, -0.05);
-  stampObstacle(4.45, 9.95, 0.24, -0.05);
-  if (area === 3) {
-    stampObstacle(10.49, 2.0, 0.65, 0.25);
-    stampObstacle(15.91, 2.0, 0.65, 0.25);
-    stampObstacle(18.8, 2.0, 0.78, 0.25);
+  let tick: (t: number, closed?: boolean) => void;
+  if (isCity) {
+    coastalStructures(0, props, land, WARD_X[0]);
+    coastalStructures(1, props, land, WARD_X[1]);
+    coastalStructures(2, props, land, WARD_X[2]);
+    tick = coastalStructures(3, props, land, WARD_X[3]);
+    interWardConnectors(props);
+    for (let a = 0; a < 4; a++) {
+      const ox = WARD_X[a];
+      stampObstacle(ox - 2.6, 10.65, 0.72, 0.2);
+      stampObstacle(ox - 0.25, 10.45, 0.36, -0.05);
+      stampObstacle(ox - 5.65, 9.85, 0.24, -0.05);
+      stampObstacle(ox + 4.45, 9.95, 0.24, -0.05);
+    }
+    stampObstacle(WARD_X[3] + 10.49, 2.0, 0.65, 0.25);
+    stampObstacle(WARD_X[3] + 15.91, 2.0, 0.65, 0.25);
+    stampObstacle(WARD_X[3] + 18.8, 2.0, 0.78, 0.25);
+  } else {
+    tick = coastalStructures(area, props, land);
+    // Stamp static harbor seawall perimeter, lighthouse terrace, moored skiff, buoys & area 3 bridge piers.
+    stampObstacle(-2.6, 10.65, 0.72, 0.2);
+    stampObstacle(-0.25, 10.45, 0.36, -0.05);
+    stampObstacle(-5.65, 9.85, 0.24, -0.05);
+    stampObstacle(4.45, 9.95, 0.24, -0.05);
+    if (area === 3) {
+      stampObstacle(10.49, 2.0, 0.65, 0.25);
+      stampObstacle(15.91, 2.0, 0.65, 0.25);
+      stampObstacle(18.8, 2.0, 0.78, 0.25);
+    }
   }
   // Layered coastal basalt & tidal reef clusters around headlands (isolated PRNG seed).
   props.seed = 4099;
@@ -285,49 +364,55 @@ export function shoreline(area = -1) {
     [-9.15, 5.4, 1.35, 6],
     [-8.4, 7.25, 1.1, 5],
   ];
-  for (const [cx, cz, radius, count] of reefClusters) {
-    for (let r = 0; r < count; r++) {
-      const ang = (r / count) * Math.PI * 2 + (props.rand() - 0.5) * 0.55;
-      const dist = (0.18 + props.rand() * 0.85) * radius;
-      const rx = cx + Math.cos(ang) * dist;
-      const rz = cz + Math.sin(ang) * dist;
-      // Avoid encroaching on the main cargo shipping lane around z ≈ 8.2–9.4 inside x ∈ [-6, 6].
-      if (rz > 7.75 && rz < 9.55 && rx > -5.5 && rx < 5.5) continue;
-      // Keep the moored wooden skiff at (-0.25, 10.45) clear of reef boulders.
-      if (Math.hypot(rx + 0.25, rz - 10.45) < 0.85) continue;
-      const w = 0.28 + props.rand() * 0.62;
-      const d = w * (0.62 + props.rand() * 0.58);
-      const tall = 0.14 + props.rand() * 0.24;
-      const yBase = -0.68 + props.rand() * 0.26;
-      const col = reefCols[Math.floor(props.rand() * reefCols.length)];
-      props.part(
-        rx,
-        yBase,
-        rz,
-        w,
-        tall,
-        d,
-        col,
-        8,
-        (props.rand() - 0.5) * 0.18,
-        props.rand() * Math.PI,
-        (props.rand() - 0.5) * 0.18,
-      );
-      const topH = yBase + tall * 0.45 + 0.63;
-      stampObstacle(rx, rz, Math.max(w, d) * 0.38, topH > -0.18 ? topH : -1);
-      if (r % 3 === 0) {
+  const reefOffsets = isCity ? WARD_X : [0];
+  for (const ox of reefOffsets) {
+    for (const [cx, cz, radius, count] of reefClusters) {
+      for (let r = 0; r < count; r++) {
+        const ang = (r / count) * Math.PI * 2 + (props.rand() - 0.5) * 0.55;
+        const dist = (0.18 + props.rand() * 0.85) * radius;
+        const rxLocal = cx + Math.cos(ang) * dist;
+        const rx = ox + rxLocal;
+        const rz = cz + Math.sin(ang) * dist;
+        // Avoid encroaching on the main cargo shipping lane around z ≈ 8.2–9.4 inside x ∈ [-6, 6].
+        if (rz > 7.75 && rz < 9.55 && rxLocal > -5.5 && rxLocal < 5.5) continue;
+        // Keep the moored wooden skiff at (-0.25, 10.45) clear of reef boulders.
+        if (Math.hypot(rxLocal + 0.25, rz - 10.45) < 0.85) continue;
+        // In unified city map, keep South Shore -> East Causeway beach cove clear of reefs.
+        if (isCity && rx > WARD_X[2] + 8 && rx < WARD_X[3] - 7 && rz < 7.8) continue;
+        const w = 0.28 + props.rand() * 0.62;
+        const d = w * (0.62 + props.rand() * 0.58);
+        const tall = 0.14 + props.rand() * 0.24;
+        const yBase = -0.68 + props.rand() * 0.26;
+        const col = reefCols[Math.floor(props.rand() * reefCols.length)];
         props.part(
-          rx + (props.rand() - 0.5) * 0.12,
-          yBase + tall * 0.36,
-          rz + (props.rand() - 0.5) * 0.12,
-          w * 0.58,
-          tall * 0.45,
-          d * 0.58,
-          0x63736a,
+          rx,
+          yBase,
+          rz,
+          w,
+          tall,
+          d,
+          col,
           8,
-          0,
+          (props.rand() - 0.5) * 0.18,
           props.rand() * Math.PI,
+          (props.rand() - 0.5) * 0.18,
         );
+        const topH = yBase + tall * 0.45 + 0.63;
+        stampObstacle(rx, rz, Math.max(w, d) * 0.38, topH > -0.18 ? topH : -1);
+        if (r % 3 === 0) {
+          props.part(
+            rx + (props.rand() - 0.5) * 0.12,
+            yBase + tall * 0.36,
+            rz + (props.rand() - 0.5) * 0.12,
+            w * 0.58,
+            tall * 0.45,
+            d * 0.58,
+            0x63736a,
+            8,
+            0,
+            props.rand() * Math.PI,
+          );
+        }
       }
     }
   }
@@ -339,7 +424,7 @@ export function shoreline(area = -1) {
     maskData[o + 2] = Math.round(obstacle[i] * 255);
     maskData[o + 3] = Math.round(sandbar[i] * 255);
   }
-  const mask = new T.DataTexture(maskData, stride, stride, T.RGBAFormat, T.UnsignedByteType);
+  const mask = new T.DataTexture(maskData, strideX, sizeZ + 1, T.RGBAFormat, T.UnsignedByteType);
   mask.magFilter = mask.minFilter = T.LinearFilter;
   mask.needsUpdate = true;
   land.add(props.finish());
@@ -351,5 +436,9 @@ export function shoreline(area = -1) {
     land.material.dispose();
     mask.dispose();
   }
-  return { land, mask, tick, dispose };
+  return { land, mask, tick, dispose, extentX, extentZ };
+}
+
+export function shorelineCity() {
+  return shoreline(99);
 }

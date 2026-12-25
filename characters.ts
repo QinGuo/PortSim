@@ -61,7 +61,7 @@ let loadState: CharacterStats["status"] =
 let loadingStarted = false;
 const listeners = new Set<() => void>();
 
-let mountScene: T.Scene | null = null;
+let mountScene: T.Object3D | null = null;
 let ahTangCounter: RigInstance | null = null;
 let custCounter: RigInstance | null = null;
 let bunnyBag: T.Object3D | null = null;
@@ -225,7 +225,7 @@ export function isCharacterRigReady(): boolean {
   );
 }
 
-function spawnRigInstance(scene: T.Scene): RigInstance {
+function spawnRigInstance(scene: T.Object3D): RigInstance {
   const root = cloneSkinned(protoRoot!);
   root.traverse((o) => {
     if (o instanceof T.Mesh) {
@@ -288,7 +288,7 @@ function showVariant(
   if (inst.meshes.resident) inst.meshes.resident.visible = who === "resident";
 }
 
-function ensureInstances(scene: T.Scene) {
+function ensureInstances(scene: T.Object3D) {
   if (mountScene !== scene) {
     mountScene = scene;
     ahTangCounter = null;
@@ -319,7 +319,7 @@ function smoothstep(x: number, e0: number, e1: number): number {
 }
 
 export function syncCharacters(
-  scene: T.Scene,
+  scene: T.Object3D,
   t: number,
   life: { stores: number; customers: number; lost: boolean },
   cast: Walk[] = [],

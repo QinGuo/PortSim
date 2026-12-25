@@ -1165,82 +1165,89 @@ export function districtHeadlandBeacon(m: Model, area: number) {
 }
 
 // Per-district elevated rail viaduct along z = -6.92 (rail surface remains y = 0.855).
-export function districtViaduct(m: Model, area: number) {
+export function districtViaduct(m: Model, area: number, spanHalf = 25) {
   const p = m.part.bind(m);
+  const deckLen = spanHalf === 25 ? 50 : spanHalf * 2 + 0.04;
+  const pierStart = spanHalf === 25 ? -24 : -spanHalf + 1.5;
+  const pierEnd = spanHalf === 25 ? 24 : spanHalf - 1.5;
+  const catStart = spanHalf === 25 ? -18 : -9;
+  const catEnd = spanHalf === 25 ? 18 : 9;
+  const lightLimit = spanHalf === 25 ? 17 : spanHalf - 0.8;
   if (area === 0) {
     // 旧港：红砖拱墩 + 铆接深钢桁架梁
-    for (let x = -24; x <= 24; x += 3) {
+    for (let x = pierStart; x <= pierEnd; x += 3) {
       p(x, -0.1, -6.92, 0.44, 1.56, 0.52, brick, 1);
       p(x, 0.52, -6.92, 0.62, 0.16, 0.72, ivory, 1);
       p(x, -0.72, -6.92, 0.68, 0.24, 0.74, 0x5c6b75, 1);
     }
-    p(0, 0.68, -6.92, 50, 0.26, 0.70, slate);
-    p(0, 0.81, -6.92, 50, 0.06, 0.48, 0x2b363f);
-    for (const rz of [-6.78, -7.06]) p(0, 0.855, rz, 50, 0.032, 0.04, 0x859aa0);
-    for (let x = -18; x <= 18; x += 6) {
+    p(0, 0.68, -6.92, deckLen, 0.26, 0.70, slate);
+    p(0, 0.81, -6.92, deckLen, 0.06, 0.48, 0x2b363f);
+    for (const rz of [-6.78, -7.06]) p(0, 0.855, rz, deckLen, 0.032, 0.04, 0x859aa0);
+    for (let x = catStart; x <= catEnd; x += 6) {
       for (const z of [-6.58, -7.26]) p(x, 1.32, z, 0.06, 1.05, 0.06, slate);
       p(x, 1.82, -6.92, 0.06, 0.06, 0.72, slate);
     }
     for (const z of [-6.61, -7.23]) {
-      p(0, 0.85, z, 50, 0.07, 0.07, brick);
-      for (let a = -17; a <= 17; a += 1.5) p(a, 0.90, z, 0.26, 0.05, 0.05, 0xffcc84, 10);
+      p(0, 0.85, z, deckLen, 0.07, 0.07, brick);
+      for (let a = -lightLimit; a <= lightLimit; a += 1.5) p(a, 0.90, z, 0.26, 0.05, 0.05, 0xffcc84, 10);
     }
     return;
   }
   if (area === 1) {
     // 学园湾：象牙白展开墩柱 + 铜绿声屏障护栏
-    for (let x = -24; x <= 24; x += 3) {
+    for (let x = pierStart; x <= pierEnd; x += 3) {
       p(x, -0.1, -6.92, 0.30, 1.56, 0.40, ivory, 2);
       p(x, 0.52, -6.92, 0.58, 0.16, 0.70, ivory, 1);
       p(x, -0.72, -6.92, 0.56, 0.24, 0.62, 0x8fa49e, 1);
     }
-    p(0, 0.68, -6.92, 50, 0.26, 0.68, ivory);
-    p(0, 0.81, -6.92, 50, 0.06, 0.48, slate);
-    for (const rz of [-6.78, -7.06]) p(0, 0.855, rz, 50, 0.032, 0.04, 0x859aa0);
-    for (let x = -18; x <= 18; x += 6) {
+    p(0, 0.68, -6.92, deckLen, 0.26, 0.68, ivory);
+    p(0, 0.81, -6.92, deckLen, 0.06, 0.48, slate);
+    for (const rz of [-6.78, -7.06]) p(0, 0.855, rz, deckLen, 0.032, 0.04, 0x859aa0);
+    for (let x = catStart; x <= catEnd; x += 6) {
       for (const z of [-6.58, -7.26]) p(x, 1.32, z, 0.05, 1.05, 0.05, copper);
       p(x, 1.82, -6.92, 0.045, 0.045, 0.72, copper);
     }
     for (const z of [-6.61, -7.23]) {
-      p(0, 0.90, z, 50, 0.16, 0.06, copper);
-      for (let a = -17; a <= 17; a += 1.4) p(a, 1.0, z, 0.22, 0.04, 0.05, 0xffdf99, 10);
+      p(0, 0.90, z, deckLen, 0.16, 0.06, copper);
+      for (let a = -lightLimit; a <= lightLimit; a += 1.4) p(a, 1.0, z, 0.22, 0.04, 0.05, 0xffdf99, 10);
     }
     return;
   }
   if (area === 2) {
     // 南岸：暖砂岩墩柱 + 珊瑚陶护栏与绿化花箱
-    for (let x = -24; x <= 24; x += 3) {
+    for (let x = pierStart; x <= pierEnd; x += 3) {
       p(x, -0.1, -6.92, 0.36, 1.56, 0.44, 0xe6d2b5, 1);
       p(x, 0.52, -6.92, 0.58, 0.16, 0.72, 0xf5ead4, 1);
       p(x, -0.72, -6.92, 0.62, 0.24, 0.68, 0xc9ab88, 1);
     }
-    p(0, 0.68, -6.92, 50, 0.26, 0.68, 0xf5ead4);
-    p(0, 0.81, -6.92, 50, 0.06, 0.48, 0x8d8175);
-    for (const rz of [-6.78, -7.06]) p(0, 0.855, rz, 50, 0.032, 0.04, 0x859aa0);
+    p(0, 0.68, -6.92, deckLen, 0.26, 0.68, 0xf5ead4);
+    p(0, 0.81, -6.92, deckLen, 0.06, 0.48, 0x8d8175);
+    for (const rz of [-6.78, -7.06]) p(0, 0.855, rz, deckLen, 0.032, 0.04, 0x859aa0);
     for (const z of [-6.61, -7.23]) {
-      p(0, 0.85, z, 50, 0.08, 0.08, 0xe88767);
-      for (let a = -16; a <= 16; a += 2.2) {
+      p(0, 0.85, z, deckLen, 0.08, 0.08, 0xe88767);
+      const greenLimit = spanHalf === 25 ? 16 : spanHalf - 1.0;
+      for (let a = -greenLimit; a <= greenLimit; a += 2.2) {
         p(a, 0.94, z, 0.64, 0.12, 0.12, leaves, 3);
       }
     }
     return;
   }
   // 东堤：深石墨 V 型墩 + 银灰桥面与青色智能导引灯带
-  for (let x = -24; x <= 24; x += 3) {
+  for (let x = pierStart; x <= pierEnd; x += 3) {
     for (const side of [-1, 1]) {
       p(x + side * 0.14, -0.1, -6.92, 0.18, 1.62, 0.36, slate, 1, 0, 0, side * 0.16);
     }
     p(x, -0.72, -6.92, 0.72, 0.24, 0.66, 0x26323f, 1);
   }
-  p(0, 0.68, -6.92, 50, 0.26, 0.70, 0x9eb0b8);
-  p(0, 0.81, -6.92, 50, 0.06, 0.48, 0x26323f);
-  for (const rz of [-6.78, -7.06]) p(0, 0.855, rz, 50, 0.032, 0.04, 0x859aa0);
-  for (let x = -18; x <= 18; x += 6) {
+  p(0, 0.68, -6.92, deckLen, 0.26, 0.70, 0x9eb0b8);
+  p(0, 0.81, -6.92, deckLen, 0.06, 0.48, 0x26323f);
+  for (const rz of [-6.78, -7.06]) p(0, 0.855, rz, deckLen, 0.032, 0.04, 0x859aa0);
+  for (let x = catStart; x <= catEnd; x += 6) {
     for (const z of [-6.58, -7.26]) p(x, 1.32, z, 0.055, 1.05, 0.055, slate);
     p(x, 1.82, -6.92, 0.05, 0.05, 0.72, 0x74ceca, 10);
   }
   for (const z of [-6.61, -7.23]) {
-    p(0, 0.85, z, 50, 0.065, 0.07, slate);
-    p(0, 0.89, z, 50, 0.025, 0.03, 0x74ceca, 10);
+    p(0, 0.85, z, deckLen, 0.065, 0.07, slate);
+    p(0, 0.89, z, deckLen, 0.025, 0.03, 0x74ceca, 10);
   }
 }

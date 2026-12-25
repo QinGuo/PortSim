@@ -40,7 +40,7 @@ const palette = [
 const skin = [0xf9bb86, 0xcf885e, 0xffd7ac, 0x98553a];
 const rubber = 0x222838;
 // Each animated part writes into one of a few shared GPU buffers.
-export function street(scene: T.Scene) {
+export function street(scene: T.Object3D) {
   const basic = new T.MeshStandardMaterial({ roughness: 0.42, metalness: 0.08 });
   basic.customProgramCacheKey = () => "street-pbr-v3";
   basic.onBeforeCompile = (shader) => {
@@ -53,13 +53,21 @@ export function street(scene: T.Scene) {
         `vStW=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;\n#include <project_vertex>`,
       );
     shader.fragmentShader =
-      `uniform float lamps, dusk, cool;
+      `uniform float lamps, dusk, cool, cityMap;
+ uniform vec2 bounceCenter;
  uniform sampler2D harborBounce;
  varying vec3 vStW;
  ` +
       shader.fragmentShader.replace(
         "#include <opaque_fragment>",
-        `vec4 stSp=texture2D(harborBounce,vStW.xz/32.+.5);
+        `vec4 stSp;
+ if(cityMap>0.5){
+   vec2 sbu=(vStW.xz-bounceCenter)/32.+.5;
+   float sbM=1.-smoothstep(.44,.50,max(abs(sbu.x-.5),abs(sbu.y-.5)));
+   stSp=mix(vec4(0.,0.,0.,1.),texture2D(harborBounce,sbu),sbM);
+ }else{
+   stSp=texture2D(harborBounce,vStW.xz/32.+.5);
+ }
  float stG=exp(-.95*max(vStW.y,0.));
  outgoingLight*=mix(1.,stSp.a,stG*0.42);
  outgoingLight+=stSp.rgb*diffuseColor.rgb*stG*(0.14-0.10*dusk);

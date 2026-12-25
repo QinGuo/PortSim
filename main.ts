@@ -805,6 +805,10 @@ let view = canvas.getContext("webgl2", { antialias: true })
   : null;
 canvas.parentElement!.classList.toggle("three", !!view);
 canvas.parentElement!.addEventListener("click", (e) => {
+  const wp = (e.target as HTMLElement).closest<HTMLButtonElement>(
+    "[data-ward-pill]",
+  );
+  if (wp) return selectTile(100 + Number(wp.dataset.wardPill));
   const pin = (e.target as HTMLElement).closest<HTMLButtonElement>(
     "[data-tile]",
   );
@@ -1007,6 +1011,8 @@ if (isGovMode) {
       rotateQuarter: () => view?.rotateQuarter(),
       resetCamera: () => view?.resetCamera(),
       togglePhoto: () => view?.togglePhoto(),
+      toggleBirdseye: () => view?.toggleBirdseye(),
+      focusArea: (a) => view?.focusArea(a),
     },
   );
 } else {

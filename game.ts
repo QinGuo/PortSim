@@ -44,6 +44,11 @@ export function start() {
           foundry?: import("./foundry.ts").FoundryVisualState;
           treaty?: import("./treaties.ts").TreatyVisualState;
           lookCity?: number;
+          fullGrid?: number[];
+          fullPaused?: boolean[];
+          fullGrowth?: [number, number, number, number];
+          fullPortAuto?: [boolean, boolean, boolean, boolean];
+          fullPowerUpg?: [boolean, boolean, boolean, boolean];
         },
     day: 1,
     cash: 320,

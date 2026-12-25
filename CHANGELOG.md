@@ -1,5 +1,30 @@
 # 版本记录（CHANGELOG）
 
+## [未发布 / 1.8.0-x1.44] - 2026-12-25
+
+### 临湾市四城区无缝连续海岸线大地图、全城总览鸟瞰与顺滑飞掠切区（方案 B · 阶段 1）
+- **统一 `132×44` 连续海岸地形与跨区交通廊道（`relief.ts` / `structures.ts` / `coast.ts` / `architecture.ts` / `models.ts`）**：
+  - 保留 `elevation()` 原貌不变；新增 `WARD_X = [-36, -12, 12, 36]`、`nearestWard(x)` 与 `elevationCity(x, z)`，以西→东自然平滑过渡拼接四区高度场并渐变收束北麓山脊（`z < -13.2` 淡出至 `-21.6`），消除北缘直断崖。
+  - `coast.ts` 新增 `area === 99`（`shorelineCity()`）统一 `448×160` 地形网格与 `449×161` 海岸掩码；`structures.ts` 支持 `offsetX` 并新增 `interWardConnectors(m)`（清河木拱桥引道、海岬滨海绿廊、内湾箱梁栈桥 `z = -2.37`、西山铁路隧道与东端延伸）；`districtViaduct` / `city()` 支持 `spanHalf = 12` 拼接无重叠全程 128 单位高架铁路与列车。
+- **四区真实玩家设施同屏挂载与光影适配（`harbor.ts` / `finishes.ts` / `bounce.ts` / `shop.ts` / `street.ts` / `landmarks.ts` / `optics.ts` / `distant-cities.ts` / `distant-poses.ts` / `waterfront.ts` / `characters.ts`）**：
+  - 拆分 `activeStage`（定位至 `WARD_X[area]`）与 `cityStage`（同步挂载 `cityWards[0..3]` 真实玩家已建/升级/停机设施与邻区边缘光晕）；`BreakfastStreetHD` 仅挂载于当前聚焦城区以保持 `NUM_POINT_LIGHTS === 1`（`shop=4`）；`waterfront.ts` / `street.ts` / `characters.ts` 放宽挂点至 `T.Object3D`。
+  - `finishes.ts` / `bounce.ts` / `shop.ts` / `street.ts` / `landmarks.ts` 新增 `bounceCenter` 与 `cityMap` 世界坐标偏移 GI 采样；`optics.ts` 加宽海面至 `360×320` 并按 `localX` 过渡四区水色与浪涌，切区不重建地形，鸟瞰下按 `viewScale = orthoHalf.x / 13.5` 缩放景深/雾效防止外区虚化；隔海三城外移至大地图外侧（北辰城 `(-42, -35)`、星河洲 `(18.5, 33.5)`、晴沙港 `(74, 5.5)`）。
+- **全城总览鸟瞰、`全` 按钮/`M` 键、城区浮标与顺滑飞掠切区（`harbor.ts` / `governor.ts` / `game.ts` / `society.ts` / `shortcuts.ts` / `main.ts` / `map.ts` / `style.css`）**：
+  - 多城区模式下解锁 `minZoom = 0.21`（滚轮、双指捏合、右栏 `全` 按钮 `data-birdseye` 与快捷键 `M`），动态计算 `camBack` 与 `sun.shadow.camera` 视锥消除近裁切；新增 `cityCamInit` 守卫防止异步加载地标/早餐铺重建 `skylineArea` 时将鸟瞰 `zoom` 重置回 `1`。
+  - 鸟瞰模式（`zoom < 0.62`）隐藏 12 枚局部图钉与气泡，呈现 4 枚带在建数量角标的 `.ward-pill` 城区浮标（`z-index: 2` 确保不拦截 `.lighting` 面板点击）；点击浮标、直接点击画布 3D 地面（`pick()` 返回 `100..103`）或左栏/快捷键 `1–4` 均可沿海岸顺滑 `flyTo`（`prefers-reduced-motion` 即时到位）；支持 `focus.x ∈ [-48, +48]`、`focus.z ∈ [-11, +11]` 自由拖拽浏览。
+  - `map.ts` 2D 兜底图补充西/东延续标识；`area === -1`（首页与六周序章）严格保持 `minZoom = 1`、隐藏 `全` 按钮与 `cityStage`。
+- **测试与校验（`tests.mjs` / `bigmap-x44-check.mjs` / `district-identity-x43-check.mjs` / `tools/verify-gpu.mjs`）**：
+  - 新增 `x1.44` 连续高度场、24 单位高架桥跨与 `M` 键单测；新增 `bigmap-x44-check.mjs`（加入 `verify-gpu.mjs` `full` 档）并更新 `district-identity-x43-check.mjs` 对齐统一四区坐标。
+
+### 验收与性能
+- `npm test` **`111/111 PASS`**（`437.97 ms`）。
+- `npm run build` **PASS**（`dist/index.html` **`3,686,516 B`** / `gzip -9c` **`1,711,983 B`**，Vite gzip **`1,715.36 kB`**，SHA-256 `b01a66c1eada16d9acfeb83f4845760dc5c073afdf4d725eee1d036bb1fffc64`；`PortSim-1.8.0.zip` **`1,716,331 B`**，SHA-256 `3d341748413651a851979278d234deb8b2f4c0746c129985ef0b0e351312cea5`，`unzip -l` 仅含 `index.html`）。
+- `bigmap-x44-check.mjs` **PASS**（清晨/夜晚鸟瞰 `zoom = 0.212`、四区实时建筑 `旧港1座 / 学园湾1座 / 南岸1座 / 东堤2座`、顺滑飞掠与 3D 地面直点、序章隔离、`390×844` / `320×640` 零溢出）；`district-identity-x43-check.mjs` **PASS**（中央港区裁剪差异 `> 12` 为 **`79.84%–86.04%`**、`> 8` 为 **`85.24%–88.20%`**，`shop=4`，降级与 2D 兜底全过）。
+- Radeon 780M `npm run verify:fast` **`5/5 PASS`（`83.9 s`）**；`districts.mjs`、`shop-check.mjs`、`placement-check.mjs`、`bubbles-check.mjs`、`finale-check.mjs`、`shutdown-check.mjs`、`foundry-treaty-check.mjs`、`epilogue-check.mjs` 全部 **PASS**（根目录无残留 PNG）。
+- 9 机位同后端无头 SxS（vs `.sxs/before`）：`ui-portrait` / `breakfast-street` / `crosswalk` / `harbor-dock` / `bay` **5 机位精确 `0.0%`**；4 组全景机位仅因 `360×320` 加宽海面网格浮点插值出现 **`changed_pct: 0.02%`、`mean_delta: 0.03`、`luma_diff: 0.0`、`size_mismatch: 0.0`**（零视觉回归）。
+
+---
+
 ## [未发布 / 1.8.0-x1.43] - 2026-12-25
 
 ### 临湾市四城区 3D 建筑、地形、植被、基建、色调与 2D 地图差异化

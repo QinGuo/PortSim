@@ -5082,3 +5082,87 @@ main[data-area="2"] footer .wards button[data-cmd^="area"].dark {
 main[data-area="3"] footer .wards button[data-cmd^="area"].dark {
   box-shadow: inset 0 -3px 0 #2b78a6;
 }
+/* 1.8.0-x1.44: Unified 4-ward big map nameplates, bird's-eye mode & railway bar */
+main[data-area] footer > .wards:first-of-type {
+  position: relative;
+}
+main[data-area] footer > .wards:first-of-type::before {
+  content: "";
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  top: 50%;
+  height: 2px;
+  transform: translateY(-50%);
+  background: linear-gradient(
+    90deg,
+    #c85a3c66 0%,
+    #2d8a8266 33%,
+    #d97a4a66 66%,
+    #2b78a666 100%
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+main[data-area] footer > .wards:first-of-type button {
+  position: relative;
+  z-index: 1;
+}
+.ward-pill-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  overflow: hidden;
+}
+.ward-pill {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  border: 1.5px solid #2d5563cc;
+  border-radius: 999px;
+  padding: 5px 11px;
+  background: rgba(255, 250, 240, 0.92);
+  color: #173844;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.1;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(14, 34, 44, 0.22);
+  backdrop-filter: blur(6px);
+  cursor: pointer;
+  transition: transform 0.14s ease, background 0.14s ease, box-shadow 0.14s ease;
+}
+.ward-pill:hover {
+  transform: translate(-50%, -58%);
+  background: #fffdf8;
+  box-shadow: 0 6px 16px rgba(14, 34, 44, 0.28);
+}
+.ward-pill[data-ward-pill="0"] { border-bottom: 3px solid #c85a3c; }
+.ward-pill[data-ward-pill="1"] { border-bottom: 3px solid #2d8a82; }
+.ward-pill[data-ward-pill="2"] { border-bottom: 3px solid #d97a4a; }
+.ward-pill[data-ward-pill="3"] { border-bottom: 3px solid #2b78a6; }
+.ward-pill.is-active {
+  background: #173844;
+  color: #fff8ea;
+  border-color: #fff8ea99;
+}
+.ward-pill small {
+  font-size: 10px;
+  font-weight: 700;
+  opacity: 0.78;
+  margin-left: 4px;
+}
+.pin.birdseye-hide,
+.bubble-layer.birdseye-hide {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+.photo .ward-pill-layer {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+aside button[data-birdseye].active {
+  background: #173844;
+  color: #fff8ea;
+}

@@ -193,6 +193,8 @@ export interface CameraControl {
   rotateQuarter(): void;
   resetCamera(): void;
   togglePhoto(): void;
+  toggleBirdseye?(): void;
+  focusArea?(area: number): void;
 }
 export function governor(
   mode: number,
@@ -2129,6 +2131,9 @@ export function governor(
     } else if (cmd === "photo") {
       e.preventDefault();
       cameraControl?.togglePhoto();
+    } else if (cmd === "birdseye") {
+      e.preventDefault();
+      cameraControl?.toggleBirdseye?.();
     } else if (cmd === "worldGuide") {
       e.preventDefault();
       act("worldGuide");
@@ -2156,6 +2161,13 @@ export function governor(
   render();
   if (page === "intro") autoPlayWelcome();
   return (i: number) => {
+    if (i >= 100 && i <= 103) {
+      if (page === "walk" || page === "relocate") return;
+      const target = i - 100;
+      act(page === "visit" ? "visitArea" + target : "area" + target);
+      cameraControl?.focusArea?.(target);
+      return;
+    }
     if (i < 0 || page === "walk" || page === "relocate" || c.day > duration(c))
       return;
     selected = i;

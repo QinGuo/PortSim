@@ -925,6 +925,23 @@ export function surface(
     foundry: computeFoundryVisual(c, area),
     treaty: computeTreatyVisual(c, treatyLens),
     lookCity: c.mode === 0 && lookCity >= 0 ? lookCity : -1,
+    fullGrid: [...c.grid],
+    fullPaused: [...c.off],
+    fullGrowth: [0, 1, 2, 3].map((w) => {
+      const wg = c.grid.slice(w * 12, w * 12 + 12);
+      const wDev = wg.filter(
+        (k, idx) =>
+          !c.off[w * 12 + idx] &&
+          [1, 4, 5, 6, 8, 9, 10, 11, 12, 13].includes(k),
+      ).length;
+      return Math.min(3, Math.floor(prosperity / 2), wDev + 1);
+    }) as [number, number, number, number],
+    fullPortAuto: [0, 1, 2, 3].map(
+      (w) => c.grid[w * 12 + port] === 2 && !c.off[w * 12 + port],
+    ) as [boolean, boolean, boolean, boolean],
+    fullPowerUpg: [0, 1, 2, 3].map(
+      (w) => c.grid[w * 12 + power] === 3 && !c.off[w * 12 + power],
+    ) as [boolean, boolean, boolean, boolean],
   };
   return view;
 }

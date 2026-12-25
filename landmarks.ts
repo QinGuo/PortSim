@@ -88,7 +88,8 @@ function hookLandmarkLighting(mat: T.MeshStandardMaterial, key: string) {
         `vLmWorld=(modelMatrix*vec4(transformed,1.)).xyz;\n#include <project_vertex>`,
       );
     shader.fragmentShader =
-      `uniform float lamps,breeze,dusk,gold,rain,cool;
+      `uniform float lamps,breeze,dusk,gold,rain,cool,cityMap;
+ uniform vec2 bounceCenter;
  uniform sampler2D harborBounce, microDetail, archTrim;
  varying vec3 vLmWorld;
  vec4 lmTrim(float band, float u, float v){
@@ -159,7 +160,14 @@ function hookLandmarkLighting(mat: T.MeshStandardMaterial, key: string) {
         )
         .replace(
           "#include <opaque_fragment>",
-          `vec4 lmSpill=texture2D(harborBounce,vLmWorld.xz/32.+.5);
+          `vec4 lmSpill;
+ if(cityMap>0.5){
+   vec2 lbu=(vLmWorld.xz-bounceCenter)/32.+.5;
+   float lbM=1.-smoothstep(.44,.50,max(abs(lbu.x-.5),abs(lbu.y-.5)));
+   lmSpill=mix(vec4(0.,0.,0.,1.),texture2D(harborBounce,lbu),lbM);
+ }else{
+   lmSpill=texture2D(harborBounce,vLmWorld.xz/32.+.5);
+ }
  float lmGnd=exp(-.75*max(vLmWorld.y,0.));
  outgoingLight*=mix(1.,lmSpill.a,lmGnd*.62);
  outgoingLight+=lmSpill.rgb*diffuseColor.rgb*lmGnd*(.16-.11*dusk);

@@ -103,6 +103,8 @@ export const weather = {
   shopCount: { value: 4 },
   cool: { value: 0 },
   harborBounce: { value: bounce },
+  bounceCenter: { value: new T.Vector2(0, 0) },
+  cityMap: { value: 0 },
   microDetail: { value: microDetailTex },
   archTrim: { value: createPlaceholderTrim() as T.Texture },
 };
@@ -214,8 +216,9 @@ export function finish(kind: "stone" | "glass" | "metal" | "leaf") {
  #include <project_vertex>`,
       );
     shader.fragmentShader =
-      `uniform float shopCount,lamps,breeze,dusk,gold,rain,heat,cool;
+      `uniform float shopCount,lamps,breeze,dusk,gold,rain,heat,cool,cityMap;
  uniform vec3 sunVector;
+ uniform vec2 bounceCenter;
  uniform sampler2D harborBounce, microDetail, archTrim;
  varying vec3 world;
  varying float vShade;
@@ -432,7 +435,14 @@ export function finish(kind: "stone" | "glass" | "metal" | "leaf") {
      : ""
  }
  vec3 nWorld=inverseTransformDirection(normal,viewMatrix);
- vec4 spill=texture2D(harborBounce,world.xz/32.+.5);
+ vec4 spill;
+ if(cityMap>0.5){
+   vec2 buv=(world.xz-bounceCenter)/32.+.5;
+   float bIn=1.-smoothstep(.44,.50,max(abs(buv.x-.5),abs(buv.y-.5)));
+   spill=mix(vec4(0.,0.,0.,1.),texture2D(harborBounce,buv),bIn);
+ }else{
+   spill=texture2D(harborBounce,world.xz/32.+.5);
+ }
  float ground=exp(-.85*max(world.y,0.));
  outgoingLight*=mix(1.,spill.a,ground);
  outgoingLight+=spill.rgb*diffuseColor.rgb*ground*(.19-.15*dusk);

@@ -3751,6 +3751,76 @@ test("x1.43 四城区主题、水体分类与建筑几何签名两两区分", ()
   assert.equal(new Set(beaconSigs).size, 3);
 });
 
+import { WARD_X, nearestWard, elevationCity } from "./relief.ts";
+
+test("x1.44 临湾市无缝大地图连续高度场、24 单位高架桥跨与 Bird's-Eye 快捷键", () => {
+  assert.deepEqual([...WARD_X], [-36, -12, 12, 36]);
+  assert.equal(nearestWard(-40), 0);
+  assert.equal(nearestWard(-12), 1);
+  assert.equal(nearestWard(12), 2);
+  assert.equal(nearestWard(42), 3);
+
+  // Continuous harbor pads, rail corridor & shipping lane across the whole 4-ward bay
+  for (let x = -54; x <= 54; x += 0.5) {
+    for (const z of [7.28, 7.65, 8.22]) {
+      assert.ok(elevationCity(x, z) < 0, `shipping lane blocked at (${x}, ${z})`);
+    }
+    assert.ok(elevationCity(x, -6.92) <= 0.71, `viaduct blocked at x=${x}`);
+  }
+  for (let a = 0; a < 4; a++) {
+    for (let lx = -8; lx <= 8; lx += 0.5) {
+      for (let z = -6; z <= 6; z += 0.5) {
+        assert.ok(elevationCity(WARD_X[a] + lx, z) <= 0.38, `pad ${a} overflow at (${lx},${z})`);
+      }
+    }
+  }
+  // Signature natural features preserved in unified world coordinates
+  assert.ok(elevationCity(WARD_X[0] - 12.55, 1.31) > 4);
+  for (let z = -7; z <= 6; z += 0.25) {
+    assert.ok(elevationCity(WARD_X[1] + riverX(z), z) < 0);
+  }
+  assert.ok(elevationCity(WARD_X[2] + 10, 0) > 0 && elevationCity(WARD_X[2] + 14, 0) < 0);
+  assert.ok(elevationCity(WARD_X[3] + 12, 2) < 0 && elevationCity(WARD_X[3] + 18, 2) > 0);
+
+  // Modular 24-unit viaduct spans remain distinct & preserve default 50-unit span
+  const captureV = (fn) => {
+    const calls = [];
+    const mock = { rand: () => 0.5, part: (...args) => calls.push(args) };
+    fn(mock);
+    return JSON.stringify(calls);
+  };
+  const v24 = [0, 1, 2, 3].map((a) => captureV((m) => districtViaduct(m, a, 12)));
+  assert.equal(new Set(v24).size, 4);
+  assert.notEqual(v24[0], captureV((m) => districtViaduct(m, 0)));
+
+  // M hotkey only triggers birdseye in governor mode outside modals
+  const baseKey = {
+    isHome: false,
+    modalOpen: false,
+    isReplaying: false,
+    isTracking: false,
+    isInputFocused: false,
+    isInteractiveFocused: false,
+    isGovernor: true,
+  };
+  assert.equal(resolveHarborKeyCommand({ ...baseKey, key: "m" }), "birdseye");
+  assert.equal(resolveHarborKeyCommand({ ...baseKey, key: "M" }), "birdseye");
+  assert.equal(resolveHarborKeyCommand({ ...baseKey, key: "m", isGovernor: false }), null);
+  assert.equal(resolveHarborKeyCommand({ ...baseKey, key: "m", modalOpen: true }), null);
+
+  // surface() exposes read-only fullGrid / fullPaused / fullGrowth for all 4 wards
+  const c = newCity(0, 42);
+  c.grid[18] = 4;
+  c.off[18] = true;
+  const surf = surface(c, 0);
+  assert.equal(surf.city.fullGrid.length, 48);
+  assert.equal(surf.city.fullPaused.length, 48);
+  assert.equal(surf.city.fullGrowth.length, 4);
+  assert.equal(surf.city.fullGrid[18], 4);
+  assert.equal(surf.city.fullPaused[18], true);
+});
+
+
 
 
 

@@ -1,7 +1,7 @@
 import * as T from "three";
 import { quality } from "./daylight";
 import { weather } from "./finishes";
-import { shoreline } from "./coast";
+import { shoreline, shorelineCity } from "./coast";
 import { initArchTrimTexture } from "./trim-atlas";
 
 const noise = `
@@ -55,6 +55,8 @@ export function optics(
       night,
       gold,
       shore: { value: coast.mask },
+      shoreExtent: { value: new T.Vector2(44, 44) },
+      cityMap: weather.cityMap,
       area: { value: -1 },
       reflection: { value: reflected.texture },
       mirrorVP: { value: new T.Matrix4() },
@@ -65,7 +67,7 @@ export function optics(
     vertexShader: `varying vec3 pos;uniform mat4 mirrorVP; varying vec2 uvMirror;
  void main(){pos=(modelMatrix*vec4(position,1.)).xyz;uvMirror=(mirrorVP*vec4(pos,1.)).xy*.5+.5;gl_Position=projectionMatrix*viewMatrix*vec4(pos,1.);}`,
     fragmentShader: `varying vec3 pos;varying vec2 uvMirror;
- uniform float time,night,gold,rain,heat,area;uniform vec3 tint,sunVector;uniform vec4 shipPose;uniform float mist;uniform sampler2D shore,reflection;
+ uniform float time,night,gold,rain,heat,area,cityMap;uniform vec3 tint,sunVector;uniform vec4 shipPose;uniform vec2 shoreExtent;uniform float mist;uniform sampler2D shore,reflection;
  ${noise}
  float shipHullSDF(vec2 p, vec2 c){
  vec2 q=p-c;
@@ -110,17 +112,20 @@ export function optics(
  float n=noise(q*vec2(1.43,8.2)+vec2(time*.5,time*.64));
  float ripple=noise(q*vec2(.73,4.3)-time*.51);
  float swell=noise(q*.54+time*.21);
- float coast=length(max(abs(pos.xz)-vec2(8.22,6.21),0.));
- vec4 rawShore=texture2D(shore,pos.xz/44.+.5);
+ float padCenter=cityMap>.5?clamp(floor((pos.x+48.)/24.)*24.-36.,-36.,36.):0.;
+ float localX=pos.x-padCenter;
+ float coast=length(max(abs(vec2(localX,pos.z))-vec2(8.22,6.21),0.));
+ vec4 rawShore=cityMap>.5?texture2D(shore,vec2(pos.x/shoreExtent.x+.5,pos.z/shoreExtent.y+.5)):texture2D(shore,pos.xz/44.+.5);
  float rawDepth=1.5-rawShore.r*2.;
  // Wave-refracted seabed coordinates for crisp underwater reef contours & caustics.
  vec2 refrXZ=pos.xz+N.xz*clamp(rawDepth*0.32,0.0,0.15);
- vec4 refrShore=texture2D(shore,refrXZ/44.+.5);
+ vec4 refrShore=cityMap>.5?texture2D(shore,vec2(refrXZ.x/shoreExtent.x+.5,refrXZ.y/shoreExtent.y+.5)):texture2D(shore,refrXZ/44.+.5);
  float depth=1.5-refrShore.r*2.;
  float obstProx=rawShore.b;
  float shelf=1.-smoothstep(.01,1.48,depth);
  float reefN=noise(refrXZ*.58+vec2(2.4,-1.7))*.6+noise(refrXZ*1.45-vec2(4.1,3.2))*.4+refrShore.g*.18;
- float headland=exp(-dot(refrXZ-vec2(-2.6,10.65),refrXZ-vec2(-2.6,10.65))/12.5)+exp(-dot(refrXZ-vec2(10.8,6.8),refrXZ-vec2(10.8,6.8))/16.);
+ vec2 refrLocal=vec2(cityMap>.5?(refrXZ.x-padCenter):refrXZ.x,refrXZ.y);
+ float headland=exp(-dot(refrLocal-vec2(-2.6,10.65),refrLocal-vec2(-2.6,10.65))/12.5)+exp(-dot(refrLocal-vec2(10.8,6.8),refrLocal-vec2(10.8,6.8))/16.);
  float reefMask=smoothstep(.46,.76,reefN+headland*.26)*smoothstep(.04,.22,depth)*(1.-smoothstep(.45,1.25,depth));
  float foamNoise=noise(pos.xz*2.6+time*vec2(.19,-.14))*.6+noise(pos.xz*5.8-time*.22)*.4;
  float waveFront1=1.-smoothstep(.005,.07,abs(depth-.045-.052*sin(2.1*time+swell*8.5)+.044*(foamNoise-.5)));
@@ -133,8 +138,8 @@ export function optics(
  float hullAO=1.-smoothstep(-0.06,0.58,hullD);
  float foam=(waveFront1+waveFront2)*smoothstep(.22,.82,foamNoise+.12)+reefSurf+rockCollar*.62+hullCollar*.82;
  float wash=exp(-coast*2.9);
- float beach=step(1.5,area)*step(area,2.5)*smoothstep(8.,9.,pos.x);
- float river=step(.5,area)*step(area,1.5)*smoothstep(8.,9.,-pos.x);
+ float beach=cityMap>.5?(smoothstep(20.,21.,pos.x)*(1.-smoothstep(25.8,27.2,pos.x))):step(1.5,area)*step(area,2.5)*smoothstep(8.,9.,pos.x);
+ float river=cityMap>.5?(smoothstep(-27.2,-25.8,pos.x)*(1.-smoothstep(-21.,-19.8,pos.x))):step(.5,area)*step(area,1.5)*smoothstep(8.,9.,-pos.x);
  foam+=beach*.66*(1.-smoothstep(.0,.058,abs(depth-.27-.055*sin(time*1.3+pos.z*1.7))))*foamNoise;
  // Shallow-water jewel turquoise absorption with underwater reef ledges & seabed caustics.
  vec3 deep=vec3(.005,.095,.18);
@@ -158,7 +163,13 @@ export function optics(
  float reflWeight=clamp(mix(.44,.80,fresnel)+.18*ripple+.12*night,0.,.92);
  waterCol=mix(waterCol,vec3(.19,.76,.62),beach*shelf*.54);
  waterCol=mix(waterCol,vec3(.055,.39,.34),river*.58);
- vec3 base=waterCol*tint*(1.-hullAO*0.30);
+ vec3 wardTint=vec3(1.);
+ if(cityMap>.5){
+   wardTint=mix(vec3(.93,.97,.99),vec3(.87,1.05,.97),smoothstep(-30.,-18.,pos.x));
+   wardTint=mix(wardTint,vec3(.85,1.06,1.09),smoothstep(-6.,6.,pos.x));
+   wardTint=mix(wardTint,vec3(.90,.98,1.08),smoothstep(18.,30.,pos.x));
+ }
+ vec3 base=waterCol*tint*wardTint*(1.-hullAO*0.30);
  vec3 color=mix(base,skyRefl,clamp(fresnel*.48,.03,.30)*(1.-mirror.a));
  color=mix(color,mirror.rgb,mirror.a*reflWeight*(1.-hullAO*0.35));
  // Cellular breaking surf lace + subtle capillary diamond micro-normal facets.
@@ -199,12 +210,12 @@ export function optics(
  float dEff=max(rawDepth,depth);
  float shallowAlpha=smoothstep(0.0,0.026,dEff)*(0.22+0.78*(1.0-exp(-max(rawDepth,0.0)*4.4)));
  float deepOpaque=smoothstep(0.42,0.68,dEff);
- float outerSea=smoothstep(20.2,21.8,max(abs(pos.x),abs(pos.z)));
+ float outerSea=cityMap>.5?max(smoothstep(62.5,65.5,abs(pos.x)),smoothstep(20.2,21.8,abs(pos.z))):smoothstep(20.2,21.8,max(abs(pos.x),abs(pos.z)));
  float alpha=clamp(max(shallowAlpha+foamTotal*0.82+fresnel*0.34*smoothstep(0.0,0.04,max(rawDepth,0.0)),max(deepOpaque,outerSea)),0.0,1.0);
  gl_FragColor=vec4(color,alpha);
  }`,
   });
-  const sea = new T.Mesh(new T.PlaneGeometry(200, 200), water);
+  const sea = new T.Mesh(new T.PlaneGeometry(360, 320), water);
   sea.rotation.x = -Math.PI / 2;
   sea.position.y = -0.63;
   sea.renderOrder = -10;
@@ -464,7 +475,8 @@ export function optics(
  vec3 col=texture2D(source,uv).rgb;
  float rawDepth=texture2D(depthMap,uv).x;
  float z=depthNear+rawDepth*depthSpan;
- float blur=smoothstep(6.1,14.,abs(z-focusDepth));
+ float viewScale=orthoHalf.x>14.5?orthoHalf.x/13.5:1.0;
+ float blur=smoothstep(6.1*viewScale,14.*viewScale,abs(z-focusDepth));
  // Bokeh-weighted DOF + dual-scale contact occlusion using compact Vogel disk (4/6/8 taps).
  vec3 soft=vec3(0.);
  float softW=0.,contactNear=0.,contactFar=0.;
@@ -522,9 +534,9 @@ export function optics(
  vec3 worldPos=wp.xyz/wp.w;
  float heightMask=exp(-max(0.,worldPos.y+.28)*1.18);
  float veil=noise(worldPos.xz*.15+time*vec2(.032,-.016))+.45*noise(worldPos.xz*.38-time*.022);
- float dist=smoothstep(focusDepth+1.4,focusDepth+18.4,z);
+ float dist=smoothstep(focusDepth+1.4*viewScale,focusDepth+18.4*viewScale,z);
  float farFog=dist*(.115+gold*.075+mist*.14+rain*.14+heat*.08);
- float lowFog=heightMask*smoothstep(focusDepth+2.2,focusDepth+15.5,z)*smoothstep(.45,1.28,veil)*(.19*mist+.09*gold+.07*night+.12*rain);
+ float lowFog=heightMask*smoothstep(focusDepth+2.2*viewScale,focusDepth+15.5*viewScale,z)*smoothstep(.45,1.28,veil)*(.19*mist+.09*gold+.07*night+.12*rain);
  vec3 fogCol=mix(mix(vec3(.84,.88,.92),vec3(.96,.7,.46),gold*.82),vec3(.07,.12,.24),night);
  fogCol=mix(fogCol,vec3(1.,.90,.74),heat*.42);
  fogCol=mix(fogCol,mix(vec3(.52,.60,.72),vec3(.09,.14,.25),night),rain*.58);
@@ -701,13 +713,15 @@ export function optics(
     renderer.render(post, screen);
   }
   function terrain(area: number) {
-    if (water.uniforms.area.value === area) return;
-    const next = shoreline(area);
+    const targetArea = area >= 0 ? 99 : -1;
+    if (water.uniforms.area.value === targetArea) return;
+    const next = targetArea === 99 ? shorelineCity() : shoreline(targetArea);
     scene.remove(coast.land);
     coast.dispose();
     coast = next;
     water.uniforms.shore.value = next.mask;
-    water.uniforms.area.value = area;
+    water.uniforms.shoreExtent.value.set(targetArea === 99 ? 132 : 44, 44);
+    water.uniforms.area.value = targetArea;
     scene.add(next.land);
     dirty = true;
   }

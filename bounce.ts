@@ -5,7 +5,7 @@ const n = 224;
 const pixels = new Uint8Array(n * n * 4);
 export const bounce = new T.DataTexture(pixels, n, n);
 bounce.minFilter = bounce.magFilter = T.LinearFilter;
-export function bake(roots: T.Group[]) {
+export function bake(roots: T.Group[], originX = 0, originZ = 0) {
   const heights = new Float32Array(n * n);
   const tint = new Uint32Array(n * n);
   const transform = new T.Matrix4(),
@@ -55,7 +55,7 @@ export function bake(roots: T.Group[]) {
         const mat = Array.isArray(obj.material) ? obj.material[0] : obj.material;
         const col =
           mat instanceof T.MeshStandardMaterial ? mat.color.getHex() : 0xd8c8b0;
-        stamp(bCenter.x, bCenter.y, bCenter.z, bSize.x * 0.5, bSize.y * 0.5, bSize.z * 0.5, col);
+        stamp(bCenter.x - originX, bCenter.y, bCenter.z - originZ, bSize.x * 0.5, bSize.y * 0.5, bSize.z * 0.5, col);
       }
     });
   }

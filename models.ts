@@ -710,6 +710,7 @@ export function district(
   k: number,
   selected: boolean,
   linked: boolean,
+  isFocusedWard = true,
 ) {
   const m = new Model(),
     p = m.part.bind(m);
@@ -1002,7 +1003,7 @@ export function district(
     for (let j = 0; j < 4; j++) m.tree(-1.24 + j * 0.18, 0.24 + j * 0.38, 0.8);
   } else if (i === shops || k === 1) {
     const stores = i === shops ? read(s).stores : (s.city?.paused[i] ?? s.off[1]) ? 0 : 4;
-    const useHero = i === shops && isAhTangShopReady();
+    const useHero = isFocusedWard && i === shops && isAhTangShopReady();
     if (i === shops && area >= 0) districtShopsApron(m, area);
     m.market(stores, s.city?.area, useHero);
     const out = m.finish();
@@ -1205,7 +1206,7 @@ export function district(
     }
     if (isLandmarksReady()) {
       const active = !(s.city?.paused[i] ?? s.off[0]);
-      const lm = createComputeLandmark(i, active);
+      const lm = createComputeLandmark(area >= 0 ? area * 12 + i : i, active);
       if (lm) {
         const out = m.finish();
         out.add(lm);
@@ -1299,7 +1300,7 @@ export function district(
   if (pav) out.add(pav);
   return out;
 }
-export function city(area=-1) {
+export function city(area = -1, viaductHalfSpan = 25) {
   const m = new Model(),
     p = m.part.bind(m);
   const theme = area >= 0 ? DISTRICT_THEMES[area] : null;
@@ -1439,7 +1440,7 @@ export function city(area=-1) {
   }
   // Elevated rail crossing with flared pier capitals, footings, steel rails & catenary portals.
   if (area >= 0) {
-    districtViaduct(m, area);
+    districtViaduct(m, area, viaductHalfSpan);
   } else {
     for (let x = -24; x <= 24; x += 3) {
       p(x, -0.1, -6.92, 0.34, 1.56, 0.44, cream, 1);

@@ -15,6 +15,7 @@ import { clearActiveAhTangShop, clearActiveBoardwalkStalls, getShopAssetMode, is
 import { onCharactersReady, syncCharacters } from "./characters";
 import { clearLighthouseLandmark, clearLotLandmarks, isLandmarksReady, onLandmarksReady, syncLandmarks } from "./landmarks";
 import { DISTRICT_THEMES, districtWaterKind } from "./architecture";
+import { WARD_X } from "./relief.ts";
 import { DISTANT_CITY_POSES, createDistantCities } from "./distant-cities";
 import * as T from "three";
 import {
@@ -57,11 +58,14 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
   sun.shadow.mapSize.set(1536, 1536);
   sun.shadow.bias = -0.00025;
   sun.shadow.normalBias = 0.028;
-  let skyline = city(), skylineArea=-1;
+  let skyline = city(), skylineArea=-1, cityCamInit = false;
   const distantCities = createDistantCities();
   distantCities.group.visible = false;
   let activeLookCity = -1;
-  scene.add(sun, sun.target, sky, skyline, distantCities.group);
+  const activeStage = new T.Group();
+  const cityStage = new T.Group();
+  cityStage.visible = false;
+  scene.add(sun, sun.target, sky, skyline, activeStage, cityStage, distantCities.group);
   const setSky = studioSky(renderer, scene);
   const rim = new T.DirectionalLight(0xffdcba, 0.34);
   rim.position.set(-10, 9, -10);
@@ -217,7 +221,7 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
   });
   halos.instanceMatrix.needsUpdate = true;
   if (halos.instanceColor) halos.instanceColor.needsUpdate = true;
-  scene.add(halos);
+  activeStage.add(halos);
   const pondGeo = new T.CircleGeometry(1, 32);
   pondGeo.rotateX(-Math.PI / 2);
   const rectWaterGeo = new T.PlaneGeometry(1, 1);
@@ -267,8 +271,8 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
  float rim=smoothstep(.82,1.,r);
  gl_FragColor=vec4(col+sky*rim*.14,.92);}`,
   });
-  const harborLife = waterfront(scene),
-    traffic = street(scene);
+  const harborLife = waterfront(activeStage),
+    traffic = street(activeStage);
   const trainModel = new Model();
   for (let j = 0; j < 4; j++) {
     const cx = j * 1.83;
@@ -354,7 +358,7 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
     bm.part(0, 0.62, 0, 0.14, 0.14, 0.14, col, 12);
     const bg = bm.finish();
     bg.position.set(bx, -0.62, bz);
-    scene.add(bg);
+    activeStage.add(bg);
     return bg;
   });
   // Bobbing coastal sailboat & moored wooden skiff near the headland.
@@ -370,7 +374,7 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
   const sailboat = sailM.finish();
   sailboat.position.set(2.25, -0.61, 10.35);
   sailboat.rotation.y = -0.35;
-  scene.add(sailboat);
+  activeStage.add(sailboat);
   const skiffM = new Model();
   skiffM.part(0, 0.05, 0, 0.72, 0.12, 0.28, 0xa86b3f, 1);
   skiffM.part(0.32, 0.07, 0, 0.18, 0.1, 0.18, 0xa86b3f, 1, 0, Math.PI / 4);
@@ -379,7 +383,7 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
   const skiff = skiffM.finish();
   skiff.position.set(-0.25, -0.61, 10.45);
   skiff.rotation.y = 0.52;
-  scene.add(skiff);
+  activeStage.add(skiff);
   // Two resort sailboats visible strictly off South Shore's sandy bay (area === 2).
   const southShoreSails = new T.Group();
   southShoreSails.visible = false;
@@ -505,7 +509,7 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
   exStamp.position.set(0.035, -0.025, 0.006);
   extensionSealSheet.add(exPaper, exHeader, exStamp);
   kiosk.add(extensionSealSheet);
-  scene.add(kiosk);
+  activeStage.add(kiosk);
 
   // 3D Street Epilogue Prop A: 《昂贵的自由》 Ah Tang's new price board & old meal-voucher drawer box.
   const epWood = new T.MeshStandardMaterial({ color: 0x8f5f3b, roughness: 0.72 });
@@ -551,7 +555,7 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
   const vCoupons = new T.Mesh(new T.BoxGeometry(0.12, 0.022, 0.07), epPaper);
   vCoupons.position.set(0.29, 0.088, 0.065);
   costlyFreedomProp.add(aFront, aBack, aBoard, aHeader, aLine1, aLine2, aHingeL, aHingeR, vBox, vDrawer, vKnob, vCoupons);
-  scene.add(costlyFreedomProp);
+  activeStage.add(costlyFreedomProp);
 
   // 3D Street Epilogue Prop B: 《数字附庸》 priority-power application terminal & queue-ticket printer.
   const digitalVassalProp = new T.Group();
@@ -579,7 +583,7 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
   const dvLamp = new T.Mesh(new T.CylinderGeometry(0.042, 0.048, 0.08, 10), vassalLampMat);
   dvLamp.position.set(0.10, 0.71, 0);
   digitalVassalProp.add(dvBase, dvPost, dvCap, dvScreen, dvSlot, vassalSlipPivot, dvLamp);
-  scene.add(digitalVassalProp);
+  activeStage.add(digitalVassalProp);
 
   // Post-vote Resolution Prop: Dual overlapping grid maps at ferry pier apron (分区共存).
   const partitionMapStand = new T.Group();
@@ -602,7 +606,7 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
   const pmCardPad = new T.Mesh(new T.BoxGeometry(0.11, 0.025, 0.11), kBrass);
   pmCardPad.position.set(0.40, 0.29, 0.04);
   partitionMapStand.add(pmLegL, pmLegR, pmFrame, pmMapA, pmMapB, pmCardPost, pmCardPad);
-  scene.add(partitionMapStand);
+  activeStage.add(partitionMapStand);
 
   // 3D Street Epilogue Prop C: 《美丽新动物园》 Old Zhou's bench + unclaimed yellow helmet & holographic seawall pod.
   const braveNewZooProp = new T.Group();
@@ -657,7 +661,7 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
     bzHoloScreen,
     bzHoloRim,
   );
-  scene.add(braveNewZooProp);
+  activeStage.add(braveNewZooProp);
 
   // 3D Street Epilogue Prop D: 《玻璃全景监狱》 notice board with peeled flyer, panning sensor mast & deletion ticket dispenser.
   const glassPanopticonProp = new T.Group();
@@ -717,7 +721,7 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
     gpDispTop,
     gpTicket,
   );
-  scene.add(glassPanopticonProp);
+  activeStage.add(glassPanopticonProp);
 
   // 3D Street Epilogue Prop E: 《赛博九龙城寨》 blueprint wooden crate & micro-lamp order wall.
   const cyberKowloonProp = new T.Group();
@@ -759,7 +763,7 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
     }
   }
   cyberKowloonProp.add(ckCrate, ckCrateRim, ckTube1, ckTube2, ckTube3, ckRack, ckRackCap);
-  scene.add(cyberKowloonProp);
+  activeStage.add(cyberKowloonProp);
 
   // 3D Street Epilogue Prop F: 《玻璃棺里的食莲人》 glass waiting booth, rent-receipt fridge & late-ferry episode screen.
   const lotusInGlassProp = new T.Group();
@@ -816,7 +820,7 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
     lgScreenFrame,
     lgScreen,
   );
-  scene.add(lotusInGlassProp);
+  activeStage.add(lotusInGlassProp);
 
   // 3D Foundry Prop (远期二 · 谁能开厂): Apprentice slipway cradle on open quay (-0.68, 0.062, 6.18).
   const slipwayCradle = new T.Group();
@@ -901,7 +905,7 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
   emptyCradleTarp.add(tarpRoll, tarpTag);
   emptyCradleTarp.visible = false;
   slipwayCradle.add(emptyCradleTarp);
-  scene.add(slipwayCradle);
+  activeStage.add(slipwayCradle);
 
   // 3D Treaty Prop (远期三 · 谁能退出): Three-city sea-cable relay post at Lot 3 SE corner (7.38, 0.062, -2.38).
   const treatyRelayPost = new T.Group();
@@ -935,7 +939,7 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
     treatyRelayPost.add(armGrp);
   });
   treatyRelayPost.add(trPlinth, trPylon, trCap);
-  scene.add(treatyRelayPost);
+  activeStage.add(treatyRelayPost);
   const parent = canvas.parentElement!;
   const lots = Array.from({ length: 12 }, (_, i) => {
     const btn = document.createElement("button");
@@ -947,11 +951,106 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
     const root = new T.Group();
     root.position.set(x, 0, z);
     scene.add(root);
-    return { btn, root, key: "", point: new T.Vector3(x, 0, z) };
+    return {
+      btn,
+      root,
+      key: "",
+      localPoint: new T.Vector3(x, 0, z),
+      point: new T.Vector3(x, 0, z),
+    };
   });
+  // Unified 4-ward scene graph (active only when !!s.city; area === -1 keeps original scene untouched).
+  const wardCenterX = () => (skylineArea >= 0 ? WARD_X[skylineArea] : 0);
+  const wardHaloSpecs: [number, number, number, number, number][] = [];
+  for (let w = 0; w < 4; w++) {
+    const ox = WARD_X[w];
+    if (w === 0) wardHaloSpecs.push([ox - 2.6, 2.57, 10.65, 2.25, 0xffd278]);
+    for (const a of [-1, 0, 1])
+      for (const b of [-2, 2])
+        wardHaloSpecs.push([ox + a * 4 - 0.32, 0.64, b - 0.31, 0.88, 0xffcf7a]);
+    for (let a = -7.8; a < 8; a += 0.51)
+      if (Math.abs(a - 2) > 2 && Math.floor((a + 8) * 2) % 3 === 0)
+        wardHaloSpecs.push([ox + a, 0.54, 6.39, 0.72, w === 3 ? 0x74ceca : 0xffbd66]);
+  }
+  const neighborHalos = new T.InstancedMesh(
+    new T.PlaneGeometry(1, 1),
+    haloMat,
+    wardHaloSpecs.length,
+  );
+  neighborHalos.frustumCulled = false;
+  const wardHaloOwner = wardHaloSpecs.map(([x]) =>
+    x < -24 ? 0 : x < 0 ? 1 : x < 24 ? 2 : 3,
+  );
+  const syncNeighborHalos = (activeW: number) => {
+    wardHaloSpecs.forEach(([x, y, z, sz, c], idx) => {
+      haloTmp.position.set(x, y, z);
+      haloTmp.scale.setScalar(wardHaloOwner[idx] === activeW ? 0 : sz);
+      haloTmp.updateMatrix();
+      neighborHalos.setMatrixAt(idx, haloTmp.matrix);
+      neighborHalos.setColorAt(idx, haloCol.setHex(c));
+    });
+    neighborHalos.instanceMatrix.needsUpdate = true;
+    if (neighborHalos.instanceColor) neighborHalos.instanceColor.needsUpdate = true;
+  };
+  cityStage.add(neighborHalos);
+  type CityCell = { root: T.Group; key: string };
+  type CityWard = {
+    area: number;
+    group: T.Group;
+    skyline: T.Group;
+    cells: CityCell[];
+  };
+  let cityWards: CityWard[] = [];
+  let citySkyDirty = true;
+  const ensureCityWards = () => {
+    if (cityWards.length === 4 && !citySkyDirty) return;
+    if (cityWards.length === 4 && citySkyDirty) {
+      cityWards.forEach((w) => {
+        w.group.remove(w.skyline);
+        w.skyline.traverse((o) => {
+          if (o instanceof T.InstancedMesh) o.dispose();
+        });
+        w.skyline = city(w.area, 12);
+        w.group.add(w.skyline);
+      });
+      citySkyDirty = false;
+      return;
+    }
+    cityWards = [0, 1, 2, 3].map((w) => {
+      const group = new T.Group();
+      group.position.set(WARD_X[w], 0, 0);
+      const skyG = city(w, 12);
+      group.add(skyG);
+      const cells = Array.from({ length: 12 }, (_, i) => {
+        const cx = 4 * ((i % 4) - 1.5),
+          cz = 4 * (Math.floor(i / 4) - 1);
+        const root = new T.Group();
+        root.position.set(cx, 0, cz);
+        group.add(root);
+        return { root, key: "" };
+      });
+      cityStage.add(group);
+      return { area: w, group, skyline: skyG, cells };
+    });
+    citySkyDirty = false;
+  };
+  const wardPillLayer = document.createElement("div");
+  wardPillLayer.className = "ward-pill-layer";
+  wardPillLayer.hidden = true;
+  const wardPills = areas.map((nm, w) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "ward-pill";
+    b.dataset.wardPill = String(w);
+    b.textContent = nm;
+    b.hidden = true;
+    wardPillLayer.append(b);
+    return b;
+  });
+  parent.insertBefore(wardPillLayer, document.querySelector("#goal"));
   // Glowing 3D arcs showing adjacency bonuses when previewing a buildable lot.
   const linkGroup = new T.Group();
-  scene.add(linkGroup);
+  activeStage.add(linkGroup);
   const linkItems: {
     curve: T.QuadraticBezierCurve3;
     dot: T.Mesh;
@@ -991,8 +1090,8 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
       return true;
     });
     targets.forEach(([source, tIdx, hex], idx) => {
-      const from = lots[source].point;
-      const to = lots[tIdx].point;
+      const from = lots[source].localPoint;
+      const to = lots[tIdx].localPoint;
       const mid = from
         .clone()
         .lerp(to, 0.5)
@@ -1392,7 +1491,7 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
     const life=streetLife(s,panel.state.hour)
     harborLife(t,s,life.steam)
     traffic(t,illumination.value,weather.rain.value,life,s.city?.walkers,panel.state.hour,walkPhase)
-    syncCharacters(scene,t,life,s.city?.walkers,panel.state.hour,walkPhase)
+    syncCharacters(activeStage,t,life,s.city?.walkers,panel.state.hour,walkPhase)
   }
   const panel = lightingPanel(parent, () => {
     if (disposed) return;
@@ -1422,7 +1521,9 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
     film.invalidate();
     stateKey = "";
     skylineArea = -2;
+    citySkyDirty = true;
     lots.forEach((l) => (l.key = ""));
+    cityWards.forEach((w) => w.cells.forEach((c) => (c.key = "")));
     light();
     project();
     if (lastState) {
@@ -1456,6 +1557,12 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
     lots[home].key = "";
     lots[port].key = "";
     lots[power].key = "";
+    cityWards.forEach((w) => {
+      w.cells[shops].key = "";
+      w.cells[home].key = "";
+      w.cells[port].key = "";
+      w.cells[power].key = "";
+    });
     if (!contextLost && lastState) paint(lastState, -1, 4, lastTime, 1);
   });
   onCharactersReady(() => {
@@ -1467,7 +1574,9 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
     if (disposed) return;
     stateKey = "";
     skylineArea = -2;
+    citySkyDirty = true;
     lots.forEach((l) => (l.key = ""));
+    cityWards.forEach((w) => w.cells.forEach((c) => (c.key = "")));
     if (!contextLost && lastState) paint(lastState, -1, 4, lastTime, 1);
   });
   const path = new T.CatmullRomCurve3(
@@ -1502,6 +1611,7 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
     const phase = (elapsed / 72) % 1;
     const theta = phase * Math.PI * 2;
     const target = path.getPoint(phase);
+    target.x += wardCenterX();
     const cinemaZoom =
       1.02 +
       1.32 * Math.sin(Math.PI * phase) ** 2 +
@@ -1553,22 +1663,124 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
     return ray.ray.intersectPlane(ground, new T.Vector3())!;
   }
   let laneView=0;
+  let birdseyeBtn: HTMLButtonElement | null = null;
+  const minZoom = () => (skylineArea >= 0 ? 0.21 : 1);
+  let flyState: {
+    active: boolean;
+    t: number;
+    dur: number;
+    fromFocus: T.Vector3;
+    toFocus: T.Vector3;
+    fromZoom: number;
+    toZoom: number;
+    fromYaw: number;
+    toYaw: number;
+  } | null = null;
+  function flyTo(
+    tx: number,
+    ty: number,
+    tz: number,
+    tzoom: number,
+    tyaw: number,
+    dur = 0.26,
+  ) {
+    if (reducedMotion.matches || dur <= 0) {
+      flyState = null;
+      focus.set(tx, ty, tz);
+      zoom = T.MathUtils.clamp(tzoom, minZoom(), 4.8);
+      yaw = tyaw;
+      light();
+      project();
+      return;
+    }
+    flyState = {
+      active: true,
+      t: 0,
+      dur,
+      fromFocus: focus.clone(),
+      toFocus: new T.Vector3(tx, ty, tz),
+      fromZoom: zoom,
+      toZoom: T.MathUtils.clamp(tzoom, minZoom(), 4.8),
+      fromYaw: yaw,
+      toYaw: yaw + Math.atan2(Math.sin(tyaw - yaw), Math.cos(tyaw - yaw)),
+    };
+  }
+  function syncWardPills() {
+    const cityState = lastState?.city;
+    const isUnified = skylineArea >= 0 && !!cityState;
+    const isBirdseye = isUnified && zoom < 0.62;
+    if (birdseyeBtn) {
+      birdseyeBtn.hidden = !isUnified;
+      birdseyeBtn.classList.toggle("active", isBirdseye);
+    }
+    for (const lot of lots) lot.btn.classList.toggle("birdseye-hide", isBirdseye);
+    bubbleLayer.classList.toggle("birdseye-hide", isBirdseye);
+    const showLayer =
+      isUnified &&
+      activeLookCity < 0 &&
+      !cityState.follow &&
+      !parent.closest(".photo");
+    wardPillLayer.hidden = !showLayer;
+    if (!showLayer || !width || !height) {
+      wardPills.forEach((b) => (b.hidden = true));
+      return;
+    }
+    const fg = cityState.fullGrid;
+    wardPills.forEach((b, w) => {
+      if (!isBirdseye && w === skylineArea) {
+        b.hidden = true;
+        return;
+      }
+      const pt = new T.Vector3(WARD_X[w], 3.2, -0.4).project(camera);
+      const sx = ((pt.x + 1) * width) / 2;
+      const sy = ((1 - pt.y) * height) / 2;
+      if (
+        !isBirdseye &&
+        (sx < 44 || sx > width - 44 || sy < 48 || sy > height - 48)
+      ) {
+        b.hidden = true;
+        return;
+      }
+      const count = fg
+        ? fg.slice(w * 12, w * 12 + 12).filter((k) => k >= 0).length
+        : 0;
+      b.classList.toggle("is-active", w === skylineArea);
+      if (isBirdseye) {
+        b.innerHTML =
+          areas[w] + (count > 0 ? `<small>${count}座</small>` : "");
+      } else {
+        b.textContent = w > skylineArea ? `${areas[w]} ›` : `‹ ${areas[w]}`;
+      }
+      b.style.left = `${Math.max(40, Math.min(width - 40, sx))}px`;
+      b.style.top = `${Math.max(36, Math.min(height - 36, sy))}px`;
+      b.hidden = false;
+    });
+  }
   function project() {
     const span = Math.max(21.6, (16.8 * width) / height) / zoom;
     camera.left = -span / 2;
     camera.right = span / 2;
     camera.top = (span * height) / width / 2;
     camera.bottom = -camera.top;
-    camera.position.set(Math.sin(yaw) * 40, 31+laneView*17, Math.cos(yaw) * 40).add(focus);
+    const isUnified = skylineArea >= 0;
+    camera.far = isUnified ? 240 : 140;
+    const camBack = isUnified && zoom < 1 ? (1 / zoom - 1) * 18 : 0;
+    const camScale = 1 + camBack / 50.6;
+    camera.position
+      .set(Math.sin(yaw) * 40 * camScale, (31 + laneView * 17) * camScale, Math.cos(yaw) * 40 * camScale)
+      .add(focus);
     camera.lookAt(focus);
     film.focusDepth.value = camera.position.distanceTo(focus);
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
-    for (const { btn, point } of lots) {
-      const v = point.clone().project(camera);
-      btn.style.left = ((v.x + 1) * width) / 2 + "px";
-      btn.style.top = ((1 - v.y) * height) / 2 + "px";
+    const ox = wardCenterX();
+    for (const lot of lots) {
+      lot.point.set(ox + lot.localPoint.x, lot.localPoint.y, lot.localPoint.z);
+      const v = lot.point.clone().project(camera);
+      lot.btn.style.left = ((v.x + 1) * width) / 2 + "px";
+      lot.btn.style.top = ((1 - v.y) * height) / 2 + "px";
     }
+    syncWardPills();
     syncAhTangShop(
       panel.state.hour,
       film.night.value,
@@ -1592,16 +1804,55 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
           yaw: number;
           focus: [number, number, number];
         };
+        __PORTSIM_BIGMAP__?: {
+          unified: boolean;
+          activeArea: number;
+          wardX: number[];
+          birdseye: boolean;
+        };
       }
     ).__PORTSIM_CAMERA__ = {
       zoom,
       yaw,
       focus: [focus.x, focus.y, focus.z],
     };
+    (
+      window as Window & {
+        __PORTSIM_BIGMAP__?: {
+          unified: boolean;
+          activeArea: number;
+          wardX: number[];
+          birdseye: boolean;
+        };
+      }
+    ).__PORTSIM_BIGMAP__ = {
+      unified: skylineArea >= 0,
+      activeArea: skylineArea,
+      wardX: [...WARD_X],
+      birdseye: skylineArea >= 0 && zoom < 0.62,
+    };
   }
   function pick(x: number, y: number) {
-    const p = world(x, y),
-      a = Math.floor((p.x + 8) / 4),
+    const p = world(x, y);
+    if (skylineArea >= 0) {
+      if (zoom >= 0.62) {
+        const lx = p.x - WARD_X[skylineArea];
+        const a = Math.floor((lx + 8) / 4),
+          b = Math.floor((p.z + 6) / 4);
+        if (a >= 0 && a < 4 && b >= 0 && b < 3) return a + b * 4;
+        for (let w = 0; w < 4; w++) {
+          if (w !== skylineArea && Math.abs(p.x - WARD_X[w]) <= 9.5 && Math.abs(p.z) <= 8.5)
+            return 100 + w;
+        }
+        return -1;
+      }
+      for (let w = 0; w < 4; w++) {
+        if (Math.abs(p.x - WARD_X[w]) <= 11.8 && Math.abs(p.z) <= 11.0)
+          return 100 + w;
+      }
+      return -1;
+    }
+    const a = Math.floor((p.x + 8) / 4),
       b = Math.floor((p.z + 6) / 4);
     return a >= 0 && a < 4 && b >= 0 && b < 3 ? a + b * 4 : -1;
   }
@@ -1658,11 +1909,13 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
       const dist = Math.hypot(pair[1].x - pair[0].x, pair[1].y - pair[0].y);
       const mx = (pair[0].x + pair[1].x) / 2;
       const my = (pair[0].y + pair[1].y) / 2;
-      zoom = computePinchZoom(pinchZoomStart, pinchDist, dist);
+      zoom = computePinchZoom(pinchZoomStart, pinchDist, dist, minZoom());
       project();
       focus.add(pinchWorld.clone().sub(world(mx, my)));
-      focus.x = T.MathUtils.clamp(focus.x, -8, 8);
-      focus.z = T.MathUtils.clamp(focus.z, -8, 8);
+      const limX = skylineArea >= 0 ? 48 : 8;
+      const limZ = skylineArea >= 0 ? 11 : 8;
+      focus.x = T.MathUtils.clamp(focus.x, -limX, limX);
+      focus.z = T.MathUtils.clamp(focus.z, -limZ, limZ);
       project();
       if (!contextLost) film.draw(true);
       return;
@@ -1672,10 +1925,13 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
       (Math.hypot(e.offsetX - startX, e.offsetY - startY) < 5 && !dragged)
     )
       return;
+    flyState = null;
     dragged = true;
     focus.add(anchor.clone().sub(world(e.offsetX, e.offsetY)));
-    focus.x = T.MathUtils.clamp(focus.x, -8, 8);
-    focus.z = T.MathUtils.clamp(focus.z, -8, 8);
+    const limX = skylineArea >= 0 ? 48 : 8;
+    const limZ = skylineArea >= 0 ? 11 : 8;
+    focus.x = T.MathUtils.clamp(focus.x, -limX, limX);
+    focus.z = T.MathUtils.clamp(focus.z, -limZ, limZ);
     project();
     if (!contextLost) film.draw(true);
   };
@@ -1717,18 +1973,28 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
     if (activeLookCity >= 0) {
       sun.target.position.copy(focus);
       sun.position.copy(dir).multiplyScalar(24).add(focus);
+      Object.assign(sun.shadow.camera, { left: -17, right: 17, top: 17, bottom: -17, far: 55 });
+      sun.shadow.camera.updateProjectionMatrix();
+    } else if (skylineArea >= 0) {
+      sun.target.position.set(focus.x, 0, focus.z);
+      sun.position.copy(dir).multiplyScalar(32).add(sun.target.position);
+      const shHalf = zoom < 0.95 ? Math.min(58, 17 / Math.max(0.3, zoom)) : 17;
+      Object.assign(sun.shadow.camera, {
+        left: -shHalf,
+        right: shHalf,
+        top: shHalf,
+        bottom: -shHalf,
+        far: zoom < 0.95 ? 95 : 55,
+      });
+      sun.shadow.camera.updateProjectionMatrix();
     } else {
       sun.target.position.set(0, 0, 0);
       sun.position.copy(dir).multiplyScalar(24);
+      Object.assign(sun.shadow.camera, { left: -17, right: 17, top: 17, bottom: -17, far: 55 });
+      sun.shadow.camera.updateProjectionMatrix();
     }
     sun.shadow.radius = 1.4 + 1.62 * (1 - dir.y);
     film.tint.value.copy(skyAt.sea);
-    if (skylineArea >= 0) {
-      const wt = DISTRICT_THEMES[skylineArea].waterTint;
-      film.tint.value.r *= wt[0];
-      film.tint.value.g *= wt[1];
-      film.tint.value.b *= wt[2];
-    }
     film.night.value = night;
     film.gold.value = gold;
     film.mist.value = skyAt.mist;
@@ -1744,35 +2010,52 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
   const toolbar = document.createElement("aside");
   parent.append(toolbar);
   let photoButton: HTMLButtonElement | null = null;
-  for (const [i, label] of ["＋", "−", "↻", "⌂", "☀", "观景"].entries()) {
+  for (const [i, label] of ["＋", "−", "↻", "⌂", "全", "☀", "观景"].entries()) {
     const b = document.createElement("button");
     b.textContent = label;
-    b.title = ["放大", "缩小", "旋转", "回到全景", "切换光照", "观景模式"][i];
+    b.title = ["放大", "缩小", "旋转", "回到全景", "全城总览", "切换光照", "观景模式"][i];
     b.setAttribute("aria-label", b.title);
-    if (i === 5) photoButton = b;
+    if (i === 4) {
+      birdseyeBtn = b;
+      b.dataset.birdseye = "1";
+      b.hidden = true;
+    }
+    if (i === 6) photoButton = b;
     b.onclick = () => {
-      if (i !== 4) panel.stop();
-      if (i < 2)
-        zoom = T.MathUtils.clamp(zoom * (i === 0 ? 1.35 : 1 / 1.35), 1, 4.8);
-      if (i === 2) yaw += Math.PI / 2;
+      if (i !== 5) panel.stop();
+      if (i < 2) {
+        flyState = null;
+        zoom = T.MathUtils.clamp(zoom * (i === 0 ? 1.35 : 1 / 1.35), minZoom(), 4.8);
+      }
+      if (i === 2) {
+        flyState = null;
+        yaw += Math.PI / 2;
+      }
       if (i === 3) {
+        flyState = null;
         zoom = 1;
         yaw = Math.PI / 4;
-        focus.set(0, 0.48, 0);
+        focus.set(wardCenterX(), 0.48, 0);
       }
-      if (i === 5) {
+      if (i === 4) {
+        toggleBirdseye();
+        return;
+      }
+      if (i === 6) {
         const mode = parent.closest("main")!.classList.toggle("photo");
         b.textContent = mode ? "返回" : "观景";
         if (!mode) {
+          flyState = null;
           zoom = 1;
           yaw = Math.PI / 4;
-          focus.set(0, 0.48, 0);
+          focus.set(wardCenterX(), 0.48, 0);
         }
       }
-      if (i === 4) {
+      if (i === 5) {
         panel.open();
         return;
       }
+      light();
       project();
       if (!contextLost) film.draw(true);
     };
@@ -1792,7 +2075,8 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
     button.textContent = label;
     button.onclick = () => {
       panel.stop();
-      focus.set(x, y, z);
+      flyState = null;
+      focus.set(wardCenterX() + x, y, z);
       yaw = angle;
       zoom = mag;
       project();
@@ -1810,7 +2094,8 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
       [12.68, 1.14, 2, 0.47, 1.76],
     ][Math.max(0, skylineArea)];
     panel.stop();
-    focus.set(x, y, z);
+    flyState = null;
+    focus.set(wardCenterX() + x, y, z);
     yaw = angle;
     zoom = scale;
     project();
@@ -1835,8 +2120,10 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
   canvas.onwheel = (e) => {
     if(restoreWalk)return
     panel.stop();
+    flyState = null;
     e.preventDefault();
-    zoom = T.MathUtils.clamp(zoom * Math.exp(-e.deltaY * 0.002), 1, 4.8);
+    zoom = T.MathUtils.clamp(zoom * Math.exp(-e.deltaY * 0.002), minZoom(), 4.8);
+    light();
     project();
     if (!contextLost) film.draw(true);
   };
@@ -1862,12 +2149,13 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
       panel.state.speed = 0;
       panel.state.hour = shot.hour;
       const march = s.city?.follow?.mode === "strike";
+      const fxOff = wardCenterX();
       focus.set(
-        shot.pose.x - (march ? 0.51 : 0),
+        fxOff + shot.pose.x - (march ? 0.51 : 0),
         march ? 0.44 : 0.32,
         shot.pose.z,
       );
-      portraitLight.position.set(shot.pose.x + 0.32, 1.01, shot.pose.z + 0.58);
+      portraitLight.position.set(fxOff + shot.pose.x + 0.32, 1.01, shot.pose.z + 0.58);
       portraitLight.intensity =
         shot.hour < 6.5 || shot.hour >= 19 ? 1.55 : 0.38;
       zoom =
@@ -1897,6 +2185,18 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
     }
     panel.tick(dt);
     travel(dt);
+    let flyChanged = false;
+    if (flyState?.active) {
+      flyState.t += dt > 0 ? dt : flyState.dur;
+      const u = Math.min(1, flyState.t / flyState.dur);
+      const e = 1 - (1 - u) ** 3;
+      focus.lerpVectors(flyState.fromFocus, flyState.toFocus, e);
+      zoom = T.MathUtils.lerp(flyState.fromZoom, flyState.toZoom, e);
+      yaw = T.MathUtils.lerp(flyState.fromYaw, flyState.toYaw, e);
+      flyChanged = true;
+      if (u >= 1) flyState = null;
+      project();
+    }
     weather.breeze.value = t;
     weather.cool.value = read(s).lost ? 0.64 : 0;
     const rainTarget = panel.state.rain || s.city?.rain ? 1 : 0;
@@ -1936,116 +2236,71 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
     if (changed) {
       stateKey = newKey;
       const stores = read(s).stores;
-      weather.shopCount.value=stores;
-      let geometryChanged=false;
-      if((s.city?.area??-1)!==skylineArea){
-        const prevArea = skylineArea;
-        scene.remove(skyline)
-        skyline.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose()})
-        skylineArea=s.city?.area??-1
-        if (prevArea <= 0 && skylineArea > 0) clearLighthouseLandmark();
-        turbines.forEach((g) => (g.visible = skylineArea < 0 || skylineArea === 3));
-        beacon.visible = skylineArea < 0 || skylineArea === 0;
-        southShoreSails.visible = skylineArea === 2;
-        film.terrain(skylineArea)
-        skyline=city(skylineArea)
-        scene.add(skyline)
-        geometryChanged=true
+      weather.shopCount.value = stores;
+      let geometryChanged = false;
+      const nextArea = s.city?.area ?? -1;
+      const areaChanged = nextArea !== skylineArea;
+      const prevArea = skylineArea;
+      if (areaChanged) {
+        skylineArea = nextArea;
+        film.terrain(skylineArea);
       }
-      lots.forEach((lot, i) => {
-        const { btn, root } = lot;
+      const pinLabelFor = (i: number, btn: HTMLButtonElement) => {
         const slot = s.city?.grid[i] ?? s.sites.indexOf(i),
           chosen = sel === i;
-        const k = labels[i] ? 4 : s.city ? (slot===7?-1:slot) : chosen ? kind : slot;
-        const linked = near(sel, i) && (!!s.city || i === home || i === port);
-        const key = [
-          k,
-          chosen,
-          linked,
-          s.city?.paused[i] ?? s.off[k],
-          s.city?.area,
-          i === shops || i===home ? stores : 0,
-          i===home?s.city?.growth:0,
-          slot,
-          i === shops || i === home || i === 11
-            ? `${getShopAssetMode()}:${isLandmarksReady()}`
-            : i === power
-              ? `${s.sites[3] >= 0}:${getShopAssetMode()}:${isLandmarksReady()}`
-              : i === port
-                ? `${read(s).lost}:${s.sites[2]}:${getShopAssetMode()}`
-                : k === 0
-                  ? `${getShopAssetMode()}:${isLandmarksReady()}`
-                  : "",
-        ].join(":");
-        const pinLabel = () => {
-          if (s.city) {
-            const mark = s.city.marks[i];
-            const hint =
-              s.city.layer === 0 && !mark && slot < 0 && !labels[i]
-                ? s.pinHints?.[i]
-                : undefined;
-            if (hint) {
-              btn.className =
-                "pin hintBadge hint-" + hint.tone + (chosen ? " active" : "");
-              btn.textContent = hint.badge;
-              btn.setAttribute("aria-label", "地块 " + (i + 1) + " " + hint.badge);
-            } else {
-              btn.className =
-                "pin" +
-                (mark || labels[i] || slot >= 0 ? " named" : "") +
-                (chosen ? " active" : "") +
-                (mark ? " dataMark layer" + s.city.layer : "");
-              btn.textContent =
-                mark ||
-                (s.city.paused[i] ? "Ⅱ " : "") +
-                  (slot >= 0 ? blocks[slot] : (labels[i] ?? "+"));
-              btn.setAttribute("aria-label", "地块 " + (i + 1) + " " + btn.textContent);
-            }
-            btn.hidden = false;
-            return;
-          }
-          const hint = !chosen && slot < 0 ? s.pinHints?.[i] : undefined;
-          if (hint && !labels[i]) {
-            btn.className = "pin hintBadge hint-" + hint.tone;
+        if (s.city) {
+          const mark = s.city.marks[i];
+          const hint =
+            s.city.layer === 0 && !mark && slot < 0 && !labels[i]
+              ? s.pinHints?.[i]
+              : undefined;
+          if (hint) {
+            btn.className =
+              "pin hintBadge hint-" + hint.tone + (chosen ? " active" : "");
             btn.textContent = hint.badge;
+            btn.setAttribute("aria-label", "地块 " + (i + 1) + " " + hint.badge);
           } else {
             btn.className =
               "pin" +
-              (labels[i] || slot >= 0 ? " named" : "") +
-              (chosen ? " active" : "");
+              (mark || labels[i] || slot >= 0 ? " named" : "") +
+              (chosen ? " active" : "") +
+              (mark ? " dataMark layer" + s.city.layer : "");
             btn.textContent =
-              (labels[i] ? labels[i] + (hint ? " " + hint.badge : "") : undefined) ??
-              (slot === 0 ? "算力站" : slot === 1 ? "集市" : chosen ? "✓" : "+");
+              mark ||
+              (s.city.paused[i] ? "Ⅱ " : "") +
+                (slot >= 0 ? blocks[slot] : (labels[i] ?? "+"));
+            btn.setAttribute("aria-label", "地块 " + (i + 1) + " " + btn.textContent);
           }
-          btn.hidden =
-            !labels[i] &&
-            slot < 0 &&
-            (s.action >= 0 || (s.sites[0] >= 0 && s.sites[1] >= 0));
-          btn.setAttribute(
-            "aria-label",
-            labels[i]
-              ? labels[i] + (hint ? " " + hint.badge : "")
-              : "地块 " + (i + 1) + " " + btn.textContent,
-          );
-        };
-        if(lot.key===key){pinLabel();return}
-        geometryChanged=true;
-        lot.key = key;
-        if (i === shops) clearActiveAhTangShop();
-        if (i === home) {
-          clearActiveBoardwalkStalls();
-          clearLotLandmarks("home");
+          btn.hidden = false;
+          return;
         }
-        if (i === power) clearLotLandmarks("power");
-        if (i === 11) clearLotLandmarks("pavilion");
-        clearLotLandmarks("compute", i);
-        root.traverse((o) => {
-          if (o instanceof T.InstancedMesh && !o.userData.sharedAsset) o.dispose();
-        });
-        root.clear();
-        root.add(district(i, s, k, chosen, linked));
-        if (s.city && k < 0 && slot !== 7) {
-          const wk = districtWaterKind(s.city.area, i);
+        const hint = !chosen && slot < 0 ? s.pinHints?.[i] : undefined;
+        if (hint && !labels[i]) {
+          btn.className = "pin hintBadge hint-" + hint.tone;
+          btn.textContent = hint.badge;
+        } else {
+          btn.className =
+            "pin" +
+            (labels[i] || slot >= 0 ? " named" : "") +
+            (chosen ? " active" : "");
+          btn.textContent =
+            (labels[i] ? labels[i] + (hint ? " " + hint.badge : "") : undefined) ??
+            (slot === 0 ? "算力站" : slot === 1 ? "集市" : chosen ? "✓" : "+");
+        }
+        btn.hidden =
+          !labels[i] &&
+          slot < 0 &&
+          (s.action >= 0 || (s.sites[0] >= 0 && s.sites[1] >= 0));
+        btn.setAttribute(
+          "aria-label",
+          labels[i]
+            ? labels[i] + (hint ? " " + hint.badge : "")
+            : "地块 " + (i + 1) + " " + btn.textContent,
+        );
+      };
+      const addLotWater = (root: T.Group, areaIdx: number, i: number, k: number, slot: number) => {
+        if (areaIdx >= 0 && k < 0 && slot !== 7) {
+          const wk = districtWaterKind(areaIdx, i);
           if (wk === "well") {
             const pond = new T.Mesh(pondGeo, pondMat);
             pond.position.set(0.08, 0.25, 0.04);
@@ -2077,12 +2332,12 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
             w.scale.set(1.88, 1, 1.18);
             root.add(w);
           }
-        } else if (!s.city && k < 0 && slot!==7 && i !== 11 && i % 3 === 2) {
+        } else if (areaIdx < 0 && k < 0 && slot !== 7 && i !== 11 && i % 3 === 2) {
           const pond = new T.Mesh(pondGeo, pondMat);
           pond.position.set(0.1, 0.158, 0.07);
           pond.scale.set(1.12, 1, 0.785);
           root.add(pond);
-        } else if (!s.city && k < 0 && slot!==7 && i === 6) {
+        } else if (areaIdx < 0 && k < 0 && slot !== 7 && i === 6) {
           for (const [fx, fz] of [
             [-0.48, 0.46],
             [0.13, -0.28],
@@ -2094,9 +2349,201 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
             root.add(basin);
           }
         }
-        pinLabel();
-      });
-      if(geometryChanged)bake([skyline, ...lots.map((l) => l.root)]);
+      };
+
+      if (s.city) {
+        weather.cityMap.value = 1;
+        weather.bounceCenter.value.set(WARD_X[skylineArea], 0);
+        skyline.visible = false;
+        lots.forEach((l) => (l.root.visible = false));
+        cityStage.visible = true;
+        ensureCityWards();
+        activeStage.position.set(WARD_X[skylineArea], 0, 0);
+        turbines.forEach((g, idx) => {
+          g.position.set(WARD_X[3] + [9.6, 12.4, 15.2][idx], 3.36, -3.8);
+          g.visible = true;
+        });
+        beacon.position.set(WARD_X[0] - 2.6, 2.57, 10.65);
+        beacon.visible = true;
+        southShoreSails.position.set(WARD_X[2], 0, 0);
+        southShoreSails.visible = true;
+        syncNeighborHalos(skylineArea);
+        if (areaChanged) {
+          if (!cityCamInit) {
+            cityCamInit = true;
+            flyState = null;
+            focus.set(WARD_X[skylineArea], 0.48, 0);
+            zoom = 1;
+            yaw = Math.PI / 4;
+          } else if (prevArea >= 0) {
+            const targetZoom = zoom < 0.72 ? 1 : zoom;
+            const targetYaw = zoom < 0.72 ? Math.PI / 4 : yaw;
+            flyTo(WARD_X[skylineArea], 0.48, 0, targetZoom, targetYaw, 0.26);
+          }
+          geometryChanged = true;
+        }
+        const fg = s.city.fullGrid;
+        const fp = s.city.fullPaused;
+        const fGrowth = s.city.fullGrowth;
+        const fPortAuto = s.city.fullPortAuto;
+        const fPowUpg = s.city.fullPowerUpg;
+        const buildOrder = [0, 1, 2, 3]
+          .filter((w) => w !== skylineArea)
+          .concat([skylineArea]);
+        for (const w of buildOrder) {
+          const isFocus = w === skylineArea;
+          const wg = fg ? fg.slice(w * 12, w * 12 + 12) : s.city.grid;
+          const wp = fp ? fp.slice(w * 12, w * 12 + 12) : s.city.paused;
+          const wState: State = isFocus
+            ? s
+            : {
+                ...s,
+                sites: [
+                  -1,
+                  -1,
+                  fPortAuto?.[w] ? port : -1,
+                  fPowUpg?.[w] ? power : -1,
+                ],
+                city: {
+                  ...s.city,
+                  area: w,
+                  grid: wg,
+                  paused: wp,
+                  growth: fGrowth?.[w] ?? 0,
+                  stores,
+                  active: fPortAuto?.[w] ?? false,
+                  walkers: undefined,
+                },
+              };
+          for (let i = 0; i < 12; i++) {
+            const cell = cityWards[w].cells[i];
+            const slot = wg[i];
+            const chosen = isFocus && sel === i;
+            const k = labels[i] ? 4 : slot === 7 ? -1 : slot;
+            const linked = isFocus && near(sel, i);
+            const key = [
+              k,
+              chosen,
+              linked,
+              wp[i],
+              w,
+              isFocus ? 1 : 0,
+              i === shops || i === home ? stores : 0,
+              i === home ? (isFocus ? s.city.growth : fGrowth?.[w] ?? 0) : 0,
+              slot,
+              i === shops || i === home || i === 11
+                ? `${getShopAssetMode()}:${isLandmarksReady()}`
+                : i === power
+                  ? `${wState.sites[3] >= 0}:${getShopAssetMode()}:${isLandmarksReady()}`
+                  : i === port
+                    ? `${read(wState).lost}:${wState.sites[2]}:${getShopAssetMode()}`
+                    : k === 0
+                      ? `${getShopAssetMode()}:${isLandmarksReady()}`
+                      : "",
+            ].join(":");
+            if (isFocus) pinLabelFor(i, lots[i].btn);
+            if (cell.key === key) continue;
+            if (isFocus) geometryChanged = true;
+            cell.key = key;
+            if (isFocus && i === shops) clearActiveAhTangShop();
+            if (w === 3 && i === power) clearLotLandmarks("power");
+            if (w === 2 && i === 11) clearLotLandmarks("pavilion");
+            clearLotLandmarks("compute", w * 12 + i);
+            cell.root.traverse((o) => {
+              if (o instanceof T.InstancedMesh && !o.userData.sharedAsset)
+                o.dispose();
+            });
+            cell.root.clear();
+            cell.root.add(district(i, wState, k, chosen, linked, isFocus));
+            addLotWater(cell.root, w, i, k, slot);
+          }
+        }
+        if (geometryChanged) {
+          bake(
+            [
+              cityWards[skylineArea].skyline,
+              ...cityWards[skylineArea].cells.map((c) => c.root),
+            ],
+            WARD_X[skylineArea],
+            0,
+          );
+        }
+        project();
+      } else {
+        weather.cityMap.value = 0;
+        weather.bounceCenter.value.set(0, 0);
+        cityStage.visible = false;
+        skyline.visible = true;
+        lots.forEach((l) => (l.root.visible = true));
+        activeStage.position.set(0, 0, 0);
+        if (areaChanged) {
+          scene.remove(skyline);
+          skyline.traverse((o) => {
+            if (o instanceof T.InstancedMesh) o.dispose();
+          });
+          if (prevArea > 0) citySkyDirty = true;
+          turbines.forEach((g, idx) => {
+            g.position.set([9.6, 12.4, 15.2][idx], 3.36, -3.8);
+            g.visible = true;
+          });
+          beacon.position.set(-2.6, 2.57, 10.65);
+          beacon.visible = true;
+          southShoreSails.visible = false;
+          skyline = city(-1);
+          scene.add(skyline);
+          geometryChanged = true;
+        }
+        lots.forEach((lot, i) => {
+          const { btn, root } = lot;
+          const slot = s.sites.indexOf(i),
+            chosen = sel === i;
+          const k = labels[i] ? 4 : chosen ? kind : slot;
+          const linked = near(sel, i) && (i === home || i === port);
+          const key = [
+            k,
+            chosen,
+            linked,
+            s.off[k],
+            undefined,
+            i === shops || i === home ? stores : 0,
+            0,
+            slot,
+            i === shops || i === home || i === 11
+              ? `${getShopAssetMode()}:${isLandmarksReady()}`
+              : i === power
+                ? `${s.sites[3] >= 0}:${getShopAssetMode()}:${isLandmarksReady()}`
+                : i === port
+                  ? `${read(s).lost}:${s.sites[2]}:${getShopAssetMode()}`
+                  : k === 0
+                    ? `${getShopAssetMode()}:${isLandmarksReady()}`
+                    : "",
+          ].join(":");
+          if (lot.key === key) {
+            pinLabelFor(i, btn);
+            return;
+          }
+          geometryChanged = true;
+          lot.key = key;
+          if (i === shops) clearActiveAhTangShop();
+          if (i === home) {
+            clearActiveBoardwalkStalls();
+            clearLotLandmarks("home");
+          }
+          if (i === power) clearLotLandmarks("power");
+          if (i === 11) clearLotLandmarks("pavilion");
+          clearLotLandmarks("compute", i);
+          root.traverse((o) => {
+            if (o instanceof T.InstancedMesh && !o.userData.sharedAsset)
+              o.dispose();
+          });
+          root.clear();
+          root.add(district(i, s, k, chosen, linked));
+          addLotWater(root, -1, i, k, slot);
+          pinLabelFor(i, btn);
+        });
+        if (geometryChanged) bake([skyline, ...lots.map((l) => l.root)], 0, 0);
+        syncWardPills();
+      }
       lastState = s;
       currentBubbles = s.bubbles ?? [];
       hoverBubbleIdx = -1;
@@ -2134,21 +2581,31 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
     }
     const sRise =
       rise >= 1 ? 1 : 1 + 2.2 * (rise - 1) ** 3 + 1.2 * (rise - 1) ** 2;
-    for (let i = 0; i < lots.length; i++)
-      lots[i].root.scale.y =
+    for (let i = 0; i < lots.length; i++) {
+      const sy =
         rise < 1 &&
         (s.erectedTile === i || (!s.city && s.action >= 0 && s.sites[s.action] === i))
           ? 0.15 + 0.85 * sRise
           : 1;
+      if (s.city && cityWards[skylineArea]) {
+        cityWards[skylineArea].cells[i].root.scale.y = sy;
+      } else {
+        lots[i].root.scale.y = sy;
+      }
+    }
     turbines.forEach((g, i) => (g.rotation.z = t * 0.77 + i));
     beacon.rotation.y = t * 0.52;
     film.time.value = t;
     const sm = shipMotion(t);
-    film.shipPose.value.set(sm.x, sm.y, sm.z, Math.min(1, sm.speed));
+    film.shipPose.value.set(activeStage.position.x + sm.x, sm.y, sm.z, Math.min(1, sm.speed));
     film.animateCoast(t,s.city?.closed)
     lastState=s;
     updateLife(s,t);
-    train.position.set(((t * 2.2 + 12) % 52) - 26, 0.86, -6.92);
+    if (s.city) {
+      train.position.set(((t * 2.6 + 64) % 128) - 64, 0.86, -6.92);
+    } else {
+      train.position.set(((t * 2.2 + 12) % 52) - 26, 0.86, -6.92);
+    }
     buoys.forEach((b, i) => {
       b.position.y = -0.62 + Math.sin(t * 1.8 + i * 2.1) * 0.045;
       b.rotation.z = Math.sin(t * 1.5 + i * 1.7) * 0.08;
@@ -2322,7 +2779,8 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
         distantCities.group.visible = true;
       } else {
         distantCities.group.visible = false;
-        focus.set(0, 0.48, 0);
+        flyState = null;
+        focus.set(wardCenterX(), 0.48, 0);
         yaw = Math.PI / 4;
         zoom = 1;
       }
@@ -2346,7 +2804,7 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
       focus: [focus.x, focus.y, focus.z],
     };
     if (!contextLost) {
-      film.draw(changed || skylineChanged || rise < 1 || (!!shot && !dt));
+      film.draw(changed || skylineChanged || flyChanged || rise < 1 || (!!shot && !dt));
     }
     const nowWall = performance.now();
     if (!panel.state.locked && !reducedMotion.matches && nowWall >= guardCooldownUntil) {
@@ -2395,13 +2853,16 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
   function zoomBy(factor: number) {
     if (disposed || restoreWalk) return;
     panel.stop();
-    zoom = T.MathUtils.clamp(zoom * factor, 1, 4.8);
+    flyState = null;
+    zoom = T.MathUtils.clamp(zoom * factor, minZoom(), 4.8);
+    light();
     project();
     if (!contextLost) film.draw(true);
   }
   function rotateQuarter() {
     if (disposed || restoreWalk) return;
     panel.stop();
+    flyState = null;
     yaw += Math.PI / 2;
     project();
     if (!contextLost) film.draw(true);
@@ -2409,14 +2870,39 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
   function resetCamera() {
     if (disposed || restoreWalk) return;
     panel.stop();
+    flyState = null;
     zoom = 1;
     yaw = Math.PI / 4;
-    focus.set(0, 0.48, 0);
+    focus.set(wardCenterX(), 0.48, 0);
     const mainEl = parent.closest("main");
     if (mainEl?.classList.contains("photo")) {
       mainEl.classList.remove("photo");
       if (photoButton) photoButton.textContent = "观景";
     }
+    light();
+    project();
+    if (!contextLost) film.draw(true);
+  }
+  function toggleBirdseye() {
+    if (disposed || restoreWalk || skylineArea < 0) return;
+    panel.stop();
+    if (zoom < 0.62) {
+      flyTo(WARD_X[skylineArea], 0.48, 0, 1, Math.PI / 4, 0.28);
+    } else {
+      const spanRatio = Math.max(21.6, (16.8 * width) / Math.max(1, height));
+      const fitZoom = T.MathUtils.clamp(spanRatio / 102, 0.21, 0.38);
+      flyTo(0, 0.48, -0.5, fitZoom, Math.PI / 4, 0.28);
+    }
+    light();
+    project();
+    if (!contextLost) film.draw(true);
+  }
+  function focusArea(targetArea: number) {
+    if (disposed || restoreWalk || skylineArea < 0) return;
+    if (targetArea < 0 || targetArea > 3) return;
+    panel.stop();
+    flyTo(WARD_X[targetArea], 0.48, 0, 1, Math.PI / 4, 0.26);
+    light();
     project();
     if (!contextLost) film.draw(true);
   }
@@ -2434,6 +2920,7 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
     stops.remove();
     guardBanner.remove();
     bubbleLayer.remove();
+    wardPillLayer.remove();
     lots.forEach((l) => l.btn.remove());
     parent
       .querySelectorAll(".lighting,.suntime,.cinema,.walk-ui")
@@ -2459,6 +2946,8 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
     zoomBy,
     rotateQuarter,
     resetCamera,
+    toggleBirdseye,
+    focusArea,
     togglePhoto,
     cameraState: () => ({
       zoom,

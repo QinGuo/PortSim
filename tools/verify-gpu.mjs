@@ -39,6 +39,7 @@ const TIERS = {
     "finale-retro-x38-check.mjs",
     "districts.mjs",
     "district-identity-x43-check.mjs",
+    "bigmap-x44-check.mjs",
     "shop-check.mjs",
     "lighting.mjs",
   ],

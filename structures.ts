@@ -1,10 +1,12 @@
 import type * as T from "three";
 import { Model, cream, ink, coral, glass, amber, mint } from "./models";
-import { elevation, bridgeHeight } from "./relief.ts";
+import { elevation, elevationCity, bridgeHeight } from "./relief.ts";
 
 // Decorative transport uses the same instanced palette as the playable blocks.
-export function coastalStructures(area: number, m: Model, land: T.Mesh) {
-  const p = m.part.bind(m);
+export function coastalStructures(area: number, m: Model, land: T.Mesh, offsetX = 0) {
+  const pRaw = m.part.bind(m);
+  const p = (x: number, ...rest: [number, number, number, number, number, number, number?, number?, number?, number?]) =>
+    pRaw(x + offsetX, ...rest);
   const beam = (
     x: number,
     y: number,
@@ -193,7 +195,7 @@ export function coastalStructures(area: number, m: Model, land: T.Mesh) {
       const dx = 4.72 * Math.sin(a),
         dz = (1.41 * Math.cos(a)) / Math.cosh(6 * Math.sin(a)) ** 2;
       const bus = shuttles[i];
-      bus.position.set(x, bridgeHeight(x) + 0.011, z);
+      bus.position.set(x + offsetX, bridgeHeight(x) + 0.011, z);
       bus.rotation.set(
         0,
         -Math.atan2(dz, dx),
@@ -204,4 +206,81 @@ export function coastalStructures(area: number, m: Model, land: T.Mesh) {
       );
     }
   };
+}
+
+// Physical causeways, greenway promenade & inland rail extensions stitching all 4 wards together.
+export function interWardConnectors(m: Model) {
+  const p = m.part.bind(m);
+  // Seam 0–1 (旧港 ⇄ 学园湾): stone-and-timber approach walkway connecting east road (-27.78) to river arch footbridge (-26.35)
+  p(-27.08, 0.02, 2.0, 1.62, 0.14, 0.86, 0xa89278, 1);
+  p(-27.08, -0.34, 2.0, 1.54, 0.62, 0.72, 0x8b5e4c, 1);
+  for (const rz of [1.62, 2.38]) {
+    p(-27.08, 0.22, rz, 1.58, 0.05, 0.06, coral);
+    for (const px of [-27.62, -27.08, -26.52]) {
+      p(px, 0.12, rz, 0.05, 0.24, 0.05, cream);
+    }
+  }
+  p(-27.08, 0.34, 1.62, 0.08, 0.08, 0.08, 0xffd078, 12);
+
+  // Seam 1–2 (学园湾 ⇄ 南岸): curved coastal greenway promenade linking east & west streets across the wooded headland
+  for (let i = 0; i < 8; i++) {
+    const x = -3.38 + i * 0.965;
+    const elev = Math.max(0.05, elevationCity(x, 2.0) - 0.56);
+    const y = Math.min(0.16, elev);
+    p(x, y - 0.22, 2.0, 1.02, 0.44, 0.86, 0xd8dfd4, 1);
+    p(x, y + 0.01, 2.0, 1.02, 0.06, 0.84, 0xeae1cf, 1);
+    for (const rz of [1.60, 2.40]) {
+      p(x, y + 0.16, rz, 1.02, 0.05, 0.05, cream);
+      p(x, y + 0.09, rz, 0.055, 0.16, 0.055, 0x8fa49e);
+    }
+  }
+  for (const lx of [-2.85, -0.95, 0.95, 2.85]) {
+    const ly = Math.min(0.16, Math.max(0.05, elevationCity(lx, 2.0) - 0.56));
+    p(lx, ly + 0.34, 1.60, 0.04, 0.56, 0.04, ink);
+    p(lx, ly + 0.65, 1.60, 0.12, 0.14, 0.12, 0xffdc91, 12);
+  }
+
+  // Seam 2–3 (南岸 ⇄ 东堤): low box-girder coastal causeway crossing north beach cove (leaves z > -2.0 beach clear!)
+  p(24.0, 0.08, -2.37, 7.72, 0.16, 0.96, 0x5c6b75, 1);
+  p(24.0, 0.17, -2.37, 7.72, 0.03, 0.82, 0x4c5b68);
+  for (const px of [22.0, 24.0, 26.0]) {
+    p(px, -0.44, -2.37, 0.42, 0.96, 0.64, 0x8b98a0, 1);
+    p(px, 0.02, -2.37, 0.56, 0.10, 0.84, cream, 1);
+  }
+  for (const rz of [-2.81, -1.93]) {
+    p(24.0, 0.24, rz, 7.72, 0.07, 0.08, cream);
+    p(24.0, 0.30, rz, 7.72, 0.03, 0.05, coral);
+  }
+  for (const lx of [21.6, 24.0, 26.4]) {
+    p(lx, 0.54, -2.81, 0.04, 0.58, 0.04, ink);
+    p(lx, 0.86, -2.81, 0.11, 0.12, 0.11, 0x74ceca, 12);
+  }
+
+  // West railway extension (-58..-48) + masonry mountain tunnel portal at x = -48.5
+  for (const px of [-55.5, -52.5, -49.5]) {
+    p(px, -0.1, -6.92, 0.44, 1.56, 0.52, 0xb7583d, 1);
+    p(px, 0.52, -6.92, 0.62, 0.16, 0.72, cream, 1);
+  }
+  p(-53.0, 0.68, -6.92, 10.2, 0.26, 0.70, 0x344e60);
+  p(-53.0, 0.81, -6.92, 10.2, 0.06, 0.48, 0x2b363f);
+  for (const rz of [-6.78, -7.06]) p(-53.0, 0.855, rz, 10.2, 0.032, 0.04, 0x859aa0);
+  // Mountain tunnel portal collar
+  p(-48.5, 1.18, -6.92, 0.62, 1.12, 1.38, 0x8b5e4c, 1);
+  p(-48.5, 1.76, -6.92, 0.72, 0.16, 1.54, cream, 1);
+  p(-48.5, 1.22, -6.92, 0.68, 0.78, 0.76, 0x1b222a, 1);
+
+  // East railway extension (48..60) with slate V-piers
+  for (const px of [49.5, 52.5, 55.5, 58.5]) {
+    for (const side of [-1, 1]) {
+      p(px + side * 0.14, -0.1, -6.92, 0.18, 1.62, 0.36, 0x344e60, 1, 0, 0, side * 0.16);
+    }
+    p(px, -0.72, -6.92, 0.72, 0.24, 0.66, 0x26323f, 1);
+  }
+  p(54.0, 0.68, -6.92, 12.1, 0.26, 0.70, 0x9eb0b8);
+  p(54.0, 0.81, -6.92, 12.1, 0.06, 0.48, 0x26323f);
+  for (const rz of [-6.78, -7.06]) p(54.0, 0.855, rz, 12.1, 0.032, 0.04, 0x859aa0);
+  for (const rz of [-6.61, -7.23]) {
+    p(54.0, 0.85, rz, 12.1, 0.065, 0.07, 0x344e60);
+    p(54.0, 0.89, rz, 12.1, 0.025, 0.03, 0x74ceca, 10);
+  }
 }

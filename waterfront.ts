@@ -136,7 +136,7 @@ function container(c: number) {
   }
   return m.finish();
 }
-function gantry(scene: T.Scene, index: number) {
+function gantry(scene: T.Object3D, index: number) {
   const x = 1.32 + index * 1.32;
   const spreader = new Model(),
     trolley = new Model();
@@ -252,7 +252,7 @@ function gantry(scene: T.Scene, index: number) {
 }
 
 // Billboards expand, drift and billow as vapour rises above each open roof.
-function steam(scene: T.Scene) {
+function steam(scene: T.Object3D) {
   const geo = new T.PlaneGeometry(1, 1);
   const mat = new T.ShaderMaterial({
     transparent: true,
@@ -309,7 +309,7 @@ function steam(scene: T.Scene) {
   };
 }
 
-function gulls(scene: T.Scene) {
+function gulls(scene: T.Object3D) {
   // Two tapered, articulated panels per wing. The outer feathers trail the wrist.
   const body = new Model();
   body.part(0, 0, 0, 0.325, 0.112, 0.12, cream, 3);
@@ -396,7 +396,7 @@ function gulls(scene: T.Scene) {
     wings.computeVertexNormals();
   };
 }
-export function waterfront(scene: T.Scene) {
+export function waterfront(scene: T.Object3D) {
   const ship = vessel(),
     birds = gulls(scene),
     puffs = steam(scene);

@@ -107,3 +107,63 @@ export function elevation(x: number, z: number, area = -1) {
 export const bridgeHeight = (x: number) =>
   -0.025 +
   0.54 * Math.sin(Math.PI * Math.max(0, Math.min(1, (x - 8.22) / 9.96)));
+
+export const WARD_X = [-36, -12, 12, 36] as const;
+
+export function nearestWard(x: number): 0 | 1 | 2 | 3 {
+  return x < -24 ? 0 : x < 0 ? 1 : x < 24 ? 2 : 3;
+}
+
+function ss(e0: number, e1: number, v: number) {
+  const t = Math.max(0, Math.min(1, (v - e0) / (e1 - e0)));
+  return t * t * (3 - 2 * t);
+}
+
+export function elevationCity(x: number, z: number): number {
+  const h0 = elevation(x - WARD_X[0], z, 0);
+  const h1 = elevation(x - WARD_X[1], z, 1);
+  const h2 = elevation(x - WARD_X[2], z, 2);
+  const h3 = elevation(x - WARD_X[3], z, 3);
+  const t01 = ss(-27.4, -25.8, x);
+  const t12 = ss(-2.6, 2.6, x);
+  const t23 = ss(26.2, 27.8, x);
+  let level = h0 * (1 - t01) + h1 * t01;
+  level = level * (1 - t12) + h2 * t12;
+  level = level * (1 - t23) + h3 * t23;
+  // Continuous organic northern inland foothill belt behind all 4 wards (tapers softly before z=-22)
+  if (z < -13.2 && x > -62 && x < 58) {
+    const northRise = ss(-13.2, -16.2, z);
+    const northFade = 1 - ss(-18.2, -21.6, z);
+    const edgeFade = ss(-62, -52, x) * (1 - ss(48, 58, x));
+    const ridgeWave =
+      1.15 +
+      0.55 * Math.sin(x * 0.14 + 0.4) +
+      0.32 * Math.cos(x * 0.29 - z * 0.18) +
+      0.18 * Math.sin(x * 0.53);
+    const hill = -0.35 + (ridgeWave + 0.35) * northRise * northFade * edgeFade;
+    if (northRise * northFade * edgeFade > 0.01) {
+      level = Math.max(level, hill);
+    }
+  }
+  // Unified elevated rail clearance & southern shipping channel
+  level = Math.min(
+    level,
+    0.71 + Math.max(0, Math.abs(z + 6.92) - 0.59) * 1.8,
+  );
+  if (z > 6.4 && z < 9.5) {
+    level = Math.min(
+      level,
+      -0.66 + Math.max(0, Math.abs(z - 7.95) - 0.89) * 1.28,
+    );
+  }
+  for (let a = 0; a < 4; a++) {
+    const lx = x - WARD_X[a];
+    if (lx > -17.6 && lx < 5.65 && z < -7.54 && z > -13.9) {
+      level = Math.min(level, 0.44);
+    }
+    if (Math.abs(lx) < 8.38 && Math.abs(z) < 6.37) {
+      level = Math.min(level, 0.38);
+    }
+  }
+  return Math.max(-1.5, level);
+}

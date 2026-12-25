@@ -249,6 +249,19 @@ export function paint(
   }
   // Reclaimed waterfront and road network
   const rim = [190, 90, 390, 210, 240, 300, 40, 180];
+  if (area >= 0) {
+    // Subtle west/east railway & coastline continuation showing the unified bay corridor
+    if (area > 0) {
+      path("#5d747e99", [-30, 108, 128, 108], 9);
+      path(white, [-30, 108, 128, 108], 1.2);
+      path("#c9e5da88", [-30, 165, 58, 184], 5);
+    }
+    if (area < 3) {
+      path("#5d747e99", [296, 134, 460, 134], 9);
+      path(white, [296, 134, 460, 134], 1.2);
+      path("#c9e5da88", [372, 206, 460, 226], 5);
+    }
+  }
   const rimLayers = theme
     ? ([
         [12, area === 2 ? "#e8fff8" : "#c8fff1", 13],

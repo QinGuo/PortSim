@@ -118,6 +118,8 @@ try {
         area: document.querySelector("main")?.dataset.area,
         shop: window.__PORTSIM_SHOP_STATS__,
         lm: window.__PORTSIM_LANDMARK_STATS__,
+        cam: window.__PORTSIM_CAMERA__,
+        big: window.__PORTSIM_BIGMAP__,
       }));
       assert.equal(stats.area, String(a), `dataset.area mismatch on area ${a}`);
       assert.equal(
@@ -125,39 +127,45 @@ try {
         4,
         `shop instances must be 4 on area ${a}, got ${stats.shop?.instances}`,
       );
+      assert.equal(stats.big?.unified, true, `expected unified big map on area ${a}`);
+      assert.ok(
+        Math.abs(stats.cam.focus[0] - [-36, -12, 12, 36][a]) < 0.05,
+        `focus.x mismatch on area ${a}: ${stats.cam.focus[0]}`,
+      );
       assert.equal(
         stats.lm?.lighthouseMounted,
-        a === 0,
-        `lighthouseMounted mismatch on area ${a}: ${stats.lm?.lighthouseMounted}`,
+        true,
+        `lighthouseMounted must stay mounted in unified city on area ${a}`,
       );
       assert.equal(
         stats.lm?.powerMounted,
-        a === 3,
-        `powerMounted mismatch on area ${a}: ${stats.lm?.powerMounted}`,
+        true,
+        `powerMounted must stay mounted in unified city on area ${a}`,
       );
       assert.equal(
         stats.lm?.pavilionMounted,
-        a === 2,
-        `pavilionMounted mismatch on area ${a}: ${stats.lm?.pavilionMounted}`,
+        true,
+        `pavilionMounted must stay mounted in unified city on area ${a}`,
       );
       await page.screenshot({ path: path.join(OUT, `area${a}.png`) });
       console.log(
-        `[3D area ${a} ${NAMES[a]}] shop=${stats.shop.instances} lh=${stats.lm.lighthouseMounted} pw=${stats.lm.powerMounted} pv=${stats.lm.pavilionMounted}`,
+        `[3D area ${a} ${NAMES[a]}] fx=${stats.cam.focus[0]} shop=${stats.shop.instances} lh=${stats.lm.lighthouseMounted} pw=${stats.lm.powerMounted} pv=${stats.lm.pavilionMounted}`,
       );
     }
 
-    // Round-trip 3 -> 0 restores lighthouseMounted
+    // Round-trip 3 -> 0 keeps all landmarks mounted & returns camera to Old Harbor (-36)
     await button("观景模式");
     await click("area0");
     await settle(page, 260);
     const rt = await page.evaluate(() => ({
       area: document.querySelector("main")?.dataset.area,
+      fx: Math.round(window.__PORTSIM_CAMERA__?.focus[0] ?? 999),
       lh: window.__PORTSIM_LANDMARK_STATS__?.lighthouseMounted,
       pw: window.__PORTSIM_LANDMARK_STATS__?.powerMounted,
       pv: window.__PORTSIM_LANDMARK_STATS__?.pavilionMounted,
       shop: window.__PORTSIM_SHOP_STATS__?.instances,
     }));
-    assert.deepEqual(rt, { area: "0", lh: true, pw: false, pv: false, shop: 4 });
+    assert.deepEqual(rt, { area: "0", fx: -36, lh: true, pw: true, pv: true, shop: 4 });
     console.log("[Round-trip 3->0] PASS", rt);
 
     // 6. Responsive 320x640 and 390x844 overflow check
