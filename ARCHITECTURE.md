@@ -269,3 +269,16 @@ tsc --noEmit --strict main.ts  ->  vite build (portsim-inline-glb + vite-plugin-
 - **运行时隔离与释放**：`craft.ts`（`SCALE = 1 / 4.5`）使用 Mesa 安全 `n2 * n2` 三平面法线与 `uPaused` 停机暗窗 uniform，通过 `Map<string, SlotRecord>` 与 `clearCraftSlot` / `clearCraftPrefix` 精细管理克隆材质释放；与 `landmarks.ts` 分工互补（`area <= 0` 灯塔、`area === 3` 电站、`area === 2` Lot 11 滨海亭留在 `harbor_landmarks.glb`），统一响应 `精模店面 ↔ 原版方块` 开关与 `?craft=fail` 回退。
 - **X1 Lite（Radeon 780M）实测对比（`bench-x48-final.json` → `bench-x49-final.json`）**：`wallToInteractiveMs` `2,476 → 2,582 ms`、全档 `textureMB` 精确零增长（`33.89 / 52.51 / 73.70 / 96.99 / 36.22 MB`）；`节能` `24.6 → 24.9 FPS`（`P50 20.6 ms`）、`均衡` `50.3 → 48.3 FPS`（`P50 19.4 ms`，GTT `343.7 MB`）、`高画质 全景 / 早餐街 / 码头雨夜` `53.3 / 53.0 / 54.8 FPS`、`极致 全景 / 早餐街` `54.0 / 52.9 FPS`（`P50 26.0 / 22.3 ms`）、`手机 竖屏` `50.3 FPS`（`P50 17.3 ms`）。
 - **最新产物**：`dist/index.html` **`4,391,727 B`**（`gzip -9c` **`1,976,775 B`** / `1.885 MiB`，Vite gzip **`1,954.57 kB`**，SHA-256 `7ed81716553a0f0bf02f750c5fd473d868b58c91b0c4b30713ad231e1d07040b`）；`PortSim-1.8.0.zip`（SHA-256 `00c78641b98e5c4861797ead7a995db531232f58c1022c8dc43f26914b88a7fa`）。
+
+---
+
+## 10. `1.8.0-x1.50` G1–G5 玩法跃迁模块与性能记录
+
+- **新增 5 个零默认漂移 TS 模块**（合计 `2,076` 行 + GPU 验收脚本 `full-upgrade-x50-check.mjs` `284` 行）：
+  - `bay-life.ts`（G1，`360` 行）：3 条跨区供应链（`campus_fab` / `ferry_fresh` / `heavy_slipway`）与 `wardShops` 活力；配合 `audio.ts` 零资产 Web Audio 环境声景与 `harbor.ts` `NeighborDockRig`（共享几何/24 团蒸汽着色器）。
+  - `evolution.ts`（G2，`520` 行）：10 项二级专精改造（`RETROFIT_SPECS`）、付费重构（`REDEVELOP_COST = 30`）与 `#tileHudCardHost` 非模态浮卡；状态存 `c.evo.retrofits`，保持 `c.grid` 严格 `-1..13` 兼容 `save-transfer.ts`。
+  - `cradle-ai.ts`（G3，`355` 行）：4 项主动提议、目标漂移追踪、`vetoCradleDrift` 审计否决及 0–4 架 `cradleDroneGroup` 3D 巡检无人机。
+  - `civic-clash.ts`（G4，`355` 行）：全 6 群体信任映射与 4 组双市民冲突听证（显式 `resolveClash` 后生效）。
+  - `campaign-voyage.ts`（G5，`486` 行）：`mode=3` 专属章节事件/色调与独立 `localStorage["portsim-campaign-fleet-v1"]` 跨章传承，`mode=4` `🧪 造景工坊`（`freeBuild`、`weatherOverride` 接入 `hazards.ts`、预设与全法典）。
+- **X1 Lite（Radeon 780M）实测对比（`bench-x49-final.json` → `bench-x50.json`）**：全档 `textureMB` 精确持平（`33.89 / 52.51 / 73.70 / 96.99 / 36.22 MB`），`jsHeapMB` `51.02 → 40.15 MB`，`wallToInteractiveMs` `2,582 → 3,010 ms`；`节能` `24.9 → 24.7 FPS`（`P50 20.6 → 18.0 ms`）、`均衡` `48.3 → 50.5 FPS`（`P50 19.4 → 17.5 ms`，GTT `343.7 → 259.9 MB`）、`高画质 全景 / 早餐街 / 码头雨夜` `54.8 / 54.9 / 54.7 FPS`、`极致 全景` `48.9 FPS`（`intervalStats.p50Ms = 17.3 ms`，单次 `100 ms` 抖动；`GPU P50 27.0 ms`）、`极致 早餐街` `60.8 FPS`（`GPU P50 26.2 ms`）、`手机 竖屏` `51.6 FPS`（`GPU P50 17.8 ms`）。
+- **最新产物**：`dist/index.html` **`4,442,917 B`**（Vite gzip **`1,975.74 kB`** / `gzip -9c` **`1,971,907 B`** / `1.881 MiB`，SHA-256 `d686bdb188dbf70d3924760f36af26c39a1be2be2acb838fbedabcbc43fe182a`）；`PortSim-1.8.0.zip` **`4,667,645 B`**（SHA-256 `fcc02681ac3657106708de5e204aac08ae5662e40118a398817fb6fb40b47a28`）。

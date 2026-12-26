@@ -1,12 +1,36 @@
 # 《潮汐：临湾港》（PortSim）当前进度
 
 > 最后更新：`2026-12-26`  
-> 当前版本：**`1.8.0-x1.49`（全城精模冲顶专轮：新增 `harbor_craft.glb` 25 件 Blender `5.3` 零贴图倒角烘焙 AO Meshopt 资产包 + `craft.ts`，覆盖全部 9 座可建设施、3 座城区电站、3 座海岬灯塔/雷达站、4 座滨海住宅、货轮/双层渡轮/帆船/小艇/3 座海上风电机组与跨海接驳巴士细节升级，零贴图显存增量）**（基于 `1.8.0-x1.48` 大屏实景观赏画质冲顶与 `1.8.0-x1.47` 全角色 16 段本地离线配音）  
+> 当前版本：**`1.8.0-x1.50`（G1–G5 全面玩法跃迁专轮：鲜活海湾跨区供应链与零资产自适应声景 `bay-life.ts`/`audio.ts`、建筑二级专精与非模态地块浮卡 `evolution.ts`、《摇篮》AI 主动提议/审计否决/巡检无人机 `cradle-ai.ts`、六派议会与双市民冲突听证 `civic-clash.ts`、四城史诗战役与造景工坊沙盒 `campaign-voyage.ts`，零默认经济漂移与零额外贴图显存）**（基于 `1.8.0-x1.49` 全城 25 件精模与 `1.8.0-x1.48` 大屏实景观赏画质冲顶）  
 > 工作主机：X1 Lite（`AMD Ryzen 7 255` / `AMD Radeon 780M` / Fedora 45 / Node `24.22.3` / Blender `5.3.0`）
 
 ---
 
-## 1. 本轮完成状态（`1.8.0-x1.49`：「建模拉到顶」全城 25 件精模化与零贴图 VRAM 验收）
+## 1. 本轮完成状态（`1.8.0-x1.50`：G1–G5 全面玩法升级与零贴图 VRAM 验收）
+
+- [x] **G1 · 鲜活海湾、跨区供应链与自适应海港声景（`bay-life.ts` / `audio.ts` / `harbor.ts` / `main.ts`）**：
+  - 新增 3 条跨城区供应链（`campus_fab`、`ferry_fresh`、`heavy_slipway`），按周评估区级商业活力（`wardShops`）、邻接脉动与 `ai-chain-ready` 气泡提示；`cityStage` 为非聚焦邻区补挂共享几何 `NeighborDockRig`（货轮/吊臂/24 团蒸汽着色器，仅在 `wObj.area !== skylineArea` 时显示），供应链激活时点亮跨海大桥/轻轨/渡轮脉冲流光。
+  - `audio.ts` 新增零资产 Web Audio 动态海港声景（`surfFilter` / `shopGain` / `servoGain` 与 `bellSuppressed` 钟声门控），由 `main.ts` 每帧同步 `view.audioContext()`，按昼夜、雨势、镜头缩放与停机状态平滑混音。
+- [x] **G2 · 建筑二级专精改造、付费重构与非模态地块浮卡（`evolution.ts` / `governor.ts` / `harbor.ts` / `style.css`）**：
+  - 在 5 类基础建筑上提供 10 项二级专精改造（`RETROFIT_SPECS`）与付费重建（`REDEVELOP_COST = 30`）；严格保持 `c.grid` 位于 `-1..13` 以兼容 `save-transfer.ts` 校验，改造状态独立存储于 `c.evo.retrofits`。
+  - 点击已建地块（`layer === 0`）不再强弹全屏弹窗，改为锚定 `#tileHudCardHost` 非模态浮卡，支持一键改造、重构或展开完整地块面板；3D 场景挂载 `createRetrofitAccent(rid)` 辨识环并为图钉追加 `★ ` 前缀。
+- [x] **G3 · 《摇篮》AI 主动提议、目标漂移与独立审计否决（`cradle-ai.ts` / `apex.ts` / `bubbles.ts` / `harbor.ts`）**：
+  - 新增 4 项情境化《摇篮》救火/效率提议（`CRADLE_OFFERS`）、周结目标漂移追踪及独立审计否决权（`vetoCradleDrift`），并接入 `#sandboxDeck` 页签 `🌊 四区·摇篮` 与 `ai-cradle-drift` 气泡。
+  - `activeStage` 新增 0–4 架低模巡检无人机（`cradleDroneGroup`），随委托等级与审计/漂移状态切换淡青/琥珀红/翠绿巡航灯色。
+- [x] **G4 · 六派议会与双市民冲突听证（`civic-clash.ts` / `council-view.ts` / `bubbles.ts`）**：
+  - 扩充议会信任表至全部 6 个公投群体（补齐 `青年学生` 与 `老年居民`）；新增 4 组双市民街头冲突听证（`CLASH_SPECS`）及 `street-clash-*` 气泡（仅在玩家显式裁决 `resolveClash` 后产生效应，未触碰旧档保持精确零增量；措辞避开货运量词冲突，采用 `"核准自动化快泊"`）。
+- [x] **G5 · 四城史诗战役与造景工坊沙盒（`campaign-voyage.ts` / `hazards.ts` / `apex.ts` / `governor.ts` / `harbor.ts`）**：
+  - `mode=3` 四城战役新增第 1–3 章专属事件、章节大气色调（极地青/翠绿/落日金，置于 `light()` 前确保 `reducedMotion` 首帧生效）与跨章舰队/车队传承存储（独立 `localStorage["portsim-campaign-fleet-v1"]`，不改 `SAVE_PROGRESS_KEYS`）。
+  - `mode=4` 自由沙盒解锁 `#sandboxDeck` 第 4 页签 `🧪 造景工坊`，支持无限同周免耗建造（`freeBuild`）、实时天气覆写（`weatherOverride` 接入 `hazards.ts`）、一键造景预设、清空城区与解锁全法典。
+- [x] **单测、实机图板、性能与回归全绿（`full-upgrade-x50-check.mjs` / `bench-x50.json`）**：
+  - **零贴图显存增量**（全档 `textureMB` 精确持平 `x1.49`：`33.89 / 52.51 / 73.70 / 96.99 / 36.22 MB`），`jsHeapMB`: **`51.02 → 40.15 MB`**，`wallToInteractiveMs`: `2,582 → 3,010 ms`：
+    - `节能 全景`：**`24.7 FPS`**（GPU P50 `18.0 ms`，较 `x49` `20.6 ms` 略快）；`均衡 全景`：**`50.5 FPS`**（GPU P50 `17.5 ms`，GTT **`259.9 MB`**）；
+    - `高画质 全景`：**`54.8 FPS`**（P50 `21.5 ms`）；`高画质 早餐街`：**`54.9 FPS`**（P50 `19.4 ms`）；`高画质 码头雨夜`：**`54.7 FPS`**（P50 `18.0 ms`）；
+    - `极致 全景`：**`48.9 FPS`**（`intervalStats.p50Ms = 17.3 ms`，受单次 `100 ms` 抖动影响均值；GPU P50 `27.0 ms`）；`极致 早餐街`：**`60.8 FPS`**（P50 `26.2 ms`）；`手机 390×844 均衡`：**`51.6 FPS`**（P50 `17.8 ms`）。
+  - `npm test` **`128/128 PASS`**（`437.5 ms`，新增 7 项 G1–G5 单测）；`npm run build` **PASS**（`tsc --strict` 0 错误，**`dist/index.html` `4,442,917 B`** / Vite gzip **`1,975.74 kB`** / `gzip -9c` **`1,971,907 B`** / `1.881 MiB <= 2.15 MiB`，SHA-256 `d686bdb188dbf70d3924760f36af26c39a1be2be2acb838fbedabcbc43fe182a`；`PortSim-1.8.0.zip` **`4,667,645 B`**，SHA-256 `fcc02681ac3657106708de5e204aac08ae5662e40118a398817fb6fb40b47a28`）。
+  - `full-upgrade-x50-check.mjs` **PASS**（已并入 `tools/verify-gpu.mjs` `full` 档，2×3 验收图板 `.sxs/upgrade-x50/upgrade-x50-plate.png` 复核通过；`390×844` / `320×640` 溢出 `<= 1`）；`npm run verify:fast` **`5/5 PASS`（`113.7 s`）**；专项 GPU 回归 **`7/7 PASS`**（`bigmap-x44`、`district-identity-x43` [差异 `85.85%–92.28%`]、`apex-gameplay-x46`、`craft-x49`、`polish-x30`、`shutdown`、`bubbles`）；预览服 `:18826` 确认 `HTTP 200`（gzip `1,975,742 B`）与 `/voices/welcome_harbor.mp3` `HTTP 200`；隐私扫描 `0` 匹配，根目录零残留 PNG。
+
+### 上一轮完成状态（`1.8.0-x1.49`：「建模拉到顶」全城 25 件精模化与零贴图 VRAM 验收）
 
 - [x] **零贴图 Blender `5.3` 全城精模包（`art/source/build_craft.py` / `art/runtime/harbor_craft.glb` / `art/docs/harbor_craft_sheet.png`）**：
   - 生成 **`art/runtime/harbor_craft.glb`**（**`413,780 B` Meshopt** / `609,140 B` raw / `~110 KB` gzip，**`images: 0`**、**`+0.00 MB` 贴图显存**、`rootCount: 25`、`nodeCount: 144`），严格保留 `harbor_landmarks.glb`（`276,464 B`）与 `LandmarkStats` 不变量（`area <= 0` 灯塔、`area === 3` 电站、`area === 2` Lot 11 滨海亭继续由 `landmarks.ts` 承载）。

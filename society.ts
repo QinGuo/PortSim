@@ -36,6 +36,39 @@ import {
   type TideState,
 } from "./tide.ts";
 import {
+  activeSupplyCorridors,
+  computeWardVitality,
+  defaultBayLogistics,
+  evaluateBayChainDelta,
+  type BayLogisticsState,
+} from "./bay-life.ts";
+import {
+  defaultEvolution,
+  evaluateEvolutionDelta,
+  type EvolutionState,
+} from "./evolution.ts";
+import {
+  computeCradleVisual,
+  defaultCradleOps,
+  evaluateCradleOpsDelta,
+  settleCradleOpsWeek,
+  type CradleOpsState,
+} from "./cradle-ai.ts";
+import {
+  civicTrustVotes,
+  defaultCivicAssembly,
+  evaluateCivicDelta,
+  settleCivicWeek,
+  type CivicAssemblyState,
+} from "./civic-clash.ts";
+import {
+  campaignEventsFor,
+  defaultSandboxLab,
+  evaluateCampaignCarryoverDelta,
+  type CampaignCarryover,
+  type SandboxLabState,
+} from "./campaign-voyage.ts";
+import {
   evaluateLegacyDelta,
   type InheritedLegacy,
 } from "./legacy.ts";
@@ -237,6 +270,12 @@ export function newCity(mode = 0, seed = 1, chapter = 0) {
     inheritance: undefined as InheritedLegacy | undefined,
     apex: (mode === 0 || mode === 3 || mode === 4 ? defaultApex() : undefined) as ApexState | undefined,
     tide: (mode === 0 ? defaultTide() : undefined) as TideState | undefined,
+    bay: (mode === 0 || mode === 3 || mode === 4 ? defaultBayLogistics() : undefined) as BayLogisticsState | undefined,
+    evo: (mode === 0 || mode === 3 || mode === 4 ? defaultEvolution() : undefined) as EvolutionState | undefined,
+    cradleOps: (mode === 0 || mode === 3 || mode === 4 ? defaultCradleOps() : undefined) as CradleOpsState | undefined,
+    civic: (mode === 0 ? defaultCivicAssembly() : undefined) as CivicAssemblyState | undefined,
+    campaign: undefined as CampaignCarryover | undefined,
+    sandboxLab: (mode === 4 ? defaultSandboxLab() : undefined) as SandboxLabState | undefined,
   };
 }
 export type City = ReturnType<typeof newCity>;
@@ -283,10 +322,11 @@ export function choices(c: City, id: number) {
 export const buildPrice = (c: City, id: number, k: number) =>
   Math.max(0, prices[k] + slopeCost(id, k, c.grid[id]) + originPriceDiscount(c, k));
 export function construct(c: City, id: number, k: number) {
+  const freeBuild = c.mode === 4 && Boolean(c.sandboxLab?.freeBuild);
   if (
-    c.used >= 0 ||
+    (!freeBuild && c.used >= 0) ||
     !choices(c, id).includes(k) ||
-    buildPrice(c, id, k) > c.cash ||
+    (!freeBuild && buildPrice(c, id, k) > c.cash) ||
     c.final >= 0 ||
     c.day > duration(c)
   )
@@ -295,8 +335,8 @@ export function construct(c: City, id: number, k: number) {
     off = c.off.slice();
   grid[id] = k;
   off[id] = false;
-  const paid = buildPrice(c, id, k);
-  return { ...c, grid, off, used: id, paid, cash: c.cash - paid };
+  const paid = freeBuild ? 0 : buildPrice(c, id, k);
+  return { ...c, grid, off, used: freeBuild ? -1 : id, paid, cash: c.cash - paid };
 }
 const clamp = (n: number) => Math.min(100, Math.max(0, Math.round(n)));
 const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
@@ -334,7 +374,17 @@ export function economy(c: City) {
   const local = has(5, 0) > 0 || !!t(5);
   const cloud = Math.max(0, service(1) * 16 - (law[6] ? 4 : 0));
   const hazard = forecast(c);
+  const workerStrike = voices(c)[0]?.strike ?? false;
   const apexD = evaluateApexDelta(c, { storm: hazard.storm, flood: hazard.flood });
+  const bayD = evaluateBayChainDelta(c, { storm: hazard.storm, workerStrike });
+  const evoD = evaluateEvolutionDelta(c, {
+    floodedLots: hazard.flooded,
+    hot: hazard.event?.kind === "hot",
+    chips: !!t(2),
+  });
+  const crOpsD = evaluateCradleOpsDelta(c);
+  const civD = evaluateCivicDelta(c);
+  const campCarryD = evaluateCampaignCarryoverDelta(c);
   const campD = evaluateCampaignRuleDelta(c);
   const capacity =
     stations * 12 -
@@ -343,6 +393,9 @@ export function economy(c: City) {
     cloud +
     (offline ? 6 * t(5) : 0) +
     apexD.capacity +
+    evoD.capacity +
+    crOpsD.capacity +
+    campCarryD.capacity +
     campD.capacity;
   const allocation = [...c.levels];
   let remaining = capacity;
@@ -417,7 +470,16 @@ export function economy(c: City) {
   });
   const ld = evaluateLegacyDelta(c, stations);
   const origWatts = c.mode === 0 && c.tide?.origin === "austerity" ? -4 : 0;
-  const watts = baseWatts + fd.watts + ld.watts + apexD.watts + campD.watts + origWatts;
+  const watts =
+    baseWatts +
+    fd.watts +
+    ld.watts +
+    apexD.watts +
+    evoD.watts +
+    crOpsD.watts +
+    campCarryD.watts +
+    campD.watts +
+    origWatts;
   const links = areas.filter((_, a) => next(a * 12 + port, 0)).length;
   const creative = g.filter(
     (k, i) => k === 4 && next(i, 7) && next(i, 8),
@@ -437,6 +499,9 @@ export function economy(c: City) {
       count(6) * 5 -
       factories * (3 + t(0) * 3) +
       apexD.jobs +
+      bayD.jobs +
+      evoD.jobs +
+      civD.jobs +
       campD.jobs,
   );
   const actions = voices(c).map((v) => v.strike);
@@ -454,6 +519,10 @@ export function economy(c: City) {
       (incident(c) === 3 && d[3] === 0 ? 2 : 0) +
       fd.cargo +
       apexD.cargo +
+      bayD.cargo +
+      crOpsD.cargo +
+      civD.cargo +
+      campCarryD.cargo +
       campD.cargo,
   );
   const sciBase = Math.max(
@@ -466,6 +535,10 @@ export function economy(c: City) {
         6 +
       fd.science +
       apexD.science +
+      bayD.science +
+      evoD.science +
+      civD.science +
+      campCarryD.science +
       campD.science,
   );
   const origD = evaluateOriginDelta(c, {
@@ -481,6 +554,11 @@ export function economy(c: City) {
     startups * 12 +
     count(6) * 8 +
     fd.output +
+    bayD.output +
+    evoD.output +
+    crOpsD.output +
+    civD.output +
+    campCarryD.output +
     campD.output +
     origD.output;
   const wages =
@@ -490,6 +568,10 @@ export function economy(c: City) {
     startups * 4 +
     fd.wages +
     apexD.wages +
+    bayD.wages +
+    evoD.wages +
+    civD.wages +
+    campCarryD.wages +
     campD.wages;
   const profit = Math.max(0, output - wages - 10);
   const shared = Math.floor(
@@ -508,6 +590,11 @@ export function economy(c: City) {
     has(9, 8) * 6 +
     count(13) * 8 +
     apexD.spending +
+    bayD.spending +
+    evoD.spending +
+    crOpsD.spending +
+    civD.spending +
+    campCarryD.spending +
     campD.spending;
   const stores = Math.max(
     1,
@@ -523,7 +610,9 @@ export function economy(c: City) {
       Number(law[2]) * 14 -
       (d[0] === 1 ? 12 : 0) -
       (offline && !local ? (d[1] === 1 ? 36 : 15) : 0) +
-      apexD.care,
+      apexD.care +
+      evoD.care +
+      civD.care,
   );
   const rights = clamp(
     75 -
@@ -538,6 +627,10 @@ export function economy(c: City) {
       (d[3] === 2 ? 8 : 0) +
       fd.rights +
       apexD.rights +
+      evoD.rights +
+      crOpsD.rights +
+      civD.rights +
+      campCarryD.rights +
       campD.rights +
       origD.rights,
   );
@@ -553,6 +646,10 @@ export function economy(c: City) {
       (d[0] === 1 ? 5 : 0) +
       (law[4] ? 5 : 0) +
       apexD.mood +
+      bayD.mood +
+      evoD.mood +
+      crOpsD.mood +
+      civD.mood +
       origD.mood,
   );
   const fees = sum(
@@ -572,8 +669,10 @@ export function economy(c: City) {
     sum(law.map((x, i) => (x ? [0, 18, 12, 0, 0, 0, 0, 6, 5, 8][i] : 0))) +
     fd.budget +
     ld.budget +
+    evoD.budget +
     origD.budget;
   const council = review(c, { absent, trained, stores });
+  const cvVotes = civicTrustVotes(c);
   const votes = [
     70 + (80 - jobs) * 0.6 - income * 0.3,
     85 - stores * 9,
@@ -585,10 +684,13 @@ export function economy(c: City) {
     clamp(
       x +
         trustVote(council, i) +
+        (i === 3 ? cvVotes.youth : i === 4 ? cvVotes.elder : 0) +
         c.ai * 5 +
         (50 - rights) * 0.28 +
         arts * 0.8 +
         apexD.voteBias +
+        evoD.voteBias +
+        crOpsD.voteBias +
         (i === 0 ? origD.workerVoteBias : 0),
     ),
   );
@@ -651,11 +753,12 @@ export function issue(c: City) {
       c.grid.some((k, i) => (k === 6 || k === 11) && !c.off[i]),
   ][e];
   const cost = [0, 0, 25, 30, 30][e];
+  const evList = campaignEventsFor(c) ?? events;
   return {
     e,
     available: available && r.remaining >= 0 && r.watts >= 0,
     cost,
-    lines: events[e],
+    lines: evList[e],
   };
 }
 export function citizen(c: City, id: number) {
@@ -739,24 +842,32 @@ export function settle(c: City) {
     route,
     action,
     story,
-    decision:
-      incident(c) < 0
-        ? ""
-        : events[incident(c)][0] +
-          " · " +
-          events[incident(c)][2 + c.decisions[incident(c)]],
+    decision: (() => {
+      if (incident(c) < 0) return "";
+      const evList = campaignEventsFor(c) ?? events;
+      return (
+        evList[incident(c)][0] +
+        " · " +
+        evList[incident(c)][2 + c.decisions[incident(c)]]
+      );
+    })(),
   };
   const hotCapLoss = r.hazard.event?.kind === "hot" && r.hazard.capacity > 0;
   const ax = settleApexWeek(c, r);
+  const co = settleCradleOpsWeek(c);
+  const nextCivic = settleCivicWeek(c);
   const nextFoundry = settleFoundryDay(c, r.watts, r.offline, hotCapLoss);
   if (ax.coopGrantDelta > 0 && nextFoundry) {
     nextFoundry.coopGrants += ax.coopGrantDelta;
   }
-  const finalStory = ax.summary ? `${story}（${ax.summary}）` : story;
+  const extraNote = [ax.summary, co.note].filter(Boolean).join(" · ");
+  const finalStory = extraNote ? `${story}（${extraNote}）` : story;
   entry.story = finalStory;
   return {
     ...c,
     apex: ax.apex,
+    cradleOps: co.cradleOps,
+    civic: nextCivic,
     foundry: nextFoundry,
     log: [...c.log, entry],
     lost: r.absent,
@@ -1012,6 +1123,17 @@ export function surface(
     ...(c.mode === 0 || c.mode === 3 || c.mode === 4
       ? computeApexVisual(c, r.hazard.storm, after?.stores ?? r.stores)
       : {}),
+    wardShops: computeWardVitality(c, after?.stores ?? r.stores, r.absent, r.hazard.flooded),
+    supplyChains: activeSupplyCorridors(
+      c,
+      r.hazard.storm,
+      voices(c)[0]?.strike ?? false,
+    ),
+    retrofits: c.evo?.retrofits,
+    cradleVisual: computeCradleVisual(c),
+    campaignChapter: c.mode === 3 ? c.chapter : 0,
+    aiLevel: c.ai,
+    workerStrike: voices(c)[0]?.strike ?? false,
   };
   return view;
 }

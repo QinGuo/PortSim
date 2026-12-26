@@ -4320,6 +4320,282 @@ test("x1.49 harbor_craft.glb 25 件零贴图精模资产包完整且满足预算
   assert.ok(nodeNames.has("Home_Growth_Tier"), "Missing Home_Growth_Tier node");
 });
 
+import {
+  SUPPLY_CHAIN_SPECS,
+  computeWardVitality,
+  evaluateBayChainDelta,
+  inspectSupplyChains,
+  isBayUntouched,
+  toggleSupplyChain,
+} from "./bay-life.ts";
+import { computeSceneAudioProfile } from "./audio.ts";
+import {
+  RETROFIT_SPECS,
+  applyRetrofit,
+  canRetrofitLot,
+  evaluateEvolutionDelta,
+  isEvoUntouched,
+  redevelopLot,
+  renderTileHudCard,
+} from "./evolution.ts";
+import {
+  acceptSituationalOffer,
+  computeCradleVisual,
+  evaluateCradleOpsDelta,
+  isCradleOpsUntouched,
+  suggestSituationalOffer,
+  vetoCradleDrift,
+} from "./cradle-ai.ts";
+import {
+  CLASH_SPECS,
+  civicTrustVotes,
+  detectTriggeredClash,
+  isCivicUntouched,
+  renderCivicClashCards,
+  resolveClash,
+} from "./civic-clash.ts";
+import {
+  CAMPAIGN_CHAPTER_EVENTS,
+  CAMPAIGN_CHAPTER_META,
+  applySandboxPreset,
+  isSandboxLabUntouched,
+  recordCampaignChapterWin,
+  renderCampaignVoyageStrip,
+  renderSandboxWorkshopPanel,
+} from "./campaign-voyage.ts";
+
+test("x1.50 G1–G5 默认未激活态保持精确零经济与公投漂移", () => {
+  const c0 = newCity(0, 42);
+  assert.equal(isBayUntouched(c0.bay), true);
+  assert.equal(isEvoUntouched(c0.evo), true);
+  assert.equal(isCradleOpsUntouched(c0.cradleOps), true);
+  assert.equal(isCivicUntouched(c0.civic), true);
+  const legacy = {
+    ...structuredClone(c0),
+    bay: undefined,
+    evo: undefined,
+    cradleOps: undefined,
+    civic: undefined,
+    campaign: undefined,
+    sandboxLab: undefined,
+  };
+  assert.deepEqual(economy(c0), economy(legacy));
+  assert.deepEqual(tally(c0), tally(legacy));
+  assert.deepEqual(computeWardVitality(c0, 4, [false, false, false, false], []), [4, 4, 4, 4]);
+  assert.equal(isSandboxLabUntouched(newCity(4, 1).sandboxLab), true);
+});
+
+test("x1.50 G1 跨湾产业链启用、台风断流/双网备线、早船断链与分区烟火度", () => {
+  assert.equal(SUPPLY_CHAIN_SPECS.length, 3);
+  let c = newCity(0, 42);
+  c.grid[12 + 4] = 4; // 学园湾 大学
+  c.grid[36 + 6] = 6; // 东堤 工坊
+  c.grid[24 + 9] = 9; // 南岸 合作社
+  c.grid[6] = 6; // 旧港 工坊
+  c.grid[12 + 0] = 0; // 学园湾 算力站
+
+  c = toggleSupplyChain(c, "campus_fab").city;
+  c = toggleSupplyChain(c, "ferry_fresh").city;
+  c = toggleSupplyChain(c, "heavy_slipway").city;
+  const calm = evaluateBayChainDelta(c, { storm: false, workerStrike: false });
+  assert.equal(calm.science, 3);
+  assert.equal(calm.cargo, 4);
+  assert.equal(calm.spending, 12);
+  assert.equal(calm.jobs, 4);
+
+  // Storm without east+inner independent grid severs campus_fab and halves ferry_fresh
+  const storm = evaluateBayChainDelta(c, { storm: true, workerStrike: true });
+  assert.equal(storm.cargo, 0);
+  assert.equal(storm.spending, 6);
+  // Adding east + inner independent grid keeps campus_fab at backup half-output
+  c.grid[3] = 3;
+  c.grid[36 + 3] = 3;
+  const backup = inspectSupplyChains(c, true, false).find((x) => x.spec.id === "campus_fab");
+  assert.equal(backup?.state, "backup");
+
+  // Cancelling early ferry severs ferry_fresh
+  c.decisions[0] = 1;
+  assert.equal(
+    inspectSupplyChains(c, false, false).find((x) => x.spec.id === "ferry_fresh")?.state,
+    "severed",
+  );
+
+  // Per-ward vitality diverges when South Shore has markets & Old Harbor has night-shift retired
+  const vit = computeWardVitality(c, 4, [true, false, false, false], []);
+  assert.ok(vit[2] > vit[0]);
+});
+
+test("x1.50 G1 自适应海港音景随镜头、店铺、无人港与台风切换", () => {
+  const street = computeSceneAudioProfile({
+    zoom: 2.8,
+    zone: "shops",
+    stores: 6,
+    automatedDock: false,
+    aiLevel: 0,
+    strike: false,
+    storm: false,
+  });
+  assert.ok(street.shopLevel > 0.7);
+  assert.equal(street.servoLevel, 0);
+  assert.equal(street.bellSuppressed, false);
+
+  const autoPort = computeSceneAudioProfile({
+    zoom: 2.5,
+    zone: "port",
+    stores: 2,
+    automatedDock: true,
+    aiLevel: 4,
+    strike: false,
+    storm: true,
+  });
+  assert.equal(autoPort.surfHz, 520);
+  assert.equal(autoPort.shopLevel, 0);
+  assert.ok(autoPort.servoLevel > 0.7);
+  assert.equal(autoPort.bellSuppressed, true);
+});
+
+test("x1.50 G2 十项二阶建筑改造、每周限次、暂停失效与付费腾退拆改", () => {
+  assert.equal(RETROFIT_SPECS.length, 10);
+  let c = construct(newCity(0, 42), 6, 0); // 旧港 #7 算力站
+  c.cash = 200;
+  const r1 = applyRetrofit(c, 6, "station_liquid");
+  assert.equal(r1.ok, true);
+  assert.equal(r1.city.evo.retrofits[6], "station_liquid");
+  assert.ok(r1.city.grid[6] <= 13, "c.grid must stay within save-transfer schema 0..13");
+  assert.equal(validateSaveSlot("portsim-city-1-0", { c: r1.city }), true);
+  assert.equal(evaluateEvolutionDelta(r1.city, { floodedLots: [], hot: false, chips: false }).capacity, 6);
+
+  // One retrofit per week in standard mode
+  r1.city.grid[7] = 8;
+  assert.equal(canRetrofitLot(r1.city, 7, "home_arcade").ok, false);
+
+  // Pausing removes active retrofit bonus
+  const paused = structuredClone(r1.city);
+  paused.off[6] = true;
+  assert.equal(evaluateEvolutionDelta(paused, { floodedLots: [], hot: false, chips: false }).capacity, 0);
+
+  // Floating tile HUD card renders cleanly
+  const hud = renderTileHudCard(r1.city, 0, 6, { active: [], watts: 10, remaining: 8 });
+  assert.match(hud, /id="tileHudCard"/);
+  assert.match(hud, /液冷超算中心/);
+
+  // Edge micro-station shields non-riverbank overheat loss
+  let e = newCity(0, 42);
+  e.grid[6] = 0;
+  e.evo.retrofits[6] = "station_edge";
+  const edHot = evaluateEvolutionDelta(e, { floodedLots: [], hot: true, chips: false });
+  assert.equal(edHot.hotShieldedLots, 1);
+  assert.equal(edHot.capacity, 6);
+
+  // Paid redevelopment clears lot, removes retrofit, preserves c.lost irreversibility
+  r1.city.lost[0] = true;
+  const cashBefore = r1.city.cash;
+  const red = redevelopLot(r1.city, 6);
+  assert.equal(red.ok, true);
+  assert.equal(red.city.grid[6], -1);
+  assert.equal(red.city.evo.retrofits[6], undefined);
+  assert.equal(red.city.cash, cashBefore - 30);
+  assert.equal(red.city.lost[0], true);
+});
+
+test("x1.50 G3 《摇篮》主动提案、目标漂移与独立审计驳回 + 3D 无人机阶梯", () => {
+  let c = newCity(0, 42);
+  c.cash = 60;
+  const sug = suggestSituationalOffer(c, { watts: 10, remaining: 4 });
+  assert.equal(sug?.id, "fiscal_bailout");
+
+  const acc = acceptSituationalOffer(c, "port_autopilot");
+  assert.equal(acc.ok, true);
+  assert.equal(acc.city.ai, 3);
+  assert.equal(evaluateCradleOpsDelta(acc.city).cargo, 4);
+  assert.ok(computeCradleVisual(acc.city).droneCount >= 2);
+
+  // Settle at AI >= 4 without audit while engaged spawns Goal Drift
+  let d = structuredClone(acc.city);
+  d.ai = 4;
+  d = settle(d);
+  assert.ok(d.cradleOps.activeDrift, "Expected Goal Drift at AI L4 without audit after accepting offer");
+  assert.equal(computeCradleVisual(d).driftAlert, true);
+
+  // Without audit veto fails; with audit veto succeeds & grants +4 rights, -1 coupling
+  assert.equal(vetoCradleDrift(d).ok, false);
+  d.laws[7] = true;
+  const coupBefore = d.apex.cradle.coupling;
+  const vet = vetoCradleDrift(d);
+  assert.equal(vet.ok, true);
+  assert.equal(vet.city.cradleOps.activeDrift, null);
+  assert.equal(vet.city.apex.cradle.coupling, Math.max(0, coupBefore - 1));
+  assert.equal(evaluateCradleOpsDelta(vet.city).rights, 4);
+});
+
+test("x1.50 G4 六阶层市民议事会与双人对质听证（A/B/折中方案与选票联动）", () => {
+  assert.equal(CLASH_SPECS.length, 4);
+  let c = newCity(0, 42);
+  c.day = 3;
+  c.grid[5] = 5; // 医院 unlocks synth on night_compute_vs_clinic
+  assert.equal(detectTriggeredClash(c), "night_compute_vs_clinic");
+  c.civic.activeClash = "night_compute_vs_clinic";
+  const card = renderCivicClashCards(c, false);
+  assert.match(card, /双人利益对质/);
+  assert.match(card, /小满/);
+  assert.match(card, /林伯/);
+
+  // Option A boosts youth trust & hurts elder trust
+  const optA = resolveClash(c, 0);
+  assert.equal(optA.ok, true);
+  assert.equal(optA.city.civic.youthTrust, 70);
+  assert.equal(optA.city.civic.elderTrust, 52);
+  assert.ok(civicTrustVotes(optA.city).youth < 0);
+  assert.ok(civicTrustVotes(optA.city).elder > 0);
+
+  // Synthesis Option C spends 15 cash and improves both sides
+  const optC = resolveClash(c, 2);
+  assert.equal(optC.ok, true);
+  assert.equal(optC.city.cash, c.cash - 15);
+  assert.equal(optC.city.civic.youthTrust, 66);
+  assert.equal(optC.city.civic.elderTrust, 66);
+});
+
+test("x1.50 G5 四城战役专属危机与跨章继承 + 沙盒造景工坊与手动天气", () => {
+  assert.equal(CAMPAIGN_CHAPTER_META.length, 4);
+  for (const ch of [1, 2, 3]) {
+    assert.equal(CAMPAIGN_CHAPTER_EVENTS[ch].length, 5);
+    const cc = newCity(3, 42, ch);
+    cc.day = 2; // first campaign incident week
+    assert.equal(issue(cc)?.lines[0], CAMPAIGN_CHAPTER_EVENTS[ch][0][0]);
+  }
+  const ch0 = newCity(3, 42, 0);
+  ch0.log = [{ day: 1, cargo: 140, output: 1400, income: 80, stores: 4, rights: 75, mood: 70, science: 10, votes: [40,40,40,40,40,40], route: [10,10,10,10,10,10], story: "", decision: "", action: "未建设" }];
+  const mem = makeMemoryStorage();
+  const carry = recordCampaignChapterWin(ch0, mem);
+  assert.deepEqual(carry.completedChapters, [0]);
+  assert.equal(carry.activePerk, "flagship_freighter");
+  const ch1 = newCity(3, 42, 1);
+  ch1.campaign = carry;
+  assert.equal(economy(ch1).cargo, economy(newCity(3, 42, 1)).cargo + 2);
+  assert.match(renderCampaignVoyageStrip(ch1), /四城远航航线/);
+  assert.match(renderCampaignVoyageStrip(ch1), /临湾旗舰货轮/);
+
+  // Sandbox workshop: freeBuild allows multi-build same week, weatherOverride drives forecast
+  let sb = newCity(4, 1);
+  sb.sandboxLab.freeBuild = true;
+  sb = construct(sb, 6, 0);
+  sb = construct(sb, 7, 0);
+  assert.equal(sb.grid[6], 0);
+  assert.equal(sb.grid[7], 0);
+  assert.equal(sb.used, -1);
+
+  sb.sandboxLab.weatherOverride = "storm";
+  assert.equal(forecast(sb).storm, true);
+  assert.match(renderSandboxWorkshopPanel(sb, 0), /沙盒造景/);
+
+  const preset = applySandboxPreset(sb, "garden_commons", 2);
+  assert.equal(preset.grid[24 + 2], 7);
+  assert.equal(preset.evo.retrofits[24 + 2], "park_wetland");
+  const cleared = applySandboxPreset(preset, "clear_ward", 2);
+  assert.equal(cleared.grid[24 + 2], -1);
+});
+
 
 
 

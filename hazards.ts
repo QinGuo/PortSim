@@ -5,10 +5,26 @@ import { CLASSIC_HAZARD_CALENDAR, getActiveHazardCalendar } from "./tide.ts";
 
 export const calendar = CLASSIC_HAZARD_CALENDAR;
 export function forecast(c: City, day = c.day) {
-  const event =
-    c.mode === 0
-      ? getActiveHazardCalendar(c).find((e) => e.day === day)
+  const sbWeather = c.mode === 4 ? c.sandboxLab?.weatherOverride : undefined;
+  const sandboxEvent =
+    sbWeather && sbWeather !== "none"
+      ? {
+          day: c.day,
+          kind: sbWeather,
+          name: {
+            storm: "沙盒台风演练",
+            flood: "沙盒洪水演练",
+            dry: "沙盒干旱演练",
+            hot: "沙盒过热演练",
+          }[sbWeather],
+          tip: "沙盒手动触发的天气压力测试，随时可在工坊切回晴朗。",
+        }
       : undefined;
+  const event =
+    sandboxEvent ??
+    (c.mode === 0
+      ? getActiveHazardCalendar(c).find((e) => e.day === day)
+      : undefined);
   const marks: Record<number, string> = {};
   const flooded: number[] = [],
     protectedLots: number[] = [];

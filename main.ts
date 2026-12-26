@@ -840,6 +840,7 @@ function draw() {
     rise < 1 && erectedTile >= 0 ? { ...baseActive, erectedTile } : baseActive;
   if (view) {
     sound.setRain(view.isRaining() ? 1 : 0);
+    if (view.audioContext) sound.setSceneContext(view.audioContext());
     return view.paint(
       active,
       sel,

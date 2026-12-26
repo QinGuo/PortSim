@@ -1,6 +1,6 @@
-# 《潮汐：临湾港》（PortSim）`1.8.0-x1.47` 发行说明
+# 《潮汐：临湾港》（PortSim）`1.8.0-x1.50` 发行说明
 
-> **构建号**：`1.8.0-x1.47`（全角色本地离线 **`Qwen3-TTS-12Hz-1.7B-VoiceDesign`** 16 段配音重铸 + `128kbps` 高码率外挂语音包 `dist/voices/*.mp3` + 单文件 `20kbps` 无缝离线兜底 + `x1.46`《摇篮》AI 契约与拔插头双语音接入战术直控舱；延续 `1.8.0-x1.46` 五大游戏性支柱与 `1.8.0-x1.43–x1.45` 马蹄形环湾海岬大地图；**未推送远端**）  
+> **构建号**：`1.8.0-x1.50`（G1–G5 全面玩法跃迁：鲜活海湾跨区供应链与零资产自适应海港声景、建筑 10 项二级专精与非模态地块浮卡、《摇篮》AI 主动提议/审计否决/巡检无人机、6 派议会与双市民冲突听证、四城史诗战役与 `mode=4` 造景工坊沙盒；延续 `1.8.0-x1.49` 全城 25 件零贴图精模 `harbor_craft.glb` 与 `1.8.0-x1.47` 16 段离线配音；**未推送远端**）  
 > **发布日期**：`2026-12-26`  
 > **构建主机**：X1 Lite（`AMD Ryzen 7 255` / `AMD Radeon 780M` / Fedora 45 / Node `24.22.3` / Blender `5.3.0`）  
 > **交付性质**：单文件 + `128kbps` 外挂语音包可玩构建（内部与受邀外部试玩用）
@@ -11,9 +11,9 @@
 
 | 产物 | 路径 | 字节数 | Gzip 体积 | SHA-256 | 说明 |
 | --- | --- | ---: | ---: | --- | --- |
-| 离线单文件构建 | `dist/index.html` | `3,819,254 B` | `1,788,528 B`（Vite `1,790.86 kB`） | `39930e48eddca8a46ca660b2b3a90300bf3c27f02f5e3775be7d3741b0a068da` | 内联全部 JS/CSS、3 件 GLB、22 张 Retina WebP（`960×600` ×1 + `800×450` ×15 + `256×256` ×6）与 16 段 `20kbps` 离线 MP3 兜底 |
-| 高码率外挂语音包 | `dist/voices/*.mp3`（16 个文件） | `2,752,896 B`（`2,688.4 KiB`） | — | — | `24 kHz` 单声道 `128kbps` MP3（在线/HTTP 服务优先按 HTTP `206` Range 加载，缺失或离线时自动无缝回退内联兜底） |
-| 独立发行压缩包 | `PortSim-1.8.0.zip`（未入库） | `4,482,862 B` | — | `621e8989700462f549cebef6e488a53d55f65eb47bd67d8c01c6b52c2dbd4385` | 经 `unzip -l` 核验：**仅含 `index.html` + `voices/`（16 个 MP3）**，不含本地报告/源码/测试脚本 |
+| 离线单文件构建 | `dist/index.html` | `4,442,917 B` | `1,971,907 B`（Vite `1,975.74 kB`） | `d686bdb188dbf70d3924760f36af26c39a1be2be2acb838fbedabcbc43fe182a` | 内联全部 JS/CSS、4 件 GLB（含 `harbor_craft.glb`）、22 张 Retina WebP 与 16 段 `20kbps` 离线 MP3 兜底 |
+| 高码率外挂语音包 | `dist/voices/*.mp3`（16 个文件） | `2,752,896 B`（`2,688.4 KiB`） | — | — | `24 kHz` 单声道 `128kbps` MP3（在线/HTTP 服务优先按 HTTP `200/206` 加载，缺失或离线时自动无缝回退内联兜底） |
+| 独立发行压缩包 | `PortSim-1.8.0.zip`（未入库） | `4,667,645 B` | — | `fcc02681ac3657106708de5e204aac08ae5662e40118a398817fb6fb40b47a28` | 仅含 `index.html` + `voices/`（16 个 MP3），不含本地报告/源码/测试脚本 |
 
 校验命令（Linux / macOS）：
 
@@ -93,6 +93,7 @@ sha256sum dist/index.html PortSim-1.8.0.zip
 | `ah_tang_shop.glb` | `471,312 B` | 阿棠早餐铺及 4 铺样板（`L0/L1/L2`、卷帘门/雨棚/招牌/蒸汽） |
 | `harbor_characters.glb` | `111,404 B` | 17 骨共用骨架人物（老周/阿棠/住户）及递袋动画 |
 | `harbor_landmarks.glb` | `276,464 B` | 住宅退台、电站、算力站、灯塔、八角滨海亭等地标精模 |
+| `harbor_craft.glb` | `413,780 B` | `x1.49` 全城 25 件零贴图倒角烘焙 AO 精模（9 设施/3 电站/3 信标/4 住宅/船队/风电） |
 
 ### 百炼 Retina 视觉插画（紧凑 WebP data URI，共 22 张）
 
@@ -128,11 +129,10 @@ sha256sum dist/index.html PortSim-1.8.0.zip
 
 ## 5. 自动化测试与画质验收矩阵（Radeon 780M 实机）
 
-- **单元测试（`npm test`，Node `24.22.3`）**：**120/120 PASS**——同步校验 `qwen3-tts-voicedesign` 16 段字幕、外挂 `128kbps` `art/runtime/voices/*.mp3` 文件完整性及《摇篮》双语音按钮/战术直控舱集成。
-- **构建与打包（`npm run build`）**：**PASS**（`tsc --strict` 零错误 + Vite 单文件打包 + `dist/voices/` 16 个 `128kbps` MP3 同步 + `PortSim-1.8.0.zip` 仅含 `index.html` 与 `voices/*.mp3`）。
-- **在线 `128kbps` 流式加载与 `404` 无缝降级（`DISPLAY=:0`）**：HTTP `:18826` `/voices/welcome_harbor.mp3` 返回 **`206 Partial Content`**（`audio/mpeg`），实机播放 `activeVoiceTier === "hq"`；拦截 `/voices/*` 返回 `404` 时无缝回退至 `"inline"`（`20kbps`）且 `#voiceCaption` 持续显示不中断。
-- **Radeon 780M GPU 回归（`DISPLAY=:0`）**：`npm run verify:fast` **5/5 PASS（`94.8 s`）**；`CHECK_SHARE=1 smoke.mjs`、`forensic-voice-check.mjs`、`coach-act-voice-x34-check.mjs`、`theatre-check.mjs`、`apex-gameplay-x46-check.mjs` 全部 **PASS**（修复 `audio.ts` `playAttempt` 竞态后复测 `ux-guard-x42` / `forensic-voice` / `apex-gameplay-x46` 全绿）。
-- **9 机位同机位 SxS 对照（vs `.sxs/before`，同后端无头对照消除驱动抗锯齿微差）**：**全部 9 机位 `changed_pct: 0.0`、`mean_delta: 0.0`、`luma_diff: 0.0`、`size_mismatch: 0.0`**（注：直接用 Radeon 780M ANGLE OpenGL 对比旧 SwiftShader `.sxs/before` 仅在玻璃模糊与按钮抗锯齿边缘产生 `0.6%–1.87%`、`luma_diff +0.2–+0.4` 驱动微差）。
+- **单元测试（`npm test`，Node `24.22.3`）**：**128/128 PASS**（`437.5 ms`，含 `x1.49` GLB 预算单测与 `x1.50` G1–G5 零漂移/功能单测）。
+- **构建与打包（`npm run build`）**：**PASS**（`tsc --strict` 零错误 + Vite 单文件打包 + `dist/voices/` 16 个 `128kbps` MP3 同步 + `PortSim-1.8.0.zip`）。
+- **Radeon 780M GPU 回归与性能（`DISPLAY=:0`，`bench-x50.json`）**：`full-upgrade-x50-check.mjs`（2×3 验收图板 + `390×844`/`320×640` 溢出 `<= 1`）、`npm run verify:fast` **5/5 PASS（`113.7 s`）** 及 7 套专项回归（`bigmap-x44`、`district-identity-x43`、`apex-gameplay-x46`、`craft-x49`、`polish-x30`、`shutdown`、`bubbles`）全部 **PASS**；全档 `textureMB` 零增长（`33.89 / 52.51 / 73.70 / 96.99 / 36.22 MB`），`节能 24.7 / 均衡 50.5 / 高画质 54.8 / 极致全景 48.9 (P50 17.3 ms) / 极致早餐街 60.8 / 手机 51.6 FPS`，`jsHeapMB 40.15 MB`。
+- **在线预览服务（`:18826`）**：HTTP `/` `200 OK`（`Content-Encoding: gzip`，`1,975,742 B`）与 `/voices/welcome_harbor.mp3` `200 OK`（`418,944 B`）。
 
 ---
 

@@ -1,4 +1,30 @@
 import {
+  toggleSupplyChain,
+  type SupplyChainId,
+} from "./bay-life.ts";
+import {
+  applyRetrofit,
+  redevelopLot,
+  renderLotEvolutionSection,
+  renderTileHudCard,
+  type RetrofitId,
+} from "./evolution.ts";
+import {
+  acceptSituationalOffer,
+  vetoCradleDrift,
+  type CradleOfferId,
+} from "./cradle-ai.ts";
+import { resolveClash } from "./civic-clash.ts";
+import {
+  applySandboxPreset,
+  defaultSandboxLab,
+  recordCampaignChapterWin,
+  renderCampaignVoyageStrip,
+  renderSandboxWorkshopPanel,
+  type ConvoyPerkId,
+  type SandboxLabState,
+} from "./campaign-voyage.ts";
+import {
   acceptCharter,
   acceptCradlePact,
   canTriggerEdict,
@@ -733,7 +759,8 @@ export function governor(
               )
           : "") +
         (mode === 3
-          ? line(
+          ? renderCampaignVoyageStrip(c) +
+            line(
               "本章起点",
               [
                 "保持港口运转，争取装运订单。",
@@ -816,7 +843,8 @@ export function governor(
               c.tech.includes(i) ? "selected" : "",
             ),
           )
-          .join("");
+          .join("") +
+        renderSandboxWorkshopPanel(c, area);
     if (page === "reset")
       html =
         title("重新开始本模式？") +
@@ -863,7 +891,8 @@ export function governor(
           (k === 2
             ? `<p>${r.active[location] ? "正在运行" : "待机 · 每座需要 8 工业算力，按港区顺序供给"}</p>`
             : "") +
-          button("toggle", c.off[location] ? "恢复运行" : "暂停运行", "dark");
+          button("toggle", c.off[location] ? "恢复运行" : "暂停运行", "dark") +
+          renderLotEvolutionSection(c, location);
       if ([1, 8, 10, 3].includes(selected))
         html += button("people", "走访街坊");
       if (mode === 0 && selected === 3 && c.day >= 8)
@@ -1246,7 +1275,8 @@ export function governor(
             line("跨季传承", legacySummaryLine(c))
           : "") +
         (mode === 3
-          ? line("本章专属潮汐法则", evaluateCampaignRuleDelta(c).label)
+          ? renderCampaignVoyageStrip(c) +
+            line("本章专属潮汐法则", evaluateCampaignRuleDelta(c).label)
           : "") +
         (epEval ? renderYearbookEpilogueSection(c, epEval) : "") +
         renderMedalWallCard() +
@@ -1398,6 +1428,7 @@ export function governor(
         (mode !== 4 ? renderFinaleGovernanceAnswerCard(c) : "") +
         (epEval ? renderEpiloguePreview(epEval) : "") +
         (mode === 0 ? renderResultLegacySection(c) : "") +
+        (mode === 3 ? renderCampaignVoyageStrip(c) : "") +
         (mode === 3 && t.score && c.chapter < 3
           ? button("chapter", "进入下一城", "primary")
           : "") +
@@ -1461,11 +1492,49 @@ export function governor(
     if (showDeck && deckHost) {
       get("main").dataset.deckOpen = "1";
       deckHost.hidden = false;
-      deckHost.innerHTML = renderSandboxDock(c, area, deckTab, r, ratchetNotice, audio.activeVoiceId());
+      deckHost.innerHTML = renderSandboxDock(
+        c,
+        area,
+        deckTab,
+        r,
+        ratchetNotice,
+        audio.activeVoiceId(),
+        {
+          storm: r.hazard.storm,
+          workerStrike: Boolean(groups[0]?.strike),
+          hasPendingPetition: cases > 0,
+        },
+      );
     } else if (deckHost) {
       delete get("main").dataset.deckOpen;
       deckHost.hidden = true;
       deckHost.innerHTML = "";
+    }
+    let tileHudHost = document.getElementById("tileHudCardHost");
+    if (!tileHudHost && hostParent) {
+      tileHudHost = document.createElement("div");
+      tileHudHost.id = "tileHudCardHost";
+      hostParent.append(tileHudHost);
+    }
+    const selLoc = selected >= 0 ? area * 12 + selected : -1;
+    const showTileHud =
+      !html &&
+      !showDeck &&
+      !visiting &&
+      !trail &&
+      !done &&
+      layer === 0 &&
+      selected >= 0 &&
+      selLoc >= 0 &&
+      c.grid[selLoc] >= 0 &&
+      c.grid[selLoc] !== 6 &&
+      !get("main").classList.contains("photo");
+    if (showTileHud && tileHudHost) {
+      tileHudHost.hidden = false;
+      tileHudHost.innerHTML = renderTileHudCard(c, area, selected, r);
+    } else if (tileHudHost) {
+      tileHudHost.hidden = true;
+      tileHudHost.innerHTML = "";
     }
     const surfaceView = surface(
       c,
@@ -1546,9 +1615,139 @@ export function governor(
       render();
       return;
     } else if (cmd === "deckTab") {
-      deckTab = Math.max(0, Math.min(2, id));
+      const maxTab = mode === 4 ? 3 : 2;
+      deckTab = Math.max(0, Math.min(maxTab, id));
       deckOpen = true;
       audio.play("click");
+      render();
+      return;
+    } else if (cmd === "toggleChain") {
+      const res = toggleSupplyChain(c, arg as SupplyChainId);
+      if (res.ok) {
+        c = res.city;
+        audio.play(res.active ? "tech" : "toggle");
+      }
+      render();
+      return;
+    } else if (cmd === "retrofitLot") {
+      const [locStr, rid] = arg.split(":");
+      const res = applyRetrofit(c, Number(locStr), rid as RetrofitId);
+      if (res.ok) {
+        c = res.city;
+        audio.play("build");
+        spawnBuildToast(Number(locStr) % 12, {
+          title: "二阶改造完成",
+          chips: ["★ 已升级"],
+          tone: "good",
+        });
+      } else {
+        audio.play("warn");
+      }
+      render();
+      return;
+    } else if (cmd === "redevelopLot") {
+      const loc = Number(arg);
+      const res = redevelopLot(c, loc);
+      if (res.ok) {
+        c = res.city;
+        selected = -1;
+        page = "";
+        audio.play("undo");
+      } else {
+        audio.play("warn");
+      }
+      render();
+      return;
+    } else if (cmd === "openLotModal") {
+      page = "lot";
+      audio.play("click");
+      render();
+      return;
+    } else if (cmd === "closeTileHud") {
+      selected = -1;
+      page = "";
+      audio.play("click");
+      render();
+      return;
+    } else if (cmd === "acceptCradleOffer") {
+      const res = acceptSituationalOffer(c, arg as CradleOfferId);
+      if (res.ok) {
+        c = res.city;
+        ratchetNotice = res.notice;
+        audio.play("stamp");
+      } else {
+        audio.play("warn");
+      }
+      render();
+      return;
+    } else if (cmd === "vetoDrift") {
+      const res = vetoCradleDrift(c);
+      if (res.ok) {
+        c = res.city;
+        audio.play("win");
+      } else {
+        audio.play("warn");
+      }
+      ratchetNotice = res.notice;
+      render();
+      return;
+    } else if (cmd === "resolveClash") {
+      const res = resolveClash(c, id as 0 | 1 | 2);
+      if (res.ok) {
+        c = res.city;
+        audio.play("stamp");
+      } else {
+        audio.play("warn");
+      }
+      page = "council";
+      render();
+      return;
+    } else if (cmd === "pickConvoy" && mode === 3 && c.campaign) {
+      if (c.campaign.unlockedPerks.includes(arg as ConvoyPerkId)) {
+        c = {
+          ...c,
+          campaign: { ...c.campaign, activePerk: arg as ConvoyPerkId },
+        };
+        audio.play("toggle");
+      }
+      render();
+      return;
+    } else if (cmd === "sbFreeBuild" && mode === 4) {
+      const lab = c.sandboxLab ?? defaultSandboxLab();
+      c = { ...c, sandboxLab: { ...lab, freeBuild: !lab.freeBuild }, used: -1 };
+      audio.play("toggle");
+      render();
+      return;
+    } else if (cmd === "sbWeather" && mode === 4) {
+      const lab = c.sandboxLab ?? defaultSandboxLab();
+      c = {
+        ...c,
+        sandboxLab: {
+          ...lab,
+          weatherOverride: arg as SandboxLabState["weatherOverride"],
+        },
+      };
+      audio.play("toggle");
+      render();
+      return;
+    } else if (cmd === "sbPreset" && mode === 4) {
+      c = applySandboxPreset(
+        c,
+        arg === "blacklight_megaport" ? "blacklight_megaport" : "garden_commons",
+        area,
+      );
+      audio.play("build");
+      render();
+      return;
+    } else if (cmd === "sbClearWard" && mode === 4) {
+      c = applySandboxPreset(c, "clear_ward", area);
+      selected = -1;
+      audio.play("undo");
+      render();
+      return;
+    } else if (cmd === "sbAllLaws" && mode === 4) {
+      c = { ...c, laws: c.laws.map(() => true) };
+      audio.play("stamp");
       render();
       return;
     } else if (cmd === "claimCombo") {
@@ -1893,6 +2092,12 @@ export function governor(
       lookCity = -1;
       page = "";
     } else if (["chapter", "again", "same", "fresh"].includes(cmd)) {
+      const nextCarry =
+        mode === 3 && cmd === "chapter"
+          ? recordCampaignChapterWin(c)
+          : mode === 3 && cmd === "same"
+            ? c.campaign
+            : undefined;
       c = newCity(
         mode,
         cmd === "same"
@@ -1904,6 +2109,7 @@ export function governor(
           ? c.chapter + Number(cmd === "chapter")
           : 0,
       );
+      if (nextCarry) c.campaign = nextCarry;
       undo = null;
       area = 0;
       layer = 0;
@@ -2419,8 +2625,17 @@ export function governor(
     ) {
       preview = buildLens;
       page = "preview";
+    } else if (layer === 5 && [10, 1, 3].includes(i)) {
+      page = "resident";
+    } else if (
+      layer === 0 &&
+      c.grid[loc] >= 0 &&
+      c.grid[loc] !== 6
+    ) {
+      deckOpen = false;
+      page = "";
     } else {
-      page = layer === 5 && [10, 1, 3].includes(i) ? "resident" : "lot";
+      page = "lot";
     }
     render();
   };

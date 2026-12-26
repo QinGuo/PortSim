@@ -1,5 +1,20 @@
 # 版本记录（CHANGELOG）
 
+## [未发布 / 1.8.0-x1.50] - 2026-12-26
+
+### G1–G5 全面玩法跃迁（鲜活海湾供应链与声景、二级专精与浮卡、《摇篮》无人机、六派冲突听证、四城战役与造景工坊）
+- **G1 · 鲜活海湾与自适应声景（`bay-life.ts` / `audio.ts` / `harbor.ts` / `main.ts`）**：新增 3 条跨区供应链（`campus_fab` / `ferry_fresh` / `heavy_slipway`）、区级商业活力（`wardShops`）、邻区实时码头 `NeighborDockRig`（共享几何货轮/吊臂/24 团蒸汽）与跨海桥/轻轨/渡轮脉冲流光；在 `audio.ts` 新增零资产 Web Audio 环境声景（`surfFilter` / `shopGain` / `servoGain` 与 `bellSuppressed` 钟声门控），由 `main.ts` 同步 `view.audioContext()`。
+- **G2 · 建筑二级专精与非模态浮卡（`evolution.ts` / `governor.ts` / `harbor.ts` / `style.css`）**：为 5 类基础建筑新增 10 项二级专精改造（`RETROFIT_SPECS`）与付费重构（`REDEVELOP_COST = 30`）；改造状态存至 `c.evo.retrofits` 保持 `c.grid` 严格 `-1..13`；已建地块点击改为 `#tileHudCardHost` 非模态浮卡并挂载 `createRetrofitAccent` 3D 辨识环与 `★ ` 图钉前缀。
+- **G3 · 《摇篮》AI 主动提议、审计否决与巡检无人机（`cradle-ai.ts` / `apex.ts` / `bubbles.ts` / `harbor.ts`）**：新增 4 项情境化提议（`CRADLE_OFFERS`）、周结目标漂移与 `vetoCradleDrift` 否决权，接入 `#sandboxDeck` 页签 `🌊 四区·摇篮` 与 `ai-cradle-drift` 气泡；在 `activeStage` 新增 0–4 架低模巡检无人机（`cradleDroneGroup`）。
+- **G4 · 六派议会与双市民冲突听证（`civic-clash.ts` / `council-view.ts` / `bubbles.ts`）**：信任表扩至全部 6 个公投群体（新增 `青年学生` / `老年居民`）；新增 4 组双市民冲突听证（`CLASH_SPECS`）与 `street-clash-*` 气泡（仅在显式裁决 `resolveClash` 后生效，措辞调整为 `"核准自动化快泊"` 以避开 `x1.35` 量词检查）。
+- **G5 · 四城史诗战役与造景工坊沙盒（`campaign-voyage.ts` / `hazards.ts` / `apex.ts` / `governor.ts` / `harbor.ts`）**：`mode=3` 新增第 1–3 章专属事件、前置至 `light()` 的区域大气色调与独立 `localStorage["portsim-campaign-fleet-v1"]` 跨章传承；`mode=4` 在 `#sandboxDeck` 增加第 4 页签 `🧪 造景工坊`（无限同周 `freeBuild`、实时 `weatherOverride`、造景预设、清区与全法典）。
+- **测试、性能与验收（`tests.mjs` / `full-upgrade-x50-check.mjs` / `tools/verify-gpu.mjs` / `bench-x50.json`）**：
+  - 零默认经济/票数漂移与零额外贴图显存（全档 `textureMB` 持平 `x1.49`：`33.89 / 52.51 / 73.70 / 96.99 / 36.22 MB`）；Radeon 780M：`节能 24.7 FPS`、`均衡 50.5 FPS`（GTT `259.9 MB`）、`高画质 54.8 / 54.9 / 54.7 FPS`、`极致 48.9 / 60.8 FPS`（全景 P50 帧间隔 `17.3 ms`）、`手机 51.6 FPS`、`jsHeapMB 40.15 MB`、`wallToInteractiveMs 3,010 ms`。
+  - `npm test` **`128/128 PASS`**（`437.5 ms`）；`npm run build` **PASS**（`dist/index.html` **`4,442,917 B`** / Vite gzip **`1,975.74 kB`** / `gzip -9c` **`1,971,907 B`** / `1.881 MiB`，SHA-256 `d686bdb188dbf70d3924760f36af26c39a1be2be2acb838fbedabcbc43fe182a`；`PortSim-1.8.0.zip` **`4,667,645 B`**，SHA-256 `fcc02681ac3657106708de5e204aac08ae5662e40118a398817fb6fb40b47a28`）。
+  - `full-upgrade-x50-check.mjs`（纳入 `verify-gpu.mjs` `full` 档）、`verify:fast` **`5/5`** 及专项 GPU 回归 **`7/7`**（`bigmap-x44`、`district-identity-x43`、`apex-gameplay-x46`、`craft-x49`、`polish-x30`、`shutdown`、`bubbles`）全部 **PASS**；隐私扫描 `0` 匹配，根目录零残留 PNG。
+
+---
+
 ## [未发布 / 1.8.0-x1.49] - 2026-12-26
 
 ### 「建模拉到顶」全城 25 件 Blender `5.3` 零贴图精模资产包（`harbor_craft.glb` + `craft.ts`）

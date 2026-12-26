@@ -53,6 +53,13 @@ export function start() {
           comboAnchors?: import("./apex.ts").ComboAnchorVisual[];
           charterActive?: boolean;
           apexCue?: boolean;
+          wardShops?: [number, number, number, number];
+          supplyChains?: { bridge: boolean; ferry: boolean; rail: boolean; severed: boolean };
+          retrofits?: Record<number, import("./evolution.ts").RetrofitId>;
+          cradleVisual?: { droneCount: number; driftAlert: boolean; audited: boolean };
+          campaignChapter?: number;
+          aiLevel?: number;
+          workerStrike?: boolean;
         },
     day: 1,
     cash: 320,

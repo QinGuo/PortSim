@@ -15,6 +15,44 @@ export type SoundKind =
   | "stamp"
   | "toggle";
 
+export interface SceneAudioContext {
+  zoom: number;
+  zone: "overview" | "shops" | "port" | "ward";
+  stores: number;
+  automatedDock: boolean;
+  aiLevel: number;
+  strike: boolean;
+  storm: boolean;
+}
+
+export interface SceneAudioProfile {
+  zone: SceneAudioContext["zone"];
+  surfHz: number;
+  shopLevel: number;
+  servoLevel: number;
+  bellSuppressed: boolean;
+}
+
+export function computeSceneAudioProfile(sc: SceneAudioContext): SceneAudioProfile {
+  const surfHz = sc.storm ? 520 : 340;
+  const shopLevel =
+    sc.zone === "shops" && sc.zoom >= 1.65 && sc.stores > 1 && !sc.strike
+      ? Math.min(1, sc.stores / 7)
+      : 0;
+  const servoLevel =
+    (sc.zone === "port" && sc.automatedDock) || sc.aiLevel >= 4
+      ? Math.min(1, 0.55 + Math.max(0, sc.aiLevel - 3) * 0.22)
+      : 0;
+  const bellSuppressed = sc.automatedDock || sc.aiLevel >= 4;
+  return {
+    zone: sc.zone,
+    surfHz,
+    shopLevel: Number(shopLevel.toFixed(3)),
+    servoLevel: Number(servoLevel.toFixed(3)),
+    bellSuppressed,
+  };
+}
+
 const PENTATONIC = [
   261.63, // C4
   293.66, // D4
@@ -46,13 +84,23 @@ export function createAudio() {
   let ctx: AudioContext | undefined;
   let master: GainNode | undefined;
   let surfGain: GainNode | undefined;
+  let surfFilter: BiquadFilterNode | undefined;
   let rainGain: GainNode | undefined;
+  let shopGain: GainNode | undefined;
+  let servoGain: GainNode | undefined;
   let musicGain: GainNode | undefined;
   let noiseBuf: AudioBuffer | undefined;
   let muted = false;
   let musicMuted = readMusicMuted();
   let captionsEnabled = readCaptionsEnabled();
   let rainTarget = 0;
+  let sceneProfile: SceneAudioProfile = {
+    zone: "overview",
+    surfHz: 340,
+    shopLevel: 0,
+    servoLevel: 0,
+    bellSuppressed: false,
+  };
   let gullTimer: number | undefined;
   let musicTimer: number | undefined;
   let melodyIdx = 2;
@@ -202,9 +250,9 @@ export function createAudio() {
       const surf = ctx.createBufferSource();
       surf.buffer = noiseBuf;
       surf.loop = true;
-      const surfFilter = ctx.createBiquadFilter();
+      surfFilter = ctx.createBiquadFilter();
       surfFilter.type = "lowpass";
-      surfFilter.frequency.value = 340;
+      surfFilter.frequency.value = sceneProfile.surfHz;
       surfGain = ctx.createGain();
       surfGain.gain.value = 0.032;
       const lfo = ctx.createOscillator();
@@ -218,6 +266,37 @@ export function createAudio() {
       surfGain.connect(master);
       surf.start();
       lfo.start();
+
+      // Subtle warm breakfast-street steamer/murmur bed when zoomed near open shops.
+      const shopNoise = ctx.createBufferSource();
+      shopNoise.buffer = noiseBuf;
+      shopNoise.loop = true;
+      const shopFilter = ctx.createBiquadFilter();
+      shopFilter.type = "bandpass";
+      shopFilter.frequency.value = 920;
+      shopFilter.Q.value = 1.1;
+      shopGain = ctx.createGain();
+      shopGain.gain.value = sceneProfile.shopLevel * 0.022;
+      shopNoise.connect(shopFilter);
+      shopFilter.connect(shopGain);
+      shopGain.connect(master);
+      shopNoise.start();
+
+      // Subtle low-frequency servo hum for automated dock / high Cradle AI delegation.
+      const servoLp = ctx.createBiquadFilter();
+      servoLp.type = "lowpass";
+      servoLp.frequency.value = 280;
+      servoGain = ctx.createGain();
+      servoGain.gain.value = sceneProfile.servoLevel * 0.014;
+      servoLp.connect(servoGain);
+      servoGain.connect(master);
+      for (const f of [110, 220]) {
+        const sOsc = ctx.createOscillator();
+        sOsc.type = "triangle";
+        sOsc.frequency.value = f;
+        sOsc.connect(servoLp);
+        sOsc.start();
+      }
 
       // Soft coastal drizzle bed blended in only when rain mode is active.
       const rain = ctx.createBufferSource();
@@ -381,7 +460,7 @@ export function createAudio() {
 
     triggerPluck(freq, 0.017, 0);
     // Occasional soft fifth dyad for warm harbor nostalgia.
-    if (Math.random() < 0.34 && melodyIdx < PENTATONIC.length - 1) {
+    if (Math.random() < 0.34 && melodyIdx < PENTATONIC.length - 1 && !sceneProfile.bellSuppressed) {
       triggerPluck(freq * 1.498, 0.009, 0.14);
     }
   }
@@ -566,6 +645,23 @@ export function createAudio() {
       rainTarget = Math.max(0, Math.min(1, level));
       if (rainGain && ctx)
         rainGain.gain.setTargetAtTime(rainTarget * 0.075, ctx.currentTime, 0.25);
+    },
+    setSceneContext(next: SceneAudioContext) {
+      sceneProfile = computeSceneAudioProfile(next);
+      if (ctx) {
+        if (surfFilter) {
+          surfFilter.frequency.setTargetAtTime(sceneProfile.surfHz, ctx.currentTime, 0.35);
+        }
+        if (shopGain) {
+          shopGain.gain.setTargetAtTime(sceneProfile.shopLevel * 0.022, ctx.currentTime, 0.3);
+        }
+        if (servoGain) {
+          servoGain.gain.setTargetAtTime(sceneProfile.servoLevel * 0.014, ctx.currentTime, 0.35);
+        }
+      }
+    },
+    getSceneProfile(): SceneAudioProfile {
+      return sceneProfile;
     },
     unlock() {
       ensure();

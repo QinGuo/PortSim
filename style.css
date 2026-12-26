@@ -5654,3 +5654,280 @@ main[data-deck-open="1"] .bubble-layer {
   line-height: 1.3;
   opacity: 0.85;
 }
+
+/* 1.8.0-x1.50: G1-G5 Tile HUD Card, Tier-2 Retrofits, Dual Clash, Campaign Voyage & Sandbox Lab */
+#tileHudCardHost {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  z-index: 11;
+  max-width: min(296px, calc(100% - 20px));
+  pointer-events: none;
+}
+#tileHudCardHost[hidden] {
+  display: none !important;
+}
+.tile-hud-card {
+  pointer-events: auto;
+  background: rgba(248, 243, 231, 0.96);
+  border: 1.5px solid #2b4a57;
+  border-radius: 14px;
+  padding: 9px 10px;
+  box-shadow: 0 10px 26px rgba(16, 30, 38, 0.24);
+  backdrop-filter: blur(8px);
+  color: #162a34;
+  font-size: 12px;
+}
+.thc-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+.thc-head strong {
+  display: block;
+  font-size: 13px;
+}
+.thc-head small {
+  display: block;
+  font-size: 10.5px;
+  color: #516a74;
+}
+.thc-close {
+  border: 1px solid #c9bba1;
+  background: #f0e8d6;
+  color: #203944;
+  border-radius: 8px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+.thc-active-badge {
+  margin-top: 6px;
+  padding: 4px 7px;
+  border-radius: 8px;
+  background: #e1f3ec;
+  color: #16493e;
+  font-size: 10.5px;
+  line-height: 1.3;
+}
+.thc-opts {
+  display: grid;
+  gap: 5px;
+  margin-top: 7px;
+}
+.thc-opts button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 9px;
+  font-size: 11px;
+  margin: 0;
+}
+.thc-opts button em {
+  font-style: normal;
+  font-weight: 700;
+  opacity: 0.9;
+}
+.thc-actions {
+  display: flex;
+  gap: 5px;
+  margin-top: 7px;
+}
+.thc-actions button {
+  flex: 1 1 0;
+  padding: 5px 6px;
+  border-radius: 8px;
+  font-size: 11px;
+  margin: 0;
+  white-space: nowrap;
+}
+.evo-section {
+  margin: 10px 0;
+  padding: 9px 10px;
+  border-radius: 12px;
+  background: #f4eee0;
+  border: 1px solid #d5c7ad;
+}
+.evo-section h3 {
+  margin: 0 0 7px;
+  font-size: 12.5px;
+  color: #1b3a46;
+}
+.evo-grid {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 7px;
+}
+.evo-btn {
+  text-align: left;
+}
+.evo-tag {
+  font-style: normal;
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 99px;
+  background: rgba(35, 99, 90, 0.14);
+  color: #1e594f;
+  margin-left: 4px;
+}
+.evo-demolish-btn {
+  margin-top: 4px;
+}
+.dock-mini-tag {
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 600;
+  color: #35636a;
+  margin-left: 4px;
+}
+.dock-dim {
+  display: block;
+  opacity: 0.72;
+}
+.dock-card.cradle-offer {
+  background: #e7f3f5;
+  border-color: #7cc1c7;
+}
+.dock-combo-row.warn {
+  background: #fbe9e5;
+  border-color: #de8a78;
+}
+.clash-case {
+  background: #f7f1e4;
+  border-color: #caa56a;
+}
+.clash-pair {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin: 8px 0;
+}
+@media (max-width: 480px) {
+  .clash-pair {
+    grid-template-columns: 1fr;
+  }
+}
+.clash-side {
+  background: #fffdf8;
+  border: 1px solid #dfd3ba;
+  border-radius: 10px;
+  padding: 7px 8px;
+}
+.clash-side p {
+  margin: 5px 0 0;
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+.clash-actions {
+  display: grid;
+  gap: 6px;
+}
+.campaign-voyage {
+  margin: 10px 0;
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: #eef4f7;
+  border: 1px solid #b5ced8;
+}
+.cv-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+.cv-steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+.cv-node {
+  padding: 2px 7px;
+  border-radius: 99px;
+  font-size: 11px;
+  background: #dae5ea;
+  color: #36505c;
+}
+.cv-node.done {
+  background: #d8efe6;
+  color: #16503d;
+}
+.cv-node.active {
+  background: #1b4353;
+  color: #f6efe0;
+  font-weight: 700;
+}
+.cv-arrow {
+  font-style: normal;
+  color: #6b8794;
+  font-size: 11px;
+}
+.cv-envoy {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cv-envoy b {
+  display: block;
+  font-size: 12px;
+}
+.cv-envoy small {
+  display: block;
+  font-size: 11px;
+  color: #3f5864;
+  line-height: 1.35;
+}
+.cv-perks {
+  margin-top: 8px;
+}
+.cv-perk-row {
+  display: grid;
+  gap: 5px;
+  margin-top: 4px;
+}
+.sandbox-lab {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px dashed #c8bba2;
+}
+.sl-row,
+.sl-weather,
+.sl-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 6px;
+}
+.sl-row button,
+.sl-weather button,
+.sl-presets button {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 5px 7px;
+  font-size: 11px;
+  border-radius: 8px;
+}
+@media (max-width: 380px) {
+  #tileHudCardHost {
+    left: 6px;
+    bottom: 6px;
+    max-width: calc(100% - 12px);
+  }
+  .dock-tabs {
+    overflow-x: auto;
+  }
+  .dock-tab {
+    white-space: nowrap;
+    font-size: 10.5px;
+    padding: 4px 6px;
+  }
+}

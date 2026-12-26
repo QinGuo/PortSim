@@ -1,3 +1,6 @@
+import { renderBayChainsSection } from "./bay-life.ts";
+import { renderSandboxWorkshopPanel } from "./campaign-voyage.ts";
+import { renderCradleOpsSection } from "./cradle-ai.ts";
 import { home, port, power, shops, tiles } from "./game.ts";
 import type { City } from "./society.ts";
 import { renderCradleVoiceButton } from "./voices.ts";
@@ -456,7 +459,7 @@ export function isApexUntouched(a?: ApexState): boolean {
   );
 }
 
-function ensureApex(c: City): ApexState {
+export function ensureApex(c: City): ApexState {
   return c.apex ? structuredClone(c.apex) : defaultApex();
 }
 
@@ -1170,8 +1173,10 @@ export function renderSandboxDock(
   },
   ratchetNotice = "",
   activeVoiceId = -1,
+  bayCtx: { storm?: boolean; workerStrike?: boolean; hasPendingPetition?: boolean } = {},
 ): string {
-  const safeTab = tab === 1 || tab === 2 ? tab : 0;
+  const isSandbox = c.mode === 4;
+  const safeTab = isSandbox && tab === 3 ? 3 : tab === 1 || tab === 2 ? tab : 0;
   const a = c.apex ?? defaultApex();
   const cr = a.cradle;
   const sectorNames = ["工业", "科研", "医疗", "社区", "交通", "文娱"];
@@ -1200,13 +1205,19 @@ export function renderSandboxDock(
   const acSpec = ac ? getCharterSpec(ac.id) : undefined;
   const unplug = forceUnplugCost(c);
 
+  const tabLabels = isSandbox
+    ? ["⚡ 直拨", "🚢 船期·急令", "🌊 四区·摇篮", "🧪 造景工坊"]
+    : ["⚡ 直拨", "🚢 船期·急令", "🌊 四区·摇篮"];
   const tabsHtml =
     `<div class="dock-tabs" role="tablist">` +
-    ["⚡ 直拨", "🚢 船期·急令", "🌊 四区·摇篮"]
+    tabLabels
       .map((label, i) => {
         const dot =
           (i === 1 && (readyCombos.length > 0 || (charters.length > 0 && !ac))) ||
-          (i === 2 && (wards.some((w) => w.ready) || cr.pactWeeksLeft > 0));
+          (i === 2 &&
+            (wards.some((w) => w.ready) ||
+              cr.pactWeeksLeft > 0 ||
+              Boolean(c.cradleOps?.activeDrift)));
         return `<button type="button" role="tab" aria-selected="${safeTab === i}" data-cmd="deckTab${i}" class="dock-tab${safeTab === i ? " active" : ""}${dot ? " has-cue" : ""}">${label}</button>`;
       })
       .join("") +
@@ -1319,6 +1330,8 @@ export function renderSandboxDock(
         })
         .join("") +
       `</div>`;
+  } else if (safeTab === 3 && isSandbox) {
+    body = renderSandboxWorkshopPanel(c, area);
   } else {
     body =
       `<div class="dock-subhead">四区专精与跨湾动脉</div>` +
@@ -1341,6 +1354,12 @@ export function renderSandboxDock(
         })
         .join("") +
       `</div>` +
+      renderBayChainsSection(
+        c,
+        Boolean(bayCtx.storm),
+        Boolean(bayCtx.workerStrike),
+      ) +
+      renderCradleOpsSection(c, r, Boolean(bayCtx.hasPendingPetition)) +
       `<div class="dock-subhead">《摇篮》AI 契约与委托棘轮</div>` +
       `<p class="dock-note">耦合度 <b>${cr.coupling}/6</b>${cr.coupling >= 3 ? "（无审计降级至 L2− 将引发 1 周交接阵痛）" : ""} · 合法接管奖励自主权 <b>+${cr.cleanOverrideBonus}</b></p>` +
       (ratchetNotice ? `<p class="dock-note warn">${ratchetNotice}</p>` : "") +

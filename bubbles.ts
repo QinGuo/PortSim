@@ -1,8 +1,10 @@
 import { detectLiveCombos } from "./apex.ts";
+import { inspectSupplyChains } from "./bay-life.ts";
+import { getClashSpec } from "./civic-clash.ts";
 import { petitions, voices } from "./council.ts";
 import { households, projectFamilies, temporary } from "./families.ts";
 import { isFoundryUntouched } from "./foundry.ts";
-import { port, power, shops, tiles } from "./game.ts";
+import { home, port, power, shops, tiles } from "./game.ts";
 import { upcoming } from "./hazards.ts";
 import { evaluateStandardLotOption } from "./placement.ts";
 import { site } from "./sites.ts";
@@ -546,6 +548,41 @@ export function computeAiBubble(
         hoverLinks: top.linksByWard[cArea],
       };
     }
+    if (c.cradleOps?.activeDrift) {
+      return {
+        id: "ai-cradle-drift",
+        kind: "ai",
+        tone: "urgent",
+        area: currentArea,
+        tile: power,
+        speaker: "审计告警",
+        body: "检测到《摇篮》目标漂移，开独立审计可驳回",
+        text: "AI目标漂移",
+        badge: "⚠AI目标漂移",
+        sub: "点此打开战术舱/调度核查",
+        action: { type: "modal", page: "dispatch" },
+      };
+    }
+    const readyChain = inspectSupplyChains(
+      c,
+      r.hazard.storm,
+      voices(c)[0]?.strike ?? false,
+    ).find((x) => x.eligible && !x.enabled);
+    if (readyChain) {
+      return {
+        id: "ai-chain-ready",
+        kind: "ai",
+        tone: "ai",
+        area: currentArea,
+        tile: port,
+        speaker,
+        body: `可并网跨湾链【${readyChain.spec.name}】`,
+        text: `跨湾:${readyChain.spec.route}`,
+        badge: `🔗可并网跨湾链`,
+        sub: `${readyChain.spec.effectText} · 在战术舱第 3 页签启用`,
+        action: { type: "modal", page: "dispatch" },
+      };
+    }
   }
 
   return null;
@@ -702,6 +739,26 @@ export function computeStreetBubble(
       sub: "期末需保住至少 3 家 · 点此走访",
       action: { type: "resident", area: currentArea, tile: shops },
     };
+  }
+
+  // 7b. Dual-citizen clash awaiting adjudication in the civic assembly
+  if (c.civic?.activeClash) {
+    const cl = getClashSpec(c.civic.activeClash);
+    if (cl) {
+      return {
+        id: `street-clash-${cl.id}`,
+        kind: "street",
+        tone: "warn",
+        area: currentArea,
+        tile: home,
+        speaker: "议事会",
+        body: `双人对质待裁决：${cl.title}`,
+        text: "双人对质待决",
+        badge: "⚖双人对质",
+        sub: "点此打开市民听证会",
+        action: { type: "modal", page: "council" },
+      };
+    }
   }
 
   // 8. Warm morning ambient pulse
