@@ -23,9 +23,17 @@ export function optics(
   const mirror = camera.clone(),
     reflected = new T.WebGLRenderTarget(1, 1);
   const hdr = renderer.extensions.has("EXT_color_buffer_float");
-  const maxSafeSamples = isMobile
-    ? Math.min(2, renderer.capabilities.maxSamples || 0)
-    : renderer.capabilities.maxSamples || 0;
+  const glCtx = renderer.getContext();
+  const dbgExt = glCtx.getExtension("WEBGL_debug_renderer_info");
+  const unmaskedRenderer = dbgExt
+    ? String(glCtx.getParameter(dbgExt.UNMASKED_RENDERER_WEBGL) || "")
+    : "";
+  // Avoid Mesa radeonsi OpenGL ES 3.2 HalfFloat MSAA resolve ellipse artifacts on steep cliffs.
+  const maxSafeSamples = /radeonsi/i.test(unmaskedRenderer)
+    ? 0
+    : isMobile
+      ? Math.min(2, renderer.capabilities.maxSamples || 0)
+      : renderer.capabilities.maxSamples || 0;
   renderer.toneMapping = T.AgXToneMapping;
   renderer.toneMappingExposure = 1.6;
   const target = new T.WebGLRenderTarget(1, 1, {
@@ -88,11 +96,10 @@ export function optics(
  return length(max(d,0.))+min(max(d.x,d.y),0.);
  }
  float waveH(vec2 p,float t,float micro){
- vec2 q=vec2(p.x-p.y,p.x+p.y);
- float w=sin(q.y*1.45+t*.85+sin(q.x*.65)*.8)*.032;
- w+=(noise(q*vec2(.73,4.3)-t*.51)-.5)*.068;
- w+=micro*(noise(q*vec2(1.43,8.2)+vec2(t*.5,t*.64))-.5)*.042;
- w+=(noise(q*.54+t*.21)-.5)*.055;
+ vec2 q1=vec2(p.x*.86-p.y*.50,p.x*.50+p.y*.86);
+ float w=sin(q1.y*1.32+t*.82+sin(q1.x*.55)*.6)*.028;
+ w+=(noise(q1*vec2(1.05,1.65)-t*.42)-.5)*.054;
+ w+=micro*(noise(vec2(p.x*1.8+p.y*1.5,-p.x*1.5+p.y*1.8)+t*.46)-.5)*.032;
  return w;
  }
  float caustics(vec2 p,float t){
@@ -109,22 +116,22 @@ export function optics(
  void main(){
  float px=max(fwidth(pos.x),fwidth(pos.z));
  float micro=1.-smoothstep(.045,.22,px);
- float eps=.045;
- float hL=waveH(pos.xz-vec2(eps,0.),time,micro);
+ float eps=.055;
+ float hC=waveH(pos.xz,time,micro);
  float hR=waveH(pos.xz+vec2(eps,0.),time,micro);
- float hD=waveH(pos.xz-vec2(0.,eps),time,micro);
  float hU=waveH(pos.xz+vec2(0.,eps),time,micro);
- vec3 N=normalize(vec3(hL-hR,2.*eps*2.65,hD-hU));
+ vec3 N=normalize(vec3(hC-hR,eps*2.55,hC-hU));
  vec3 V=normalize(vec3(viewMatrix[0][2],viewMatrix[1][2],viewMatrix[2][2]));
  vec3 L=normalize(sunVector);
  vec3 H=normalize(V+L);
  float NoV=clamp(dot(N,V),0.,1.);
- float fresnel=.06+.6*pow(1.-NoV,3.2);
- // Elongated breeze ripples aligned across the harbor bay.
- vec2 q=vec2(pos.x-pos.z,pos.x+pos.z);
- float n=noise(q*vec2(1.43,8.2)+vec2(time*.5,time*.64));
- float ripple=noise(q*vec2(.73,4.3)-time*.51);
- float swell=noise(q*.54+time*.21);
+ float fresnel=.06+.64*pow(1.-NoV,3.0);
+ // Isotropic cross-rotated swells with organic domain warp (zero distant stripes).
+ vec2 q1=vec2(pos.x*.84-pos.z*.54,pos.x*.54+pos.z*.84);
+ vec2 q2=vec2(pos.x*.48+pos.z*.88,-pos.x*.88+pos.z*.48);
+ float swell=noise(pos.xz*.42+time*.15);
+ float n=noise(q1*vec2(1.18,1.58)+vec2(time*.34+(swell-.5)*.55,time*.40));
+ float ripple=noise(q2*vec2(1.12,1.62)-vec2(time*.30,time*.26-(swell-.5)*.45));
  float coast=length(max(abs(pos.xz)-vec2(8.22,6.21),0.));
  if(cityMap>.5){
    coast=99.;
@@ -171,26 +178,27 @@ export function optics(
    river=smoothstep(-7.8,-9.2,lp1.x)*(1.-smoothstep(12.,16.,abs(lp1.x+11.4)))*(1.-smoothstep(12.,18.,abs(lp1.y+2.)));
  }
  foam+=beach*.66*(1.-smoothstep(.0,.058,abs(depth-.27-.055*sin(time*1.3+pos.z*1.7))))*foamNoise;
- // Shallow-water jewel turquoise absorption with underwater reef ledges & seabed caustics.
- vec3 deep=vec3(.005,.095,.18);
- vec3 mid=vec3(.032,.40,.39);
- vec3 sandTint=vec3(.17,.62,.50);
- vec3 reefCol=mix(vec3(.04,.12,.14),vec3(.11,.22,.16),smoothstep(.52,.84,reefN));
- vec3 waterCol=mix(deep,mid,.10+.36*swell+.42*shelf+.14*ripple);
- waterCol=mix(waterCol,sandTint,shelf*shelf*.88);
+ // Shallow-water jewel turquoise absorption with deep sapphire outer bay & seabed caustics.
+ vec3 deep=vec3(.004,.078,.168);
+ vec3 mid=vec3(.024,.36,.38);
+ vec3 sandTint=vec3(.18,.65,.52);
+ vec3 reefCol=mix(vec3(.035,.11,.13),vec3(.10,.21,.16),smoothstep(.52,.84,reefN));
+ vec3 waterCol=mix(deep,mid,.10+.34*swell+.44*shelf+.12*ripple);
+ waterCol=mix(waterCol,sandTint,shelf*shelf*.90);
  waterCol=mix(waterCol,reefCol,reefMask*.68);
  float caus=caustics(pos.xz-L.xz*max(depth,0.)*.55,time)*(shelf*shelf*shelf+reefMask*.48)*(.4+.6*micro)*(1.-night*.9);
- waterCol+=vec3(.45,.9,.76)*caus*.28;
- waterCol+=.14*wash;
- // Coherent anisotropic wave-normal reflection distortion + subtle Fresnel sky sheen.
- vec2 offset=vec2(N.x*.022+.004*(ripple-.5),N.z*.046+.018*(n-.5)+.012*(ripple-.5));
+ waterCol+=vec3(.46,.92,.78)*caus*.30;
+ waterCol+=.12*wash;
+ // Calmer reflection distortion near quays/piers for crisp architectural mirror reflections.
+ float openCalm=mix(.36,1.,smoothstep(.08,.95,depth));
+ vec2 offset=vec2(N.x*.018+.003*(ripple-.5),N.z*.036+.010*(n-.5)+.007*(ripple-.5))*openCalm;
  vec2 reflUV=clamp(uvMirror+offset,vec2(.002),vec2(.998));
  vec4 mirror=texture2D(reflection,reflUV);
- vec3 daySky=vec3(.09,.24,.42);
- vec3 sunsetSky=vec3(.52,.22,.11);
- vec3 nightSky=vec3(.012,.032,.078);
+ vec3 daySky=vec3(.08,.22,.42);
+ vec3 sunsetSky=vec3(.56,.24,.12);
+ vec3 nightSky=vec3(.012,.030,.082);
  vec3 skyRefl=mix(mix(daySky,sunsetSky,gold*.85),nightSky,night);
- float reflWeight=clamp(mix(.44,.80,fresnel)+.18*ripple+.12*night,0.,.92);
+ float reflWeight=clamp(mix(.46,.82,fresnel)+.12*ripple+.14*night,0.,.93);
  waterCol=mix(waterCol,vec3(.19,.76,.62),beach*shelf*.54);
  waterCol=mix(waterCol,vec3(.055,.39,.34),river*.58);
  vec3 wardTint=vec3(1.);
@@ -206,37 +214,42 @@ export function optics(
  vec3 color=mix(base,skyRefl,clamp(fresnel*.48,.03,.30)*(1.-mirror.a));
  color=mix(color,mirror.rgb,mirror.a*reflWeight*(1.-hullAO*0.35));
  // Cellular breaking surf lace + subtle capillary diamond micro-normal facets.
- float cap1=noise(q*vec2(5.2,22.)+time*vec2(1.1,1.4));
- float cap2=noise(q*vec2(9.6,34.)-time*vec2(1.3,.9));
- vec3 Ncap=normalize(N+vec3((cap1-.5)*.22*micro,0.,(cap2-.5)*.26*micro));
+ float cap1=noise(q1*vec2(3.6,5.2)+time*vec2(.9,1.1));
+ float cap2=noise(q2*vec2(4.8,6.4)-time*vec2(1.0,.75));
+ vec3 Ncap=normalize(N+vec3((cap1-.5)*.18*micro,0.,(cap2-.5)*.20*micro));
  vec2 across=normalize(vec2(viewMatrix[0][0],viewMatrix[2][0]));
  float ray=dot(pos.xz,across);
- float sunBand=exp(-abs(ray-dot(L.xz,across)*6.8+(swell-.5)*1.65)*.55);
- float glint=smoothstep(.66,.95,n*.54+.46*ripple);
- float sparkle=smoothstep(.74,.97,cap1*.52+cap2*.48)*micro;
- float specBroad=pow(max(dot(Ncap,H),0.),34.);
- float specSharp=pow(max(dot(Ncap,H),0.),165.);
- float specDiamond=pow(max(dot(Ncap,H),0.),340.)+sparkle*pow(max(dot(Ncap,H),0.),95.)*.85;
+ float sunBand=exp(-abs(ray-dot(L.xz,across)*6.8+(swell-.5)*1.95)*.54);
+ float glint=smoothstep(.68,.96,n*.52+.48*ripple)*mix(.45,1.,1.-smoothstep(18.,38.,coast));
+ float sparkle=smoothstep(.76,.97,cap1*.52+cap2*.48)*micro;
+ float specBroad=pow(max(dot(Ncap,H),0.),40.);
+ float specSharp=pow(max(dot(Ncap,H),0.),175.);
+ float specDiamond=pow(max(dot(Ncap,H),0.),360.)+sparkle*pow(max(dot(Ncap,H),0.),105.)*.80;
  vec3 sunCol=mix(vec3(1.,.86,.56),vec3(1.,.44,.14),gold);
  vec3 glintCol=mix(sunCol,vec3(.38,.62,.95),night*.88);
  float sunPower=(1.-night*.84);
- color+=sunCol*sunBand*(.09+1.18*gold+3.5*glint)*(.18+ripple+specBroad*1.1)*sunPower;
- color+=glintCol*(specBroad*.28+specSharp*2.1*micro)*(.50+1.1*gold+.14*night);
- color+=sunCol*specDiamond*1.9*(1.-night*.92)*(.45+1.15*gold);
- // Soft sunlit ripple crests + raindrop rings + lacy cellular breaking surf foam.
+ color+=sunCol*sunBand*(.08+1.10*gold+3.0*glint)*(.16+ripple*.82+specBroad*1.1)*sunPower;
+ color+=glintCol*(specBroad*.22+specSharp*1.90*micro)*(.48+1.06*gold+.14*night);
+ color+=sunCol*specDiamond*1.80*(1.-night*.92)*(.42+1.10*gold);
+ // Soft sunlit ripple crests + delicate Gaussian rain dimples + lacy cellular breaking surf foam.
  float dropRing=0.;
  if(rain>.01){
- vec2 cell=floor(pos.xz*1.65);
- vec2 local=fract(pos.xz*1.65)-.5;
+ vec2 rCoord=pos.xz*1.45;
+ vec2 cell=floor(rCoord);
+ vec2 local=fract(rCoord)-.5;
  float seed=hash(cell);
- float age=fract(time*.95+seed);
- float d=length(local-(vec2(hash(cell+3.1),hash(cell+7.7))-.5)*.45);
- dropRing=(1.-smoothstep(.0,.055,abs(d-age*.40)))*(1.-age)*step(.48,seed)*micro*rain;
+ float age=fract(time*.92+seed);
+ float d=length(local-(vec2(hash(cell+3.1),hash(cell+7.7))-.5)*.48);
+ float r1d=(d-age*.32)/.028;
+ float r2d=(d-max(0.,age-.14)*.28)/.022;
+ float ring1=exp(-r1d*r1d);
+ float ring2=exp(-r2d*r2d)*.55;
+ dropRing=(ring1+ring2)*(1.-age)*(1.-age)*smoothstep(.45,.72,seed)*micro*rain;
  }
  float foamLace=smoothstep(.26,.78,foamNoise)*(.68+.32*sin(depth*42.-time*3.2));
  vec3 foamCol=mix(mix(vec3(.96,1.,.91),vec3(1.,.85,.66),gold*.68),vec3(.18,.40,.68),night);
  float foamTotal=foam*foamLace*.66+wash*.16*foamNoise;
- color+=foamCol*(foamTotal+.28*glint*(.45+.55*micro)+dropRing*.34);
+ color+=foamCol*(foamTotal+.20*glint*(.45+.55*micro)+dropRing*.22);
  float veil=noise(pos.xz*.25+time*vec2(.041,-.018))+.34*noise(pos.xz*.78-time*.025);
  color=mix(color,mix(vec3(.88,.82,.695),vec3(.10,.18,.36),night),mist*.12*smoothstep(.58,1.18,veil));
  // Physical Beer-Lambert shallow shoreline transparency revealing submerged 3D reefs & caustics.
@@ -561,57 +574,65 @@ export function optics(
  }
  col=mix(col,soft/max(softW,.0001),blur*.81)*(1.-aoMask*.92)*aoTint*(1.-contactSh);
  // Calibrated linear HDR Bloom before AgX tone mapping (restrained night halos).
- col+=texture2D(bloomTex,uv).rgb*(.19+.17*night+.11*gold+.11*rain);
+ col+=texture2D(bloomTex,uv).rgb*(.18+.16*night+.11*gold+.12*rain);
  // Exact world-space height fog hugging low-lying bay, coves and distant valleys.
  vec4 wp=invVP*vec4(uv*2.-1.,rawDepth*2.-1.,1.);
  vec3 worldPos=wp.xyz/wp.w;
- float heightMask=exp(-max(0.,worldPos.y+.28)*1.18);
+ float heightMask=exp(-max(0.,worldPos.y+.28)*1.24);
  float veil=noise(worldPos.xz*.15+time*vec2(.032,-.016))+.45*noise(worldPos.xz*.38-time*.022);
- float dist=smoothstep(focusDepth+1.4*viewScale,focusDepth+18.4*viewScale,z);
- float farFog=dist*(.115+gold*.075+mist*.14+rain*.14+heat*.08);
- float lowFog=heightMask*smoothstep(focusDepth+2.2*viewScale,focusDepth+15.5*viewScale,z)*smoothstep(.45,1.28,veil)*(.19*mist+.09*gold+.07*night+.12*rain);
- vec3 fogCol=mix(mix(vec3(.84,.88,.92),vec3(.96,.7,.46),gold*.82),vec3(.07,.12,.24),night);
+ float dist=smoothstep(focusDepth+2.2*viewScale,focusDepth+20.5*viewScale,z);
+ float farFog=dist*(.072+gold*.082+mist*.12+rain*.14+heat*.07);
+ float lowFog=heightMask*smoothstep(focusDepth+2.8*viewScale,focusDepth+16.5*viewScale,z)*smoothstep(.48,1.30,veil)*(.16*mist+.09*gold+.06*night+.13*rain);
+ vec3 fogCol=mix(mix(vec3(.78,.86,.93),vec3(.98,.70,.44),gold*.86),vec3(.055,.098,.22),night);
  fogCol=mix(fogCol,vec3(1.,.90,.74),heat*.42);
- fogCol=mix(fogCol,mix(vec3(.52,.60,.72),vec3(.09,.14,.25),night),rain*.58);
- col=mix(col,fogCol,clamp(farFog+lowFog,0.,.62));
- // Morning & Sunset volumetric Tyndall God-Ray sun-shafts (strictly 0 at night).
- float lowSun=(1.-night)*smoothstep(.62,.15,sunVector.y)*(.34+.66*gold);
+ fogCol=mix(fogCol,mix(vec3(.48,.58,.72),vec3(.075,.12,.24),night),rain*.58);
+ col=mix(col,fogCol,clamp(farFog+lowFog,0.,.58));
+ // Morning & Sunset volumetric Tyndall God-Ray sun-shafts (fade completely before bluehour/night & soften at birdseye).
+ float lowSun=smoothstep(.52,.16,night)*smoothstep(.64,.14,sunVector.y)*(.36+.64*gold);
  if(lowSun>.005){
  vec2 sunPerp=normalize(vec2(-sunVector.z,sunVector.x)+vec2(1e-4));
- float shaftCoord=dot(worldPos.xz,sunPerp)-worldPos.y*.55;
- float shaftBand=noise(vec2(shaftCoord*.42+time*.015,worldPos.y*.18))*.65+noise(vec2(shaftCoord*1.05-time*.02,z*.08))*.35;
- float shaft=smoothstep(.42,.88,shaftBand)*smoothstep(focusDepth-3.,focusDepth+15.,z)*(1.-rain*.65);
- vec3 shaftCol=mix(vec3(1.,.90,.68),vec3(1.,.62,.30),gold);
- col+=shaftCol*shaft*lowSun*.21;
+ float shaftScale=1./(.65+.35*viewScale);
+ float shaftCoord=(dot(worldPos.xz,sunPerp)-worldPos.y*.55)*shaftScale;
+ float shaftBand=noise(vec2(shaftCoord*.34+time*.015,worldPos.y*.16))*.62+noise(vec2(shaftCoord*.78-time*.02,z*.06))*.38;
+ float birdFade=1.-smoothstep(1.35,2.35,viewScale)*.58;
+ float shaft=smoothstep(.48,.92,shaftBand)*smoothstep(focusDepth-3.,focusDepth+15.,z)*(1.-rain*.65)*birdFade;
+ vec3 shaftCol=mix(vec3(1.,.89,.66),vec3(1.,.60,.28),gold);
+ col+=shaftCol*shaft*lowSun*.18;
  }
  if(heat>.01){
  float lum=dot(col,vec3(.2126,.7152,.0722));
  col=mix(col,col*vec3(1.09,.98,.86)+vec3(.03,.015,0.)*lum,heat*.28);
  }
  if(rain>.01){
- col=mix(col,col*vec3(.84,.91,1.03),rain*.38);
- // Two parallax slanted drizzle layers that catch street & sky light.
- vec2 rp1=v*vec2(72.,18.)+vec2(time*3.2,time*18.5);
- rp1.x+=v.y*6.5;
+ col=mix(col,col*vec3(.82,.90,1.05),rain*.38);
+ // Two parallax ultra-fine tapered movie drizzle layers (zero chunky stripes!).
+ vec2 aspect=vec2(1.,max(pixel.x/max(pixel.y,1e-5),0.5));
+ vec2 rv=v*aspect;
+ vec2 rp1=rv*vec2(128.,17.)+vec2(time*2.6,time*16.5);
+ rp1.x+=rv.y*16.5;
  float id1=hash(floor(rp1));
- float s1=smoothstep(.92,.995,fract(rp1.x))*smoothstep(.15,.85,fract(rp1.y))*step(.72,id1);
- vec2 rp2=v*vec2(46.,12.)-vec2(-time*2.1,-time*12.5);
- rp2.x+=v.y*4.2;
- float id2=hash(floor(rp2));
- float s2=smoothstep(.94,.995,fract(rp2.x))*smoothstep(.12,.88,fract(rp2.y))*step(.78,id2);
- vec3 dropCol=mix(vec3(.78,.86,.96),vec3(.28,.40,.58),night);
- col+=dropCol*(s1*.18+s2*.12)*rain;
+ float fx1=abs(fract(rp1.x)-.5);
+ float fy1=fract(rp1.y);
+ float s1=(1.-smoothstep(.018,.075,fx1))*smoothstep(.05,.32,fy1)*(1.-smoothstep(.60,.96,fy1))*step(.68,id1);
+ vec2 rp2=rv*vec2(84.,12.)+vec2(time*1.7,time*11.0);
+ rp2.x+=rv.y*11.0;
+ float id2=hash(floor(rp2)+17.3);
+ float fx2=abs(fract(rp2.x)-.5);
+ float fy2=fract(rp2.y);
+ float s2=(1.-smoothstep(.016,.068,fx2))*smoothstep(.06,.34,fy2)*(1.-smoothstep(.58,.95,fy2))*step(.76,id2);
+ vec3 dropCol=mix(vec3(.82,.90,1.),vec3(.32,.46,.68),night);
+ col+=dropCol*(s1*.105+s2*.072)*rain;
  }
- col*=1.06-.43*dot(v-.5,v-.5);
- col+=vec3(.003,.007,.013)*(1.-smoothstep(.0,.28,col.g));
- col*=mix(vec3(1.02,1.,.964),vec3(.85,.93,1.1),night);
- col=mix(vec3(dot(col,vec3(.2126,.7152,.0722))),col,1.17);
+ col*=1.06-.42*dot(v-.5,v-.5);
+ col+=vec3(.002,.006,.014)*(1.-smoothstep(.0,.28,col.g));
+ col*=mix(vec3(1.02,1.,.966),vec3(.82,.91,1.12),night);
+ col=mix(vec3(dot(col,vec3(.2126,.7152,.0722))),col,1.18);
  col=max(col,vec3(0.));
  gl_FragColor=vec4(col,1.);
  #include <tonemapping_fragment>
  col=gl_FragColor.rgb;
- col=mix(col, smoothstep(vec3(.016),vec3(.96),col),.32-.10*night);
- gl_FragColor.rgb=clamp(mix(vec3(dot(col,vec3(.2126,.7152,.0722))),col,1.19),0.,1.);
+ col=mix(col, smoothstep(vec3(.012),vec3(.965),col),.34-.10*night);
+ gl_FragColor.rgb=clamp(mix(vec3(dot(col,vec3(.2126,.7152,.0722))),col,1.20),0.,1.);
  #include <colorspace_fragment>
  gl_FragColor.rgb+=(hash(gl_FragCoord.xy)-.5)*.014;
  }`,

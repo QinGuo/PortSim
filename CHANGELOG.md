@@ -1,5 +1,18 @@
 # 版本记录（CHANGELOG）
 
+## [未发布 / 1.8.0-x1.48] - 2026-12-26
+
+### 大屏实景观赏画质冲顶（`ultra-v6-*` 四城区旋转 PBR/夜灯池、水波/大气映画调校、几何缺陷根治与零 VRAM 性能反超）
+- **四城区旋转本地坐标系 PBR 与夜灯池（`finishes.ts` `ultra-v6-*`）**：将护岸砌缝、柚木栈道板缝、雨夜水洼及街灯/码头/早茶街/门廊暖光池迁移至顶点着色器计算的城区本地坐标 `vWLoc`，一次点亮四城区夜景与雨夜；移除容器冗余 `sampleTrim(1.)` 采样，并将三平面权重改为 `n2 * n2` 消除 `pow(0., 4.)` 未定义风险。
+- **水体、雨夜与大气光学调校（`optics.ts` / `daylight.ts` / `waterfront.ts` / `harbor.ts`）**：`waveH()` 精简为 3 点前向差分（`20 → 9` 次 `noise()/px`），改为各向同性交叉域扭曲波浪并收敛远海高光、加深蓝宝石吸收与近岸平静倒影；雨纹改为 `r1d*r1d` 高斯软环（消除 `pow(neg, 2.)`），细化双层斜雨丝；Tyndall 光束改为 `smoothstep(.52, .16, night)` 并按 `viewScale` 衰减消除蓝调/鸟瞰斜条纹；校准黎明/清晨/蓝调光比、灯塔光束、蒸气双色边缘光与池塘活水暗边；在 `optics.ts` 中仅对存在 `HalfFloat` MSAA resolve 椭圆伪影的 Mesa `radeonsi` 驱动置零 `maxSafeSamples`（Mac mini / Metal / NVIDIA / Intel / 软件渲染保留原生 MSAA）。
+- **四城区几何修复与景观精修（`relief.ts` / `structures.ts` / `models.ts` / `architecture.ts` / `harbor.ts`）**：平滑东堤 `windIslet` 桥廊水下过渡（`bridgeFloor = -0.78 + ss(16.6, 18.0, l3x) * 1.2`）并重塑四钢柱玻璃候车亭/露台/长椅/暖灯、接驳车半径收至 `4.18`；加固旧港信号站岩崖与贴坡松林，新增渡轮实时开尔文尾流 `ferryWake`；修复集装箱撞色棕肋为同色肋条 + 铭牌 + 角锁并收敛桩帽尺寸；修复学园湾翼楼欧拉扭斜屋顶 Z-fighting 为阶梯铜顶曼萨德屋顶，落地清渠活水 `canalWater` 与日晷步道；柔化南岸花架/草丘并升级仓库暗基座/视差暖窗与东堤光伏玻璃铝肋。
+- **测试、性能与验收（`apex-check.mjs` / `bench-x48-final.json`）**：
+  - 零额外贴图显存；`极致 全景` **`42.7 → 54.7 FPS`**（GPU P50 **`31.8 → 25.0 ms`**，GTT **`-201.7 MB`**），`极致 早餐街` **`48.9 → 53.3 FPS`**，`高画质 全景` **`54.5 → 55.0 FPS`**，`手机 竖屏` **`52.0 → 53.7 FPS`**，`jsHeapMB` `42.63 → 35.57 MB`。
+  - `npm test` **`120/120 PASS`**；`npm run build` **PASS**（`dist/index.html` **`3,825,135 B`** / `gzip -9c` **`1,791,192 B`**，SHA-256 `e91ce27991676b879abbe588988fad09ed3f9aabe79bca620d65b590053fddb1`；`PortSim-1.8.0.zip` **`4,485,791 B`**，SHA-256 `743b9e7527bd4deec32e733a9d20432199e0a4cc8479d1becc2bb2cdd98eb6ac`）。
+  - `verify:fast` **`5/5 PASS`**；专项 GPU 回归 `10/10 PASS`（`district-identity-x43`、`bigmap-x44`、`shop-check`、`apex-gameplay-x46`、`lighting`、`districts`、`taskd`、`ultra`、`apex-check` [`Bloom 0.0003% / 0.0076%`]、`finale-check`）；同步更新 `apex-check.mjs` 对 Mesa `radeonsi` 下 `maxSamples === 0` 的断言。
+
+---
+
 ## [未发布 / 1.8.0-x1.47] - 2026-12-26
 
 ### 全角色本地离线 `Qwen3-TTS VoiceDesign` 配音重铸、`128kbps` 外挂语音包与《摇篮》双语音实装

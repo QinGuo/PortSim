@@ -70,19 +70,38 @@ export function coastalStructures(area: number, m: Model, land: T.Mesh, pose?: W
     );
   };
   if (area === 0) {
-    // A mountain signal station on a stone plinth with an exposed beacon cage.
+    // A mountain signal station anchored deep into basalt crags & coastal pines (zero floating disc!).
     const x = -12.55,
       z = 1.31;
     const [wx, wz] = pose ? wardToWorld(0, x, z) : [x, z];
     const h = (pose ? elevationCity(wx, wz) : elevation(x, z, area)) - 0.5;
-    p(x, h - 0.46, z, 1.46, 0.95, 1.34, 0xa59a83, 2);
-    p(x, h + 0.19, z, 0.74, 0.45, 0.72, cream, 1);
-    p(x, h + 0.46, z, 0.86, 0.13, 0.83, coral, 1);
+    p(x, h - 0.68, z, 1.56, 1.42, 1.44, 0x7b7064, 2);
+    p(x, h - 0.02, z, 1.38, 0.16, 1.28, 0xb8a389, 2);
+    // Flanking sculpted basalt rock outcrops & clinging slope pines grounding the bluff
+    for (const [rx, rz, rw, rh, rd] of [
+      [0.86, 0.54, 0.82, 0.72, 0.68],
+      [-0.78, 0.62, 0.76, 0.64, 0.64],
+      [0.72, -0.68, 0.88, 0.76, 0.72],
+      [-0.86, -0.44, 0.72, 0.58, 0.68],
+    ] as const) {
+      p(x + rx, h - 0.52, z + rz, rw, rh, rd, 0x5d5752, 8, 0.12, rx * 2.1);
+    }
+    for (const [px, pz, ps] of [
+      [1.38, 1.12, 0.92],
+      [-1.42, 1.05, 0.84],
+      [1.56, -0.58, 0.88],
+      [-1.18, -1.28, 0.96],
+    ] as const) {
+      p(x + px, h - 0.42, z + pz, 0.12 * ps, 0.46 * ps, 0.12 * ps, 0x6c432b, 2);
+      p(x + px, h - 0.08 + 0.12 * ps, z + pz, 0.62 * ps, 0.98 * ps, 0.62 * ps, 0x387861, 4);
+    }
+    p(x, h + 0.24, z, 0.74, 0.45, 0.72, cream, 1);
+    p(x, h + 0.51, z, 0.86, 0.13, 0.83, coral, 1);
     for (const side of [-1, 1])
-      beam(x + 0.31 * side, h + 0.5, x, h + 1.75, z, 0.056, ink);
+      beam(x + 0.31 * side, h + 0.55, x, h + 1.80, z, 0.056, ink);
     for (let j = 0; j < 4; j++)
-      p(x, h + 0.7 + j * 0.24, z, 0.62 - 0.11 * j, 0.038, 0.042, cream);
-    p(x, h + 1.78, z, 0.14, 0.16, 0.14, 0xff6e37, 12);
+      p(x, h + 0.75 + j * 0.24, z, 0.62 - 0.11 * j, 0.038, 0.042, cream);
+    p(x, h + 1.83, z, 0.14, 0.16, 0.14, 0xff6e37, 12);
   }
   if (area === 1) {
     // Footbridge follows a shallow arch. Divide by equal horizontal spans so rails meet.
@@ -196,10 +215,22 @@ export function coastalStructures(area: number, m: Model, land: T.Mesh, pose?: W
     for (const h of [y - 0.15, 2.53, 3.11])
       p(x, h, 2, 0.18, 0.135, 1.41, red, 1);
   }
-  // Terminal and the island-side shelter.
-  p(18.8, -0.31, 2, 1.6, 0.57, 1.56, 0x66818b, 1);
-  p(19.25, 0.31, 2, 0.48, 0.68, 1.24, glass, 1);
-  p(19.02, 0.69, 2, 1.12, 0.1, 1.4, cream, 1);
+  // Terminal landing terrace, seawall abutment & column-supported glass shelter.
+  p(19.04, -0.36, 2, 2.02, 0.72, 2.08, 0x5d727d, 1);
+  p(19.04, 0.01, 2, 1.94, 0.08, 1.98, cream, 1);
+  p(18.20, -0.26, 2, 0.36, 0.56, 1.62, 0x4b5c69, 1);
+  p(19.28, 0.36, 2, 0.58, 0.62, 1.24, glass, 1);
+  p(19.28, 0.36, 2, 0.62, 0.62, 0.05, ink, 1);
+  for (const sx of [18.62, 19.48]) {
+    for (const sz of [1.38, 2.62]) {
+      p(sx, 0.36, sz, 0.065, 0.66, 0.065, ink, 2);
+    }
+  }
+  p(19.06, 0.70, 2, 1.22, 0.09, 1.48, cream, 1);
+  p(19.06, 0.66, 2, 1.06, 0.04, 1.24, 0xffd078, 10);
+  p(19.06, 0.16, 2, 0.22, 0.12, 0.86, 0xb8844c, 1);
+  p(18.72, 0.10, 1.26, 0.06, 0.42, 0.06, ink, 2);
+  p(18.72, 0.34, 1.26, 0.11, 0.12, 0.11, 0xffd278, 12);
   const shuttles = [coral, mint].map((col) => {
     const bus = new Model();
     bus.part(0, 0.14, 0, 0.67, 0.22, 0.25, col, 1);
@@ -229,9 +260,9 @@ export function coastalStructures(area: number, m: Model, land: T.Mesh, pose?: W
       shuttles[i].visible = !closed;
       const phase = (t * 0.089 + i * 0.5) % 1;
       const a = phase * Math.PI * 2;
-      const x = 13.25 - 4.72 * Math.cos(a),
+      const x = 13.25 - 4.18 * Math.cos(a),
         z = 2 + 0.235 * Math.tanh(6 * Math.sin(a));
-      const dx = 4.72 * Math.sin(a),
+      const dx = 4.18 * Math.sin(a),
         dz = (1.41 * Math.cos(a)) / Math.cosh(6 * Math.sin(a)) ** 2;
       const bus = shuttles[i];
       bus.position.set(
@@ -505,7 +536,28 @@ export function interWardConnectors(
   fm.part(0.18, 0.84, 0, 0.05, 0.30, 0.05, ink, 2);
   fm.part(0.18, 1.01, 0, 0.08, 0.08, 0.08, amber, 12);
   const ferry = fm.finish();
-  land.add(ferry);
+  const ferryWakeMat = new T.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms: { clock: { value: 0 } },
+    vertexShader: `varying vec2 v; void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader: `varying vec2 v; uniform float clock;
+    void main(){
+      float u = 1. - v.x;
+      float y = (v.y - .5) * 2.;
+      float spread = .12 + u * .66;
+      float arm = exp(-pow((abs(y) - spread) / (.06 + .10 * u), 2.));
+      float wash = exp(-pow(y / (.16 + .20 * u), 2.)) * smoothstep(.18, .42, u);
+      float env = smoothstep(.0, .09, u) * (1. - smoothstep(.45, 1., u));
+      float rip = .62 + .38 * sin(u * 28. - clock * 5.2 + abs(y) * 9.);
+      float a = clamp((arm * .78 + wash * .56) * env * rip, 0., .58);
+      gl_FragColor = vec4(vec3(.92, .98, 1.), a);
+    }`,
+  });
+  const ferryWake = new T.Mesh(new T.PlaneGeometry(3.8, 1.35), ferryWakeMat);
+  ferryWake.rotation.x = -Math.PI / 2;
+  ferryWake.renderOrder = 2;
+  land.add(ferry, ferryWake);
 
   return (t: number, closed = false) => {
     for (let i = 0; i < 2; i++) {
@@ -523,12 +575,16 @@ export function interWardConnectors(
     const fu = (t * 0.028) % 1;
     const fp = ferryCurve.getPoint(fu);
     const ft = ferryCurve.getTangent(fu);
+    const fAng = Math.atan2(-ft.z, ft.x);
     ferry.position.set(fp.x, -0.57 + Math.sin(t * 1.6) * 0.03, fp.z);
     ferry.rotation.set(
       Math.sin(t * 1.2) * 0.035,
-      Math.atan2(-ft.z, ft.x),
+      fAng,
       Math.cos(t * 1.4) * 0.025,
       "YXZ",
     );
+    ferryWakeMat.uniforms.clock.value = t;
+    ferryWake.position.set(fp.x - ft.x * 2.15, -0.614, fp.z - ft.z * 2.15);
+    ferryWake.rotation.z = fAng;
   };
 }

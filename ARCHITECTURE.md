@@ -251,3 +251,12 @@ tsc --noEmit --strict main.ts  ->  vite build (portsim-inline-glb + vite-plugin-
 - `art/source/` 存放 `.blend` 与高分源贴图（不进运行包）。
 - `art/runtime/` 存放导出并经压缩的 `.glb` 运行资产。
 - **阶段 A（阿棠早餐铺，已落地）**：`art/runtime/ah_tang_shop.glb`（`241,328 B`，Meshopt+WebP）由 `vite.config.js` 的 `portsim-inline-glb` 虚拟模块以 Base64 内联打包，运行时经 `shop.ts` 异步解码；在 `☀` 照明面板提供 `"精模店面"` / `"原版方块"` 切换（独立保存至 `localStorage["portsim-assets"]`，不污染玩法存档）。**载入失败（`?shop=fail`）、断网或无 WebGL 2 时无缝回退至程序化 `Model.market()`，绝不阻断开局或影响存档**。
+
+---
+
+## 8. `1.8.0-x1.48` 渲染优化与驱动适配记录
+
+- **着色器降耗（零贴图显存增量）**：`finishes.ts`（`ultra-v6-*`）将 `nearestWardLocal` 由片元循环迁至顶点着色器（`vWLoc` varying）并去除冗余 `sampleTrim(1.)` 采样；`optics.ts` `waveH()` 由 4 点差分 × 5 噪声精简为 3 点前向差分 × 3 项（`20 → 9` 次 `noise()/px`），并消除 `pow(neg, 2.)` / `pow(0., 4.)` 未定义边界。
+- **Mesa `radeonsi` OpenGL ES 3.2 MSAA 隔离**：实机定位 `HalfFloat` `target` 在 `samples > 0` 时会于旧港西侧陡崖产生 1px 细点双椭圆 resolve 伪影（SwiftShader 软件渲染下零出现）；仅在 `/radeonsi/i.test(unmaskedRenderer)` 时将 `maxSafeSamples` 设为 `0`（高画质/极致仍以 `2297×1436` / `2465×1541` 超采样运行），Mac mini / Metal / NVIDIA / Intel 保持原生 MSAA。
+- **X1 Lite（Radeon 780M）实测对比（`bench-x47-baseline.json` → `bench-x48-final.json`）**：`load` `2493 → 2476 ms`、`jsHeapMB` `42.63 → 35.57 MB`、全档 `textureMB` 零增长；`高画质 全景` `54.5 → 55.0 FPS`（GPU P50 `24.6 → 21.6 ms`，GTT `-84.2 MB`）；`极致 全景` **`42.7 → 54.7 FPS`（GPU P50 `31.8 → 25.0 ms`，GTT `755.5 → 553.8 MB`）**；`极致 早餐街` `48.9 → 53.3 FPS`（`24.7 → 22.3 ms`）；`手机 竖屏` `52.0 → 53.7 FPS`。
+- **最新产物**：`dist/index.html` **`3,825,135 B`**（`gzip -9c` **`1,791,192 B`**，Vite gzip **`1,793.58 kB`**，SHA-256 `e91ce27991676b879abbe588988fad09ed3f9aabe79bca620d65b590053fddb1`）；`PortSim-1.8.0.zip` **`4,485,791 B`**（SHA-256 `743b9e7527bd4deec32e733a9d20432199e0a4cc8479d1becc2bb2cdd98eb6ac`）。

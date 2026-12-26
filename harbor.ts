@@ -155,11 +155,11 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
  void main(){beam=uv.y;vN=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
           fragmentShader: `varying float beam;varying vec3 vN;uniform float night,gold,clock,strength,edgePow;
  void main(){
- float edge=pow(abs(vN.z),edgePow);
- float along=smoothstep(0.,.18,beam)*pow(beam,1.45);
- float mist=.92+.08*sin(beam*12.-clock*1.9);
- vec3 col=mix(vec3(1.,.74,.36),vec3(1.,.86,.58),beam);
- float a=(night+gold*.38)*strength*edge*along*mist;
+ float edge=pow(abs(vN.z),edgePow+.65);
+ float along=smoothstep(0.,.14,beam)*pow(beam,1.25)*(1.-smoothstep(.76,1.,beam)*.35);
+ float mist=.90+.10*sin(beam*11.-clock*1.9);
+ vec3 col=mix(vec3(1.,.76,.38),vec3(1.,.90,.66),beam);
+ float a=(night+gold*.42)*strength*edge*along*mist*.92;
  gl_FragColor=vec4(col*a,1.);}`,
         }),
       ),
@@ -247,14 +247,18 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
  void main(){
  float r=length(v);
  if(r>1.)discard;
- float ring=sin(r*20.-clock*2.2)*.5+.5;
- float ring2=sin(length(v-vec2(.22,-.18))*16.-clock*1.6)*.5+.5;
- float shimmer=smoothstep(.68,.98,ring*.55+ring2*.45);
- vec3 base=mix(vec3(.018,.19,.27),vec3(.055,.36,.42),1.-r*r*.72);
- vec3 sky=mix(mix(vec3(.45,.72,.86),vec3(.88,.48,.24),gold*.68),vec3(.06,.14,.32),dusk);
- vec3 col=mix(base*tint,sky,.16+shimmer*.18);
- float rim=smoothstep(.78,.99,r);
- gl_FragColor=vec4(col+sky*rim*.14,.92);}`,
+ float ring=sin(r*22.-clock*2.0)*.5+.5;
+ float ring2=sin(length(v-vec2(.22,-.18))*18.-clock*1.5)*.5+.5;
+ float ring3=sin(length(v+vec2(.28,.16))*15.-clock*1.2)*.5+.5;
+ float shimmer=smoothstep(.64,.96,ring*.40+ring2*.35+ring3*.25);
+ vec3 deepC=vec3(.012,.145,.235);
+ vec3 midC=vec3(.048,.34,.395);
+ vec3 base=mix(deepC,midC,smoothstep(0.,.86,1.-r*r*.85));
+ vec3 sky=mix(mix(vec3(.42,.70,.88),vec3(.92,.50,.25),gold*.72),vec3(.04,.10,.26),dusk);
+ float meniscus=smoothstep(.76,1.,r);
+ vec3 col=mix(base*tint,sky,.16+shimmer*.24);
+ col=mix(col,col*.62+sky*.14,meniscus*.72);
+ gl_FragColor=vec4(col,.94);}`,
   });
   const rectWaterMat = new T.ShaderMaterial({
     transparent: true,
@@ -269,14 +273,15 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
     fragmentShader: `varying vec2 v;uniform float clock,dusk,gold;uniform vec3 tint;
  void main(){
  float r=max(abs(v.x),abs(v.y));
- float ring=sin(length(v)*18.-clock*2.0)*.5+.5;
- float ring2=sin(v.x*14.+clock*1.4)*.5+.5;
- float shimmer=smoothstep(.66,.98,ring*.55+ring2*.45);
- vec3 base=mix(vec3(.018,.20,.28),vec3(.06,.38,.44),1.-r*r*.55);
- vec3 sky=mix(mix(vec3(.45,.72,.86),vec3(.88,.48,.24),gold*.68),vec3(.06,.14,.32),dusk);
- vec3 col=mix(base*tint,sky,.18+shimmer*.16);
- float rim=smoothstep(.82,1.,r);
- gl_FragColor=vec4(col+sky*rim*.14,.92);}`,
+ float ring=sin(v.x*22.+v.y*8.-clock*2.1)*.5+.5;
+ float ring2=sin(v.x*13.-v.y*11.+clock*1.5)*.5+.5;
+ float shimmer=smoothstep(.62,.96,ring*.52+ring2*.48);
+ vec3 base=mix(vec3(.012,.16,.245),vec3(.048,.35,.41),1.-r*r*.62);
+ vec3 sky=mix(mix(vec3(.44,.72,.88),vec3(.92,.52,.26),gold*.72),vec3(.04,.10,.26),dusk);
+ float meniscus=smoothstep(.78,1.,r);
+ vec3 col=mix(base*tint,sky,.18+shimmer*.24);
+ col=mix(col,col*.60+sky*.14,meniscus*.68);
+ gl_FragColor=vec4(col,.94);}`,
   });
   const harborLife = waterfront(activeStage),
     traffic = street(activeStage);
@@ -1105,6 +1110,12 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
       group.rotation.y = wp.yaw;
       const skyG = city(w);
       group.add(skyG);
+      if (w === 1) {
+        const canalWater = new T.Mesh(rectWaterGeo, rectWaterMat);
+        canalWater.position.set(0, -0.105, -6.92);
+        canalWater.scale.set(16.2, 1, 0.88);
+        group.add(canalWater);
+      }
       const cells = Array.from({ length: 12 }, (_, i) => {
         const cx = 4 * ((i % 4) - 1.5),
           cz = 4 * (Math.floor(i / 4) - 1);

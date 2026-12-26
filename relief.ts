@@ -277,6 +277,12 @@ export function elevationCity(x: number, z: number): number {
   // Sculpt 东堤 wind-farm outer reef islet at local (17.8, 1.8) while keeping bridge strait (12, 2) underwater
   const windIslet = 1.15 - ((l3x - 17.8) / 3.4) ** 2 - ((l3z - 1.8) / 3.3) ** 2;
   if (windIslet > -0.6) level = Math.max(level, windIslet);
+  // Keep bridge deck corridor & terminal apron strictly below y = -0.09 (h <= 0.54) so cables/road never bury in grass!
+  if (l3x > 15.2 && l3x < 20.6 && Math.abs(l3z - 2.0) < 2.2) {
+    const capFade = ss(15.2, 16.0, l3x) * (1 - ss(19.9, 20.6, l3x)) * (1 - ss(1.35, 2.2, Math.abs(l3z - 2.0)));
+    const bridgeFloor = -0.78 + ss(16.6, 18.0, l3x) * 1.2;
+    level = level + (Math.min(level, bridgeFloor) - level) * capFade;
+  }
 
   // 7. South Shore Golden Crescent Spit (南岸金沙沙咀) sloping gently east into the harbor mouth
   const [l2x, l2z] = worldToWard(2, x, z);

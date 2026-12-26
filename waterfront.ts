@@ -291,11 +291,12 @@ function steam(scene: T.Object3D) {
  vec2 c=v-.5;
  float w=n(c*5.2+vec2(seed*1.3,age*2.1))*.55+n(c*10.7-vec2(age*2.8,seed*.9))*.45;
  float d=length(c)+(w-.5)*.22;
- float puff=(1.-smoothstep(.04,.46,d))*mix(.72,1.12,w);
- vec3 dayCol=vec3(1.,.96,.9);
- vec3 sunsetCol=vec3(1.,.82,.68);
- vec3 nightCol=vec3(.78,.72,.64);
- vec3 col=mix(mix(dayCol,sunsetCol,gold*.75),nightCol,dusk*.72);
+ float puff=(1.-smoothstep(.04,.48,d))*mix(.68,1.15,w);
+ float topRim=smoothstep(-.15,.38,c.y);
+ vec3 dayCol=mix(vec3(.84,.90,.96),vec3(1.,.98,.93),topRim);
+ vec3 sunsetCol=mix(vec3(.82,.64,.58),vec3(1.,.86,.66),topRim);
+ vec3 nightCol=mix(vec3(.30,.38,.52),vec3(1.,.74,.44),smoothstep(.12,-.42,c.y));
+ vec3 col=mix(mix(dayCol,sunsetCol,gold*.78),nightCol,dusk*.76);
  gl_FragColor=vec4(col,alpha*puff);}`,
   });
   const mesh = new T.InstancedMesh(geo, mat, 72);

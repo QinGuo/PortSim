@@ -1022,26 +1022,23 @@ export function district(
       for (let b = 0; b < 3; b++) {
         const x = -1.03 + a * 1.02,
           z = -1.33 + b * 0.45;
-        p(
-          x,
-          0.23,
-          z,
-          0.96,
-          0.41,
-          0.4,
-          cPalette[(a + b) % 4],
-        );
+        const cHex = cPalette[(a + b) % 4];
+        p(x, 0.23, z, 0.96, 0.41, 0.4, cHex);
+        // Matched steel frame rails, shipping-code plaque & corner castings (no mismatched brown ribs!)
+        const ribCol = new T.Color(cHex).multiplyScalar(0.84).getHex();
         for (let q = 0; q < 7; q++)
-          p(
-            x - 0.38 + q * 0.13,
-            0.234,
-            z + 0.201,
-            0.033,
-            0.36,
-            0.022,
-            0x996c54,
-          );
-        if (b === 0) p(x, 0.62, z, 0.96, 0.38, 0.4, theme ? cPalette[(a + 1) % 4] : [amber, cream, coral][a]);
+          p(x - 0.38 + q * 0.13, 0.234, z + 0.201, 0.033, 0.35, 0.018, ribCol);
+        p(x - 0.24, 0.34, z + 0.208, 0.20, 0.04, 0.008, cream);
+        for (const cx of [-0.46, 0.46])
+          for (const cy of [0.05, 0.41]) p(x + cx, cy, z + 0.195, 0.045, 0.042, 0.04, ink);
+        if (b === 0) {
+          const topHex = theme ? cPalette[(a + 1) % 4] : [amber, cream, coral][a];
+          p(x, 0.62, z, 0.96, 0.38, 0.4, topHex);
+          const topRib = new T.Color(topHex).multiplyScalar(0.84).getHex();
+          for (let q = 0; q < 7; q++)
+            p(x - 0.38 + q * 0.13, 0.624, z + 0.201, 0.032, 0.32, 0.018, topRib);
+          p(x - 0.24, 0.72, z + 0.208, 0.20, 0.038, 0.008, cream);
+        }
       }
     // Yellow/black safety hazard apron stripe & stacked wooden pallets (or district port shed).
     for (let s2 = 0; s2 < 10; s2++)
@@ -1363,8 +1360,8 @@ export function city(area = -1, viaductHalfSpan = 25) {
     p(a, -0.015, 6.45, 0.98, 0.075, 0.14, theme ? theme.coping : 0xd8cdb9, 1);
   }
   for (let a = -8; a <= 8; a += 0.53) {
-    p(a, -0.27, 6.2, 0.19, 0.69, 0.19, ink, 2);
-    p(a, 0.075, 6.2, 0.19, 0.08, 0.19, theme ? theme.coping : cream, 2);
+    p(a, -0.27, 6.2, 0.18, 0.69, 0.18, ink, 2);
+    p(a, 0.048, 6.2, 0.14, 0.042, 0.14, theme ? theme.seawall : 0x5c6b75, 2);
   }
   for (let a = -6; a < 6; a += 0.58) {
     if (area === 1 || area === 2) continue;

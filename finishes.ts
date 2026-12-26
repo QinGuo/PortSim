@@ -1,5 +1,6 @@
 import * as T from "three";
 import { bounce } from "./bounce";
+import { WARD_POSES } from "./relief.ts";
 import { createPlaceholderTrim } from "./trim-atlas";
 
 export const illumination = { value: 0.05 };
@@ -104,6 +105,11 @@ export const weather = {
   cool: { value: 0 },
   harborBounce: { value: bounce },
   bouncePose: { value: new T.Vector4(0, 0, 1, 0) },
+  wardPoses: {
+    value: WARD_POSES.map(
+      (p) => new T.Vector4(p.x, p.z, Math.cos(p.yaw), Math.sin(p.yaw)),
+    ),
+  },
   cityMap: { value: 0 },
   microDetail: { value: microDetailTex },
   archTrim: { value: createPlaceholderTrim() as T.Texture },
@@ -174,9 +180,9 @@ vec3 interiorWindow(vec3 wPos, vec3 wNrm, vec3 viewVec, vec3 sunVec, float unitS
   float glint = pow(max(dot(refl, normalize(sunVec)), 0.), 20.) * (1. - duskV * .85);
 
   float activeLight = smoothstep(unitSeed * .82 + .01, unitSeed * .82 + .12, occ);
-  vec3 litTint = mix(baseWarm * mix(0.88, 1.52, fract(rSeed * 7.3)), vec3(.66, .95, 1.18), coolV * .52);
-  vec3 litRoom = roomCol * litTint * (0.95 + 0.42 * duskV);
-  vec3 darkRoom = mix(roomCol * 0.20, skyCol, clamp(fres * 1.15 + 0.28, 0., 0.86)) + vec3(1., .76, .48) * glint * 0.55;
+  vec3 litTint = mix(baseWarm * mix(0.92, 1.56, fract(rSeed * 7.3)), vec3(.66, .95, 1.18), coolV * .52);
+  vec3 litRoom = roomCol * litTint * (0.98 + 0.50 * duskV);
+  vec3 darkRoom = mix(roomCol * 0.18, skyCol, clamp(fres * 1.15 + 0.28, 0., 0.86)) + vec3(1., .76, .48) * glint * 0.58;
 
   // Fine dark window mullion cross-bar
   float mullion = step(0.47, abs(uv0.x - 0.5)) * 0.45;
@@ -191,13 +197,25 @@ export function finish(kind: "stone" | "glass" | "metal" | "leaf") {
     roughness: { stone: 0.85, glass: 0.16, metal: 0.34, leaf: 0.90 }[kind],
     metalness: kind === "metal" ? 0.48 : kind === "glass" ? 0.20 : 0,
   });
-  mat.customProgramCacheKey = () => "ultra-v4-" + kind;
+  mat.customProgramCacheKey = () => "ultra-v6-" + kind;
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.lamps = illumination;
     Object.assign(shader.uniforms, weather);
 
     shader.vertexShader =
-      "attribute float aShade; varying float vShade; varying vec3 world; uniform float breeze,rain;\n" +
+      `attribute float aShade; varying float vShade; varying vec3 world; varying vec2 vWLoc;
+ uniform float breeze,rain,cityMap; uniform vec4 wardPoses[4];
+ vec2 _vertWardLocal(vec2 wp){
+   if(cityMap<0.5) return wp;
+   float bestD=1e9; vec2 bestL=wp;
+   for(int i=0;i<4;i++){
+     vec2 d=wp-wardPoses[i].xy;
+     vec2 lp=vec2(d.x*wardPoses[i].z-d.y*wardPoses[i].w, d.x*wardPoses[i].w+d.y*wardPoses[i].z);
+     float boxD=length(max(abs(lp)-vec2(8.35,6.35),0.));
+     if(boxD<bestD){bestD=boxD;bestL=lp;}
+   }
+   return bestL;
+ }\n` +
       shader.vertexShader.replace(
         "#include <project_vertex>",
         `
@@ -213,6 +231,7 @@ export function finish(kind: "stone" | "glass" | "metal" | "leaf") {
      : ""
  }
  world=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;
+ vWLoc=_vertWardLocal(world.xz);
  #include <project_vertex>`,
       );
     shader.fragmentShader =
@@ -221,6 +240,7 @@ export function finish(kind: "stone" | "glass" | "metal" | "leaf") {
  uniform vec4 bouncePose;
  uniform sampler2D harborBounce, microDetail, archTrim;
  varying vec3 world;
+ varying vec2 vWLoc;
  varying float vShade;
  float grain(vec3 p){
  p=fract(p*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
@@ -236,7 +256,8 @@ export function finish(kind: "stone" | "glass" | "metal" | "leaf") {
  return pow(clamp(1.-min(c1,c2),0.,1.),4.0);
  }
  vec3 microPerturb(vec3 nView, vec3 wPos, vec3 nWorld, float microFade, float amp, float grainMul){
- vec3 w = pow(abs(nWorld), vec3(4.));
+ vec3 n2 = nWorld * nWorld;
+ vec3 w = n2 * n2;
  w /= max(w.x + w.y + w.z, 1e-4);
  vec4 sx = texture2D(microDetail, wPos.zy * 1.15);
  vec4 sy = texture2D(microDetail, wPos.xz * 1.15);
@@ -262,6 +283,7 @@ export function finish(kind: "stone" | "glass" | "metal" | "leaf") {
           "#include <color_fragment>",
           `#include <color_fragment>
  vec3 baseCol = diffuseColor.rgb;
+ vec2 wLoc = vWLoc;
  float pxSize=max(fwidth(world.x),fwidth(world.z));
  float microFade=1.-smoothstep(.016,.082,pxSize);
  float tileFade=1.-smoothstep(.10,.40,pxSize);
@@ -295,8 +317,8 @@ export function finish(kind: "stone" | "glass" | "metal" | "leaf") {
  microGroove -= mortar * masonry * 0.65;
 
  // Harbor granite ashlar seawall courses + glossy wet tidal band + olive-moss waterline
- float seawall = wall * step(-0.92, world.y) * step(world.y, 0.04) * max(step(8.02, abs(world.x)), step(6.02, abs(world.z)));
- vec2 gCourse = vec2((world.x + world.z) / 0.62, (world.y + 0.85) / 0.26);
+ float seawall = wall * step(-0.92, world.y) * step(world.y, 0.04) * max(step(8.02, abs(wLoc.x)), step(6.02, abs(wLoc.y)));
+ vec2 gCourse = vec2((wLoc.x + wLoc.y) / 0.62, (world.y + 0.85) / 0.26);
  gCourse.x += 0.5 * mod(floor(gCourse.y), 2.);
  vec2 gJoint = abs(fract(gCourse) - 0.5);
  float gMortar = smoothstep(0.42, 0.50, max(gJoint.y, gJoint.x * 0.92));
@@ -307,11 +329,12 @@ export function finish(kind: "stone" | "glass" | "metal" | "leaf") {
  float mossBand = seawall * smoothstep(-0.66, -0.54, world.y) * (1. - smoothstep(-0.46, -0.32, world.y));
  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.18, 0.28, 0.19), mossBand * (0.55 + 0.35 * mTap.a));
 
- // Cut-stone sidewalks & lot paver plazas
- float paverMask = flatTop * step(0.005, world.y) * step(world.y, 0.075) * step(diffuseColor.g * 0.92, diffuseColor.r);
- float isBoardwalk = step(5.95, world.z) * step(diffuseColor.b, diffuseColor.r);
+ // Cut-stone sidewalks & lot paver plazas (ward-local coordinates across all 4 districts!)
+ float inWardPad = step(abs(wLoc.x), 8.50) * step(abs(wLoc.y), 6.55);
+ float paverMask = flatTop * inWardPad * step(0.005, world.y) * step(world.y, 0.075) * step(diffuseColor.g * 0.92, diffuseColor.r);
+ float isBoardwalk = inWardPad * step(5.95, wLoc.y) * step(diffuseColor.b, diffuseColor.r);
  paverMask *= (1. - isBoardwalk);
- vec2 pCell = world.xz / 0.34;
+ vec2 pCell = wLoc / 0.34;
  pCell.x += 0.5 * mod(floor(pCell.y), 2.);
  vec2 pJoint = abs(fract(pCell) - 0.5);
  float pSeam = smoothstep(0.44, 0.50, max(pJoint.x, pJoint.y));
@@ -322,26 +345,26 @@ export function finish(kind: "stone" | "glass" | "metal" | "leaf") {
 
  // Deep wet coastal band on seawalls/pilings
  wetness = (1. - smoothstep(-0.56, -0.14, world.y)) * step(-0.90, world.y);
- diffuseColor.rgb *= mix(1., 0.68, wetness);
+ diffuseColor.rgb *= mix(1., 0.66, wetness);
  // Board-formed concrete joints & form-tie dimples on tall vertical low-saturation ivory/gray walls
  float concreteMask = wall * smoothstep(0.18, 0.55, world.y) * step(0.45, baseCol.r) * step(baseCol.r * 0.62, baseCol.b) * (1. - brick) * microFade;
  vec4 trimConc = sampleTrim(2., (world.x + world.z) * 0.55, world.y * 0.55);
  diffuseColor.rgb *= mix(1., 0.88 + 0.24 * trimConc.a, concreteMask * 0.55);
  microGroove += (trimConc.a - 0.85) * concreteMask * 0.42;
 
- // Asphalt roads: richer slate-charcoal mineral depth + rain puddle sheen
- float isRoad = step(-0.12, world.y) * step(world.y, 0.0) * step(abs(world.x), 8.35) * step(abs(world.z), 6.35) * step(diffuseColor.r, diffuseColor.b);
- diffuseColor.rgb *= mix(1., 0.92, isRoad);
- float puddleMask = isRoad * smoothstep(0.56, 0.74, puddleNoise) * (0.20 + 0.80 * rain);
- diffuseColor.rgb *= mix(1., 0.78, puddleMask * 0.55);
+ // Asphalt roads: richer slate-charcoal mineral depth + rain puddle sheen (ward-local!)
+ float isRoad = step(-0.12, world.y) * step(world.y, 0.0) * step(abs(wLoc.x), 8.35) * step(abs(wLoc.y), 6.35) * step(diffuseColor.r, diffuseColor.b);
+ diffuseColor.rgb *= mix(1., 0.90, isRoad);
+ float puddleMask = isRoad * smoothstep(0.54, 0.72, puddleNoise) * (0.20 + 0.80 * rain);
+ diffuseColor.rgb *= mix(1., 0.74, puddleMask * 0.58);
  if (world.y < 0.14 && rain > 0.01) {
-   diffuseColor.rgb *= 1. - 0.14 * rain;
+   diffuseColor.rgb *= 1. - 0.15 * rain;
  }
 
- // Teak boardwalk plank bevels & satin grain
- if (world.y > -0.05 && world.y < 0.07 && world.z > 5.95 && diffuseColor.r > diffuseColor.b) {
-   float seamX = 1. - smoothstep(0., 0.06, abs(fract((world.x + 8.) / 0.51) - 0.5) - 0.44);
-   float seamZ = 1. - smoothstep(0., 0.08, abs(fract(world.z / 0.16) - 0.5) - 0.42);
+ // Teak boardwalk plank bevels & satin grain (ward-local!)
+ if (world.y > -0.05 && world.y < 0.07 && inWardPad > 0.5 && wLoc.y > 5.95 && diffuseColor.r > diffuseColor.b) {
+   float seamX = 1. - smoothstep(0., 0.06, abs(fract((wLoc.x + 8.) / 0.51) - 0.5) - 0.44);
+   float seamZ = 1. - smoothstep(0., 0.08, abs(fract(wLoc.y / 0.16) - 0.5) - 0.42);
    diffuseColor.rgb *= 1. - (0.14 * seamX + 0.11 * seamZ) * microFade;
    diffuseColor.rgb *= 0.94 + 0.12 * mTap.b * microFade;
    microGroove -= (seamX * 0.6 + seamZ * 0.55) * microFade;
@@ -367,13 +390,13 @@ export function finish(kind: "stone" | "glass" | "metal" | "leaf") {
  roughnessFactor=mix(roughnessFactor,clamp(.64+.28*mTap.a,0.,1.),.56*rFade);
  float paintedEnamel = 1. - smoothstep(0.028, 0.052, min(distance(baseCol, vec3(0.6376, 0.1529, 0.0704)), distance(baseCol, vec3(0.6795, 0.0931, 0.0395))));
  roughnessFactor = mix(roughnessFactor, clamp(0.42 + 0.16 * mTap.b, 0.36, 0.68), paintedEnamel * 0.68 * rFade);
- if(world.y>-.12&&world.y<.0&&abs(world.x)<8.35&&abs(world.z)<6.35&&diffuseColor.b>=diffuseColor.r){
-   float pM=smoothstep(0.56,0.74,puddleNoise)*(0.22+0.78*rain);
-   roughnessFactor=mix(roughnessFactor,.44+.20*mTap.a,.58*(.55+.45*dusk));
-   roughnessFactor=mix(roughnessFactor,.13,pM);
+ if(world.y>-.12&&world.y<.0&&abs(wLoc.x)<8.35&&abs(wLoc.y)<6.35&&diffuseColor.b>=diffuseColor.r){
+   float pM=smoothstep(0.54,0.72,puddleNoise)*(0.22+0.78*rain);
+   roughnessFactor=mix(roughnessFactor,.42+.20*mTap.a,.58*(.55+.45*dusk));
+   roughnessFactor=mix(roughnessFactor,.10,pM);
  }
- if(world.y>-.05&&world.y<.07&&world.z>5.95&&diffuseColor.r>diffuseColor.b){
-   roughnessFactor=mix(roughnessFactor,.36+.18*mTap.b,.62*rFade);
+ if(world.y>-.05&&world.y<.07&&abs(wLoc.x)<8.50&&wLoc.y>5.95&&wLoc.y<6.55&&diffuseColor.r>diffuseColor.b){
+   roughnessFactor=mix(roughnessFactor,.34+.18*mTap.b,.62*rFade);
  }
  roughnessFactor=mix(roughnessFactor,.15,wetness*.88);
  if(world.y<.14&&rain>.01){
@@ -458,14 +481,16 @@ export function finish(kind: "stone" | "glass" | "metal" | "leaf") {
  outgoingLight+=diffuseColor.rgb*sssCol*(.065+.44*edge)*(1.-dusk);`
      : ""
  }
- vec2 lamp=mod(world.xz+vec2(2.32,4.31),4.)-2.;
- float street=exp(-2.15*dot(lamp,lamp))*step(abs(world.x),5.6)*step(abs(world.z),3.6);
- float quay=exp(-4.2*pow(abs(world.z-6.24),2.))*step(abs(world.x),7.86);
- float cafe=exp(-1.7*pow(abs(world.z+2.42),2.))*step(abs(world.x+2.),1.71);
- cafe*=.08+.92*step(2.5+step(-2.,world.x),shopCount);
+ vec2 lamp=mod(wLoc+vec2(2.32,4.31),4.)-2.;
+ float inLampWard=step(abs(wLoc.x),8.4)*step(abs(wLoc.y),6.6);
+ float street=exp(-2.05*dot(lamp,lamp))*step(abs(wLoc.x),5.6)*step(abs(wLoc.y),3.6);
+ float quay=exp(-4.0*pow(abs(wLoc.y-6.24),2.))*step(abs(wLoc.x),7.86);
+ float cafe=exp(-1.65*pow(abs(wLoc.y+2.42),2.))*step(abs(wLoc.x+2.),1.71);
+ cafe*=.08+.92*step(2.5+step(-2.,wLoc.x),shopCount);
  cafe*=1.+.20*max(0.,shopCount-4.);
- float porch=exp(-2.1*pow(abs(world.x+4.46),2.))*step(abs(world.z-4.),1.59);
- outgoingLight+=mix(vec3(1.,.45,.105),vec3(.6,.86,1.),cool*.47)*lamps*(street*.62+quay*.18+cafe*.44+porch*.46)*exp(-1.22*abs(world.y))*(diffuseColor.rgb+.18);
+ float porch=exp(-2.1*pow(abs(wLoc.x+4.46),2.))*step(abs(wLoc.y-4.),1.59);
+ float rainPool=1.+rain*0.42*inLampWard*(1.-smoothstep(-0.08,0.08,world.y));
+ outgoingLight+=mix(vec3(1.,.46,.115),vec3(.6,.86,1.),cool*.47)*lamps*rainPool*inLampWard*(street*.64+quay*.24+cafe*.46+porch*.48)*exp(-1.18*abs(world.y))*(diffuseColor.rgb+.18);
  // Submerged 3D reefs, rocks and seawall footings receive shallow turquoise attenuation & solar caustics.
  if(world.y<-0.63){
    float subDepth=clamp(-0.63-world.y,0.,0.95);

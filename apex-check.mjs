@@ -2,7 +2,7 @@
 /**
  * Automated verification suite for PortSim 1.8.0-x1.7 Apex WebGL 2 Ceiling & Auto-Quality Guard:
  *   1. All 4 quality buttons (节能 / 均衡 / 高画质 / 极致) exist and switch with 0 console/GLSL/GL_INVALID errors
- *   2. window.__PORTSIM_QUALITY_GUARD__: compressedTrimFormat === "DXT5_1024", maxSamples >= 4 on Radeon 780M
+ *   2. window.__PORTSIM_QUALITY_GUARD__: compressedTrimFormat === "DXT5_1024", maxSamples === 0 on Mesa radeonsi (artifact workaround) else >= 4
  *   3. ?autoguard=slow triggers autoDowngraded === true on unlocked localStorage; locked Tier 3 stays at 3
  *   4. Night near-white clipping (< 0.15%) on .sxs/apex-after/night-overview-bloom.png & night-street-bloom.png
  *   5. Live unlocked Radeon 780M FPS: 节能 >= 24, 均衡 >= 42, 高画质 >= 44, 极致 >= 36
@@ -112,9 +112,19 @@ async function main() {
     await waitForAssets(page);
 
     const guardInit = await page.evaluate(() => window.__PORTSIM_QUALITY_GUARD__);
-    console.log("[Guard] Initial telemetry:", JSON.stringify(guardInit));
+    const isRadeonsi = await page.evaluate(() => {
+      const c = document.createElement("canvas");
+      const gl = c.getContext("webgl2");
+      const dbg = gl?.getExtension("WEBGL_debug_renderer_info");
+      return Boolean(dbg && /radeonsi/i.test(String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || "")));
+    });
+    console.log("[Guard] Initial telemetry:", JSON.stringify(guardInit), "isRadeonsi:", isRadeonsi);
     assert.equal(guardInit.compressedTrimFormat, "DXT5_1024", "Expected S3TC DXT5_1024 trim atlas on Radeon 780M");
-    assert.ok(guardInit.maxSamples >= 4, `Expected maxSamples >= 4, got ${guardInit.maxSamples}`);
+    if (isRadeonsi) {
+      assert.equal(guardInit.maxSamples, 0, `Expected maxSamples === 0 on Mesa radeonsi, got ${guardInit.maxSamples}`);
+    } else {
+      assert.ok(guardInit.maxSamples >= 4, `Expected maxSamples >= 4, got ${guardInit.maxSamples}`);
+    }
 
     await page.getByLabel("观景模式", { exact: true }).click();
     await page.getByLabel("切换光照", { exact: true }).click();

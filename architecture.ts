@@ -237,20 +237,25 @@ function warehouse(m: Model, x: number, z: number, floors: number) {
   const p = m.part.bind(m),
     h = 0.48 * floors + 0.25;
   p(x, h / 2, z, 1.42, h, 1.79, brick, 1);
+  // Dark stone foundation plinth grounding old brick warehouse into terrace
+  p(x, 0.12, z, 1.48, 0.24, 1.85, 0x5c5752, 1);
   for (let j = 0; j < floors; j++) {
     const y = 0.34 + j * 0.48;
     for (let n = -1; n <= 1; n++) {
-      p(x + 0.42 * n, y, z + 0.9, 0.3, 0.34, 0.05, ivory);
-      p(x + 0.42 * n, y, z + 0.93, 0.22, 0.26, 0.03, blue);
-      p(x + 0.42 * n, y, z + 0.95, 0.15, 0.17, 0.02, 0xffcc85, 50);
+      p(x + 0.42 * n, y, z + 0.90, 0.31, 0.33, 0.05, ivory);
+      p(x + 0.42 * n, y, z + 0.922, 0.23, 0.25, 0.025, 0x2a4554);
+      // Warm interior parallax window (responsive to time-of-day occupancy, zero flat yellow sticker!)
+      p(x + 0.42 * n, y, z + 0.936, 0.19, 0.21, 0.015, 0xffd07a, 50);
     }
     for (let i = -2; i <= 2; i++) {
-      p(x + 0.71, y, z + i * 0.33, 0.05, 0.32, 0.23, ivory);
-      p(x + 0.743, y, z + i * 0.33, 0.025, 0.25, 0.16, blue);
-      p(x + 0.76, y, z + i * 0.33, 0.012, 0.17, 0.12, 0xffbf69, 50);
+      p(x + 0.71, y, z + i * 0.33, 0.05, 0.31, 0.23, ivory);
+      p(x + 0.735, y, z + i * 0.33, 0.025, 0.24, 0.16, 0x2a4554);
+      p(x + 0.75, y, z + i * 0.33, 0.012, 0.20, 0.13, 0xffc670, 50);
     }
     p(x, y + 0.22, z, 1.49, 0.058, 1.86, ivory);
   }
+  // Ground-floor harbor loading canopy overhang
+  p(x, 0.44, z + 1.02, 1.18, 0.06, 0.26, slate, 1, 0.16);
   for (const d of [-1, 1]) {
     p(
       x + d * 0.39,
@@ -259,7 +264,7 @@ function warehouse(m: Model, x: number, z: number, floors: number) {
       0.88,
       0.12,
       2.01,
-      0x803f37,
+      0x74372f,
       0,
       0,
       0,
@@ -273,7 +278,7 @@ function warehouse(m: Model, x: number, z: number, floors: number) {
         0.89,
         0.036,
         0.04,
-        0xde7652,
+        0xc46042,
         0,
         0,
         0,
@@ -540,7 +545,7 @@ export function commons(m: Model, area: number, id: number) {
     for (let n = 0; n < 3; n++)
       p(-0.7 + n * 0.13, 0.165, 0.91, 0.079, 0.079, 0.079, 0xe5f361, 7);
   } else if (area === 2) {
-    // Garden allotments with lime-washed retaining walls and flowering trees.
+    // Garden allotments with lime-washed retaining walls and mixed coastal banyan & flowering trees.
     for (let j = 0; j < 3; j++) {
       const h = 0.18 + (2 - j) * 0.19,
         z = -0.88 + j * 0.89;
@@ -554,32 +559,45 @@ export function commons(m: Model, area: number, id: number) {
           0.19,
           0.14,
           0.18,
-          [0xf7b4b0, 0xffd279, 0xfff4d7][(n + j) % 3],
+          [0xf7b4b0, 0xffd279, 0xfff4d7, 0x8cb05d][(n + j) % 4],
           3,
         );
-      for (const x of [-0.92, 0.76]) {
+      for (const [xi, x] of [-0.92, 0.76].entries()) {
+        const isFlowering = (xi + j) % 2 === 0;
         p(x, h + 0.39, z, 0.095, 0.75, 0.095, 0x865345, 2);
-        for (let q = 0; q < 5; q++)
+        const colA = isFlowering ? 0xf2a8b8 : 0x6aa578;
+        const colB = isFlowering ? 0xf6c2cf : 0x8cb05d;
+        for (let q = 0; q < 4; q++)
           p(
-            x + 0.22 * Math.sin(q * 1.27),
-            h + 0.83 + 0.12 * Math.sin(q * 4),
-            z + 0.21 * Math.cos(q * 1.27),
-            0.61,
-            0.51,
-            0.57,
-            q % 2 ? 0xf8bdd0 : 0xe58e93,
-            7,
+            x + 0.20 * Math.sin(q * 1.57 + j),
+            h + 0.80 + 0.10 * Math.sin(q * 3.1),
+            z + 0.19 * Math.cos(q * 1.57 + j),
+            0.52,
+            0.46,
+            0.50,
+            q % 2 ? colB : colA,
+            3,
           );
       }
     }
   } else {
+    // 东堤：高对比度深蓝光伏玻璃阵列 + 银白铝边框 + 青色储能母线
     for (let n = 0; n < 3; n++) {
       const z = -0.91 + n * 0.92;
-      for (const x of [-1, 1]) p(x, 0.31, z, 0.08, 0.52, 0.08, slate);
-      p(0, 0.57, z, 2.71, 0.09, 0.84, ivory, 0, 0.37);
-      for (let j = -3; j <= 3; j++)
-        p(j * 0.375, 0.63, z, 0.35, 0.035, 0.783, blue, 0, 0.37);
-      p(0, 0.66, z, 2.59, 0.02, 0.022, ivory);
+      for (const x of [-1.05, 0, 1.05]) {
+        p(x, 0.28, z - 0.12, 0.07, 0.46, 0.07, slate);
+        p(x, 0.18, z + 0.16, 0.06, 0.28, 0.06, slate);
+      }
+      // Brushed aluminum mounting frame
+      p(0, 0.56, z, 2.74, 0.055, 0.84, 0xb8c5cc, 1, 0.37);
+      for (let j = -3; j <= 3; j++) {
+        // Dark-blue solar glass cells with crisp frame divider ribs
+        p(j * 0.375, 0.60, z, 0.34, 0.032, 0.76, glass, 0, 0.37);
+        p(j * 0.375, 0.622, z, 0.022, 0.02, 0.78, 0xd8e3e8, 0, 0.37);
+      }
+      // Horizontal cell busbars & cyan telemetry edge strip
+      p(0, 0.624, z, 2.66, 0.018, 0.022, 0xd8e3e8, 0, 0.37);
+      p(0, 0.43, z + 0.36, 2.62, 0.026, 0.032, 0x74ceca, 10);
     }
   }
   for (const a of [-1, 1]) districtTree(m, area, a * 1.32, -1.24, 0.56 + (id % 3) * 0.14);
@@ -855,14 +873,24 @@ export function districtEmptyLot(m: Model, area: number, lotIdx: number) {
       return;
     }
     if (lotIdx === 6) {
-      // 南岸木凉棚三角梅花园茶座
+      // 南岸木凉棚三角梅花园茶座（立体簇状花藤 + 翠绿藤叶，彻底告别扁平粉饼）
       p(0, 0.08, 0, 2.58, 0.06, 2.48, 0xf3e4c8, 1);
       for (const dx of [-0.88, 0.88])
         for (const dz of [-0.68, 0.68])
           p(dx, 0.48, dz, 0.09, 0.76, 0.09, 0x965b36, 1);
       for (let b = -3; b <= 3; b++)
         p(b * 0.28, 0.88, 0, 0.06, 0.06, 1.62, 0xb87643);
-      p(0, 0.94, 0, 1.88, 0.08, 1.38, 0xf2a8b8, 3);
+      for (const [fx, fz, fs, col] of [
+        [-0.64, -0.32, 0.42, 0x6aa578],
+        [-0.22, -0.10, 0.46, 0xf2a8b8],
+        [0.34, -0.28, 0.44, 0xf6c2cf],
+        [0.68, 0.22, 0.40, 0x8cb05d],
+        [-0.36, 0.38, 0.42, 0xe88767],
+        [0.18, 0.34, 0.38, 0xf2a8b8],
+        [0.02, -0.02, 0.34, 0x6aa578],
+      ] as const) {
+        p(fx, 0.96 + (fs - 0.38) * 0.6, fz, fs * 1.15, fs * 0.62, fs * 1.05, col, 3);
+      }
       for (const [tx, tz, col] of [
         [-0.44, 0.18, 0xe88767],
         [0.44, -0.14, 0x71b7af],
@@ -1336,13 +1364,12 @@ export function districtBackdrop(m: Model, area: number) {
   }
   if (area === 1) {
     // 1 学园湾：清渠林荫步行道（零高架桥）+ 半圆弧梯田草坪与铜顶圆厅图书馆 + 西侧亲水石阶码头
-    // Botanical Water Canal & Linden Promenade along z = -6.92
+    // Sunken botanical water canal bed (live shimmering rectWaterMat strip added by harbor.ts!)
     for (const rz of [-6.35, -7.49]) {
       p(0, -0.06, rz, 16.5, 0.26, 0.34, ivory, 1);
       p(0, 0.08, rz, 16.5, 0.05, 0.38, 0xd8cdb9, 1);
     }
-    p(0, -0.22, -6.92, 16.4, 0.12, 0.88, 0x2f8f8d);
-    p(0, -0.15, -6.92, 16.2, 0.04, 0.76, 0x4dbcb8, 10);
+    p(0, -0.24, -6.92, 16.4, 0.10, 0.88, 0x1b4c52);
     // 3 arched ivory footbridges over the canal at x = -4, 0, +4
     for (const bx of [-4.0, 0.0, 4.0]) {
       p(bx, 0.12, -6.92, 1.12, 0.10, 1.24, ivory, 1);
@@ -1362,14 +1389,28 @@ export function districtBackdrop(m: Model, area: number) {
         const ty = -0.04 + rIdx * 0.06;
         const tCol = rIdx === 0 ? 0x8fb57d : rIdx === 1 ? 0x99be86 : 0xa2c48e;
         p(cx, ty, cz, 2.35, 0.16, 1.85, tCol, 1, 0, -a + Math.PI / 2);
-        p(cx, ty + 0.09, cz, 2.36, 0.04, 1.88, ivory, 1, 0, -a + Math.PI / 2);
+        p(cx, ty + 0.09, cz, 2.36, 0.04, 1.88, 0xd8dfd4, 1, 0, -a + Math.PI / 2);
       }
     }
     p(0, -0.06, -11.4, 14.2, 0.20, 7.6, 0x9fbd8a, 1);
     p(0, 0.08, -11.8, 10.6, 0.12, 5.4, 0xadc997, 1);
+    // Campus lawn axial limestone promenade, central sundial court & warm bollard lamps
+    p(0, 0.155, -10.2, 1.35, 0.035, 5.8, ivory, 1);
+    p(0, 0.155, -10.8, 8.8, 0.035, 1.12, ivory, 1);
+    p(0, 0.17, -10.8, 2.65, 0.05, 2.65, 0xdfe6e0, 2);
+    p(0, 0.21, -10.8, 1.75, 0.06, 1.75, copper, 2);
+    p(0, 0.56, -10.8, 0.16, 0.68, 0.16, ivory, 2);
+    p(0, 0.96, -10.8, 0.42, 0.045, 0.42, honey, 2, 0.55);
+    for (const lx of [-2.4, 2.4]) {
+      for (const lz of [-9.6, -11.8]) {
+        p(lx, 0.36, lz, 0.06, 0.48, 0.06, copper, 2);
+        p(lx, 0.64, lz, 0.12, 0.14, 0.12, 0xffdf99, 12);
+      }
+      p(lx * 1.45, 0.22, -10.8, 0.92, 0.14, 0.46, 0x6aa578, 3);
+    }
     // Grand Copper-Domed Rotunda Library at (0, -13.6)
     observatory(m, 0, -13.6, 3.6);
-    // Flanking curved academic colonnade wings with pitched copper roofs, warm windows & aligned pillars
+    // Flanking curved academic colonnade wings with clean pitched copper roofs (zero z-fighting!), warm windows & aligned pillars
     for (const side of [-1, 1]) {
       const a1 = (26 * Math.PI) / 180;
       const ang = side * a1 * 0.9;
@@ -1377,31 +1418,21 @@ export function districtBackdrop(m: Model, area: number) {
       const wz1 = -6.8 - Math.cos(a1) * 6.4;
       const cA = Math.cos(ang),
         sA = Math.sin(ang);
-      p(wx1, 0.95, wz1, 2.8, 1.72, 1.55, ivory, 1, 0, ang);
-      // Warm glowing window bands on south-facing facade
+      p(wx1, 0.92, wz1, 2.8, 1.66, 1.55, ivory, 1, 0, ang);
+      p(wx1, 1.78, wz1, 2.94, 0.10, 1.68, 0xd8dfd4, 1, 0, ang);
+      // Warm glowing window bands slightly proud of facade
       for (const wy of [0.62, 1.18]) {
-        p(wx1 + sA * 0.78, wy, wz1 + cA * 0.78, 2.24, 0.28, 0.05, 0xffd27a, 50, 0, ang);
+        p(wx1 + sA * 0.80, wy, wz1 + cA * 0.80, 2.24, 0.28, 0.04, 0xffd27a, 50, 0, ang);
       }
-      // Pitched copper roof & ridge cap
-      for (const rSide of [-1, 1]) {
-        p(
-          wx1 + sA * rSide * 0.42,
-          1.96,
-          wz1 + cA * rSide * 0.42,
-          2.96,
-          0.14,
-          1.06,
-          copper,
-          1,
-          rSide * 0.38,
-          ang,
-        );
-      }
-      p(wx1, 2.16, wz1, 2.98, 0.08, 0.14, honey, 1, 0, ang);
+      // Classical stepped copper mansard roof aligned cleanly with wing yaw (zero Euler skew/z-fighting!)
+      p(wx1, 1.94, wz1, 3.06, 0.24, 1.72, copper, 1, 0, ang);
+      p(wx1, 2.15, wz1, 2.74, 0.22, 1.38, copper, 1, 0, ang);
+      p(wx1, 2.30, wz1, 2.38, 0.08, 1.02, honey, 1, 0, ang);
+      p(wx1, 2.38, wz1, 0.72, 0.14, 0.72, copper, 7, 0, ang);
       // Properly rotated colonnade pillars along front porch
       for (let q = -1; q <= 1; q++) {
-        const px = wx1 + cA * q * 0.72 + sA * 0.86;
-        const pz = wz1 - sA * q * 0.72 + cA * 0.86;
+        const px = wx1 + cA * q * 0.72 + sA * 0.88;
+        const pz = wz1 - sA * q * 0.72 + cA * 0.88;
         p(px, 0.88, pz, 0.11, 1.56, 0.11, ivory, 2);
       }
       const a2 = (52 * Math.PI) / 180;
@@ -1424,7 +1455,7 @@ export function districtBackdrop(m: Model, area: number) {
     return;
   }
   if (area === 2) {
-    // 2 南岸：榕树三角梅花廊（零高架桥）+ 三座独立错落海景丘陵别墅岛 + 东侧柚木沙滩露台
+    // 2 南岸：榕树三角梅花廊（立体簇状花藤 + 零高架桥）+ 自然错落海景丘陵别墅坡 + 东侧柚木沙滩露台
     // Banyan & Bougainvillea Garden Walk along z = -6.92
     p(0, -0.04, -6.92, 16.2, 0.16, 1.48, 0xe8d9bf, 1);
     p(0, 0.05, -6.92, 16.0, 0.04, 1.22, 0xf5ead4, 1);
@@ -1434,31 +1465,55 @@ export function districtBackdrop(m: Model, area: number) {
       for (let b = -3; b <= 3; b++) {
         p(px + b * 0.28, 1.14, -6.92, 0.08, 0.07, 1.28, 0x965b36);
       }
-      // Bougainvillea flowering clusters draping pergolas
-      p(px, 1.20, -6.92, 1.65, 0.18, 0.92, 0xf2a8b8, 3);
+      // Lush multi-clustered bougainvillea & olive vine drapes (no flat pink pancakes!)
+      for (const [ox, oz, w, h, col] of [
+        [-0.64, -0.22, 0.54, 0.28, 0x6aa578],
+        [-0.22, 0.14, 0.58, 0.30, 0xf2a8b8],
+        [0.24, -0.18, 0.56, 0.28, 0xf6c2cf],
+        [0.64, 0.20, 0.50, 0.26, 0x8cb05d],
+        [-0.02, -0.02, 0.44, 0.32, 0xe88767],
+        [0.44, 0.36, 0.34, 0.24, 0xf2a8b8],
+      ] as const) {
+        p(px + ox, 1.20 + (h - 0.26) * 0.8, -6.92 + oz, w, h, w * 0.84, col, 3);
+      }
       p(px + 0.65, 0.56, -6.36, 0.12, 0.14, 0.12, 0xffd078, 12);
     }
-    // 3 separate flared grassy garden knolls merging softly into the peninsula
+    // 3 sculpted terraced garden knolls with soft layered coastal stone edges & base shrub rings
     const knolls: [number, number, number, number, number][] = [
       [-8.4, -9.8, 3.2, 0.42, 4],
       [-0.4, -11.0, 3.6, 0.58, 5],
       [6.0, -9.4, 3.0, 0.36, 4],
     ];
     for (const [kx, kz, kr, kh, stories] of knolls) {
-      // Sloped grassy hill skirt (frustum flare) + soft turf cap + low coral retaining rim
-      p(kx, kh * 0.4 - 0.24, kz, kr * 2.28, kh + 0.48, kr * 1.94, 0x7ea868, 4);
-      p(kx, kh - 0.04, kz, kr * 1.88, 0.22, kr * 1.58, 0x95bc7b, 2);
-      p(kx, kh + 0.03, kz, kr * 1.70, 0.08, kr * 1.44, 0xe8d5bc, 2);
-      p(kx, kh + 0.07, kz, kr * 1.60, 0.06, kr * 1.36, 0x9ec481, 2);
+      // Wide tapering green earth skirt + irregular rocky boulders + terraced stone retaining edge
+      p(kx, kh * 0.32 - 0.26, kz, kr * 2.55, kh + 0.56, kr * 2.15, 0x769f62, 4);
+      p(kx, kh * 0.72 - 0.08, kz, kr * 2.02, 0.26, kr * 1.72, 0x8cb273, 4);
+      p(kx, kh + 0.02, kz, kr * 1.62, 0.09, kr * 1.40, 0x9ec481, 2);
+      // Natural basalt stone outcrop wedges softening the terrace rim
+      for (let rb = 0; rb < 6; rb++) {
+        const ra = rb * 1.05 + kx * 0.3;
+        p(
+          kx + Math.cos(ra) * kr * 0.94,
+          kh * 0.48,
+          kz + Math.sin(ra) * kr * 0.78,
+          0.62,
+          0.32,
+          0.48,
+          rb % 2 ? 0xb5a18a : 0xd8c6ac,
+          8,
+          0,
+          ra,
+        );
+      }
       terraces(m, kx, kz - 0.15, stories);
-      districtTree(m, 2, kx - kr * 0.62, kz + kr * 0.36, 0.92, kh + 0.08);
-      districtTree(m, 2, kx + kr * 0.64, kz + kr * 0.22, 0.85, kh + 0.08);
-      // Base shrubs softening the slope transition onto the peninsula lawn
-      for (let sb = 0; sb < 5; sb++) {
-        const ang = Math.PI * (0.1 + sb * 0.2);
-        const sx = kx + Math.cos(ang) * kr * 0.96;
-        const sz = kz + Math.sin(ang) * kr * 0.84;
-        p(sx, 0.16, sz, 0.54, 0.34, 0.48, sb % 2 ? 0x6ea05b : 0xf2a8b8, 3);
+      districtTree(m, 2, kx - kr * 0.62, kz + kr * 0.36, 0.92, kh + 0.06);
+      districtTree(m, 2, kx + kr * 0.64, kz + kr * 0.22, 0.85, kh + 0.06);
+      // Mixed green/pink coastal shrubs blending the slope into the peninsula
+      for (let sb = 0; sb < 7; sb++) {
+        const ang = Math.PI * (0.04 + sb * 0.15);
+        const sx = kx + Math.cos(ang) * kr * 1.02;
+        const sz = kz + Math.sin(ang) * kr * 0.88;
+        p(sx, 0.16, sz, 0.58, 0.36, 0.50, sb % 3 === 1 ? 0xf2a8b8 : sb % 2 ? 0x6ea05b : 0x8cb05d, 3);
       }
     }
     for (const fx of [-4.4, 2.9]) {
