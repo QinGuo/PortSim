@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "test": "node --experimental-strip-types --test tests.mjs",
-    "build": "tsc --noEmit --target es2022 --moduleResolution bundler --module esnext --strict --skipLibCheck --allowImportingTsExtensions main.ts && vite build && cd dist && zip -q ../PortSim-1.8.0.zip index.html",
+    "build": "tsc --noEmit --target es2022 --moduleResolution bundler --module esnext --strict --skipLibCheck --allowImportingTsExtensions main.ts && vite build && cd dist && rm -f ../PortSim-1.8.0.zip && zip -qr ../PortSim-1.8.0.zip index.html voices",
     "verify:fast": "node tools/verify-gpu.mjs --tier fast",
     "verify:gpu": "node tools/verify-gpu.mjs --tier full"
   },

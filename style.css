@@ -5470,6 +5470,25 @@ main[data-deck-open="1"] .bubble-layer {
   padding: 5px 8px;
   font-size: 11px;
 }
+#sandboxDeck .dock-voice-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 2px 0;
+}
+#sandboxDeck .dock-voice-row .voice-chip {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  padding: 5px 8px;
+  border-radius: 8px;
+  font-size: 10.5px;
+  line-height: 1.25;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .dock-edicts,
 .dock-combo-list,
 .dock-ward-list {

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * End-to-end verification & 2x2 visual showcase plate generator for
- * PortSim 1.8.0-x1.16 (GDD 12.2/13.1 五次危机完整取证链 + 百炼 cosyvoice-v3-flash 原声证词).
+ * PortSim 1.8.0-x1.47 (GDD 12.2/13.1 五次危机完整取证链 + 本地 Qwen3-TTS VoiceDesign 128kbps 外挂语音包).
  */
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
@@ -24,7 +24,6 @@ import {
 const DIST = path.resolve("dist/index.html");
 const BASE_URL = pathToFileURL(DIST).href + "?mode=0";
 const OUT = path.resolve(".sxs/forensic-voice");
-const ART_DIR = "/home/x1-lite/.gemini/antigravity/brain/368f2202-a2b2-4c6a-abf8-a9a3f0da0533";
 fs.mkdirSync(OUT, { recursive: true });
 
 function playToDay(targetDay, mutate) {
@@ -305,8 +304,8 @@ W = pad * 2 + cw * 2 + gap
 H = hdr + pad + (lbl + ch + gap) * 2
 im = Image.new("RGB", (W, H), (15, 24, 33))
 dr = ImageDraw.Draw(im)
-dr.text((pad, 16), "《潮汐：临湾港》1.8.0-x1.16 · 五次危机完整取证链与百炼 cosyvoice-v3-flash 原声", fill=(243, 235, 221), font=fnt(25, True))
-dr.text((pad, 52), "GDD 12.2 甲乙街电梯代办反例 · 13.1 第 11/17 天取证 · 6 段 24kHz 20k 去静音 MP3（增量 +158.7 KiB）· 320×640 零溢出", fill=(158, 198, 206), font=fnt(15))
+dr.text((pad, 16), "《潮汐：临湾港》1.8.0-x1.47 · 五次危机完整取证链与 Qwen3-TTS VoiceDesign 128kbps 语音", fill=(243, 235, 221), font=fnt(23, True))
+dr.text((pad, 52), "GDD 12.2 甲乙街电梯代办反例 · 13.1 第 11/17 天取证 · 16 段 24kHz 128k 外挂 + 20k 离线双层兜底 · 320×640 零溢出", fill=(158, 198, 206), font=fnt(15))
 
 cards = [
     ("${path.join(OUT, "p1-day11-elevator-voice.png")}", "1. 第 11 天《十万份意见》· 甲乙街电梯反例与播放中状态", False),
@@ -333,7 +332,6 @@ for i, (fp, title, is_mob) in enumerate(cards):
 
 out_p = Path("${path.join(OUT, "forensic-voice-plate.png")}")
 im.save(out_p, optimize=True)
-im.save(Path("${path.join(ART_DIR, "forensic-voice-plate.png")}"), optimize=True)
 print("Saved", out_p, im.size)
 `;
     execFileSync("python3", ["-c", py], { stdio: "inherit" });

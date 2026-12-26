@@ -1,5 +1,5 @@
 // Zero-asset synthesized Web Audio soundscape & procedural harbor music for PortSim.
-import { voiceSubtitleAt } from "./voices.ts";
+import { findVoiceClip, voiceSubtitleAt } from "./voices.ts";
 
 export const MUSIC_STORAGE_KEY = "portsim-music-v1";
 export const CAPTION_STORAGE_KEY = "portsim-cc-v1";
@@ -59,14 +59,22 @@ export function createAudio() {
   let voiceEl: HTMLAudioElement | null = null;
   let currentVoice = -1;
   let currentRatio = 0;
+  let externalPackUnavailable = false;
+  let activeVoiceTier: "hq" | "inline" | "none" = "none";
   let pendingGestureCleanup: (() => void) | null = null;
 
   function syncVoiceAttr() {
     if (typeof document === "undefined") return;
     if (currentVoice >= 0) {
       document.documentElement.dataset.activeVoice = String(currentVoice);
+      if (activeVoiceTier !== "none") {
+        document.documentElement.dataset.activeVoiceTier = activeVoiceTier;
+      } else {
+        delete document.documentElement.dataset.activeVoiceTier;
+      }
     } else {
       delete document.documentElement.dataset.activeVoice;
+      delete document.documentElement.dataset.activeVoiceTier;
     }
   }
 
@@ -156,6 +164,7 @@ export function createAudio() {
     }
     currentVoice = -1;
     currentRatio = 0;
+    activeVoiceTier = "none";
     syncVoiceAttr();
     syncCaptionDom();
     syncMusicGain();
@@ -431,12 +440,94 @@ export function createAudio() {
         return false;
       }
       stopVoice();
-      if (muted || !src || typeof Audio === "undefined") return false;
+      if (muted || typeof Audio === "undefined") return false;
+      const clip = findVoiceClip(index);
+      const inlineSrc = src.startsWith("data:") ? src : (clip?.dataUri ?? "");
+      const externalSrc = !src.startsWith("data:") ? src : (clip?.audioUrl ?? "");
+      if (!inlineSrc && !externalSrc) return false;
+      const canTryExternal =
+        Boolean(externalSrc) &&
+        !externalPackUnavailable &&
+        (typeof navigator === "undefined" || navigator.onLine !== false);
+      let tryingExternal = canTryExternal;
+      let playAttempt = 0;
+      const initialSrc = tryingExternal ? externalSrc : (inlineSrc || externalSrc);
+
+      const finishStopped = () => {
+        if (currentVoice === index) {
+          currentVoice = -1;
+          currentRatio = 0;
+          activeVoiceTier = "none";
+          syncVoiceAttr();
+          syncCaptionDom();
+          syncMusicGain();
+          onEnded?.();
+        }
+      };
+
+      const bindGestureRetry = () => {
+        if (!muted && typeof window !== "undefined") {
+          const onGesture = (ev: Event) => {
+            clearPendingGesture();
+            if (muted) return;
+            if (
+              ev.target instanceof Element &&
+              ev.target.closest("button, a[href]")
+            ) {
+              return;
+            }
+            if (ev instanceof KeyboardEvent && ev.key === "Escape") return;
+            ensure();
+            if (ctx?.state === "suspended") ctx.resume().catch(() => {});
+            api.playVoice(index, src, onEnded, onProgress);
+          };
+          pendingGestureCleanup = () => {
+            window.removeEventListener("pointerdown", onGesture, true);
+            window.removeEventListener("keydown", onGesture, true);
+          };
+          window.addEventListener("pointerdown", onGesture, true);
+          window.addEventListener("keydown", onGesture, true);
+        }
+      };
+
+      const startPlayAttempt = (url: string, isExternalAttempt: boolean, assignSrc: boolean) => {
+        if (!voiceEl || currentVoice !== index) return;
+        const myAttempt = ++playAttempt;
+        tryingExternal = isExternalAttempt;
+        activeVoiceTier = isExternalAttempt ? "hq" : "inline";
+        syncVoiceAttr();
+        if (assignSrc) voiceEl.src = url;
+        voiceEl.play().catch((err) => {
+          if (myAttempt !== playAttempt || currentVoice !== index) return;
+          const errName =
+            err && typeof err === "object" ? (err as { name?: string }).name : "";
+          if (isExternalAttempt && inlineSrc && errName !== "NotAllowedError") {
+            if (fallbackToInline()) return;
+          }
+          finishStopped();
+          bindGestureRetry();
+        });
+      };
+
+      const fallbackToInline = (): boolean => {
+        if (!tryingExternal || !inlineSrc || currentVoice !== index || !voiceEl) {
+          return false;
+        }
+        externalPackUnavailable = true;
+        try {
+          startPlayAttempt(inlineSrc, false, true);
+          return true;
+        } catch {
+          return false;
+        }
+      };
+
       try {
-        voiceEl = new Audio(src);
+        voiceEl = new Audio(initialSrc);
         voiceEl.volume = 0.9;
         currentVoice = index;
         currentRatio = 0;
+        activeVoiceTier = tryingExternal ? "hq" : "inline";
         syncVoiceAttr();
         syncCaptionDom();
         syncMusicGain();
@@ -452,61 +543,19 @@ export function createAudio() {
           }
         };
         voiceEl.onended = () => {
-          if (currentVoice === index) {
-            currentVoice = -1;
-            currentRatio = 0;
-            syncVoiceAttr();
-            syncCaptionDom();
-            syncMusicGain();
-            onEnded?.();
-          }
+          finishStopped();
         };
         voiceEl.onerror = () => {
-          if (currentVoice === index) {
-            currentVoice = -1;
-            currentRatio = 0;
-            syncVoiceAttr();
-            syncCaptionDom();
-            syncMusicGain();
-            onEnded?.();
-          }
+          if (currentVoice !== index) return;
+          if (fallbackToInline()) return;
+          finishStopped();
         };
-        voiceEl.play().catch(() => {
-          if (currentVoice === index) {
-            currentVoice = -1;
-            currentRatio = 0;
-            syncVoiceAttr();
-            syncCaptionDom();
-            syncMusicGain();
-            onEnded?.();
-          }
-          if (!muted && typeof window !== "undefined") {
-            const onGesture = (ev: Event) => {
-              clearPendingGesture();
-              if (muted) return;
-              if (
-                ev.target instanceof Element &&
-                ev.target.closest("button, a[href]")
-              ) {
-                return;
-              }
-              if (ev instanceof KeyboardEvent && ev.key === "Escape") return;
-              ensure();
-              if (ctx?.state === "suspended") ctx.resume().catch(() => {});
-              api.playVoice(index, src, onEnded, onProgress);
-            };
-            pendingGestureCleanup = () => {
-              window.removeEventListener("pointerdown", onGesture, true);
-              window.removeEventListener("keydown", onGesture, true);
-            };
-            window.addEventListener("pointerdown", onGesture, true);
-            window.addEventListener("keydown", onGesture, true);
-          }
-        });
+        startPlayAttempt(initialSrc, tryingExternal, false);
         return true;
       } catch {
         currentVoice = -1;
         currentRatio = 0;
+        activeVoiceTier = "none";
         syncVoiceAttr();
         syncCaptionDom();
         syncMusicGain();

@@ -2,7 +2,7 @@
 
 **开发交接**　先读 [《潮汐：临湾港》游戏策划与交接书](GDD.md) 和 [工程约定](AGENTS.md)。第 03 节可复现两条路线，第 09 节列出下一阶段任务，第 11–14 节收录海湾四城、算力治理、公投尾声与远期路线。[单文件图文阅读版](docs/PortSim-GDD.html) 内嵌四张概念图。包内采用独立存档空间。
 
-**`1.8.0-x1.46` 试玩构建**　[发布说明与校验值](RELEASE_NOTES.md) · [一页纸玩家速查卡](docs/QUICK_REFERENCE.md) · [外部试玩与多端验收包](docs/PLAYTEST_KIT.md)
+**`1.8.0-x1.47` 试玩构建**　[发布说明与校验值](RELEASE_NOTES.md) · [一页纸玩家速查卡](docs/QUICK_REFERENCE.md) · [外部试玩与多端验收包](docs/PLAYTEST_KIT.md)
 
 在浏览器中打开 dist/index.html 即可离线游玩。也可以解压 PortSim-1.8.0.zip 后打开其中的 index.html。进度使用浏览器本地存储，可通过菜单中的「💾 存档备份与跨端续玩」导出/导入 `PS1:` 存档码或 `.json` 备份文件，实现零后端跨设备与跨浏览器续玩。
 
@@ -112,7 +112,7 @@
 Three.js 使用 WebGL 2。拖动平移，滚轮或加减按钮缩放，**移动端双指捏合缩放**（`1.0×–4.8×`，抬起单指自动重锚防跳变并短暂屏蔽误点击），旋转按钮每次转 90 度，房子按钮恢复全景。光照时间只影响画面。观景模式隐藏经营界面，点击返回可继续。
 
 - **WebGL 上下文保护与二维降级**：无法取得 WebGL 2 上下文时自动进入二维地图；运行中若发生 `webglcontextlost`，会弹出恢复提示条并提供一键「切换二维简图」（挂载全新 2D `<canvas>`），`webglcontextrestored` 后自动重建 HDR 环境光、阴影与光学渲染目标。
-- **自动口述浮动字幕（`CC`）**：内置 14 段离线 MP3 原声。播放期间在页面顶层显示轻量化字幕条（`#voiceCaption`，`pointer-events: none` 不阻挡点击），播毕或关闭弹窗自动隐藏；可在暂停菜单独立开关（`portsim-cc-v1`）。
+- **自动口述浮动字幕（`CC`）与双层离线配音**：全角色由本地离线 **`Qwen3-TTS-12Hz-1.7B-VoiceDesign`** 重铸为 **16 段**原声（含新增 `x1.46`《摇篮》AI 契约与断电警告双语音），在线优先流式加载 `dist/voices/*.mp3`（`128kbps` HQ），离线或缺失外部文件时无缝回退 `dist/index.html` 内联 `20kbps` MP3。播放期间顶层显示轻量化字幕条（`#voiceCaption`，`pointer-events: none` 不阻挡点击），播毕或关闭弹窗自动隐藏；可在暂停菜单独立开关（`portsim-cc-v1`）。
 - **桌面端快捷键**（不劫持 `Tab` / `Escape` 与浏览器组合键，输入框聚焦与弹窗开启期间自动避让）：`1–4` 切换设施卡片（标准局为港区） · `M` 切换全城总览（多城区） · `T` 开关悬浮战术直控舱（主线/战役/沙盒） · `R` 旋转 `90°` · `H` / `0` 恢复全景 · `+` / `-` 缩放 · `V` 切换观景模式 · `L` 循环图层（标准局） · `Z` / `Ctrl+Z` / `Cmd+Z` 撤销当周建设 · `Space` 结束本周（无按钮聚焦时） · `?` 打开玩法指南。
 - **离线存档备份与跨端续玩**：主菜单或暂停菜单打开「💾 存档备份与跨端续玩」，支持一键复制/粘贴 `PS1:` 存档码或导出/导入 `.json` 备份文件。导入前执行严格槽位校验，损坏数据不会改动现有存档。
 - **五大游戏性进阶系统（`1.8.0-x1.46` · `apex.ts` / `tide.ts`）**：
@@ -132,7 +132,7 @@ coast.ts 用同一高度场生成地形与近岸水深。finishes.ts 负责材�
 
 - npm ci 安装锁定依赖
 - npm run dev 启动开发服务
-- npm test 检查规则（当前 **119/119** 通过）
+- npm test 检查规则（当前 **120/120** 通过）
 - npm run build 做类型检查、生成单文件网页及离线 ZIP
 - `npm run verify:fast` 在 X1 Lite / `DISPLAY=:0` 硬件 GPU 上执行快速回归（`smoke.mjs`、`standard.mjs`、`home-check.mjs`、`tutorial-check.mjs`、`ux-guard-x42-check.mjs`）
 - `npm run verify:gpu` 在硬件 GPU 上执行全量 24 套回归套件（`tools/verify-gpu.mjs --tier full`）

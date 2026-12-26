@@ -1,12 +1,29 @@
 # 《潮汐：临湾港》（PortSim）当前进度
 
-> 最后更新：`2026-12-25`  
-> 当前版本：**`1.8.0-x1.46`（五大游戏性支柱全景封顶：6 大空间连携阵型、四区专精跨湾动脉、7 类远洋船期与 4 项市长急令、《摇篮》糖衣炮弹契约与委托棘轮、非模态悬浮战术直控舱、5 大市长出身宪章、动态潮汐日程、异构四城战役与 8 枚勋章墙）**（已完成 `1.8.0-x1.45` 二维马蹄形环湾海岬大地图、`1.8.0-x1.44` 四区无缝连续地图与全城鸟瞰、`1.8.0-x1.43` 临湾市四城区 3D 建筑/地形/植被/海岸基建/灯光色调与 2D 兜底图差异化、`1.8.0-x1.42` 移动端捏合缩放/WebGL 恢复/浮动字幕 `CC`/快捷键/跨端存档备份与文档同步、`1.8.0-x1.41` 精简冗余 UI 与直接自动口述、`1.8.0-x1.40` 全流程 UI/玩法清晰度打磨、阶段三任务 A–D、画质冲顶 `1.8.0-x1.6/x1.7`、**`GDD.md` 第 14 节远期一至五全部 `5/5` 闭环**、**`12.2 / 13.1` 五次危机完整取证链与甲乙街电梯反例**、**TapTap H5 容器加固与发行素材套件 + 终局社会演化答卷/公投四路平行回溯/尾声改写推演 + 五次危机两难推演/六周序章第一道时代追问/平行回放对照 + AI 社会症候诊断/四大治港法典流派/六大社会形态罗盘 + 货运箱与产值/就业因果链 + 教学建造/科技/法典全链路利弊与机制分析 + 冷峻史诗三幕主线与北极星总使命 + 纯净极简主菜单 + `960×600` 兔子包高清开场简报 + `800×450` 局内横幅×15 + `256×256` 头像×6 + 「周」制节奏 + Web Audio 海港拟音与程序化微旋律 + 建造浮字/涟漪/出港条 + 序章晋升回响 + 顶栏指标明细与四区一屏启停**、**3 秒精简战报与一键切镜现场 + 地图选址直觉角标/试放透视 + AI 主动提案与街头双气泡**、**14 段 `cosyvoice-v3-flash` 离线语音（含第 7/14 周幕间旁白）**、**远景隔海三城 3D 天际线**、**微距红砖/混凝土/烤漆精准掩码** 及 **全面同步的文档/速查卡/外部试玩验收包**）  
+> 最后更新：`2026-12-26`  
+> 当前版本：**`1.8.0-x1.47`（全角色本地离线 `Qwen3-TTS-12Hz-1.7B-VoiceDesign` 16 段配音重铸 + `128kbps` 外挂语音包 `dist/voices/*.mp3` + 单文件 `20kbps` 无缝离线兜底 + `x1.46`《摇篮》AI 契约/断电警告双语音接入战术直控舱）**（基于 `1.8.0-x1.46` 五大游戏性支柱、`1.8.0-x1.45` 二维马蹄形环湾海岬大地图、`1.8.0-x1.44` 四区无缝连续地图与全城鸟瞰、`1.8.0-x1.43` 临湾市四城区 3D 差异化、`1.8.0-x1.42` 移动端加固、`GDD.md` 第 14 节远期一至五全部 `5/5` 闭环及全面同步的文档/速查卡/外部试玩验收包）  
 > 工作主机：X1 Lite（`AMD Ryzen 7 255` / `AMD Radeon 780M` / Fedora 45 / Node `24.22.3` / Blender `5.3.0`）
 
 ---
 
-## 1. 本轮完成状态（`1.8.0-x1.46`：五大游戏性支柱全景升级与悬浮战术直控舱）
+## 1. 本轮完成状态（`1.8.0-x1.47`：本地 `Qwen3-TTS VoiceDesign` 16 段全量配音重铸与 `128kbps` 外挂语音包）
+
+- [x] **零个人路径离线合成管线与 16 段双码率打包（`tools/visual/gen_voices.py` / `art/runtime/voices/*.mp3` / `voices.ts`）**：
+  - 全角色统一切换至本地离线 **`Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign`**（`model: "qwen3-tts-voicedesign"`），零个人用户名/绝对家目录硬编码，自动复用 6 段用户盲听选定母带并按 F0/响度/时长护栏新合成其余 10 段。
+  - **新增 2 段 `x1.46`《摇篮》AI 语音**：`108` `cradle_pact_offer`（`12.77s / 178.4 Hz`）、`109` `cradle_unplug_warn`（中性低平表述压回 **`11.90s / 201.4 Hz`**，`>250 Hz` 仅 `11.3%`，较试音 `317.8 Hz` 大幅回落）。
+  - `welcome_harbor` 单次整段合成（`26.18s / 203.7 Hz`），按实测波形静音谷自动标定三段字幕边界 `[0.31, 0.73, 1.01]`；注：`day14_keeper`（`81.3 Hz`）与 `cast_tang`（`258.2 Hz`）略超参考软护栏但音质清晰、响度达标，可按需单条重抽。
+  - 双码率输出：16 个 `24 kHz` 单声道 `128kbps` 外挂 MP3（`2,752,896 B` / `2,688.4 KiB`）同步至 `dist/voices/` 并打入 `PortSim-1.8.0.zip`；`voices.ts`（`473,207 B`）同步导出 `audioUrl`、`20kbps` `dataUri` 兜底（`344,112 B`）、`CRADLE_VOICE_CLIPS`、`renderCradleVoiceButton` 与全部 16 段 `ALL_VOICE_CLIPS`。
+- [x] **智能双层音频加载器与竞态修复（`audio.ts` / `vite.config.js` / `package.json` / 预览服 `/voices/`）**：
+  - 在线模式优先流式请求 `./voices/<id>.mp3`（`activeVoiceTier === "hq"`），离线（`navigator.onLine === false`）或外部文件 `404` 时无缝回退至内联 `20kbps` `dataUri`（`activeVoiceTier === "inline"`）且不中断 `#voiceCaption`；通过 `playAttempt` 递增令牌修复 `onerror` 与旧 `play().catch` 的异步中止竞态。
+  - `vite.config.js` 新增 `portsim-voice-pack` 插件自动在 dev 服务与 `closeBundle()` 同步 `voices/*.mp3`；`package.json` 构建脚本同步打入 `PortSim-1.8.0.zip`；`:18826` 预览服已支持 `/voices/` HTTP `206 Partial Content`。
+- [x] **《摇篮》AI 双语音接入战术直控舱与调度弹窗（`apex.ts` / `governor.ts` / `style.css`）**：
+  - `#sandboxDeck` 第三页签（`🌊 四区·摇篮`）与 `dispatch` 锁态并列提供 `playCradle0` / `playCradle1` 试听按钮，并在签约（`acceptPact`）、合法/强行拔插头（`forceUnplug`）与降级被锁拦截（`ai` `blocked`）时自动播报对应原声。
+- [x] **单测、构建、在线 HQ/404 与 Radeon 780M 回归全绿**：
+  - `npm test` **`120/120 PASS`**（更新模型名/时长/字幕断言并新增 `x1.47` 外挂 MP3 文件一致性与战术直控舱按钮测试）。
+  - `npm run build` **PASS**：**`dist/index.html` `3,819,254 B`**（`gzip -9c` **`1,788,528 B`**，Vite gzip **`1,790.86 kB`**，SHA-256 `39930e48eddca8a46ca660b2b3a90300bf3c27f02f5e3775be7d3741b0a068da`；`PortSim-1.8.0.zip` **`4,482,862 B`**，SHA-256 `621e8989700462f549cebef6e488a53d55f65eb47bd67d8c01c6b52c2dbd4385`）。
+  - 在线 `128kbps` HTTP `206`（`tier: "hq"`）与 `404` 无缝回退（`tier: "inline"`、`#voiceCaption` 持续显示）实测 **PASS**；`npm run verify:fast` **`5/5 PASS`（`94.8 s`）**；`CHECK_SHARE=1 smoke.mjs`、`forensic-voice-check.mjs`、`coach-act-voice-x34-check.mjs`、`theatre-check.mjs`、`apex-gameplay-x46-check.mjs` 及竞态修复后复测 `ux-guard-x42-check.mjs` 全部 **PASS**（根目录零残留 PNG，隐私扫描 0 匹配）。
+
+### 上一轮完成状态（`1.8.0-x1.46`：五大游戏性支柱全景升级与悬浮战术直控舱）
 
 - [x] **空间连携与四区专精跨湾动脉（`apex.ts` / `placement.ts` / `bubbles.ts` / `harbor.ts` / `society.ts`）**：
   - 新增 6 大沙盘空间连携阵型（`三连智算簇`、`智造修船港`、`全天候生命线`、`烟火共富街`、`海湾创客园`、`零碳风电走廊`），支持悬停成阵预览、建后 `ai-combo-ready` 气泡提醒（位于 `ai-trade-discover` 之后避免遮蔽既有发现气泡）、一键授牌领资金及停机自动失效；在 `cityStage` 渲染脉冲阵型光环。

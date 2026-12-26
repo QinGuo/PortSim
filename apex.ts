@@ -1,5 +1,6 @@
 import { home, port, power, shops, tiles } from "./game.ts";
 import type { City } from "./society.ts";
+import { renderCradleVoiceButton } from "./voices.ts";
 
 export type ComboId =
   | "compute_triad"
@@ -1168,6 +1169,7 @@ export function renderSandboxDock(
     stores: number;
   },
   ratchetNotice = "",
+  activeVoiceId = -1,
 ): string {
   const safeTab = tab === 1 || tab === 2 ? tab : 0;
   const a = c.apex ?? defaultApex();
@@ -1346,9 +1348,11 @@ export function renderSandboxDock(
         ? `<div class="dock-card warn">` +
           `<strong>🔒 ${CRADLE_PACTS.find((p) => p.id === cr.activePact)?.name ?? "接管契约"} · 剩 ${cr.pactWeeksLeft} 周</strong>` +
           `<small>最低锁定 AI L${cr.minAi}。${unplug.clean ? "已具备独立审计/人工演练，可合法接管并获自主权 +5。" : "无审计/演练强拆将花 30 资金并引发 1 周交接阵痛。"}</small>` +
+          `<div class="dock-voice-row">${renderCradleVoiceButton(1, activeVoiceId)}</div>` +
           `<button type="button" class="primary" data-cmd="forceUnplug" ${c.cash < unplug.cost ? "disabled" : ""}>🔌 强行拔除接管锁（${unplug.cost} 资金）</button>` +
           `</div>`
-        : `<div class="dock-edicts">` +
+        : `<div class="dock-voice-row">${renderCradleVoiceButton(0, activeVoiceId)}</div>` +
+          `<div class="dock-edicts">` +
           CRADLE_PACTS.map(
             (p) =>
               `<button type="button" data-cmd="acceptPact" data-arg="${p.id}" class="dock-edict-btn">` +

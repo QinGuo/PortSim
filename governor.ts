@@ -36,10 +36,12 @@ import {
 import {
   ACT_VOICE_CLIPS,
   CAST_VOICE_CLIPS,
+  CRADLE_VOICE_CLIPS,
   VOICE_CLIPS,
   VOTE_VOICE_CLIPS,
   WELCOME_VOICE_CLIP,
   WELCOME_VOICE_ID,
+  renderCradleVoiceButton,
 } from "./voices.ts";
 import {
   copySaveCodeToClipboard,
@@ -1036,12 +1038,15 @@ export function governor(
           ? `<p>棘轮耦合度 <b>${c.apex.cradle.coupling}/6</b>${c.apex.cradle.pactWeeksLeft > 0 ? ` · 🔒 接管锁 ≥L${c.apex.cradle.minAi}（剩 ${c.apex.cradle.pactWeeksLeft} 周）` : ""}</p>` +
             (ratchetNotice ? line("委托棘轮提示", ratchetNotice) : "") +
             (c.apex.cradle.pactWeeksLeft > 0
-              ? button(
+              ? `<div class="pairs">` +
+                button(
                   "forceUnplug",
                   `🔌 强行拔除《摇篮》接管锁（${forceUnplugCost(c).cost} 资金）`,
                   "primary",
                   c.cash < forceUnplugCost(c).cost,
-                )
+                ) +
+                renderCradleVoiceButton(1, audio.activeVoiceId()) +
+                `</div>`
               : "")
           : "") +
         '<p>高等级包含低等级权限。L4 按工业、医疗、交通、科研、社区、文娱排序。L5 在你未施工时自动落实建议。</p><div class="pairs">' +
@@ -1456,7 +1461,7 @@ export function governor(
     if (showDeck && deckHost) {
       get("main").dataset.deckOpen = "1";
       deckHost.hidden = false;
-      deckHost.innerHTML = renderSandboxDock(c, area, deckTab, r, ratchetNotice);
+      deckHost.innerHTML = renderSandboxDock(c, area, deckTab, r, ratchetNotice, audio.activeVoiceId());
     } else if (deckHost) {
       delete get("main").dataset.deckOpen;
       deckHost.hidden = true;
@@ -1598,6 +1603,10 @@ export function governor(
         c = res.city;
         ratchetNotice = "已签署《摇篮》接管契约（可在第三页签或调度页拔除）。";
         audio.play("stamp");
+        const offerClip = CRADLE_VOICE_CLIPS[0];
+        if (offerClip && !muted) {
+          audio.playVoice(offerClip.index, offerClip.dataUri, () => render());
+        }
       }
       render();
       return;
@@ -1606,6 +1615,12 @@ export function governor(
       if (res.ok) c = res.city;
       ratchetNotice = res.notice;
       audio.play(res.ok ? "toggle" : "warn");
+      if (res.ok && !muted) {
+        const warnClip = CRADLE_VOICE_CLIPS[1];
+        if (warnClip) {
+          audio.playVoice(warnClip.index, warnClip.dataUri, () => render());
+        }
+      }
       render();
       return;
     } else if (cmd === "origin" && mode === 0 && c.day === 1 && c.used === -1) {
@@ -1637,6 +1652,7 @@ export function governor(
       cmd !== "playCast" &&
       cmd !== "playVote" &&
       cmd !== "playAct" &&
+      cmd !== "playCradle" &&
       cmd !== "toggle" &&
       cmd !== "off" &&
       cmd !== "statOff" &&
@@ -1689,6 +1705,9 @@ export function governor(
       if (clip) audio.playVoice(clip.index, clip.dataUri, () => render());
     } else if (cmd === "playAct") {
       const clip = ACT_VOICE_CLIPS[id];
+      if (clip) audio.playVoice(clip.index, clip.dataUri, () => render());
+    } else if (cmd === "playCradle") {
+      const clip = CRADLE_VOICE_CLIPS[id];
       if (clip) audio.playVoice(clip.index, clip.dataUri, () => render());
     } else if (cmd === "playVoice") {
       const clip = VOICE_CLIPS[id];
@@ -2111,6 +2130,12 @@ export function governor(
       c = res.city;
       ratchetNotice = res.notice;
       audio.play(res.blocked ? "warn" : "toggle");
+      if (res.blocked && !muted) {
+        const warnClip = CRADLE_VOICE_CLIPS[1];
+        if (warnClip) {
+          audio.playVoice(warnClip.index, warnClip.dataUri, () => render());
+        }
+      }
     }
     else if (cmd === "tech") {
       const before = structuredClone(c);

@@ -1850,13 +1850,14 @@ test("五次危机调查扩展与政策切换对经济/计票零修改，旧档�
   }
 });
 
-test("百炼 cosyvoice-v3-flash 六段离线原声证词格式、音量元数据与总量达标", () => {
+test("本地 Qwen3-TTS VoiceDesign 六段离线原声证词格式、音量元数据与总量达标", () => {
   assert.equal(VOICE_CLIPS.length, 6);
   let totalChars = 0;
   for (let i = 0; i < VOICE_CLIPS.length; i++) {
     const c = VOICE_CLIPS[i];
     assert.equal(c.index, i);
-    assert.equal(c.model, "cosyvoice-v3-flash");
+    assert.equal(c.model, "qwen3-tts-voicedesign");
+    assert.equal(c.audioUrl, `./voices/${c.id}.mp3`);
     assert.ok(c.dataUri.startsWith("data:audio/mpeg;base64,"), `${c.id} invalid mime`);
     assert.ok(c.durationSec >= 2.5, `${c.id} too short: ${c.durationSec}`);
     assert.ok(c.transcript.length >= 20);
@@ -1864,7 +1865,7 @@ test("百炼 cosyvoice-v3-flash 六段离线原声证词格式、音量元数据
     assert.match(renderVoiceButton(i, -1), /▶ 试听原声/);
     assert.match(renderVoiceButton(i, i), /⏹ 停止原声/);
   }
-  assert.ok(totalChars <= 165000, `voice payload too large: ${totalChars}`);
+  assert.ok(totalChars <= 220000, `voice payload too large: ${totalChars}`);
   assert.equal(renderVoiceButton(99), "");
 });
 
@@ -2089,18 +2090,19 @@ import {
   renderWelcomeVoiceButton,
 } from "./voices.ts";
 
-test("百炼 cosyvoice-v3-flash 背景口述导语体积可控、字幕分句准确且不改变 6 段取证原声数组", () => {
+test("本地 Qwen3-TTS VoiceDesign 背景口述导语体积可控、字幕分句准确且不改变 6 段取证原声数组", () => {
   assert.equal(VOICE_CLIPS.length, 6);
   assert.equal(WELCOME_VOICE_CLIP.id, "welcome_harbor");
   assert.equal(WELCOME_VOICE_CLIP.index, WELCOME_VOICE_ID);
-  assert.equal(WELCOME_VOICE_CLIP.model, "cosyvoice-v3-flash");
+  assert.equal(WELCOME_VOICE_CLIP.model, "qwen3-tts-voicedesign");
+  assert.equal(WELCOME_VOICE_CLIP.audioUrl, "./voices/welcome_harbor.mp3");
   assert.ok(WELCOME_VOICE_CLIP.dataUri.startsWith("data:audio/mpeg;base64,"));
   assert.ok(
-    WELCOME_VOICE_CLIP.durationSec >= 18 && WELCOME_VOICE_CLIP.durationSec <= 32,
+    WELCOME_VOICE_CLIP.durationSec >= 18 && WELCOME_VOICE_CLIP.durationSec <= 36,
     `Unexpected durationSec: ${WELCOME_VOICE_CLIP.durationSec}`,
   );
   assert.ok(
-    WELCOME_VOICE_CLIP.dataUri.length <= 80000,
+    WELCOME_VOICE_CLIP.dataUri.length <= 105000,
     `Unexpected dataUri length: ${WELCOME_VOICE_CLIP.dataUri.length}`,
   );
   assert.equal(ORAL_STORY_CUES.length, 3);
@@ -2153,7 +2155,7 @@ test("standard.mjs 固定种子 seed=42 全程 20 天稳定达成委托与分区
   assert.equal(tally(ratify(c, 3)).score, true);
 });
 
-test("百炼 cosyvoice-v3-flash 三户自述语音无剧透、互斥编号独立且不改既有数组", () => {
+test("本地 Qwen3-TTS VoiceDesign 三户自述语音无剧透、互斥编号独立且不改既有数组", () => {
   assert.equal(VOICE_CLIPS.length, 6);
   assert.equal(WELCOME_VOICE_CLIP.index, 100);
   assert.equal(CAST_VOICE_CLIPS.length, 3);
@@ -2163,10 +2165,11 @@ test("百炼 cosyvoice-v3-flash 三户自述语音无剧透、互斥编号独立
     const clip = CAST_VOICE_CLIPS[i];
     assert.equal(clip.id, expectedIds[i]);
     assert.equal(clip.index, CAST_VOICE_BASE_ID + i);
-    assert.equal(clip.model, "cosyvoice-v3-flash");
+    assert.equal(clip.model, "qwen3-tts-voicedesign");
+    assert.equal(clip.audioUrl, `./voices/${clip.id}.mp3`);
     assert.ok(clip.dataUri.startsWith("data:audio/mpeg;base64,"));
-    assert.ok(clip.durationSec >= 5 && clip.durationSec <= 14);
-    assert.ok(clip.dataUri.length <= 28000, `${clip.id} too large: ${clip.dataUri.length}`);
+    assert.ok(clip.durationSec >= 5 && clip.durationSec <= 15);
+    assert.ok(clip.dataUri.length <= 36000, `${clip.id} too large: ${clip.dataUri.length}`);
     assert.doesNotMatch(clip.transcript, /十一分钟|摇篮协议|停在一楼/);
     assert.match(renderCastVoiceButton(i, "id", -1), new RegExp(`data-id="playCast${i}"`));
     assert.match(renderCastVoiceButton(i, "id", -1), new RegExp(`▶ 听${expectedNames[i]}自述`));
@@ -2209,7 +2212,7 @@ import {
   selectDailySpotlight,
 } from "./theatre.ts";
 
-test("百炼 cosyvoice-v3-flash 第 20 天公投交锋原声格式达标且独立编号不干扰既有音频", () => {
+test("本地 Qwen3-TTS VoiceDesign 第 20 天公投交锋原声格式达标且独立编号不干扰既有音频", () => {
   assert.equal(VOICE_CLIPS.length, 6);
   assert.equal(WELCOME_VOICE_CLIP.index, 100);
   assert.equal(CAST_VOICE_CLIPS.length, 3);
@@ -2220,10 +2223,11 @@ test("百炼 cosyvoice-v3-flash 第 20 天公投交锋原声格式达标且独�
     const clip = VOTE_VOICE_CLIPS[i];
     assert.equal(clip.id, expectedIds[i]);
     assert.equal(clip.index, VOTE_VOICE_BASE_ID + i);
-    assert.equal(clip.model, "cosyvoice-v3-flash");
+    assert.equal(clip.model, "qwen3-tts-voicedesign");
+    assert.equal(clip.audioUrl, `./voices/${clip.id}.mp3`);
     assert.ok(clip.dataUri.startsWith("data:audio/mpeg;base64,"));
     assert.ok(clip.durationSec >= 2.5 && clip.durationSec <= 12);
-    assert.ok(clip.dataUri.length <= 25000, `${clip.id} too large: ${clip.dataUri.length}`);
+    assert.ok(clip.dataUri.length <= 32000, `${clip.id} too large: ${clip.dataUri.length}`);
     assert.match(renderVoteVoiceButton(i, -1), new RegExp(`data-cmd="playVote${i}"`));
     assert.match(renderVoteVoiceButton(i, -1), new RegExp(`▶ 听${expectedTags[i]}`));
     assert.match(renderVoteVoiceButton(i, clip.index), new RegExp(`⏹ 停止${expectedTags[i]}`));
@@ -3533,8 +3537,8 @@ import {
 } from "./save-transfer.ts";
 import { resolveHarborKeyCommand } from "./shortcuts.ts";
 
-test("x1.42 浮动语音字幕映射覆盖全部 14 段离线原声且正确按比例切句", () => {
-  assert.equal(ALL_VOICE_CLIPS.length, 14);
+test("x1.42/x1.47 浮动语音字幕映射覆盖全部 16 段离线原声且正确按比例切句", () => {
+  assert.equal(ALL_VOICE_CLIPS.length, 16);
   const w0 = voiceSubtitleAt(100, 0.1);
   const w1 = voiceSubtitleAt(100, 0.55);
   const w2 = voiceSubtitleAt(100, 0.9);
@@ -3551,6 +3555,15 @@ test("x1.42 浮动语音字幕映射覆盖全部 14 段离线原声且正确按�
   const voteSingle = voiceSubtitleAt(105, 0.5);
   assert.match(voteSingle?.speaker ?? "", /早班渡轮常客/);
   assert.match(voteSingle?.text ?? "", /渡轮还开吗/);
+
+  const cOffer0 = voiceSubtitleAt(108, 0.1);
+  const cOffer1 = voiceSubtitleAt(108, 0.9);
+  assert.equal(cOffer0?.speaker, "《摇篮》AI");
+  assert.notEqual(cOffer0?.text, cOffer1?.text);
+  const cWarn0 = voiceSubtitleAt(109, 0.1);
+  const cWarn1 = voiceSubtitleAt(109, 0.9);
+  assert.equal(cWarn0?.speaker, "《摇篮》AI");
+  assert.notEqual(cWarn0?.text, cWarn1?.text);
 
   assert.equal(voiceSubtitleAt(999, 0.5), null);
 });
@@ -4203,6 +4216,58 @@ test("x1.46 八枚市长勋章墙解锁、持久化且不改变存档迁移槽�
   assert.equal(resolveHarborKeyCommand({ ...baseKey, key: "T" }), "tacticalDock");
   assert.equal(resolveHarborKeyCommand({ ...baseKey, key: "t", isGovernor: false }), null);
   assert.equal(resolveHarborKeyCommand({ ...baseKey, key: "t", modalOpen: true }), null);
+});
+
+import fs from "node:fs";
+import path from "node:path";
+import {
+  CRADLE_VOICE_BASE_ID,
+  CRADLE_VOICE_CLIPS,
+  renderCradleVoiceButton,
+} from "./voices.ts";
+import { renderSandboxDock } from "./apex.ts";
+
+test("x1.47 16 段 128kbps 外挂语音包完整对齐且《摇篮》双语音接入战术直控舱", () => {
+  assert.equal(CRADLE_VOICE_BASE_ID, 108);
+  assert.equal(CRADLE_VOICE_CLIPS.length, 2);
+  assert.equal(ALL_VOICE_CLIPS.length, 16);
+  for (let i = 0; i < 2; i++) {
+    const clip = CRADLE_VOICE_CLIPS[i];
+    assert.equal(clip.index, 108 + i);
+    assert.equal(clip.model, "qwen3-tts-voicedesign");
+    assert.equal(clip.audioUrl, `./voices/${clip.id}.mp3`);
+    assert.ok(clip.dataUri.startsWith("data:audio/mpeg;base64,"));
+  }
+  assert.match(renderCradleVoiceButton(0, -1), /data-cmd="playCradle0".*▶ 听《摇篮》契约原声/);
+  assert.match(renderCradleVoiceButton(0, 108), /dark.*⏹ 停止《摇篮》契约原声/);
+  assert.match(renderCradleVoiceButton(1, -1), /data-cmd="playCradle1".*▶ 听《摇篮》断电警告/);
+  assert.match(renderCradleVoiceButton(1, 109), /dark.*⏹ 停止《摇篮》断电警告/);
+
+  const baseCity = newCity(0, 42);
+  const rMock = {
+    watts: 12,
+    remaining: 8,
+    capacity: 12,
+    allocation: [0, 0, 0, 0, 0, 0],
+    managed: [],
+    cargo: 10,
+    stores: 4,
+  };
+  const dockOffer = renderSandboxDock(baseCity, 0, 2, rMock, "", -1);
+  assert.match(dockOffer, /data-cmd="playCradle0"/);
+  const locked = acceptCradlePact(baseCity, "cargo").city;
+  const dockLocked = renderSandboxDock(locked, 0, 2, rMock, "", 109);
+  assert.match(dockLocked, /data-cmd="playCradle1"/);
+  assert.match(dockLocked, /⏹ 停止《摇篮》断电警告/);
+
+  const voicesDir = path.resolve("art/runtime/voices");
+  const diskMp3s = fs.readdirSync(voicesDir).filter((f) => f.endsWith(".mp3")).sort();
+  const expectedMp3s = ALL_VOICE_CLIPS.map((c) => `${c.id}.mp3`).sort();
+  assert.deepEqual(diskMp3s, expectedMp3s);
+  for (const clip of ALL_VOICE_CLIPS) {
+    const stat = fs.statSync(path.join(voicesDir, `${clip.id}.mp3`));
+    assert.ok(stat.size > 30000, `${clip.id}.mp3 too small: ${stat.size} B`);
+  }
 });
 
 

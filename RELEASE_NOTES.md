@@ -1,9 +1,9 @@
-# 《潮汐：临湾港》（PortSim）`1.8.0-x1.46` 发行说明
+# 《潮汐：临湾港》（PortSim）`1.8.0-x1.47` 发行说明
 
-> **构建号**：`1.8.0-x1.46`（五大游戏性支柱全景升级：6 大空间连携阵型、四区专精跨湾 3D 动脉、7 类限时远洋船期与 4 项市长急令、《摇篮》AI 契约与委托棘轮、非模态悬浮战术直控舱、5 大市长出身宪章、动态潮汐日程、异构四城战役与 8 枚勋章墙；延续 `1.8.0-x1.43–x1.45` 马蹄形环湾海岬大地图与 `1.8.0-x1.42` 移动端加固；基于本地标签 `v1.0.0-rc2` 持续演进，**未推送远端**）  
-> **发布日期**：`2026-12-25`  
+> **构建号**：`1.8.0-x1.47`（全角色本地离线 **`Qwen3-TTS-12Hz-1.7B-VoiceDesign`** 16 段配音重铸 + `128kbps` 高码率外挂语音包 `dist/voices/*.mp3` + 单文件 `20kbps` 无缝离线兜底 + `x1.46`《摇篮》AI 契约与拔插头双语音接入战术直控舱；延续 `1.8.0-x1.46` 五大游戏性支柱与 `1.8.0-x1.43–x1.45` 马蹄形环湾海岬大地图；**未推送远端**）  
+> **发布日期**：`2026-12-26`  
 > **构建主机**：X1 Lite（`AMD Ryzen 7 255` / `AMD Radeon 780M` / Fedora 45 / Node `24.22.3` / Blender `5.3.0`）  
-> **交付性质**：单文件离线可玩构建（内部与受邀外部试玩用）
+> **交付性质**：单文件 + `128kbps` 外挂语音包可玩构建（内部与受邀外部试玩用）
 
 ---
 
@@ -11,8 +11,9 @@
 
 | 产物 | 路径 | 字节数 | Gzip 体积 | SHA-256 | 说明 |
 | --- | --- | ---: | ---: | --- | --- |
-| 离线单文件构建 | `dist/index.html` | `3,744,072 B` | `1,733,311 B`（Vite `1,736.81 kB`） | `1656f081e1371944bae079a49f15f10c12e3a74ea4bc10b1e69cd3fc6eb4e2e7` | 内联全部 JS/CSS、3 件 GLB、22 张 Retina WebP（`960×600` ×1 + `800×450` ×15 + `256×256` ×6）与 14 段离线 MP3 |
-| 独立发行压缩包 | `PortSim-1.8.0.zip`（未入库） | `1,737,713 B` | — | `f21db47473b5ee149a12720fdc1a9030dceee6e33fc9845f3a927a80c255a859` | 经 `unzip -l` 核验：**仅含 `index.html`（1 个文件，`3,744,072 B`）**，不含本地报告/源码/测试脚本 |
+| 离线单文件构建 | `dist/index.html` | `3,819,254 B` | `1,788,528 B`（Vite `1,790.86 kB`） | `39930e48eddca8a46ca660b2b3a90300bf3c27f02f5e3775be7d3741b0a068da` | 内联全部 JS/CSS、3 件 GLB、22 张 Retina WebP（`960×600` ×1 + `800×450` ×15 + `256×256` ×6）与 16 段 `20kbps` 离线 MP3 兜底 |
+| 高码率外挂语音包 | `dist/voices/*.mp3`（16 个文件） | `2,752,896 B`（`2,688.4 KiB`） | — | — | `24 kHz` 单声道 `128kbps` MP3（在线/HTTP 服务优先按 HTTP `206` Range 加载，缺失或离线时自动无缝回退内联兜底） |
+| 独立发行压缩包 | `PortSim-1.8.0.zip`（未入库） | `4,482,862 B` | — | `621e8989700462f549cebef6e488a53d55f65eb47bd67d8c01c6b52c2dbd4385` | 经 `unzip -l` 核验：**仅含 `index.html` + `voices/`（16 个 MP3）**，不含本地报告/源码/测试脚本 |
 
 校验命令（Linux / macOS）：
 
@@ -100,38 +101,37 @@ sha256sum dist/index.html PortSim-1.8.0.zip
 - **街头尾声插画（`banners.ts` `EPILOGUE_BANNERS`，`800×450`，6 张）**：JSON `182,635` 字符（全部 6 篇街头尾声）。
 - **主要人物头像（`portraits.ts` `PORTRAITS`，`256×256`，6 张）**：JSON `71,516` 字符（老周、小满、阿棠、唐姨、林岚、林伯）。
 
-### 百炼离线原声（`voices.ts`，`cosyvoice-v3-flash`，24 kHz 单声道 MP3，共 14 段）
+### 本地离线原声（`voices.ts` + `art/runtime/voices/*.mp3`，`qwen3-tts-voicedesign`，24 kHz 单声道，共 16 段）
 
-| 分组 | 编号 | 文件 ID | 音色 | 时长 | 原始大小 | data URI 字符数 |
-| --- | :---: | --- | --- | ---: | ---: | ---: |
-| 取证证词 | `0` | `day8_linlan` | `longanli_v3` | `9.4 s` | `18,864 B` | `25,175` |
-| 取证证词 | `1` | `day11_elder_auth` | `longlaobo_v3` | `11.4 s` | `22,752 B` | `30,359` |
-| 取证证词 | `2` | `day11_bot_withdraw` | `longyingjing_v3` | `8.9 s` | `17,712 B` | `23,639` |
-| 取证证词 | `3` | `day14_keeper` | `longtian_v3` | `9.3 s` | `18,528 B` | `24,727` |
-| 取证证词 | `4` | `day17_apprentice` | `longyingxun_v3` | `8.4 s` | `16,896 B` | `22,551` |
-| 取证证词 | `5` | `day18_oldzhou` | `longanyun_v3` | `8.3 s` | `16,608 B` | `22,167` |
-| 背景口述 | `100` | `welcome_harbor` | `longanli_v3` | `28.5 s` | `57,072 B` | `76,119` |
-| 三户自述 | `101` | `cast_zhou` | `longanyun_v3` | `8.7 s` | `17,376 B` | `23,191` |
-| 三户自述 | `102` | `cast_tang` | `longxiaochun_v3` | `8.4 s` | `16,704 B` | `22,295` |
-| 三户自述 | `103` | `cast_lin` | `longanli_v3` | `9.8 s` | `19,680 B` | `26,263` |
-| 公投交锋 | `104` | `vote_oldzhou` | `longanyun_v3` | `4.9 s` | `9,840 B` | `13,143` |
-| 公投交锋 | `105` | `vote_passenger` | `longyumi_v3` | `3.3 s` | `6,624 B` | `8,855` |
-| 幕间旁白 | `106` | `act2_week7` | `longanli_v3` | `12.6 s` | `25,104 B` | `33,495` |
-| 幕间旁白 | `107` | `act3_week14` | `longanli_v3` | `13.2 s` | `26,496 B` | `35,351` |
+| 分组 | 编号 | 文件 ID | 角色声线 | 时长 | F0 中位数 | `128k` 外挂 | `20k` 内联兜底 |
+| --- | :---: | --- | --- | ---: | ---: | ---: | ---: |
+| 取证证词 | `0` | `day8_linlan` | `linlan_vd_v1` | `8.0 s` | `183.6 Hz` | `127,488 B` | `15,936 B` |
+| 取证证词 | `1` | `day11_elder_auth` | `elder_lin_vd_v1` | `13.5 s` | `106.1 Hz` | `216,576 B` | `27,072 B` |
+| 取证证词 | `2` | `day11_bot_withdraw` | `cradle_ai_vd_v1` | `10.5 s` | `188.4 Hz` | `167,808 B` | `20,976 B` |
+| 取证证词 | `3` | `day14_keeper` | `station_keeper_vd_v1` | `10.2 s` | `81.3 Hz` | `163,584 B` | `20,448 B` |
+| 取证证词 | `4` | `day17_apprentice` | `apprentice_vd_v1` | `8.2 s` | `123.6 Hz` | `131,712 B` | `16,464 B` |
+| 取证证词 | `5` | `day18_oldzhou` | `oldzhou_vd_v1` | `10.6 s` | `103.0 Hz` | `169,728 B` | `21,216 B` |
+| 背景口述 | `100` | `welcome_harbor` | `linlan_vd_v1` | `26.2 s` | `203.7 Hz` | `418,944 B` | `52,368 B` |
+| 三户自述 | `101` | `cast_zhou` | `oldzhou_vd_v1` | `11.1 s` | `91.0 Hz` | `177,024 B` | `22,128 B` |
+| 三户自述 | `102` | `cast_tang` | `ahtang_vd_v1` | `7.0 s` | `258.2 Hz` | `112,128 B` | `14,016 B` |
+| 三户自述 | `103` | `cast_lin` | `linlan_vd_v1` | `8.3 s` | `209.7 Hz` | `132,864 B` | `16,608 B` |
+| 公投交锋 | `104` | `vote_oldzhou` | `oldzhou_vd_v1` | `7.5 s` | `81.8 Hz` | `120,192 B` | `15,024 B` |
+| 公投交锋 | `105` | `vote_passenger` | `ferry_passenger_vd_v1` | `3.7 s` | `193.4 Hz` | `58,368 B` | `7,296 B` |
+| 幕间旁白 | `106` | `act2_week7` | `linlan_vd_v1` | `11.2 s` | `175.3 Hz` | `179,328 B` | `22,416 B` |
+| 幕间旁白 | `107` | `act3_week14` | `linlan_vd_v1` | `11.4 s` | `203.7 Hz` | `182,400 B` | `22,800 B` |
+| 《摇篮》契约 | `108` | `cradle_pact_offer` | `cradle_ai_vd_v1` | `12.8 s` | `178.4 Hz` | `204,288 B` | `25,536 B` |
+| 《摇篮》警告 | `109` | `cradle_unplug_warn` | `cradle_ai_vd_v1` | `11.9 s` | `201.4 Hz` | `190,464 B` | `23,808 B` |
 
-> 原图与原始音频仅保留在本地 `.gitignore` 忽略目录 `art/source/{textures,portraits,banners,voices}/` 中，不入库、不随发行包分发。
+> `welcome_harbor` 三段字幕边界由实测波形静音谷自动标定为 `[0.31, 0.73, 1.01]`。原图与原始 WAV 仅保留在本地 `.gitignore` 忽略目录 `art/source/{textures,portraits,banners,voices}/` 中。
 
 ---
 
 ## 5. 自动化测试与画质验收矩阵（Radeon 780M 实机）
 
-- **单元测试（`npm test`，Node `24.22.3`）**：**109/109 PASS**——新增 `voiceSubtitleAt` 14 段字幕切分、`computePinchZoom` 边界夹紧、`save-transfer.ts` 编解码/拒绝脏数据/零污染原存档/弹窗清洁度及 `resolveHarborKeyCommand`（含 `Tab`/`Space`/弹窗/输入框避让）。
-- **构建与打包（`npm run build`）**：**PASS**（`tsc --strict` 零错误 + Vite 单文件打包 + `PortSim-1.8.0.zip` 仅含 1 个 `index.html`）。
-- **Radeon 780M GPU 快速与专项回归（`DISPLAY=:0`）**：
-  - `npm run verify:fast`：**5/5 PASS（`131.0 s`）**——`smoke.mjs`（`25.6 s`）、`standard.mjs`（`21.2 s`）、`home-check.mjs`（`21.3 s`）、`tutorial-check.mjs`（`32.4 s`）、`ux-guard-x42-check.mjs`（`30.4 s`，全 5 项通过：浮动 `CC` + `320px`、捏合 `1.00 -> 2.00` 且 `jump=0.0000` + 防误点击、WebGL 丢失恢复与全新 2D 降级绘制、快捷键 `1-4/R/+/H/L/Z`、`PS1:` 跨上下文导入与脏数据拦截）。
-  - `CHECK_SHARE=1` `smoke.mjs`（GPU 注入）：**PASS**（双结局、战报与分享链路）。
-  - 专项验证：`social-compass-x36-check.mjs` **PASS**、`crisis-prologue-theme-x37-check.mjs` **PASS**、`finale-retro-x38-check.mjs` **PASS**。
-  - 注：前次同轮已跑通 `polish-x30-check.mjs`、`portrait-check.mjs`、`coach-act-voice-x34-check.mjs`；旧历史对照脚本 `families.mjs` / `resilience.mjs` / `walks.mjs` 依赖交接包外缺失的 `.sxs/{families,resilience,walk}/v13..v16.html` 基线快照，本机无法执行。
+- **单元测试（`npm test`，Node `24.22.3`）**：**120/120 PASS**——同步校验 `qwen3-tts-voicedesign` 16 段字幕、外挂 `128kbps` `art/runtime/voices/*.mp3` 文件完整性及《摇篮》双语音按钮/战术直控舱集成。
+- **构建与打包（`npm run build`）**：**PASS**（`tsc --strict` 零错误 + Vite 单文件打包 + `dist/voices/` 16 个 `128kbps` MP3 同步 + `PortSim-1.8.0.zip` 仅含 `index.html` 与 `voices/*.mp3`）。
+- **在线 `128kbps` 流式加载与 `404` 无缝降级（`DISPLAY=:0`）**：HTTP `:18826` `/voices/welcome_harbor.mp3` 返回 **`206 Partial Content`**（`audio/mpeg`），实机播放 `activeVoiceTier === "hq"`；拦截 `/voices/*` 返回 `404` 时无缝回退至 `"inline"`（`20kbps`）且 `#voiceCaption` 持续显示不中断。
+- **Radeon 780M GPU 回归（`DISPLAY=:0`）**：`npm run verify:fast` **5/5 PASS（`94.8 s`）**；`CHECK_SHARE=1 smoke.mjs`、`forensic-voice-check.mjs`、`coach-act-voice-x34-check.mjs`、`theatre-check.mjs`、`apex-gameplay-x46-check.mjs` 全部 **PASS**（修复 `audio.ts` `playAttempt` 竞态后复测 `ux-guard-x42` / `forensic-voice` / `apex-gameplay-x46` 全绿）。
 - **9 机位同机位 SxS 对照（vs `.sxs/before`，同后端无头对照消除驱动抗锯齿微差）**：**全部 9 机位 `changed_pct: 0.0`、`mean_delta: 0.0`、`luma_diff: 0.0`、`size_mismatch: 0.0`**（注：直接用 Radeon 780M ANGLE OpenGL 对比旧 SwiftShader `.sxs/before` 仅在玻璃模糊与按钮抗锯齿边缘产生 `0.6%–1.87%`、`luma_diff +0.2–+0.4` 驱动微差）。
 
 ---

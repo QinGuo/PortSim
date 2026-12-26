@@ -116,15 +116,17 @@ try {
   if (await coachOk.count()) await coachOk.click();
   await settle(p, 180);
 
-  // Switch to Tab 2 (四区·摇篮) -> charter 旧港专精 -> accept Cradle pact -> verify lock -> audited clean unplug
+  // Switch to Tab 2 (四区·摇篮) -> verify offer voice button -> charter 旧港专精 -> accept Cradle pact -> verify warn voice button & lock -> audited clean unplug
   await p.locator("aside [data-tactical-dock]").click();
   await p.locator('[data-cmd="deckTab2"]').click();
+  assert.equal(await p.locator('#sandboxDeck [data-cmd="playCradle0"]').count(), 1, "Cradle offer voice button should show before pact");
   await p.locator('[data-cmd="charterWard0"]').click();
   await p.locator('[data-cmd="acceptPact"][data-arg="cargo"]').click();
   await settle(p, 180);
   await p.locator('[data-cmd="deckTab0"]').click();
   assert.equal(await p.locator('[data-cmd="ai1"].locked').count(), 1, "AI L1 must show pact lock");
   await p.locator('[data-cmd="deckTab2"]').click();
+  assert.equal(await p.locator('#sandboxDeck [data-cmd="playCradle1"]').count(), 1, "Cradle unplug warning voice button should show while locked");
   await p.screenshot({ path: path.join(OUT, "3-cradle-pact-lock.png") });
 
   // Close dock, enable Audit law, reopen dock and perform clean override unplug

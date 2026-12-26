@@ -1,5 +1,23 @@
 # 版本记录（CHANGELOG）
 
+## [未发布 / 1.8.0-x1.47] - 2026-12-26
+
+### 全角色本地离线 `Qwen3-TTS VoiceDesign` 配音重铸、`128kbps` 外挂语音包与《摇篮》双语音实装
+- **重构离线合成与双码率打包管线（`tools/visual/gen_voices.py` / `art/runtime/voices/*.mp3` / `voices.ts`）**：
+  - 全角色统一采用本地离线 **`Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign`**（`model: "qwen3-tts-voicedesign"`），移除所有个人绝对路径与云端依赖，复用用户盲听选定的 6 段原声母带并按 F0/时长/响度护栏新合成其余 10 段。
+  - **补齐 2 段 `x1.46`《摇篮》AI 语音**：`108` `cradle_pact_offer`（`12.77s / 178.4 Hz`）与 `109` `cradle_unplug_warn`（改用中性低平控制词压回 **`11.90s / 201.4 Hz`**，`>250 Hz` 占比 `11.3%`）；`welcome_harbor` 单次整段生成（`26.18s / 203.7 Hz`）并按实测波形静音谷自动标定 `ORAL_STORY_CUES = [0.31, 0.73, 1.01]`。
+  - 同步输出 16 个 `24 kHz` 单声道 `128kbps` 外挂 MP3（`2,752,896 B`）至 `art/runtime/voices/`，并在 `voices.ts` 保留轻量 `20kbps` 内联 `dataUri` 兜底（`344,112 B`）与新增 `CRADLE_VOICE_BASE_ID` / `CRADLE_VOICE_CLIPS` / `renderCradleVoiceButton`。
+- **智能双层音频加载器与竞态修复（`audio.ts` / `vite.config.js` / `package.json`）**：
+  - 在线环境优先加载 `./voices/<id>.mp3`（`activeVoiceTier === "hq"`），离线或外部文件 `404` 时无缝回退至内联 `20kbps` `dataUri`（`activeVoiceTier === "inline"`）且不中断 `#voiceCaption`；新增 `playAttempt` 递增令牌修复 `onerror` 与旧 `play().catch` 异步竞态。
+  - `vite.config.js` 新增 `portsim-voice-pack` 插件在 dev 与构建阶段同步 `dist/voices/*.mp3`；`package.json` 构建脚本同步打入 `PortSim-1.8.0.zip`。
+- **战术直控舱与调度弹窗接入（`apex.ts` / `governor.ts` / `style.css`）**：
+  - `#sandboxDeck` 第三页签（`🌊 四区·摇篮`）及调度弹窗锁态接入 `playCradle0` / `playCradle1` 按钮，并在 `acceptPact`、`forceUnplug` 及降级被锁拦截时自动播报对应原声。
+- **测试与校验（`tests.mjs` / `forensic-voice-check.mjs` / `apex-gameplay-x46-check.mjs`）**：
+  - `npm test` **`120/120 PASS`**（更新模型/音量/字幕断言并新增 `x1.47` 外挂包与直控舱测试）；`npm run build` **PASS**（`dist/index.html` **`3,819,254 B`** / `gzip -9c` **`1,788,528 B`**，Vite gzip **`1,790.86 kB`**，SHA-256 `39930e48eddca8a46ca660b2b3a90300bf3c27f02f5e3775be7d3741b0a068da`；`PortSim-1.8.0.zip` **`4,482,862 B`**，SHA-256 `621e8989700462f549cebef6e488a53d55f65eb47bd67d8c01c6b52c2dbd4385`）。
+  - 在线 `:18826` `/voices/welcome_harbor.mp3` `HTTP 206`（`tier: "hq"`）与 `404` 无缝回退（`tier: "inline"`）校验通过；`verify:fast` **`5/5 PASS`（`94.8 s`）**；`CHECK_SHARE=1 smoke.mjs`、`forensic-voice-check.mjs`、`coach-act-voice-x34-check.mjs`、`theatre-check.mjs`、`apex-gameplay-x46-check.mjs` 及竞态修复后复测 `ux-guard-x42-check.mjs` 全部 **PASS**。
+
+---
+
 ## [未发布 / 1.8.0-x1.46] - 2026-12-25
 
 ### 五大游戏性支柱全景升级（空间连携、跨湾动脉、远洋船期、急令、《摇篮》棘轮、战术直控舱与重玩矩阵）
