@@ -19,6 +19,7 @@ import {
   WARD_POSES,
   WARD_X,
   CITY_RAIL_POINTS,
+  BAY_CAPE,
   wardToWorld,
   worldToWard,
 } from "./relief.ts";
@@ -972,6 +973,74 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
   const cityRailCurve = new T.CatmullRomCurve3(
     CITY_RAIL_POINTS.map(([x, y, z]) => new T.Vector3(x, y, z)),
   );
+  // 1.8.0-x1.46: Cross-bay energy/traffic arteries & claimed spatial combo beacon rings (cityStage only).
+  const arteryGroup = new T.Group();
+  const bridgeCurve = new T.CatmullRomCurve3([
+    new T.Vector3(BAY_CAPE[0], 1.35, BAY_CAPE[1]),
+    new T.Vector3((BAY_CAPE[0] + WARD_POSES[3].x) * 0.5, 2.35, (BAY_CAPE[1] + WARD_POSES[3].z) * 0.5),
+    new T.Vector3(WARD_POSES[3].x, 1.35, WARD_POSES[3].z),
+  ]);
+  const ferryCurve = new T.CatmullRomCurve3([
+    new T.Vector3(WARD_POSES[0].x + 2, 0.25, WARD_POSES[0].z + 5),
+    new T.Vector3(-4, 0.25, 3),
+    new T.Vector3(WARD_POSES[2].x + 1, 0.25, WARD_POSES[2].z - 5),
+    new T.Vector3(WARD_POSES[3].x - 5, 0.25, WARD_POSES[3].z + 3),
+  ]);
+  const artDotGeo = new T.SphereGeometry(0.28, 10, 8);
+  const bridgeDotMat = new T.MeshBasicMaterial({ color: 0x45e0d4, depthTest: false });
+  const railDotMat = new T.MeshBasicMaterial({ color: 0x7be08a, depthTest: false });
+  const ferryDotMat = new T.MeshBasicMaterial({ color: 0xffc65a, depthTest: false });
+  const bridgeDots = [0, 1, 2].map(() => {
+    const m = new T.Mesh(artDotGeo, bridgeDotMat);
+    m.renderOrder = 12;
+    arteryGroup.add(m);
+    return m;
+  });
+  const railDots = [0, 1].map(() => {
+    const m = new T.Mesh(artDotGeo, railDotMat);
+    m.renderOrder = 12;
+    arteryGroup.add(m);
+    return m;
+  });
+  const ferryDots = [0, 1].map(() => {
+    const m = new T.Mesh(artDotGeo, ferryDotMat);
+    m.renderOrder = 12;
+    arteryGroup.add(m);
+    return m;
+  });
+  cityStage.add(arteryGroup);
+  const comboBeaconGroup = new T.Group();
+  const comboRingGeo = new T.RingGeometry(1.55, 1.88, 28);
+  comboRingGeo.rotateX(-Math.PI / 2);
+  let lastComboKey = "";
+  cityStage.add(comboBeaconGroup);
+  const syncComboBeacons = (anchors?: { ward: number; tile: number; color: number }[]) => {
+    const key = anchors?.map((a) => `${a.ward}:${a.tile}:${a.color}`).join("|") ?? "";
+    if (key === lastComboKey) return;
+    lastComboKey = key;
+    comboBeaconGroup.traverse((o) => {
+      if (o instanceof T.Mesh && o.material instanceof T.Material) o.material.dispose();
+    });
+    comboBeaconGroup.clear();
+    if (!anchors?.length) return;
+    for (const a of anchors) {
+      const lx = 4 * ((a.tile % 4) - 1.5);
+      const lz = 4 * (Math.floor(a.tile / 4) - 1);
+      const [wx, wz] = wardToWorld(a.ward, lx, lz);
+      const ring = new T.Mesh(
+        comboRingGeo,
+        new T.MeshBasicMaterial({
+          color: a.color,
+          transparent: true,
+          opacity: 0.72,
+          side: T.DoubleSide,
+          depthWrite: false,
+        }),
+      );
+      ring.position.set(wx, 0.22, wz);
+      comboBeaconGroup.add(ring);
+    }
+  };
   const wardHaloSpecs: [number, number, number, number, number][] = [];
   const wardHaloOwner: number[] = [];
   for (let w = 0; w < 4; w++) {
@@ -1681,6 +1750,7 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
   }
   let laneView=0;
   let birdseyeBtn: HTMLButtonElement | null = null;
+  let tacticalBtn: HTMLButtonElement | null = null;
   const minZoom = () => (skylineArea >= 0 ? 0.22 : 1);
   let flyState: {
     active: boolean;
@@ -1729,6 +1799,11 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
     if (birdseyeBtn) {
       birdseyeBtn.hidden = !isUnified;
       birdseyeBtn.classList.toggle("active", isBirdseye);
+    }
+    if (tacticalBtn) {
+      tacticalBtn.hidden = !isUnified;
+      tacticalBtn.classList.toggle("active", parent.closest("main")?.dataset.deckOpen === "1");
+      tacticalBtn.classList.toggle("has-cue", Boolean(cityState?.apexCue));
     }
     for (const lot of lots) lot.btn.classList.toggle("birdseye-hide", isBirdseye);
     bubbleLayer.classList.toggle("birdseye-hide", isBirdseye);
@@ -2035,19 +2110,26 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
   const toolbar = document.createElement("aside");
   parent.append(toolbar);
   let photoButton: HTMLButtonElement | null = null;
-  for (const [i, label] of ["＋", "−", "↻", "⌂", "全", "☀", "观景"].entries()) {
+  for (const [i, label] of ["＋", "−", "↻", "⌂", "全", "⚡", "☀", "观景"].entries()) {
     const b = document.createElement("button");
     b.textContent = label;
-    b.title = ["放大", "缩小", "旋转", "回到全景", "全城总览", "切换光照", "观景模式"][i];
+    b.title = ["放大", "缩小", "旋转", "回到全景", "全城总览", "战术直控舱", "切换光照", "观景模式"][i];
     b.setAttribute("aria-label", b.title);
     if (i === 4) {
       birdseyeBtn = b;
       b.dataset.birdseye = "1";
       b.hidden = true;
     }
-    if (i === 6) photoButton = b;
+    if (i === 5) {
+      tacticalBtn = b;
+      b.dataset.tacticalDock = "1";
+      b.dataset.cmd = "toggleDeck";
+      b.hidden = true;
+    }
+    if (i === 7) photoButton = b;
     b.onclick = () => {
-      if (i !== 5) panel.stop();
+      if (i === 5) return; // handled by governor document.onclick via data-cmd="toggleDeck"
+      if (i !== 6) panel.stop();
       if (i < 2) {
         flyState = null;
         zoom = T.MathUtils.clamp(zoom * (i === 0 ? 1.35 : 1 / 1.35), minZoom(), 4.8);
@@ -2066,7 +2148,7 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
         toggleBirdseye();
         return;
       }
-      if (i === 6) {
+      if (i === 7) {
         const mode = parent.closest("main")!.classList.toggle("photo");
         b.textContent = mode ? "返回" : "观景";
         if (!mode) {
@@ -2076,7 +2158,7 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
           focus.set(wardPose().x, 0.48, wardPose().z);
         }
       }
-      if (i === 5) {
+      if (i === 6) {
         panel.open();
         return;
       }
@@ -2653,7 +2735,38 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
       const tt = cityRailCurve.getTangent(u);
       train.position.set(tp.x - tt.x * 2.75, 0.86, tp.z - tt.z * 2.75);
       train.rotation.y = Math.atan2(-tt.z, tt.x);
+      const art = s.city.arteries;
+      arteryGroup.visible = !parent.closest(".photo");
+      if (arteryGroup.visible) {
+        const bState = art?.bridge ?? "idle";
+        bridgeDotMat.color.setHex(
+          bState === "blocked" ? 0xff5a42 : bState === "backup" ? 0x52e0a4 : 0x45e0d4,
+        );
+        const bSpeed = bState === "blocked" ? 0.06 : bState === "active" ? 0.28 : 0.14;
+        bridgeDots.forEach((d, idx) => {
+          d.visible = bState !== "idle";
+          if (d.visible) bridgeCurve.getPoint((t * bSpeed + idx / 3) % 1, d.position);
+        });
+        railDots.forEach((d, idx) => {
+          d.visible = Boolean(art?.rail);
+          if (d.visible) cityRailCurve.getPoint((t * 0.14 + idx * 0.5) % 1, d.position);
+        });
+        ferryDots.forEach((d, idx) => {
+          d.visible = Boolean(art?.ferry);
+          if (d.visible) ferryCurve.getPoint((t * 0.1 * (art?.cargoScale ?? 1) + idx * 0.5) % 1, d.position);
+        });
+      }
+      syncComboBeacons(s.city.comboAnchors);
+      comboBeaconGroup.visible = !parent.closest(".photo") && !!s.city.comboAnchors?.length;
+      if (comboBeaconGroup.visible) {
+        const pulse = 0.96 + Math.sin(t * 2.6) * 0.05;
+        comboBeaconGroup.children.forEach((ch) => {
+          ch.scale.set(pulse, 1, pulse);
+        });
+      }
     } else {
+      arteryGroup.visible = false;
+      comboBeaconGroup.visible = false;
       train.position.set(((t * 2.2 + 12) % 52) - 26, 0.86, -6.92);
       train.rotation.y = 0;
     }

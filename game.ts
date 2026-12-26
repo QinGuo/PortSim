@@ -49,6 +49,10 @@ export function start() {
           fullGrowth?: [number, number, number, number];
           fullPortAuto?: [boolean, boolean, boolean, boolean];
           fullPowerUpg?: [boolean, boolean, boolean, boolean];
+          arteries?: import("./apex.ts").ApexArteriesVisual;
+          comboAnchors?: import("./apex.ts").ComboAnchorVisual[];
+          charterActive?: boolean;
+          apexCue?: boolean;
         },
     day: 1,
     cash: 320,

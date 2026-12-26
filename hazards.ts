@@ -1,41 +1,14 @@
 import { tiles } from "./game.ts";
 import { benefit, site } from "./sites.ts";
 import type { City } from "./society.ts";
+import { CLASSIC_HAZARD_CALENDAR, getActiveHazardCalendar } from "./tide.ts";
 
-export const calendar = [
-  {
-    day: 6,
-    kind: "storm",
-    name: "台风封桥",
-    tip: "东堤桥头停运一周。每座独立电网抵消 4 电、1 箱港口损失，最多两座。",
-  },
-  {
-    day: 10,
-    kind: "flood",
-    name: "河湾洪水",
-    tip: "河岸、沙湾每处在运设施损失 8 消费、3 民意。公园不受灾，并保护共享街边的地块。",
-  },
-  {
-    day: 12,
-    kind: "dry",
-    name: "河道干旱",
-    tip: "河岸冷却暂停。高效芯片可让每座河岸算力站和研究院保留 1 电冷却。",
-  },
-  {
-    day: 16,
-    kind: "hot",
-    name: "算力过热",
-    tip: "每座内陆算力站少供 4 算力。河岸站免损，高效芯片使其他站损失减半。可调整配额或采购云算力。",
-  },
-  {
-    day: 19,
-    kind: "storm",
-    name: "强台风封桥",
-    tip: "东堤桥头停运一周。每座独立电网抵消 4 电、1 箱港口损失，最多三座。",
-  },
-] as const;
+export const calendar = CLASSIC_HAZARD_CALENDAR;
 export function forecast(c: City, day = c.day) {
-  const event = c.mode === 0 ? calendar.find((e) => e.day === day) : undefined;
+  const event =
+    c.mode === 0
+      ? getActiveHazardCalendar(c).find((e) => e.day === day)
+      : undefined;
   const marks: Record<number, string> = {};
   const flooded: number[] = [],
     protectedLots: number[] = [];
@@ -129,4 +102,6 @@ export function forecast(c: City, day = c.day) {
   };
 }
 export const upcoming = (c: City) =>
-  c.mode === 0 ? calendar.find((e) => e.day >= c.day) : undefined;
+  c.mode === 0
+    ? getActiveHazardCalendar(c).find((e) => e.day >= c.day)
+    : undefined;

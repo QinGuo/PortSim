@@ -21,6 +21,21 @@ import {
   type TreatyLedger,
 } from "./treaties.ts";
 import {
+  computeApexVisual,
+  defaultApex,
+  evaluateApexDelta,
+  settleApexWeek,
+  type ApexState,
+} from "./apex.ts";
+import {
+  defaultTide,
+  evaluateCampaignRuleDelta,
+  evaluateOriginDelta,
+  mandateGoals,
+  originPriceDiscount,
+  type TideState,
+} from "./tide.ts";
+import {
   evaluateLegacyDelta,
   type InheritedLegacy,
 } from "./legacy.ts";
@@ -220,6 +235,8 @@ export function newCity(mode = 0, seed = 1, chapter = 0) {
     foundry: (mode === 0 ? defaultFoundry() : undefined) as FoundryState | undefined,
     treaties: (mode === 0 ? defaultTreaties() : undefined) as TreatyLedger | undefined,
     inheritance: undefined as InheritedLegacy | undefined,
+    apex: (mode === 0 || mode === 3 || mode === 4 ? defaultApex() : undefined) as ApexState | undefined,
+    tide: (mode === 0 ? defaultTide() : undefined) as TideState | undefined,
   };
 }
 export type City = ReturnType<typeof newCity>;
@@ -264,7 +281,7 @@ export function choices(c: City, id: number) {
   return [0, 1, 4, 5, 6, 7, 8, 9, 10];
 }
 export const buildPrice = (c: City, id: number, k: number) =>
-  prices[k] + slopeCost(id, k, c.grid[id]);
+  Math.max(0, prices[k] + slopeCost(id, k, c.grid[id]) + originPriceDiscount(c, k));
 export function construct(c: City, id: number, k: number) {
   if (
     c.used >= 0 ||
@@ -317,12 +334,16 @@ export function economy(c: City) {
   const local = has(5, 0) > 0 || !!t(5);
   const cloud = Math.max(0, service(1) * 16 - (law[6] ? 4 : 0));
   const hazard = forecast(c);
+  const apexD = evaluateApexDelta(c, { storm: hazard.storm, flood: hazard.flood });
+  const campD = evaluateCampaignRuleDelta(c);
   const capacity =
     stations * 12 -
     hazard.capacity +
     clusters.size * 3 +
     cloud +
-    (offline ? 6 * t(5) : 0);
+    (offline ? 6 * t(5) : 0) +
+    apexD.capacity +
+    campD.capacity;
   const allocation = [...c.levels];
   let remaining = capacity;
   const auto = (i: number, n: number) => {
@@ -395,7 +416,8 @@ export function economy(c: City) {
     hasDataLaw: law[6],
   });
   const ld = evaluateLegacyDelta(c, stations);
-  const watts = baseWatts + fd.watts + ld.watts;
+  const origWatts = c.mode === 0 && c.tide?.origin === "austerity" ? -4 : 0;
+  const watts = baseWatts + fd.watts + ld.watts + apexD.watts + campD.watts + origWatts;
   const links = areas.filter((_, a) => next(a * 12 + port, 0)).length;
   const creative = g.filter(
     (k, i) => k === 4 && next(i, 7) && next(i, 8),
@@ -413,7 +435,9 @@ export function economy(c: City) {
       5 * t(11) +
       6 * t(4) +
       count(6) * 5 -
-      factories * (3 + t(0) * 3),
+      factories * (3 + t(0) * 3) +
+      apexD.jobs +
+      campD.jobs,
   );
   const actions = voices(c).map((v) => v.strike);
   const cargo = Math.max(
@@ -428,21 +452,45 @@ export function economy(c: City) {
       Math.floor(c.capital / 150) -
       (offline && d[1] === 0 ? 3 : 0) -
       (incident(c) === 3 && d[3] === 0 ? 2 : 0) +
-      fd.cargo,
+      fd.cargo +
+      apexD.cargo +
+      campD.cargo,
   );
+  const sciBase = Math.max(
+    0,
+    -(actions[2] ? 6 : 0) +
+      Math.floor(research * (1 + t(3)) * (1 + labs * 0.5)) +
+      labs * 5 * t(9) +
+      g.filter((k, i) => k === 10 && adj(i).some((j) => clusters.has(j)))
+        .length *
+        6 +
+      fd.science +
+      apexD.science +
+      campD.science,
+  );
+  const origD = evaluateOriginDelta(c, {
+    retired,
+    running,
+    factories,
+    science: sciBase,
+  });
   const output =
     10 * cargo +
     factories * (24 + 24 * t(0)) +
     Math.min(factories, has(11, 0)) * 24 +
     startups * 12 +
     count(6) * 8 +
-    fd.output;
+    fd.output +
+    campD.output +
+    origD.output;
   const wages =
     Math.round(jobs * 0.75) +
     4 * has(0, 8) +
     people * (1 + t(1) + 2 * t(7)) +
     startups * 4 +
-    fd.wages;
+    fd.wages +
+    apexD.wages +
+    campD.wages;
   const profit = Math.max(0, output - wages - 10);
   const shared = Math.floor(
     profit *
@@ -458,22 +506,15 @@ export function economy(c: City) {
     has(1, 8) * 8 +
     has(8, 1) * 5 +
     has(9, 8) * 6 +
-    count(13) * 8;
+    count(13) * 8 +
+    apexD.spending +
+    campD.spending;
   const stores = Math.max(
     1,
     Math.min(7, 4 - retired + Math.floor((spending - 48) / 12)) -
       Number(actions[1]),
   );
-  const science = Math.max(
-    0,
-    -(actions[2] ? 6 : 0) +
-      Math.floor(research * (1 + t(3)) * (1 + labs * 0.5)) +
-      labs * 5 * t(9) +
-      g.filter((k, i) => k === 10 && adj(i).some((j) => clusters.has(j)))
-        .length *
-        6 +
-      fd.science,
-  );
+  const science = sciBase;
   const care = clamp(
     48 +
       count(5) * 9 +
@@ -481,7 +522,8 @@ export function economy(c: City) {
       14 * service(0) +
       Number(law[2]) * 14 -
       (d[0] === 1 ? 12 : 0) -
-      (offline && !local ? (d[1] === 1 ? 36 : 15) : 0),
+      (offline && !local ? (d[1] === 1 ? 36 : 15) : 0) +
+      apexD.care,
   );
   const rights = clamp(
     75 -
@@ -494,7 +536,10 @@ export function economy(c: City) {
       (d[3] === 1 ? 15 : 0) -
       c.contracts.filter((x) => x === 1).length * 6 +
       (d[3] === 2 ? 8 : 0) +
-      fd.rights,
+      fd.rights +
+      apexD.rights +
+      campD.rights +
+      origD.rights,
   );
   const mood = clamp(
     45 +
@@ -506,7 +551,9 @@ export function economy(c: City) {
       arts * (1 + t(10)) +
       count(7) * 3 -
       (d[0] === 1 ? 5 : 0) +
-      (law[4] ? 5 : 0),
+      (law[4] ? 5 : 0) +
+      apexD.mood +
+      origD.mood,
   );
   const fees = sum(
     c.contracts.map((n, i) => (n ? [6, 6, 4][i] + (n === 2 ? 6 : 0) : 0)),
@@ -524,7 +571,8 @@ export function economy(c: City) {
     (d[0] === 0 ? 4 : 0) -
     sum(law.map((x, i) => (x ? [0, 18, 12, 0, 0, 0, 0, 6, 5, 8][i] : 0))) +
     fd.budget +
-    ld.budget;
+    ld.budget +
+    origD.budget;
   const council = review(c, { absent, trained, stores });
   const votes = [
     70 + (80 - jobs) * 0.6 - income * 0.3,
@@ -535,7 +583,13 @@ export function economy(c: City) {
     72 - profit * 0.18,
   ].map((x, i) =>
     clamp(
-      x + trustVote(council, i) + c.ai * 5 + (50 - rights) * 0.28 + arts * 0.8,
+      x +
+        trustVote(council, i) +
+        c.ai * 5 +
+        (50 - rights) * 0.28 +
+        arts * 0.8 +
+        apexD.voteBias +
+        (i === 0 ? origD.workerVoteBias : 0),
     ),
   );
   const route = [
@@ -693,18 +747,28 @@ export function settle(c: City) {
           events[incident(c)][2 + c.decisions[incident(c)]],
   };
   const hotCapLoss = r.hazard.event?.kind === "hot" && r.hazard.capacity > 0;
+  const ax = settleApexWeek(c, r);
+  const nextFoundry = settleFoundryDay(c, r.watts, r.offline, hotCapLoss);
+  if (ax.coopGrantDelta > 0 && nextFoundry) {
+    nextFoundry.coopGrants += ax.coopGrantDelta;
+  }
+  const finalStory = ax.summary ? `${story}（${ax.summary}）` : story;
+  entry.story = finalStory;
   return {
     ...c,
-    foundry: settleFoundryDay(c, r.watts, r.offline, hotCapLoss),
+    apex: ax.apex,
+    foundry: nextFoundry,
     log: [...c.log, entry],
     lost: r.absent,
     refused: [],
     used: -1,
     paid: 0,
-    cash: c.cash + r.budget,
+    cash: c.cash + r.budget + ax.cashDelta,
     capital: Math.min(
       900,
-      c.capital + Math.floor((r.profit - r.tax - r.shared) * 0.15),
+      c.capital +
+        Math.floor((r.profit - r.tax - r.shared) * 0.15) +
+        ax.capitalDelta,
     ),
     day: c.day + 1,
   };
@@ -723,9 +787,10 @@ export function tally(c: City) {
   const cargo = sum(c.log.map((a) => a.cargo)),
     science = sum(c.log.map((a) => a.science));
   const last = c.log.at(-1);
+  const goals = mandateGoals(c);
   const score = last
     ? [
-        cargo >= 320 && last.stores >= 3,
+        cargo >= goals.cargo && last.stores >= goals.stores,
         c.decisions[1] === 2 && cargo >= 96,
         last.income >= 85 && last.stores >= 4,
         [cargo >= 130, science >= 45, last.rights >= 80, last.income >= 90][
@@ -746,15 +811,17 @@ export function tally(c: City) {
 }
 export function mission(c: City) {
   const t = tally(c);
+  const goals = mandateGoals(c);
+  const campLabel = c.mode === 3 ? evaluateCampaignRuleDelta(c).label.split("：")[0] : "";
   return [
-    `海港复兴 ${t.cargo}/320 箱 · 老街留灯 ≥3 家`,
+    `海港复兴 ${t.cargo}/${goals.cargo} 箱 · 老街留灯 ≥${goals.stores} 家`,
     `装运 ${t.cargo}/96 箱 · 第 5 周本地切换`,
     "期末收入 ≥85 · 保住 4 家店",
     [
-      "临湾 · 装运 130 箱",
-      "北辰城 · 科研累计 45",
-      "星河洲 · 自主权 ≥80",
-      "晴沙港 · 收入 ≥90",
+      `临湾 · 装运 130 箱（${campLabel}）`,
+      `北辰城 · 科研累计 45（${campLabel}）`,
+      `星河洲 · 自主权 ≥80（${campLabel}）`,
+      `晴沙港 · 收入 ≥90（${campLabel}）`,
     ][c.chapter],
     "自由建设 · 随时查看年鉴",
   ][c.mode];
@@ -942,6 +1009,9 @@ export function surface(
     fullPowerUpg: [0, 1, 2, 3].map(
       (w) => c.grid[w * 12 + power] === 3 && !c.off[w * 12 + power],
     ) as [boolean, boolean, boolean, boolean],
+    ...(c.mode === 0 || c.mode === 3 || c.mode === 4
+      ? computeApexVisual(c, r.hazard.storm, after?.stores ?? r.stores)
+      : {}),
   };
   return view;
 }

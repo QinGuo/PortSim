@@ -40,6 +40,7 @@ const TIERS = {
     "districts.mjs",
     "district-identity-x43-check.mjs",
     "bigmap-x44-check.mjs",
+    "apex-gameplay-x46-check.mjs",
     "shop-check.mjs",
     "lighting.mjs",
   ],

@@ -3873,6 +3873,339 @@ test("x1.45 临湾市二维环湾海岬大地图、非共线四城区与异构�
   assert.equal(surf.city.fullPaused[18], true);
 });
 
+import {
+  COMBO_SPECS,
+  acceptCharter,
+  acceptCradlePact,
+  availableCharters,
+  canTriggerEdict,
+  changeAiWithRatchet,
+  charterWard,
+  claimCombo,
+  detectLiveCombos,
+  evaluateApexDelta,
+  forceUnplugCradle,
+  isApexUntouched,
+  triggerEdict,
+  wardSpecialtyProgress,
+} from "./apex.ts";
+import {
+  MEDAL_SPECS,
+  applyOrigin,
+  evaluateCampaignRuleDelta,
+  evaluateRunMedals,
+  getActiveHazardCalendar,
+  isTideUntouched,
+  loadUnlockedMedals,
+  mandateGoals,
+  recordUnlockedMedals,
+} from "./tide.ts";
+
+test("x1.46 默认均衡态 apex/tide 对经济与公投保持精确零增量", () => {
+  const c0 = newCity(0, 42);
+  assert.equal(isApexUntouched(c0.apex), true);
+  assert.equal(isTideUntouched(c0.tide), true);
+  const legacy = { ...structuredClone(c0), apex: undefined, tide: undefined };
+  assert.deepEqual(economy(c0), economy(legacy));
+  assert.deepEqual(tally(c0), tally(legacy));
+  assert.equal(
+    evaluateApexDelta(c0, { storm: false, flood: false }).cargo,
+    0,
+  );
+  assert.equal(mandateGoals(c0).cargo, 320);
+  assert.equal(mandateGoals(c0).stores, 3);
+});
+
+test("x1.46 六大空间连携阵型识别、授牌发奖与停机失效", () => {
+  assert.equal(COMBO_SPECS.length, 6);
+  // compute_triad + smart_shipyard
+  const c = newCity(0, 42);
+  c.grid[6] = 0;
+  c.grid[7] = 0;
+  c.grid[11] = 0;
+  c.grid[2] = 6;
+  const triad = detectLiveCombos(c).find((x) => x.spec.id === "compute_triad");
+  assert.equal(triad?.ready, true);
+  const cash0 = c.cash;
+  const sci0 = economy(c).science;
+  const claimed = claimCombo(c, "compute_triad");
+  assert.equal(claimed.claimed, true);
+  assert.equal(claimed.city.cash, cash0 + 25);
+  assert.equal(economy(claimed.city).science, sci0 + 3);
+  // Pausing breaks triad bonus cleanly
+  claimed.city.off[7] = true;
+  assert.equal(
+    detectLiveCombos(claimed.city).find((x) => x.spec.id === "compute_triad")
+      ?.active,
+    false,
+  );
+
+  // smart_shipyard: station adjacent to port (10) and workshop (6) -> station at 6, workshop at 7
+  const ship = newCity(0, 42);
+  ship.grid[6] = 0;
+  ship.grid[7] = 6;
+  assert.equal(
+    detectLiveCombos(ship).find((x) => x.spec.id === "smart_shipyard")?.ready,
+    true,
+  );
+
+  // lifeline_grid: hospital(5) adj station(0) + active island(3)
+  const life = newCity(0, 42);
+  life.grid[3] = 3;
+  life.grid[5] = 5;
+  life.grid[6] = 0;
+  assert.equal(
+    detectLiveCombos(life).find((x) => x.spec.id === "lifeline_grid")?.ready,
+    true,
+  );
+
+  // commons_street: market(1) adj home(8) + coop(9)
+  const com = newCity(0, 42);
+  com.grid[4] = 1;
+  com.grid[5] = 9;
+  assert.equal(
+    detectLiveCombos(com).find((x) => x.spec.id === "commons_street")?.ready,
+    true,
+  );
+
+  // creative_campus: university(4) adj park(7) + creative(12)
+  const camp = newCity(0, 42);
+  camp.grid[4] = 4;
+  camp.grid[5] = 7;
+  camp.grid[0] = 12;
+  assert.equal(
+    detectLiveCombos(camp).find((x) => x.spec.id === "creative_campus")?.ready,
+    true,
+  );
+
+  // green_headland: island(3) + park(7) + lab(10)
+  const green = newCity(0, 42);
+  green.grid[3] = 3;
+  green.grid[0] = 7;
+  green.grid[5] = 10;
+  assert.equal(
+    detectLiveCombos(green).find((x) => x.spec.id === "green_headland")?.ready,
+    true,
+  );
+});
+
+test("x1.46 四区专精授牌与东堤跨海大桥台风断流 vs 双网备份", () => {
+  const c = newCity(0, 42);
+  c.grid[36 + 0] = 0;
+  c.grid[36 + 6] = 6;
+  const prog = wardSpecialtyProgress(c);
+  assert.equal(prog[3].ready, true);
+  const res = charterWard(c, 3);
+  assert.equal(res.ok, true);
+  assert.equal(res.city.cash, c.cash + 15);
+  assert.equal(evaluateApexDelta(res.city, { storm: false, flood: false }).watts, 4);
+  assert.equal(evaluateApexDelta(res.city, { storm: false, flood: false }).cargo, 2);
+  // Storm with no east+inner independent grid cuts bridge power to 0
+  assert.equal(evaluateApexDelta(res.city, { storm: true, flood: false }).watts, 0);
+  // Storm with east+inner independent grid preserves +2 backup power
+  res.city.grid[3] = 3;
+  res.city.grid[36 + 3] = 3;
+  assert.equal(evaluateApexDelta(res.city, { storm: true, flood: false }).watts, 2);
+  assert.equal(surface(res.city, 3).city.arteries.bridge, "active");
+});
+
+test("x1.46 远洋船期订单接单、达标发奖（含破产接盘加成）与违约扣款", () => {
+  let c = newCity(0, 42);
+  c.grid[6] = 0;
+  c.grid[10] = 2;
+  c.levels[0] = 8; // cargo >= 18
+  const list = availableCharters(c);
+  assert.ok(list.some((x) => x.id === "coastal_fast"));
+  const acc = acceptCharter(c, "coastal_fast");
+  assert.equal(acc.ok, true);
+  let next = settle(acc.city);
+  assert.equal(next.apex.activeCharter.progress, 1);
+  const cashBeforeWin = next.cash;
+  const bud = economy(next).budget;
+  next = settle(next);
+  assert.equal(next.apex.activeCharter, null);
+  assert.deepEqual(next.apex.completedCharters, ["coastal_fast"]);
+  assert.equal(next.cash, cashBeforeWin + bud + 55);
+
+  // Austerity origin gets +35% bonus
+  let au = applyOrigin(newCity(0, 42), "austerity");
+  au.grid[6] = 0;
+  au.grid[10] = 2;
+  au.levels[0] = 8;
+  au = acceptCharter(au, "coastal_fast").city;
+  au = settle(au);
+  const auBud = economy(au).budget;
+  const auCash0 = au.cash;
+  au = settle(au);
+  assert.equal(au.cash, auCash0 + auBud + Math.round(55 * 1.35));
+
+  // Breach penalty when deadline passes without reaching goal
+  let br = acceptCharter(newCity(0, 42), "coastal_fast").city;
+  br = settle(br);
+  br = settle(br);
+  br.tech.push(0); // day 3 tech selection required before settle
+  const brBud = economy(br).budget;
+  const brCash0 = br.cash;
+  br = settle(br);
+  assert.deepEqual(br.apex.breachedCharters, ["coastal_fast"]);
+  assert.equal(br.cash, brCash0 + brBud - 15);
+});
+
+test("x1.46 四项市长急令、液冷超频散热回落与连夜扩建同周二建", () => {
+  let c = newCity(0, 42);
+  // Double build edict requires first build done
+  assert.equal(canTriggerEdict(c, 2).ok, false);
+  c = construct(c, 6, 0);
+  assert.equal(canTriggerEdict(c, 2).ok, true);
+  const ed = triggerEdict(c, 2);
+  assert.equal(ed.ok, true);
+  assert.equal(ed.city.used, -1);
+  assert.equal(ed.city.apex.extraBuildUsed, true);
+  const second = construct(ed.city, 7, 0);
+  assert.ok(second, "Should permit building a second facility in the same week");
+  assert.equal(second.grid[6], 0);
+  assert.equal(second.grid[7], 0);
+  assert.equal(canTriggerEdict(second, 2).ok, false);
+
+  // Overclock triggers +8 capacity now and -2 recovery next week
+  const oc = triggerEdict(newCity(0, 42), 0);
+  assert.equal(oc.ok, true);
+  assert.equal(evaluateApexDelta(oc.city, { storm: false, flood: false }).capacity, 8);
+  const next = settle(oc.city);
+  assert.equal(next.apex.overclockRecover, true);
+  assert.equal(evaluateApexDelta(next, { storm: false, flood: false }).capacity, -2);
+  assert.equal(canTriggerEdict(next, 0).ok, false); // cooldown
+});
+
+test("x1.46 《摇篮》糖衣炮弹锁、棘轮耦合、审计合法拔插头与冷拔阵痛", () => {
+  const c = acceptCradlePact(newCity(0, 42), "cargo").city;
+  assert.equal(c.cash, 360);
+  assert.equal(c.ai, 3);
+  assert.equal(c.apex.cradle.minAi, 3);
+  assert.equal(c.apex.cradle.pactWeeksLeft, 3);
+
+  // Ordinary downgrade blocked by pact lock
+  const blocked = changeAiWithRatchet(c, 1);
+  assert.equal(blocked.blocked, true);
+  assert.equal(blocked.city.ai, 3);
+
+  // Cold unplug (no audit/drill): costs 30 and causes 1-week withdrawal
+  const cold = forceUnplugCradle(c);
+  assert.equal(cold.ok, true);
+  assert.equal(cold.city.cash, 330);
+  assert.equal(cold.city.apex.cradle.withdrawalWeeks, 1);
+  assert.equal(evaluateApexDelta(cold.city, { storm: false, flood: false }).capacity, -3);
+
+  // Audited unplug: costs 15, zero withdrawal, permanent +5 rights bonus
+  const audited = acceptCradlePact(newCity(0, 42), "grid").city;
+  audited.laws[7] = true;
+  const clean = forceUnplugCradle(audited);
+  assert.equal(clean.ok, true);
+  assert.equal(clean.city.cash, 285);
+  assert.equal(clean.city.apex.cradle.withdrawalWeeks, 0);
+  assert.equal(clean.city.apex.cradle.cleanOverrideBonus, 5);
+  assert.equal(evaluateApexDelta(clean.city, { storm: false, flood: false }).rights, 5);
+
+  // High coupling ratchet triggers withdrawal on downgrade without audit
+  const highC = newCity(0, 42);
+  highC.ai = 4;
+  highC.apex.cradle.coupling = 4;
+  const down = changeAiWithRatchet(highC, 1);
+  assert.equal(down.blocked, false);
+  assert.equal(down.city.apex.cradle.withdrawalWeeks, 1);
+});
+
+test("x1.46 五大出身宪章、动态潮汐灾害日历与四城战役专属法则", () => {
+  const union = applyOrigin(newCity(0, 42), "union");
+  assert.equal(union.laws[4], true);
+  assert.equal(union.grid[9], 9);
+  assert.ok(economy(union).cargo >= 10);
+
+  const acad = applyOrigin(newCity(0, 42), "academy");
+  assert.equal(acad.cash, 235);
+  assert.equal(acad.grid[12], 0);
+
+  const syn = applyOrigin(newCity(0, 42), "syndicate");
+  assert.equal(syn.cash, 385);
+  assert.equal(syn.contracts[1], 1);
+  assert.equal(mandateGoals(syn).cargo, 380);
+
+  const au = applyOrigin(newCity(0, 42), "austerity");
+  assert.equal(au.cash, 195);
+  assert.equal(mandateGoals(au).cargo, 360);
+  assert.equal(mandateGoals(au).stores, 4);
+
+  // Dynamic hazard calendar produces 5 non-overlapping days and matches forecast()
+  const dyn = applyOrigin(newCity(0, 99), "standard", true);
+  const cal = getActiveHazardCalendar(dyn);
+  assert.equal(cal.length, 5);
+  for (let i = 1; i < cal.length; i++) {
+    assert.ok(cal[i].day > cal[i - 1].day);
+  }
+  assert.equal(forecast(dyn, cal[0].day).event?.day, cal[0].day);
+
+  // Campaign mode=3 has 4 distinct regional rule labels
+  const labels = [0, 1, 2, 3].map((ch) => evaluateCampaignRuleDelta(newCity(3, 42, ch)).label);
+  assert.equal(new Set(labels).size, 4);
+  assert.ok(labels.every((l) => l.length > 4));
+});
+
+test("x1.46 八枚市长勋章墙解锁、持久化且不改变存档迁移槽位数与 T 快捷键", () => {
+  assert.equal(MEDAL_SPECS.length, 8);
+  const win = applyOrigin(newCity(0, 42), "austerity", true);
+  win.final = 3;
+  win.apex.claimedCombos = ["compute_triad", "smart_shipyard", "lifeline_grid"];
+  win.apex.completedCharters = ["coastal_fast", "northern_coldchain", "coop_zerocarbon"];
+  win.log = [
+    {
+      day: 20,
+      cargo: 430,
+      income: 95,
+      output: 300,
+      stores: 5,
+      rights: 90,
+      mood: 80,
+      science: 15,
+      votes: [40, 40, 40, 40, 40, 40],
+      route: [10, 20, 10, 30, 10, 5],
+      story: "",
+      decision: "",
+      action: "未建设",
+    },
+  ];
+  const unlocked = evaluateRunMedals(win, true);
+  for (const m of [
+    "night_lamp",
+    "mega_port",
+    "physical_brake",
+    "combo_architect",
+    "charter_admiral",
+    "austerity_savior",
+    "tide_navigator",
+  ]) {
+    assert.ok(unlocked.includes(m), `Expected medal ${m}`);
+  }
+  const mem = makeMemoryStorage();
+  recordUnlockedMedals(win, true, mem);
+  assert.ok(loadUnlockedMedals(mem).includes("mega_port"));
+
+  // T hotkey triggers tacticalDock only in governor mode
+  const baseKey = {
+    isHome: false,
+    modalOpen: false,
+    isReplaying: false,
+    isTracking: false,
+    isInputFocused: false,
+    isInteractiveFocused: false,
+    isGovernor: true,
+  };
+  assert.equal(resolveHarborKeyCommand({ ...baseKey, key: "t" }), "tacticalDock");
+  assert.equal(resolveHarborKeyCommand({ ...baseKey, key: "T" }), "tacticalDock");
+  assert.equal(resolveHarborKeyCommand({ ...baseKey, key: "t", isGovernor: false }), null);
+  assert.equal(resolveHarborKeyCommand({ ...baseKey, key: "t", modalOpen: true }), null);
+});
+
+
 
 
 

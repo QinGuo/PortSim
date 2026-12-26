@@ -46,6 +46,9 @@ export function resolveHarborKeyCommand(input: HarborKeyInput): string | null {
   if (key === "m" || key === "M") {
     return input.isGovernor ? "birdseye" : null;
   }
+  if (key === "t" || key === "T") {
+    return input.isGovernor ? "tacticalDock" : null;
+  }
   if (key === " " || input.code === "Space") {
     return input.isInteractiveFocused ? null : "next";
   }

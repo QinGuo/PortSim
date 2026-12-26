@@ -1,3 +1,4 @@
+import { detectLiveCombos } from "./apex.ts";
 import { petitions, voices } from "./council.ts";
 import { households, projectFamilies, temporary } from "./families.ts";
 import { isFoundryUntouched } from "./foundry.ts";
@@ -523,6 +524,26 @@ export function computeAiBubble(
         badge: "🌐海湾三城协定",
         sub: "点此打开「外交」评估签约收益与断供风险",
         action: { type: "modal", page: "trade" },
+      };
+    }
+    const readyCombos = detectLiveCombos(c).filter((x) => x.ready);
+    if (readyCombos.length > 0) {
+      const top = readyCombos[0];
+      const cArea = top.wards[0] ?? currentArea;
+      const cTile = top.anchorTile >= 0 ? top.anchorTile % 12 : port;
+      return {
+        id: "ai-combo-ready",
+        kind: "ai",
+        tone: "ai",
+        area: cArea,
+        tile: cTile,
+        speaker,
+        body: `阵型【${top.spec.name}】已成 · 授牌领 +${top.spec.instantCash} 资`,
+        text: `成阵:${top.spec.name}`,
+        badge: `✦成阵·授牌`,
+        sub: `${top.spec.effectText} · 点此打开战术舱授牌`,
+        action: { type: "modal", page: "dispatch" },
+        hoverLinks: top.linksByWard[cArea],
       };
     }
   }

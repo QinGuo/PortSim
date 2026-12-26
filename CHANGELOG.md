@@ -1,5 +1,29 @@
 # 版本记录（CHANGELOG）
 
+## [未发布 / 1.8.0-x1.46] - 2026-12-25
+
+### 五大游戏性支柱全景升级（空间连携、跨湾动脉、远洋船期、急令、《摇篮》棘轮、战术直控舱与重玩矩阵）
+- **新增核心玩法模块 `apex.ts` 与重玩矩阵模块 `tide.ts`（零默认增量设计）**：
+  - 默认均衡态（`origin === "standard"`、`dynamic === false`、无已激活阵型/专精/船期/急令/契约）下，`economy(c)` 与 `tally(c)` 与无 `apex`/`tide` 字段的旧存档保持 100% 精确一致。
+  - **6 大空间连携阵型（`COMBO_SPECS`）**：`三连智算簇`、`智造修船港`、`全天候生命线`、`烟火共富街`、`海湾创客园`、`零碳风电走廊`；`placement.ts` 支持成阵预览提示，`bubbles.ts` 新增建后 `ai-combo-ready` 提示气泡（置于 `ai-trade-discover` 之后避免遮蔽既有发现气泡），`harbor.ts` 在 `cityStage` 渲染脉冲阵型光环。
+  - **四区异构专精与跨湾 3D 动脉（`WARD_SPECS` / `harbor.ts`）**：旧港渡轮、学园湾轻轨、南岸生态带、东堤斜拉跨海桥；每区建满 2 座匹配在运设施即可授牌领奖并点亮跨湾流动光球；台风封桥周若东堤与内湾缺双独立电网海底互备，跨海输电物理中断。
+  - **7 类限时远洋船期订单 & 4 项市长急令**：自愿签约限时船期冲刺波峰奖惩（`#goal` 紧凑呈现进度，含 2 类动态潮汐池订单，`破产港务接盘侠` 奖金 `+35%`）；4 项急令覆盖 `机房液冷超频`（次周散热 −2 算力）、`环湾夜渡专班`、`工坊连夜扩建`（重置 `c.used` 支持同周二建，并清空 `undo` 防止回滚异常）与 `独立电网应急并网`。
+  - **《摇篮》AI 糖衣炮弹契约与委托棘轮**：3 份救火契约（`港务托管补贴`、`云端算电调峰`、`恒温民生消费券`）立即救场但锁死最低 AI 等级并提升耦合度（`0..6`）；无审计/演练冷拔插头或高耦合降级引发 1 周交接阵痛，凭《独立审计》或《人工演练》可低价无阵痛合法拔插头并永久获 `+5` 自主权。
+  - **5 大市长出身宪章、动态潮汐、异构四城战役与 8 枚勋章墙**：第 1 周开场简报可折叠选择 5 种出身与种子化动态灾害日历（`hazards.ts` 读取 `getActiveHazardCalendar`）；`mode=3` 四城战役四章分别接入《母港大潮》《极夜余热供暖》《莫比乌斯竞价潮》《暖瀑补贴与时间争夺》法则；独立持久化 `portsim-medals-v1` 8 枚勋章墙（不改动 `save-transfer.ts` 槽位数）。
+- **非模态悬浮「战术直控舱」（`governor.ts` / `shortcuts.ts` / `harbor.ts` / `style.css`）**：
+  - 右栏新增 `⚡` 按钮（`area === -1` 首页与序章严格隐藏）与快捷键 `T`；采用独立样式隔离的 `<div id="sandboxDeck">`（`z-index: 12`、`flex` 内部滚动、不遮挡 3D 旋转缩放），三页签直控算力/委托/设施、船期/急令/阵型与四区专精/《摇篮》棘轮；地块面板置顶阵型授牌与 `连夜扩建` 入口。
+  - 修复初版图板审查发现的 `<aside>` 标签继承全局侧栏圆形按钮样式的问题（改为 `<div>` 并增加按钮复位样式），以及 `320×640` 屏宽下 8 枚侧栏按钮紧致间距。
+- **测试与校验（`tests.mjs` / `apex-gameplay-x46-check.mjs` / `tools/verify-gpu.mjs`）**：
+  - 新增 8 项 `x1.46` 单元测试与 Radeon 780M 端到端脚本 `apex-gameplay-x46-check.mjs`（纳入 `verify-gpu.mjs` `full` 档）。
+
+### 验收与性能
+- `npm test` **`119/119 PASS`**（`524 ms`）。
+- `npm run build` **PASS**（`dist/index.html` **`3,744,072 B`** / `gzip -9c` **`1,733,311 B`**，Vite gzip **`1,736.81 kB`**，SHA-256 `1656f081e1371944bae079a49f15f10c12e3a74ea4bc10b1e69cd3fc6eb4e2e7`；`PortSim-1.8.0.zip` **`1,737,713 B`**，SHA-256 `f21db47473b5ee149a12720fdc1a9030dceee6e33fc9845f3a927a80c255a859`，`unzip -l` 仅含 `index.html`）。
+- `apex-gameplay-x46-check.mjs` **PASS**（`.sxs/apex-x46/gameplay-apex-plate.png` 实机复核全绿）；`verify:fast` **`5/5 PASS`**（最终产物复核通过）；`bigmap-x44` / `district-identity-x43` / `bubbles` / `placement` / `foundry-treaty` / `shutdown` / `social-compass-x36` / `finale-retro-x38` **8/8 PASS**。
+- 9 机位同后端无头 SxS（首页与序章 `area === -1`，vs `.sxs/before`）：**全部 9 机位精确 `changed_pct: 0.0`、`mean_delta: 0.0`、`luma_diff: 0.0`、`size_mismatch: 0.0`**。
+
+---
+
 ## [未发布 / 1.8.0-x1.45] - 2026-12-25
 
 ### 临湾市二维马蹄形环湾海岬大地图与四城区异构街区肌理（打破直线共线与四倍复制）

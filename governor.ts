@@ -1,3 +1,27 @@
+import {
+  acceptCharter,
+  acceptCradlePact,
+  canTriggerEdict,
+  changeAiWithRatchet,
+  charterGoalTag,
+  charterWard,
+  claimCombo,
+  detectLiveCombos,
+  forceUnplugCost,
+  forceUnplugCradle,
+  renderSandboxDock,
+  triggerEdict,
+  type PactId,
+} from "./apex.ts";
+import {
+  ORIGIN_ORDER,
+  applyOrigin,
+  evaluateCampaignRuleDelta,
+  getActiveHazardCalendar,
+  recordUnlockedMedals,
+  renderIntroOriginSection,
+  renderMedalWallCard,
+} from "./tide.ts";
 import { itinerary } from "./walks.ts";
 import {
   defaultDossier,
@@ -227,6 +251,9 @@ export function governor(
     saveErr = false,
     muted = false,
     saved = true,
+    deckOpen = false,
+    deckTab = 0,
+    ratchetNotice = "",
     undo: City | null = null;
   const modal = document.querySelector("dialog")!;
   get("main").classList.add("governor");
@@ -352,9 +379,10 @@ export function governor(
     if (mode === 0 && layer === 0) {
       const act = getStandardAct(c.day);
       const liveStores = last?.stores ?? r.stores;
+      const chTag = charterGoalTag(c);
       get("#goal").innerHTML = done
         ? `<span>终局公投 · 货运 <b>${t.cargo}</b>/320 箱 · 留灯 <b>${liveStores}</b>/3 店</span>`
-        : `<button type="button" class="goal-act-chip" data-cmd="actBrief" aria-label="查看三幕纪事与公投倒计时">${act.shortTag} · 剩${act.weeksLeft}周</button><span>货运 <b>${t.cargo}</b>/320 箱 · 留灯 <b>${liveStores}</b>/3 店</span>`;
+        : `<button type="button" class="goal-act-chip" data-cmd="actBrief" aria-label="查看三幕纪事与公投倒计时">${act.shortTag} · 剩${act.weeksLeft}周</button><span>货运 <b>${t.cargo}</b>/320 箱 · 留灯 <b>${liveStores}</b>/3 店${chTag ? ` · <b>${chTag}</b>` : ""}</span>`;
     } else {
       get("#goal").textContent = [
         mission(c),
@@ -599,11 +627,14 @@ export function governor(
     if (page === "weather" && mode === 0)
       html =
         title("港湾气象台") +
+        (c.tide?.dynamic
+          ? line("🌊 动态潮汐日程", `本局启用种子化灾害与随机船期池（种子 #${c.seed}）。`)
+          : "") +
         "<p>按当前布局估算直接损失。每次持续一周，下周恢复。停机设施不提供保护。</p>" +
         (alert
           ? button("layer7", "查看" + alert.name + "风险地图", "primary")
           : "<p>本局预警已解除。</p>") +
-        calendar
+        getActiveHazardCalendar(c)
           .map((e) => {
             const past = c.log.find((l) => l.day === e.day);
             if (e.day < c.day)
@@ -724,6 +755,7 @@ export function governor(
             `<p>每周可建设一次。四个港区共享资金、电力和算力，各自计算邻接。调度里可以分配算力或委托 AI。点击上方模式名切换存档。</p>`
           : "") +
         (mode === 0 ? renderIntroLegacySection(c, loadArchivedLegacy()) : "") +
+        (mode === 0 ? renderIntroOriginSection(c) : "") +
         button(
           "close",
           mode === 0 ? "开始第 1 周 ›" : "出任市长",
@@ -732,12 +764,13 @@ export function governor(
       back = false;
     }
     if (page === "worldGuide")
-      html = renderWorldGuideModal(
-        "standard",
-        undefined,
-        audio.activeVoiceId(),
-        audio.voiceProgress(),
-      );
+      html =
+        renderWorldGuideModal(
+          "standard",
+          undefined,
+          audio.activeVoiceId(),
+          audio.voiceProgress(),
+        ) + renderMedalWallCard();
     if (page === "modes") html = modeMenu();
     if (page === "saveTransfer")
       html = renderSaveTransferModal("cmd", mode, undefined, saveMsg, saveErr);
@@ -835,8 +868,24 @@ export function governor(
         html += button("dossier", "《谁能停机》调查卷宗", "dark");
       if (mode === 0 && (k === 6 || k === 10 || selected === 10))
         html += button("foundry", "《谁能开厂》算力与工坊");
-      if (c.used !== -1) html += "<p>本周已施工，可以先撤销建设。</p>";
-      else
+      if ([0, 3, 4].includes(mode)) {
+        const readyHere = detectLiveCombos(c).filter(
+          (cb) => cb.ready && cb.wards.includes(area),
+        );
+        for (const cb of readyHere) {
+          html += `<button data-cmd="claimCombo" data-arg="${cb.spec.id}" class="primary">✦ 授牌【${cb.spec.name}】（立得 +${cb.spec.instantCash} 资金）<small>${cb.spec.effectText}</small></button>`;
+        }
+      }
+      if (c.used !== -1) {
+        html += "<p>本周已施工，可以先撤销建设。</p>";
+        if ([0, 3, 4].includes(mode) && canTriggerEdict(c, 2).ok) {
+          html += button(
+            "edict2",
+            "🛠 急令：工坊连夜扩建（25 资金 · 本周再建一座）",
+            "primary",
+          );
+        }
+      } else
         html += options
           .map((i) => {
             const optHint = evaluateStandardLotOption(c, location, i).hint;
@@ -955,6 +1004,9 @@ export function governor(
       ];
       html =
         title("算力调度") +
+        ([0, 3, 4].includes(mode)
+          ? button("toggleDeckFromModal", "⚡ 打开悬浮战术直控舱（背景实时可见）", "dark")
+          : "") +
         row("剩余 / 总量", `<b>${r.remaining} / ${r.capacity}</b>`) +
         `<p>每座无人港先用 8 工业算力，工厂再各用 4。医疗、社区、科研和文娱按分配量生效。交通每 4 点增加装运。</p>` +
         sectors
@@ -980,6 +1032,18 @@ export function governor(
           : "") +
         '<h2>AI 委托</h2>' +
         (mode === 0 ? renderDispatchAiCustodyHint(c.ai, r.votes) : "") +
+        (c.apex
+          ? `<p>棘轮耦合度 <b>${c.apex.cradle.coupling}/6</b>${c.apex.cradle.pactWeeksLeft > 0 ? ` · 🔒 接管锁 ≥L${c.apex.cradle.minAi}（剩 ${c.apex.cradle.pactWeeksLeft} 周）` : ""}</p>` +
+            (ratchetNotice ? line("委托棘轮提示", ratchetNotice) : "") +
+            (c.apex.cradle.pactWeeksLeft > 0
+              ? button(
+                  "forceUnplug",
+                  `🔌 强行拔除《摇篮》接管锁（${forceUnplugCost(c).cost} 资金）`,
+                  "primary",
+                  c.cash < forceUnplugCost(c).cost,
+                )
+              : "")
+          : "") +
         '<p>高等级包含低等级权限。L4 按工业、医疗、交通、科研、社区、文娱排序。L5 在你未施工时自动落实建议。</p><div class="pairs">' +
         delegates
           .map((a, i) =>
@@ -1176,7 +1240,11 @@ export function governor(
             line("三城协定摘要", treatyYearbookSummary(c)) +
             line("跨季传承", legacySummaryLine(c))
           : "") +
+        (mode === 3
+          ? line("本章专属潮汐法则", evaluateCampaignRuleDelta(c).label)
+          : "") +
         (epEval ? renderYearbookEpilogueSection(c, epEval) : "") +
+        renderMedalWallCard() +
         recap +
         "<p>科技 · " +
         (c.tech.map((i) => technologies[i][0]).join("、") || "第 3 周解锁") +
@@ -1307,6 +1375,7 @@ export function governor(
     if (page === "result") {
       back = false;
       if (mode === 0 && c.final >= 0) saveArchivedLegacy(c);
+      recordUnlockedMedals(c, t.score);
       html =
         title(t.path + "之城") +
         voteBannerImg(c.final) +
@@ -1345,6 +1414,7 @@ export function governor(
         (mode === 0 ? button("dossier", "《谁能停机》调查卷宗") : "") +
         (families ? button("people", "三户人家 · 二十周手记") : "") +
         button("log", "回看年鉴") +
+        renderMedalWallCard() +
         button("reset", "重玩本局", "dark") +
         button("modes", "其他模式");
     }
@@ -1368,6 +1438,30 @@ export function governor(
       modal.scrollTop =
         modal.dataset.page === page && page !== "family" ? scroll : 0;
     modal.dataset.page = page;
+    const hostParent = document.querySelector("section.three") ?? document.querySelector("section");
+    let deckHost = document.getElementById("sandboxDeckHost");
+    if (!deckHost && hostParent) {
+      deckHost = document.createElement("div");
+      deckHost.id = "sandboxDeckHost";
+      hostParent.append(deckHost);
+    }
+    const showDeck =
+      deckOpen &&
+      !html &&
+      !visiting &&
+      !trail &&
+      !done &&
+      [0, 3, 4].includes(mode) &&
+      !get("main").classList.contains("photo");
+    if (showDeck && deckHost) {
+      get("main").dataset.deckOpen = "1";
+      deckHost.hidden = false;
+      deckHost.innerHTML = renderSandboxDock(c, area, deckTab, r, ratchetNotice);
+    } else if (deckHost) {
+      delete get("main").dataset.deckOpen;
+      deckHost.hidden = true;
+      deckHost.innerHTML = "";
+    }
     const surfaceView = surface(
       c,
       trail?.area ?? area,
@@ -1429,11 +1523,115 @@ export function governor(
     pendingBuiltTile = -1;
     display(surfaceView, trail ? -1 : selected, builtTile >= 0 ? builtTile : undefined);
   }
-  function act(key: string) {
+  function act(key: string, arg = "") {
     const id = Number(key.match(/\d+$/)?.[0] ?? 0),
       cmd = key.replace(/\d+$/, "");
     const idx = selected + area * 12;
     audio.unlock();
+    if (cmd === "toggleDeck") {
+      deckOpen = !deckOpen;
+      if (deckOpen) page = "";
+      audio.play("toggle");
+      render();
+      return;
+    } else if (cmd === "toggleDeckFromModal") {
+      page = "";
+      deckOpen = true;
+      audio.play("toggle");
+      render();
+      return;
+    } else if (cmd === "deckTab") {
+      deckTab = Math.max(0, Math.min(2, id));
+      deckOpen = true;
+      audio.play("click");
+      render();
+      return;
+    } else if (cmd === "claimCombo") {
+      const res = claimCombo(c, arg);
+      if (res.claimed) {
+        c = res.city;
+        audio.play("win");
+        if (selected >= 0) {
+          spawnBuildToast(selected, {
+            title: "阵型授牌",
+            chips: [`+${res.cashDelta} 资金`],
+            tone: "good",
+          });
+        }
+      }
+      render();
+      return;
+    } else if (cmd === "charterWard") {
+      const res = charterWard(c, id);
+      if (res.ok) {
+        c = res.city;
+        audio.play("win");
+        if (id >= 0 && id <= 3) cameraControl?.focusArea?.(id);
+      }
+      render();
+      return;
+    } else if (cmd === "acceptCharter") {
+      const res = acceptCharter(c, arg);
+      if (res.ok) {
+        c = res.city;
+        audio.play("stamp");
+      }
+      render();
+      return;
+    } else if (cmd === "edict") {
+      const res = triggerEdict(c, id);
+      if (res.ok) {
+        c = res.city;
+        if (id === 2) {
+          undo = null;
+          page = "";
+        }
+        audio.play("tech");
+      } else {
+        audio.play("warn");
+      }
+      render();
+      return;
+    } else if (cmd === "acceptPact") {
+      const res = acceptCradlePact(c, arg as PactId);
+      if (res.ok) {
+        c = res.city;
+        ratchetNotice = "已签署《摇篮》接管契约（可在第三页签或调度页拔除）。";
+        audio.play("stamp");
+      }
+      render();
+      return;
+    } else if (cmd === "forceUnplug") {
+      const res = forceUnplugCradle(c);
+      if (res.ok) c = res.city;
+      ratchetNotice = res.notice;
+      audio.play(res.ok ? "toggle" : "warn");
+      render();
+      return;
+    } else if (cmd === "origin" && mode === 0 && c.day === 1 && c.used === -1) {
+      const kind = ORIGIN_ORDER[id] ?? "standard";
+      const dyn = Boolean(c.tide?.dynamic);
+      c = applyOrigin(newCity(0, c.seed), kind, dyn);
+      undo = null;
+      deckOpen = false;
+      ratchetNotice = "";
+      page = "intro";
+      audio.play("click");
+      render();
+      return;
+    } else if (cmd === "toggleDynamic" && mode === 0 && c.day === 1) {
+      c = {
+        ...c,
+        tide: {
+          origin: c.tide?.origin ?? "standard",
+          dynamic: !c.tide?.dynamic,
+        },
+      };
+      page = "intro";
+      audio.play("toggle");
+      render();
+      return;
+    }
     if (
       cmd !== "playVoice" &&
       cmd !== "playCast" &&
@@ -1698,6 +1896,8 @@ export function governor(
       buildLens = -1;
       walkReturn = "family";
       lawCoach = null;
+      deckOpen = false;
+      ratchetNotice = "";
       page = "intro";
       autoPlayWelcome();
     } else if (cmd === "preview") {
@@ -1745,7 +1945,7 @@ export function governor(
           return;
         }
       }
-    } else if (cmd === "undo" && undo) {
+    } else if (cmd === "undo" && undo && c.used >= 0) {
       closeBuildAnalysisDialog();
       // Pre-1.3 saves paid the base price, including on slopes.
       c.cash += c.paid ?? prices[c.grid[c.used]];
@@ -1853,6 +2053,8 @@ export function governor(
       const kind = INHERITANCE_ORDER[id] ?? "blueprint";
       c = applyInheritance(newCity(0, c.seed), kind, archived);
       undo = null;
+      deckOpen = false;
+      ratchetNotice = "";
       page = "intro";
     } else if (cmd === "clearHeir" && mode === 0 && c.day === 1 && c.used === -1) {
       c = newCity(0, c.seed);
@@ -1870,6 +2072,8 @@ export function governor(
       treatyFocus = 0;
       treatyLens = -1;
       lookCity = -1;
+      deckOpen = false;
+      ratchetNotice = "";
       page = "intro";
     } else if (cmd === "exitPreview" && mode === 0) {
       lookCity = -1;
@@ -1902,7 +2106,12 @@ export function governor(
         (n) => Math.floor(n / 4) * 4,
       );
     else if (cmd === "zero") c.levels.fill(0);
-    else if (cmd === "ai") c.ai = id;
+    else if (cmd === "ai") {
+      const res = changeAiWithRatchet(c, id);
+      c = res.city;
+      ratchetNotice = res.notice;
+      audio.play(res.blocked ? "warn" : "toggle");
+    }
     else if (cmd === "tech") {
       const before = structuredClone(c);
       c.tech.push(id);
@@ -2039,8 +2248,9 @@ export function governor(
   }
   document.onclick = (e) => {
     if ((e.target as HTMLElement).closest("a[href]")) audio.stopVoice();
-    const cmd = (e.target as HTMLElement).closest("button")?.dataset.cmd;
-    if (cmd) act(cmd);
+    const btnEl = (e.target as HTMLElement).closest("button");
+    const cmd = btnEl?.dataset.cmd;
+    if (cmd) act(cmd, btnEl?.dataset.arg ?? "");
   };
   modal.oncancel = (e) => {
     e.preventDefault();
@@ -2134,6 +2344,9 @@ export function governor(
     } else if (cmd === "birdseye") {
       e.preventDefault();
       cameraControl?.toggleBirdseye?.();
+    } else if (cmd === "tacticalDock" && [0, 3, 4].includes(mode)) {
+      e.preventDefault();
+      act("toggleDeck");
     } else if (cmd === "worldGuide") {
       e.preventDefault();
       act("worldGuide");
@@ -2150,7 +2363,7 @@ export function governor(
       e.preventDefault();
       const maxLayer = upcoming(c) ? 7 : 6;
       act("layer" + ((layer + 1) % (maxLayer + 1)));
-    } else if (cmd === "undo" && undo) {
+    } else if (cmd === "undo" && undo && c.used >= 0) {
       e.preventDefault();
       act("undo");
     } else if (cmd === "next" && c.day <= duration(c) && page === "") {

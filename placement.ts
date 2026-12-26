@@ -1,3 +1,4 @@
+import { detectNewCombosAtPlacement } from "./apex.ts";
 import {
   home,
   near,
@@ -369,6 +370,15 @@ export function evaluateStandardLotOption(
   if (slope > 0) {
     costTokens.push(`坡-${slope}`);
     details.push(`护坡费 ${slope}`);
+  }
+
+  const newCombos = detectNewCombosAtPlacement(c, loc, k);
+  if (newCombos.length > 0) {
+    for (const hit of newCombos) {
+      goodTokens.unshift("成阵");
+      details.push(`✦ 可成阵【${hit.spec.name}】+${hit.spec.instantCash}资`);
+      for (const lnk of hit.links) links.push(lnk);
+    }
   }
 
   const ordered = [...goodTokens, ...warmTokens, ...costTokens];
