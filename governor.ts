@@ -1,4 +1,14 @@
 import {
+  ACT4_REGIME_META,
+  actFourIssue,
+  buildXiaoManReturnWalk,
+  enterActFour,
+  renderActFourDockSection,
+  renderActFourFinaleModal,
+  renderXiaoManMemoryOverlay,
+  type ReserveFocus,
+} from "./act-four.ts";
+import {
   applyFieldRemedy,
   computeFieldSpots,
   renderFieldHudCard,
@@ -289,7 +299,8 @@ export function governor(
     pendingBuiltTile = -1,
     lawCoach: { lawId: number; analysis: BuildChoiceAnalysis } | null = null,
     activeBubbles: HarborBubble[] = [],
-    walkReturn: "family" | "report" | "map" = "family",
+    walkReturn: "family" | "report" | "map" | "act4" = "family",
+    xiaomanPhase = 0.02,
     saveMsg = "",
     saveErr = false,
     muted = false,
@@ -320,6 +331,19 @@ export function governor(
     if (mode !== 0 || muted || audio.activeVoiceId() === WELCOME_VOICE_ID)
       return;
     audio.playVoice(WELCOME_VOICE_ID, WELCOME_VOICE_CLIP.dataUri);
+  }
+  function isIssuePending(
+    city: City,
+    q: ReturnType<typeof issue>,
+  ): boolean {
+    if (!q) return false;
+    if (q.e >= 100) {
+      const q4 = actFourIssue(city);
+      return q4 ? q4.chosen < 0 || (q4.chosen === 2 && !q.available) : false;
+    }
+    return (
+      city.decisions[q.e] < 0 || (city.decisions[q.e] === 2 && !q.available)
+    );
   }
   function render() {
     try {
@@ -356,9 +380,11 @@ export function governor(
       c.log.find((l) => l.day === recordDay)?.families?.[member] ??
       families?.[member];
     const trail =
-      (page === "walk" || page === "relocate") && account
-        ? itinerary(c, account, member, page === "relocate")
-        : undefined;
+      page === "xiaomanWalk" && mode === 0 && c.final >= 0
+        ? buildXiaoManReturnWalk(c)
+        : (page === "walk" || page === "relocate") && account
+          ? itinerary(c, account, member, page === "relocate")
+          : undefined;
     if (trail && (walkReturn === "report" || walkReturn === "map")) {
       trail.returnLabel = walkReturn === "map" ? "返回港区" : "返回战报";
       trail.initialPhase =
@@ -369,10 +395,7 @@ export function governor(
     }
     get("main").classList.toggle("tracking", !!trail);
     const ask = issue(c),
-      pending =
-        ask &&
-        (c.decisions[ask.e] < 0 ||
-          (c.decisions[ask.e] === 2 && !ask.available)),
+      pending = isIssuePending(c, ask),
       tech = breakthrough(c),
       blocked = blocker(c);
     const alert = upcoming(c);
@@ -424,9 +447,16 @@ export function governor(
       const act = getStandardAct(c.day);
       const liveStores = last?.stores ?? r.stores;
       const chTag = charterGoalTag(c);
-      get("#goal").innerHTML = done
-        ? `<span>终局公投 · 货运 <b>${t.cargo}</b>/320 箱 · 留灯 <b>${liveStores}</b>/3 店</span>`
-        : `<button type="button" class="goal-act-chip" data-cmd="actBrief" aria-label="查看三幕纪事与公投倒计时">${act.shortTag} · 剩${act.weeksLeft}周</button><span>货运 <b>${t.cargo}</b>/320 箱 · 留灯 <b>${liveStores}</b>/3 店${chTag ? ` · <b>${chTag}</b>` : ""}</span>`;
+      if (c.act4?.active && !done) {
+        const meta4 = ACT4_REGIME_META[c.act4.regime];
+        get("#goal").innerHTML =
+          `<button type="button" class="goal-act-chip" data-cmd="actBrief">第四幕·${meta4.short} · 剩${27 - c.day}周</button>` +
+          `<span>${meta4.name} · 留灯 <b>${liveStores}</b>/3 店</span>`;
+      } else {
+        get("#goal").innerHTML = done
+          ? `<span>终局公投 · 货运 <b>${t.cargo}</b>/320 箱 · 留灯 <b>${liveStores}</b>/3 店</span>`
+          : `<button type="button" class="goal-act-chip" data-cmd="actBrief" aria-label="查看三幕纪事与公投倒计时">${act.shortTag} · 剩${act.weeksLeft}周</button><span>货运 <b>${t.cargo}</b>/320 箱 · 留灯 <b>${liveStores}</b>/3 店${chTag ? ` · <b>${chTag}</b>` : ""}</span>`;
+      }
     } else {
       get("#goal").textContent = [
         mission(c),
@@ -667,7 +697,8 @@ export function governor(
       );
     let html = "",
       back = true;
-    if (done && page === "") page = c.final < 0 ? "vote" : "result";
+    if (done && page === "")
+      page = c.act4?.active ? "act4Result" : c.final < 0 ? "vote" : "result";
     if (page === "weather" && mode === 0)
       html = renderWeatherModal(c, title, warning, alert);
     if (page === "layers")
@@ -1011,6 +1042,7 @@ export function governor(
       ];
       html =
         title("算力调度") +
+        renderActFourDockSection(c) +
         ([0, 3, 4].includes(mode)
           ? button("toggleDeckFromModal", "⚡ 打开悬浮战术直控舱（背景实时可见）", "dark")
           : "") +
@@ -1219,17 +1251,20 @@ export function governor(
     if (page === "epilogue" && mode === 0 && epEval)
       html = renderEpilogueModal(c, epEval, audio.activeVoiceId());
     if (page === "issue" && ask) {
+      const isAct4Issue = ask.e >= 100;
       html =
         title(ask.lines[0]) +
-        (mode === 0 ? renderCrisisActHeader(c, ask.e) : "") +
-        eventBannerImg(ask.e) +
-        (mode === 0
+        (mode === 0 && !isAct4Issue ? renderCrisisActHeader(c, ask.e) : "") +
+        (isAct4Issue && c.act4
+          ? voteBannerImg(c.act4.regime)
+          : eventBannerImg(ask.e)) +
+        (mode === 0 && !isAct4Issue
           ? renderIssueCustodyBadge(c, r.votes, r.rights, r.care)
           : "") +
         "<p>" +
         ask.lines[1] +
         "</p>" +
-        renderCrisisDilemmaCard(c, ask.e) +
+        (!isAct4Issue ? renderCrisisDilemmaCard(c, ask.e) : "") +
         (mode === 0 && ask.e === 1
           ? renderDay8IssuePanel(c, audio.activeVoiceId())
           : mode === 0 && ask.e === 2
@@ -1341,7 +1376,19 @@ export function governor(
               "四份委托已交付。新航线把临湾市、北辰城、星河洲和晴沙港连在了一起。",
             ) + button("again", "从第一章重新远航")
           : "") +
-        button("visit", "重返街头 · 公投次周", "primary") +
+        (mode === 0 && c.final >= 0
+          ? c.act4?.completed
+            ? button("act4Result", "查看第四幕 · 潮汐之后终章答卷", "primary") +
+              button("xiaomanWalk", "🎫 多年后：小满归港")
+            : c.act4?.active
+              ? button("close", "继续第四幕（第 " + c.day + " 周）", "primary")
+              : button(
+                  "startAct4",
+                  "🌊 开启第四幕 · 潮汐之后（第 21–26 周可玩终章）",
+                  "primary",
+                )
+          : "") +
+        button("visit", "重返街头 · 公投次周", mode === 0 && c.final >= 0 ? "" : "primary") +
         (epEval
           ? button(
               "epilogue",
@@ -1356,6 +1403,10 @@ export function governor(
         renderMedalWallCard() +
         button("reset", "重玩本局", "dark") +
         button("modes", "其他模式");
+    }
+    if (page === "act4Result" && mode === 0 && c.act4?.active) {
+      back = false;
+      html = renderActFourFinaleModal(c);
     }
     if (html && back)
       html += button("close", done ? "返回结局" : "返回港区", "dark");
@@ -1471,6 +1522,19 @@ export function governor(
     } else if (fieldHudHost) {
       fieldHudHost.hidden = true;
       fieldHudHost.innerHTML = "";
+    }
+    let xmHost = document.getElementById("xiaomanMemoryHost");
+    if (!xmHost && hostParent) {
+      xmHost = document.createElement("div");
+      xmHost.id = "xiaomanMemoryHost";
+      hostParent.append(xmHost);
+    }
+    if (page === "xiaomanWalk" && mode === 0 && c.final >= 0 && xmHost) {
+      xmHost.hidden = false;
+      xmHost.innerHTML = renderXiaoManMemoryOverlay(c, xiaomanPhase);
+    } else if (xmHost) {
+      xmHost.hidden = true;
+      xmHost.innerHTML = "";
     }
     const surfaceView = surface(
       c,
@@ -1619,6 +1683,57 @@ export function governor(
       } else {
         audio.play("warn");
       }
+      render();
+      return;
+    } else if (key === "startAct4" && mode === 0 && c.final >= 0) {
+      c = enterActFour(c);
+      activeFieldSpot = "";
+      selected = -1;
+      page = "";
+      audio.play("day");
+      render();
+      return;
+    } else if (cmd === "act4Result" && mode === 0 && c.act4?.active) {
+      page = "act4Result";
+      audio.play("click");
+      render();
+      return;
+    } else if (key === "result20" && mode === 0 && c.final >= 0) {
+      page = "result";
+      audio.play("click");
+      render();
+      return;
+    } else if (cmd === "xiaomanWalk" && mode === 0 && c.final >= 0) {
+      area = 0;
+      layer = 0;
+      selected = -1;
+      deckOpen = false;
+      activeFieldSpot = "";
+      xiaomanPhase = 0.02;
+      walkReturn = c.act4?.completed ? "act4" : "family";
+      page = "xiaomanWalk";
+      audio.play("click");
+      render();
+      return;
+    } else if (cmd === "act4Reserve" && c.act4?.active) {
+      c = { ...c, act4: { ...c.act4, reserveFocus: arg as ReserveFocus } };
+      audio.play("toggle");
+      render();
+      return;
+    } else if (cmd === "act4Mobilize" && c.act4?.active) {
+      c = { ...c, act4: { ...c.act4, coopMobilize: !c.act4.coopMobilize } };
+      audio.play("toggle");
+      render();
+      return;
+    } else if (cmd === "act4Transfer" && c.act4?.active) {
+      const val = Math.max(-1, Math.min(1, Number(arg))) as -1 | 0 | 1;
+      c = { ...c, act4: { ...c.act4, gridTransfer: val } };
+      audio.play("toggle");
+      render();
+      return;
+    } else if (cmd === "act4Pass" && c.act4?.active) {
+      c = { ...c, act4: { ...c.act4, passSubsidy: !c.act4.passSubsidy } };
+      audio.play("toggle");
       render();
       return;
     } else if (cmd === "toggleDeckFromModal") {
@@ -1980,13 +2095,18 @@ export function governor(
         page = a.relocate ? "relocate" : "walk";
       }
     } else if (cmd === "returnFamily") {
-      if (walkReturn === "report") {
+      if (walkReturn === "act4") {
+        walkReturn = "family";
+        page = c.act4?.completed ? "act4Result" : "result";
+      } else if (walkReturn === "report") {
         walkReturn = "family";
         page = "report";
       } else if (walkReturn === "map") {
         walkReturn = "family";
         page = "";
         selected = -1;
+      } else if (page === "xiaomanWalk") {
+        page = c.act4?.completed ? "act4Result" : "result";
       } else {
         page = "family";
       }
@@ -2450,10 +2570,7 @@ export function governor(
       closeBuildAnalysisDialog();
       const q = issue(c);
       if (breakthrough(c)) page = "tech";
-      else if (
-        q &&
-        (c.decisions[q.e] < 0 || (c.decisions[q.e] === 2 && !q.available))
-      )
+      else if (isIssuePending(c, q))
         page = "issue";
       else if (blocker(c))
         page = c.cash + economy(c).budget < 0 ? "laws" : "dispatch";
@@ -2465,7 +2582,12 @@ export function governor(
         buildLens = -1;
         selected = -1;
         audio.play("day");
-        page = c.day > duration(c) ? "vote" : "report";
+        page =
+          c.day > duration(c)
+            ? c.act4?.active
+              ? "act4Result"
+              : "vote"
+            : "report";
         if (mode === 0 && (c.day === 7 || c.day === 14)) {
           const actClip = ACT_VOICE_CLIPS[c.day === 7 ? 0 : 1];
           if (actClip && !muted) {
@@ -2614,6 +2736,17 @@ export function governor(
     } else if (cmd === "next" && c.day <= duration(c) && page === "") {
       e.preventDefault();
       act("next");
+    }
+  });
+  window.addEventListener("portsim:xiaoman-phase", (ev) => {
+    const ph = Number((ev as CustomEvent<number>).detail ?? 0);
+    if (!Number.isFinite(ph) || page !== "xiaomanWalk") return;
+    if (Math.abs(ph - xiaomanPhase) < 0.005) return;
+    xiaomanPhase = ph;
+    const xmHost = document.getElementById("xiaomanMemoryHost");
+    if (xmHost && mode === 0 && c.final >= 0) {
+      xmHost.hidden = false;
+      xmHost.innerHTML = renderXiaoManMemoryOverlay(c, xiaomanPhase);
     }
   });
   render();

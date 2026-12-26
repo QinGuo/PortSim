@@ -1,3 +1,4 @@
+import { actFourIssue } from "./act-four.ts";
 import { detectLiveCombos } from "./apex.ts";
 import { inspectSupplyChains } from "./bay-life.ts";
 import { getClashSpec } from "./civic-clash.ts";
@@ -651,7 +652,12 @@ export function computeStreetBubble(
   const ask = issue(c);
   const pendingIssue =
     ask &&
-    (c.decisions[ask.e] < 0 || (c.decisions[ask.e] === 2 && !ask.available));
+    (ask.e >= 100
+      ? (() => {
+          const q4 = actFourIssue(c);
+          return q4 ? q4.chosen < 0 || (q4.chosen === 2 && !ask.available) : false;
+        })()
+      : c.decisions[ask.e] < 0 || (c.decisions[ask.e] === 2 && !ask.available));
   if (pendingIssue && ask) {
     return {
       id: `street-issue-${ask.e}`,

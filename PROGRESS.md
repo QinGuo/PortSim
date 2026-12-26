@@ -1,12 +1,35 @@
 # 《潮汐：临湾港》（PortSim）当前进度
 
 > 最后更新：`2026-12-26`  
-> 当前版本：**`1.8.0-x1.50`（G1–G5 全面玩法跃迁专轮：鲜活海湾跨区供应链与零资产自适应声景 `bay-life.ts`/`audio.ts`、建筑二级专精与非模态地块浮卡 `evolution.ts`、《摇篮》AI 主动提议/审计否决/巡检无人机 `cradle-ai.ts`、六派议会与双市民冲突听证 `civic-clash.ts`、四城史诗战役与造景工坊沙盒 `campaign-voyage.ts`，零默认经济漂移与零额外贴图显存）**（基于 `1.8.0-x1.49` 全城 25 件精模与 `1.8.0-x1.48` 大屏实景观赏画质冲顶）  
+> 当前版本：**`1.8.0-x1.52`（Milestone B 第四幕《潮汐之后》：第 21–26 周四种可玩后公投体制、双电网物理裂变 3D 光环与渡口闸机、第 22/25 周体制危机及互动微缩尾声《多年后：小满归港》；基于 `1.8.0-x1.51` Milestone A 去弹窗化现场证物与跨系统深度咬合、`1.8.0-x1.50` G1–G5 全面玩法跃迁）**（基于 `1.8.0-x1.49` 全城 25 件精模与 `1.8.0-x1.48` 大屏实景观赏画质冲顶）  
 > 工作主机：X1 Lite（`AMD Ryzen 7 255` / `AMD Radeon 780M` / Fedora 45 / Node `24.22.3` / Blender `5.3.0`）
 
 ---
 
-## 1. 本轮完成状态（`1.8.0-x1.50`：G1–G5 全面玩法升级与零贴图 VRAM 验收）
+## 1. 本轮完成状态（`1.8.0-x1.52`：Milestone B 第四幕《潮汐之后》与小满归港 + `1.8.0-x1.51`：Milestone A 去弹窗化与深度咬合）
+
+### Milestone B（`1.8.0-x1.52` · 第四幕《潮汐之后》）
+- [x] **四种可玩后公投体制与第 21–26 周循环（`act-four.ts` / `society.ts` / `apex.ts` / `governor.ts` / `style.css`）**：
+  - 第 20 周公投结算出炉后可一键开启第四幕（`key === "startAct4"`），按公投结果 `0/1/2/3` 分化出 4 套专属治理目标与战术直控舱杠杆（双网购电、渡轮互通月票补贴等），`duration(c)` 仅在 `c.act4?.active === true` 时扩至 `26` 周，`tally(c)` 严格切片 `c.log.slice(0, 20)`，保证第 20 周公投计票完全不可变。
+  - 新增第 22 / 25 周体制危机（`e: 100 / 101`），决策独立存至 `c.act4.crisis22` / `c.act4.crisis25` 以维持 `c.decisions` 定长 `5`（完全兼容 `save-transfer.ts`）；同步修复 `governor.ts`（共享 `isIssuePending`）与 `bubbles.ts` 对 `q.e >= 100` 的待决判断。
+- [x] **双电网物理裂变 3D 表现与互动尾声《多年后：小满归港》（`harbor.ts` / `follow.ts` / `act-four.ts`）**：
+  - 环湾鸟瞰下四城区渲染淡青托管区 / 暖黄自治区双网光环，叠加 `DualGridFerryGate`、`ManualResetBench` 与 `HarborBroadcastScreen`；第 26 周终章答卷支持进入互动 3D 微缩尾声 **《多年后：小满归港》**（`buildXiaoManReturnWalk` 与四阶段记忆浮层 `renderXiaoManMemoryOverlay`，阿棠早点窗口至旧街渡口）。
+- [x] **单测、实机图板、性能与回归全绿（`act4-x52-check.mjs` / `bench-x52.json`）**：
+  - **零贴图显存增量**（全档 `textureMB` 精确持平 `x1.49/x1.50`：`33.89 / 52.51 / 73.70 / 96.99 / 36.22 MB`），`firstWebglDrawMs: 374 ms`，`jsHeapMB: 45.2 MB`，`domContentLoadedMs: 2,450 ms`，`wallToInteractiveMs: 5,202 ms`：
+    - `节能 全景`：**`28.2 FPS`**（P50 `33.0 ms`，GPU P50 `24.2 ms`）；`均衡 全景`：**`46.5 FPS`**（P50 `21.3 ms`，GPU P50 `33.0 ms`）；
+    - `高画质 全景`：**`54.9 FPS`**（P50 `17.6 ms`）；`高画质 早餐街`：**`53.1 FPS`**（P50 `18.3 ms`）；`高画质 码头雨夜`：**`51.8 FPS`**（P50 `19.2 ms`）；
+    - `极致 全景`：**`48.7 FPS`**（P50 `16.8 ms`，GPU P50 `48.5 ms`）；`极致 早餐街`：**`55.8 FPS`**（P50 `16.7 ms`）；`手机 390×844 均衡`：**`54.1 FPS`**（P50 `17.6 ms`）。
+  - `npm test` **`135/135 PASS`**（`692 ms`，较 `x1.50` 新增 7 项 M-A/M-B 单测）；`npm run build` **PASS**（`tsc --strict` 0 错误，**`dist/index.html` `4,487,474 B`** / Vite gzip **`1,987.62 kB`** / `gzip -9c` **`1,984,912 B`**，SHA-256 `688669fabf714084523f70a1499905a13fb861030ecbb9f4f38ca7d2e02999b2`；`PortSim-1.8.0.zip` **`4,680,309 B`**，SHA-256 `ac6613b2b56f9ec81d367a51526118929dbc30799b8f990958c0fe1c99ad4ff4`）。
+  - `act4-x52-check.mjs` **PASS**（6 格验收图板 `.sxs/act4-x52/act4-x52-plate.png` 复核通过）；`npm run verify:fast` **`5/5 PASS`（`106.1 s`）**；专项 GPU 回归 **`8/8 PASS`**（`cohesion-x51`、`full-upgrade-x50`、`apex-gameplay-x46`、`craft-x49`、`foundry-treaty`、`shutdown`、`epilogue`、`finale-retro-x38`）；预览服 `:18826` 确认 `HTTP 200`（gzip `1,987,624 B`）与 `/voices/welcome_harbor.mp3` `HTTP 200`；根目录零残留 PNG。
+
+### Milestone A（`1.8.0-x1.51` · 本地提交 `6f7b300` · 去弹窗化与深度咬合）
+- [x] **3D 现场证物浮卡、三幕节奏条与跨系统咬合（`field-ops.ts` / `gov-views.ts` / `harbor-stage.ts` / `cohesion-x51-check.mjs`）**：
+  - 实装 `GDD.md §12.3` 六处长期街头证物锚点（`EVIDENCE_SPECS`、`.field-spot-layer` 外沿布点 + 两轮屏幕空间防重叠排斥）、非模态 `#fieldHudCard` 与一键处置；新增三幕渐进节奏条 `renderActPacingStrip`；
+  - 拆出 `gov-views.ts`（天气/图层/账本/人物/科技弹窗渲染）与 `harbor-stage.ts`（现场锚点排斥、`HarborBroadcastScreen`、`ManualResetBench`、`DualGridFerryGate`、四区光环）；
+  - 打通跨系统咬合（`foundry.ts` 二阶改造↔试船/人工台、`treaties.ts` `grid_micro` 退约费 `25→15`、`families.ts` + `walks.ts` `bay.activeChains` 薪资/手记/行程联动），并完成 `ensureDistantCities()` 与 `craft.ts` 惰性解码优化。
+  - 验收：`npm test` **`131/131 PASS`**，`cohesion-x51-check.mjs`、`verify:fast` `5/5` 与 5 项专项 GPU 检查全绿。
+
+### 上一轮完成状态（`1.8.0-x1.50`：G1–G5 全面玩法升级与零贴图 VRAM 验收）
 
 - [x] **G1 · 鲜活海湾、跨区供应链与自适应海港声景（`bay-life.ts` / `audio.ts` / `harbor.ts` / `main.ts`）**：
   - 新增 3 条跨城区供应链（`campus_fab`、`ferry_fresh`、`heavy_slipway`），按周评估区级商业活力（`wardShops`）、邻接脉动与 `ai-chain-ready` 气泡提示；`cityStage` 为非聚焦邻区补挂共享几何 `NeighborDockRig`（货轮/吊臂/24 团蒸汽着色器，仅在 `wObj.area !== skylineArea` 时显示），供应链激活时点亮跨海大桥/轻轨/渡轮脉冲流光。

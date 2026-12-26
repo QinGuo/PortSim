@@ -62,6 +62,13 @@ import {
   type CivicAssemblyState,
 } from "./civic-clash.ts";
 import {
+  actFourIssue,
+  computeActFourVisual,
+  decideActFour,
+  evaluateActFourDelta,
+  type ActFourState,
+} from "./act-four.ts";
+import {
   computeFieldSpots,
   defaultFieldOps,
   evaluateFieldOpsDelta,
@@ -281,12 +288,14 @@ export function newCity(mode = 0, seed = 1, chapter = 0) {
     cradleOps: (mode === 0 || mode === 3 || mode === 4 ? defaultCradleOps() : undefined) as CradleOpsState | undefined,
     civic: (mode === 0 ? defaultCivicAssembly() : undefined) as CivicAssemblyState | undefined,
     fieldOps: (mode === 0 ? defaultFieldOps() : undefined) as FieldOpsState | undefined,
+    act4: undefined as ActFourState | undefined,
     campaign: undefined as CampaignCarryover | undefined,
     sandboxLab: (mode === 4 ? defaultSandboxLab() : undefined) as SandboxLabState | undefined,
   };
 }
 export type City = ReturnType<typeof newCity>;
-export const duration = (c: City) => [20, 8, 8, 10, Infinity][c.mode];
+export const duration = (c: City) =>
+  c.mode === 0 && c.act4?.active ? 26 : [20, 8, 8, 10, Infinity][c.mode];
 export const schedule = (c: City) =>
   c.mode === 1
     ? [2, 5, 6, 7, 8]
@@ -334,7 +343,7 @@ export function construct(c: City, id: number, k: number) {
     (!freeBuild && c.used >= 0) ||
     !choices(c, id).includes(k) ||
     (!freeBuild && buildPrice(c, id, k) > c.cash) ||
-    c.final >= 0 ||
+    (c.final >= 0 && !(c.act4?.active && c.day <= duration(c))) ||
     c.day > duration(c)
   )
     return null;
@@ -392,6 +401,7 @@ export function economy(c: City) {
   const crOpsD = evaluateCradleOpsDelta(c);
   const civD = evaluateCivicDelta(c);
   const fieldD = evaluateFieldOpsDelta(c);
+  const act4D = evaluateActFourDelta(c);
   const campCarryD = evaluateCampaignCarryoverDelta(c);
   const campD = evaluateCampaignRuleDelta(c);
   const capacity =
@@ -403,6 +413,7 @@ export function economy(c: City) {
     apexD.capacity +
     evoD.capacity +
     crOpsD.capacity +
+    act4D.capacity +
     campCarryD.capacity +
     campD.capacity;
   const allocation = [...c.levels];
@@ -485,6 +496,7 @@ export function economy(c: City) {
     apexD.watts +
     evoD.watts +
     crOpsD.watts +
+    act4D.watts +
     campCarryD.watts +
     campD.watts +
     origWatts;
@@ -532,6 +544,7 @@ export function economy(c: City) {
       crOpsD.cargo +
       civD.cargo +
       fieldD.cargo +
+      act4D.cargo +
       campCarryD.cargo +
       campD.cargo,
   );
@@ -569,6 +582,7 @@ export function economy(c: City) {
     evoD.output +
     crOpsD.output +
     civD.output +
+    act4D.output +
     campCarryD.output +
     campD.output +
     origD.output;
@@ -583,6 +597,7 @@ export function economy(c: City) {
     evoD.wages +
     civD.wages +
     fieldD.wages +
+    act4D.wages +
     campCarryD.wages +
     campD.wages;
   const profit = Math.max(0, output - wages - 10);
@@ -606,6 +621,7 @@ export function economy(c: City) {
     evoD.spending +
     crOpsD.spending +
     civD.spending +
+    act4D.spending +
     campCarryD.spending +
     campD.spending;
   const stores = Math.max(
@@ -625,7 +641,8 @@ export function economy(c: City) {
       apexD.care +
       evoD.care +
       civD.care +
-      fieldD.care,
+      fieldD.care +
+      act4D.care,
   );
   const rights = clamp(
     75 -
@@ -644,6 +661,7 @@ export function economy(c: City) {
       crOpsD.rights +
       civD.rights +
       fieldD.rights +
+      act4D.rights +
       campCarryD.rights +
       campD.rights +
       origD.rights,
@@ -665,6 +683,7 @@ export function economy(c: City) {
       crOpsD.mood +
       civD.mood +
       fieldD.mood +
+      act4D.mood +
       origD.mood,
   );
   const fees = sum(
@@ -686,6 +705,7 @@ export function economy(c: City) {
     ld.budget +
     evoD.budget +
     fieldD.budget +
+    act4D.budget +
     origD.budget;
   const council = review(c, { absent, trained, stores });
   const cvVotes = civicTrustVotes(c);
@@ -756,6 +776,17 @@ export function economy(c: City) {
   };
 }
 export function issue(c: City) {
+  if (c.act4?.active && c.day >= 21) {
+    const q4 = actFourIssue(c);
+    if (!q4) return null;
+    const r = economy(c);
+    return {
+      e: q4.e,
+      available: q4.available && r.remaining >= 0 && r.watts >= 0,
+      cost: q4.cost,
+      lines: q4.lines,
+    };
+  }
   const e = incident(c),
     r = economy(c);
   if (e < 0) return null;
@@ -814,6 +845,12 @@ export function blocker(c: City) {
   if (r.remaining < 0) return "算力不足，请调低配额";
   if (c.cash + r.budget < 0) return "预算超支，请调整法典或合同";
   const q = issue(c);
+  if (q && c.act4?.active && c.day >= 21) {
+    const q4 = actFourIssue(c)!;
+    if (q4.chosen === 2 && !q.available) return "条件已变，请重选本周提案";
+    if (q4.chosen < 0) return "请处理本周提案";
+    return "";
+  }
   if (q && c.decisions[q.e] === 2 && !q.available)
     return "条件已变，请重选本周提案";
   if (q && c.decisions[q.e] < 0) return "请处理本周提案";
@@ -860,6 +897,12 @@ export function settle(c: City) {
     action,
     story,
     decision: (() => {
+      if (c.act4?.active && c.day >= 21) {
+        const q4 = actFourIssue(c);
+        return q4 && q4.chosen >= 0
+          ? q4.lines[0] + " · " + q4.lines[2 + q4.chosen]
+          : "";
+      }
       if (incident(c) < 0) return "";
       const evList = campaignEventsFor(c) ?? events;
       return (
@@ -886,6 +929,10 @@ export function settle(c: City) {
     cradleOps: co.cradleOps,
     civic: nextCivic,
     foundry: nextFoundry,
+    act4:
+      c.act4?.active && c.day >= 26
+        ? { ...c.act4, completed: true }
+        : c.act4,
     log: [...c.log, entry],
     lost: r.absent,
     refused: [],
@@ -902,9 +949,11 @@ export function settle(c: City) {
   };
 }
 export function tally(c: City) {
-  const n = Math.max(1, c.log.length);
+  const baseLog =
+    c.mode === 0 && c.log.length > 20 ? c.log.slice(0, 20) : c.log;
+  const n = Math.max(1, baseLog.length);
   const averages = (key: "votes" | "route") =>
-    paths.map((_, i) => sum(c.log.map((row) => row[key][i])) / n);
+    paths.map((_, i) => sum(baseLog.map((row) => row[key][i])) / n);
   const votes = averages("votes").map(Math.round),
     rank = averages("route");
   const support = Math.round(sum(votes) / 6);
@@ -912,9 +961,9 @@ export function tally(c: City) {
     c.laws[8] &&
     c.grid.filter((k, i) => k === 3 && !c.off[i]).length >= 2 &&
     c.cash >= 80;
-  const cargo = sum(c.log.map((a) => a.cargo)),
-    science = sum(c.log.map((a) => a.science));
-  const last = c.log.at(-1);
+  const cargo = sum(baseLog.map((a) => a.cargo)),
+    science = sum(baseLog.map((a) => a.science));
+  const last = baseLog.at(-1);
   const goals = mandateGoals(c);
   const score = last
     ? [
@@ -996,12 +1045,17 @@ export function surface(
     base = area * 12,
     g = c.grid.slice(base, base + 12);
   const view = start();
-  const after = c.final >= 0 ? morning(c) : null;
+  const after = c.final >= 0 && !c.act4?.active ? morning(c) : null;
   view.day = r.heat ? 4 : 1;
   view.lost = r.absent[area];
   view.sites = [g.indexOf(0), g.indexOf(1), g.indexOf(2), g.indexOf(3)];
-  view.off = [false, false, !r.active[base + port] || c.final === 0, false];
-  if (c.final === 0) view.lost = true;
+  view.off = [
+    false,
+    false,
+    !r.active[base + port] || (c.final === 0 && !c.act4?.active),
+    false,
+  ];
+  if (c.final === 0 && !c.act4?.active) view.lost = true;
   const links: [number, number, number][] = [];
   const marks = Array<string>(12).fill("");
   const live = g.map((k, i) => (c.off[base + i] ? -1 : k));
@@ -1156,11 +1210,13 @@ export function surface(
     hasDriftOrMultiContract:
       Boolean(c.cradleOps?.activeDrift) ||
       c.contracts.filter((x) => x > 0).length >= 2,
+    act4Visual: computeActFourVisual(c),
   };
   return view;
 }
 
 export function decide(c: City, option: number) {
+  if (c.act4?.active && c.day >= 21) return decideActFour(c, option);
   const q = issue(c);
   if (
     !q ||

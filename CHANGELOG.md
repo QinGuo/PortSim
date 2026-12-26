@@ -1,5 +1,27 @@
 # 版本记录（CHANGELOG）
 
+## [未发布 / 1.8.0-x1.52] - 2026-12-26
+
+### Milestone B · 第四幕《潮汐之后》（四种后公投可玩体制、双网 3D 裂变与《多年后：小满归港》互动尾声）
+- **后公投可玩第四幕（`act-four.ts` / `society.ts` / `apex.ts` / `governor.ts` / `style.css`）**：新增第 21–26 周四种可玩后公投体制（`0/1/2/3` 对应专属治理目标与战术直控舱杠杆，含双网购电与渡轮互通月票补贴）；仅在 `c.act4?.active === true` 时将 `duration(c)` 扩至 `26` 并切片 `c.log.slice(0, 20)` 冻结第 20 周公投计票；新增第 22 / 25 周体制危机（`e: 100 / 101`）存至 `c.act4.crisis22` / `crisis25`，保持 `c.decisions` 定长 `5` 兼容 `save-transfer.ts`。
+- **修复 `q.e >= 100` 待决判定与双网 3D 表现（`governor.ts` / `bubbles.ts` / `harbor.ts` / `follow.ts`）**：在 `governor.ts` 抽取共享 `isIssuePending(city, q)` 覆盖渲染与 `cmd === "next"` 分支，并同步更新 `bubbles.ts` 危机气泡判定，修复第 22/25 周推进时跳过提案弹窗的隐患；环湾鸟瞰渲染淡青托管区 / 暖黄自治区双网光环与渡口闸机，第 26 周终章答卷接入互动 3D 尾声 **《多年后：小满归港》**（`buildXiaoManReturnWalk` 与四阶段记忆浮层）。
+- **测试、性能与验收（`tests.mjs` / `act4-x52-check.mjs` / `tools/verify-gpu.mjs` / `bench-x52.json`）**：
+  - 零默认经济/票数漂移与零额外贴图显存（`33.89 / 52.51 / 73.70 / 96.99 / 36.22 MB`）；Radeon 780M：`节能 28.2 FPS`、`均衡 46.5 FPS`、`高画质 54.9 / 53.1 / 51.8 FPS`、`极致 48.7 / 55.8 FPS`（P50 `16.8 / 16.7 ms`）、`手机 54.1 FPS`、`firstWebglDrawMs 374 ms`、`jsHeapMB 45.2 MB`、`wallToInteractiveMs 5,202 ms`。
+  - `npm test` **`135/135 PASS`**（`692 ms`）；`npm run build` **PASS**（`dist/index.html` **`4,487,474 B`** / Vite gzip **`1,987.62 kB`** / `gzip -9c` **`1,984,912 B`**，SHA-256 `688669fabf714084523f70a1499905a13fb861030ecbb9f4f38ca7d2e02999b2`；`PortSim-1.8.0.zip` **`4,680,309 B`**，SHA-256 `ac6613b2b56f9ec81d367a51526118929dbc30799b8f990958c0fe1c99ad4ff4`）。
+  - `act4-x52-check.mjs`（纳入 `verify-gpu.mjs`）、`verify:fast` **`5/5`** 及专项 GPU 回归 **`8/8`**（`cohesion-x51`、`full-upgrade-x50`、`apex-gameplay-x46`、`craft-x49`、`foundry-treaty`、`shutdown`、`epilogue`、`finale-retro-x38`）全部 **PASS**；预览服 `:18826` 校验 `HTTP 200`（gzip）及 `/voices/welcome_harbor.mp3` `HTTP 200`。
+
+---
+
+## [未发布 / 1.8.0-x1.51] - 2026-12-26
+
+### Milestone A · 去弹窗化与深度咬合（3D 现场证物浮卡、分幕节奏、模块化拆分与跨系统联动）
+- **3D 现场证物与三幕节奏条（`field-ops.ts` / `harbor-stage.ts` / `narrative.ts` / `style.css`）**：实装 `GDD.md §12.3` 六处长期街头证物锚点（`EVIDENCE_SPECS`）、非模态 `#fieldHudCard` 与一键处置；新增外沿 Waterfront `.field-spot-layer` 与两轮屏幕空间针脚排斥防重叠；上线三幕渐进节奏条 `renderActPacingStrip`。
+- **模块化拆分与冷启动优化（`gov-views.ts` / `harbor-stage.ts` / `harbor.ts` / `craft.ts`）**：自 `governor.ts` 拆出 `gov-views.ts`（5 个核心模态视图），自 `harbor.ts` 拆出 `harbor-stage.ts`（现场锚点、广播大屏、人工复位台、渡口闸机与光环）；将 `ensureDistantCities()` 与 `craft.ts` 资源加载改为惰性初始化。
+- **跨系统咬合（`foundry.ts` / `treaties.ts` / `families.ts` / `walks.ts`）**：二阶改造联动工坊试船与人工复位台，`grid_micro` 将退约费由 `25` 降至 `15`，跨湾供应链联动家庭账本薪资/手记与行程终点。
+- **验收**：`npm test` **`131/131 PASS`**；新增 `cohesion-x51-check.mjs`（纳入 `verify-gpu.mjs` `full` 档），`verify:fast` **`5/5`** 与 5 项专项 GPU 回归全部 **PASS**。
+
+---
+
 ## [未发布 / 1.8.0-x1.50] - 2026-12-26
 
 ### G1–G5 全面玩法跃迁（鲜活海湾供应链与声景、二级专精与浮卡、《摇篮》无人机、六派冲突听证、四城战役与造景工坊）

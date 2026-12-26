@@ -6180,3 +6180,121 @@ main[data-deck-open="1"] .bubble-layer {
     padding: 3px 7px;
   }
 }
+
+/* Milestone B (x1.52): Act IV post-referendum regimes & Xiao Man return epilogue */
+.act4-dock-box {
+  margin: 0 0 8px;
+  padding: 8px 9px;
+  border-radius: 10px;
+  background: linear-gradient(145deg, #e7f3f5, #f5efe0);
+  border: 1.5px solid #6ecac6;
+  display: grid;
+  gap: 5px;
+}
+.act4-dock-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  color: #163b47;
+}
+.act4-dock-head span {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #9e4b1a;
+}
+.act4-sub {
+  font-size: 10.5px;
+  color: #3a5661;
+  line-height: 1.35;
+}
+.act4-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.act4-btn-row button {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 4px 7px;
+  font-size: 10.5px;
+  border-radius: 7px;
+}
+.act4-btn-row button.selected {
+  background: #1b4b5a;
+  color: #f6efe0;
+}
+.act4-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin: 10px 0;
+}
+.act4-kpi-grid > div {
+  padding: 8px;
+  border-radius: 10px;
+  background: #f4eee0;
+  border: 1px solid #d7c9af;
+  text-align: center;
+}
+.act4-kpi-grid span {
+  display: block;
+  font-size: 10.5px;
+  color: #4f646d;
+}
+.act4-kpi-grid b {
+  font-size: 16px;
+  color: #153e4c;
+}
+#xiaomanMemoryHost {
+  position: absolute;
+  left: 12px;
+  top: 58px;
+  z-index: 12;
+  max-width: min(350px, calc(100% - 24px));
+  pointer-events: none;
+}
+.xiaoman-memory-card {
+  background: rgba(248, 243, 232, 0.94);
+  border: 1.5px solid #e0b96c;
+  border-radius: 14px;
+  padding: 10px 12px;
+  box-shadow: 0 8px 24px rgba(10, 28, 36, 0.25);
+}
+.xm-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.xm-head small {
+  display: block;
+  font-size: 10.5px;
+  color: #8a4f1b;
+  font-weight: 700;
+}
+.xm-head strong {
+  display: block;
+  font-size: 13px;
+  color: #163642;
+}
+.xiaoman-memory-card p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.48;
+  color: #27444f;
+}
+@media (max-width: 380px) {
+  #xiaomanMemoryHost {
+    left: 6px;
+    top: 50px;
+    max-width: calc(100% - 12px);
+  }
+  .xiaoman-memory-card {
+    padding: 8px 10px;
+  }
+  .xiaoman-memory-card p {
+    font-size: 11px;
+  }
+}

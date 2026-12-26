@@ -1,5 +1,6 @@
 import { renderBayChainsSection } from "./bay-life.ts";
 import { renderActPacingStrip } from "./field-ops.ts";
+import { renderActFourDockSection } from "./act-four.ts";
 import { renderSandboxWorkshopPanel } from "./campaign-voyage.ts";
 import { renderCradleOpsSection } from "./cradle-ai.ts";
 import { home, port, power, shops, tiles } from "./game.ts";
@@ -1231,6 +1232,7 @@ export function renderSandboxDock(
       .map((k, local) => ({ k, local, loc: area * 12 + local }))
       .filter((x) => x.k >= 0);
     body =
+      renderActFourDockSection(c) +
       `<div class="dock-kpi">` +
       `<span>余电 <b class="${r.watts < 0 ? "warn" : ""}">${r.watts}</b></span>` +
       `<span>算力 <b class="${r.remaining < 0 ? "warn" : ""}">${r.remaining}/${r.capacity}</b></span>` +

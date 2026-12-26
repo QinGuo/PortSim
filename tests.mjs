@@ -4709,6 +4709,131 @@ test("x1.51 M-A 跨系统深度咬合（二阶改造↔试船/退约，跨湾链
   assert.match(itinerary(cChain, fChain[1], 1).destination, /鲜食接货/);
 });
 
+import {
+  actFourIssue,
+  buildXiaoManReturnWalk,
+  computeActFourVisual,
+  countSealChips,
+  enterActFour,
+  evaluateActFourDelta,
+  evaluateActFourOutcome,
+  renderActFourDockSection,
+  renderActFourFinaleModal,
+  renderXiaoManMemoryOverlay,
+} from "./act-four.ts";
+
+function makeWeek20City(finalChoice = 3) {
+  let c = construct(newCity(0, 42), 6, 0);
+  for (let day = 1; day <= 20; day++) {
+    if (day === 2) {
+      c = construct(c, 10, 2);
+      c.levels[0] = 8;
+      c.levels[4] = 4;
+      c.laws[3] = true;
+      c.laws[7] = true;
+      c.laws[8] = true;
+    }
+    if (day === 3) c.contracts[1] = 2;
+    if ([3, 7, 11, 15].includes(day)) c.tech.push(offers(c)[0]);
+    if (day === 3) c = construct(c, 3, 3);
+    if (day === 5) c = construct(c, 12 + 3, 3);
+    if (day === 6) c = construct(c, 12 + 6, 0);
+    if (day === 7) c = construct(c, 12 + 5, 5);
+    if ([4, 8, 11, 14, 17].includes(day)) {
+      if (day === 14) c.investigated = true;
+      c = decide(c, day === 17 ? 0 : 2);
+    }
+    c = settle(c);
+  }
+  return ratify(c, finalChoice);
+}
+
+test("x1.52 M-B duration 不变量与第 20 周公投 tally 在第四幕期间完全不可变", () => {
+  const w20 = makeWeek20City(3);
+  assert.equal(duration(w20), 20);
+  assert.deepEqual(evaluateActFourDelta(w20), {
+    watts: 0, capacity: 0, cargo: 0, output: 0, wages: 0, spending: 0, care: 0, rights: 0, mood: 0, budget: 0,
+  });
+  const tBefore = tally(w20);
+
+  let a4 = enterActFour(w20);
+  assert.equal(duration(a4), 26);
+  assert.equal(a4.day, 21);
+  assert.equal(a4.act4.regime, 3);
+  assert.equal(a4.act4.custodyWards.length, 2);
+
+  // Settle week 21 -> week 20 tally must remain byte-for-byte identical
+  a4 = settle(a4);
+  assert.equal(a4.day, 22);
+  assert.deepEqual(tally(a4), tBefore);
+});
+
+test("x1.52 M-B 四种第四幕体制（0/1/2/3）、专属杠杆及第 22/25 周危机", () => {
+  // Regime 0: approved custody + 2% reserve focus
+  let r0 = enterActFour(makeWeek20City(0));
+  r0.act4.reserveFocus = "clinic";
+  assert.equal(evaluateActFourDelta(r0).care, 12);
+  r0.act4.reserveFocus = "ferry";
+  assert.equal(evaluateActFourDelta(r0).rights, 6);
+
+  // Regime 1: rejected + cloud withdrawal W21-23 + coop mobilize
+  let r1 = enterActFour(makeWeek20City(1));
+  assert.equal(evaluateActFourDelta(r1).capacity, -6);
+  r1.act4.coopMobilize = true;
+  assert.equal(evaluateActFourDelta(r1).capacity, 0);
+
+  // Regime 2: deferred negotiation + seal chips
+  let r2 = enterActFour(makeWeek20City(2));
+  assert.ok(countSealChips(r2, 75) >= 3);
+  r2 = settle(r2);
+  assert.equal(r2.day, 22);
+  assert.ok(actFourIssue(r2), "Week 22 crisis must fire in Act IV");
+  r2 = decide(r2, 2);
+  assert.equal(r2.act4.crisis22, 2);
+  assert.equal(r2.decisions.length, 5, "Must preserve decisions length=5");
+
+  // Regime 3: split coexistence dual-grid levers + complete W21-26
+  let r3 = enterActFour(makeWeek20City(3));
+  r3.act4.gridTransfer = -1;
+  r3.act4.passSubsidy = true;
+  assert.equal(evaluateActFourDelta(r3).watts, 6);
+  assert.equal(evaluateActFourDelta(r3).spending, 10);
+  assert.match(renderActFourDockSection(r3), /一湾双网/);
+  for (let d = 21; d <= 26; d++) {
+    if (d === 22 || d === 25) r3 = decide(r3, 2);
+    r3 = settle(r3);
+  }
+  assert.equal(r3.day, 27);
+  assert.equal(r3.act4.completed, true);
+  assert.equal(evaluateActFourOutcome(r3).act4Cargo > 0, true);
+  assert.match(renderActFourFinaleModal(r3), /多年后：陪小满/);
+});
+
+test("x1.52 M-B 第四幕第 24 周存档通过 save-transfer 严格校验", () => {
+  let c = enterActFour(makeWeek20City(3));
+  c.act4.passSubsidy = true;
+  c = settle(c);
+  c = decide(c, 2);
+  c = settle(c);
+  c = settle(c);
+  assert.equal(c.day, 24);
+  assert.equal(validateSaveSlot("portsim-city-1-0", { c }), true);
+  assert.equal(computeActFourVisual(c)?.active, true);
+});
+
+test("x1.52 M-B 《多年后：小满归港》行程与四阶段记忆随进度动态更新", () => {
+  let c = enterActFour(makeWeek20City(3));
+  c.act4.passSubsidy = true;
+  const w = buildXiaoManReturnWalk(c);
+  assert.equal(w.isXiaoManReturn, true);
+  assert.equal(w.area, 0);
+  assert.match(w.subLabel, /清晨 06:15/);
+  assert.match(renderXiaoManMemoryOverlay(c, 0.05), /① 临湾渡口/);
+  assert.match(renderXiaoManMemoryOverlay(c, 0.18), /② 旧港船坞/);
+  assert.match(renderXiaoManMemoryOverlay(c, 0.30), /③ 灯塔巷/);
+  assert.match(renderXiaoManMemoryOverlay(c, 0.48), /④ 阿棠早点铺/);
+});
+
 
 
 

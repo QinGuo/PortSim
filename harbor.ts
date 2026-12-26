@@ -1726,7 +1726,11 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
   const portraitLight=new T.PointLight(0xffdeb0,1.2,2.3,2)
   let walkPhase:number|undefined
   let restoreWalk:{hour:number;speed:number;zoom:number;yaw:number;focus:T.Vector3}|undefined
-  const track=followControls(parent,()=>{if(!disposed&&!contextLost&&lastState?.city?.follow)paint(lastState,-1,4,lastTime,1)})
+  const track=followControls(
+    parent,
+    ()=>{if(!disposed&&!contextLost&&lastState?.city?.follow)paint(lastState,-1,4,lastTime,1)},
+    (walk,ph)=>{if(walk.isXiaoManReturn)window.dispatchEvent(new CustomEvent("portsim:xiaoman-phase",{detail:ph}))},
+  )
   function updateLife(s:State,t:number){
     const life=streetLife(s,panel.state.hour)
     harborLife(t,s,life.steam)
@@ -3264,6 +3268,12 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
       skylineArea,
       Boolean(s.city),
     );
+    (window as Window & { __PORTSIM_ACT4_3D__?: object }).__PORTSIM_ACT4_3D__ = {
+      active: Boolean(s.city?.act4Visual?.active),
+      regime: s.city?.act4Visual?.regime ?? -1,
+      custodyWards: s.city?.act4Visual?.custodyWards ?? [],
+      gateVisible: Boolean(s.city && s.city.act4Visual?.active),
+    };
     const nextLook = s.city?.lookCity ?? -1;
     let skylineChanged = false;
     if (nextLook !== activeLookCity) {
