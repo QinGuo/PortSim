@@ -23,6 +23,16 @@ import {
   createPowerLandmark,
   isLandmarksReady,
 } from "./landmarks";
+import {
+  clearCraftPrefix,
+  clearCraftSlot,
+  createFacilityCraft,
+  createTurbineTowerCraft,
+  createWardBeaconCraft,
+  createWardHomeCraft,
+  createWardPowerCraft,
+  isCraftReady,
+} from "./craft";
 
 // Miyazaki-style clustered billowing foliage crown (6 merged indexed lobes + dome normals + baked aShade AO).
 function softCrown() {
@@ -150,6 +160,16 @@ const shapes = [
   new T.SphereGeometry(0.5, 24, 14),
   sculptedRock(),
 ];
+// Gentle vertical contact-shading gradient for procedural primitives (leaves softCrown/softPine/sculptedRock intact).
+for (const idx of [0, 1, 2, 3, 4, 7]) {
+  const g = shapes[idx];
+  const pos = g.attributes.position;
+  const shades = new Float32Array(pos.count);
+  for (let i = 0; i < pos.count; i++) {
+    shades[i] = T.MathUtils.clamp(pos.getY(i) * 0.16 - 0.04, -0.12, 0.06);
+  }
+  g.setAttribute("aShade", new T.BufferAttribute(shades, 1));
+}
 import { finish, windows } from "./finishes";
 export { illumination } from "./finishes";
 const clay = finish("stone"),
@@ -717,6 +737,8 @@ export function district(
   const park = k < 0;
   const area = s.city ? s.city.area : -1;
   const theme = area >= 0 ? DISTRICT_THEMES[area] : null;
+  const slotKey = `${area >= 0 ? `w${area}` : "pro"}-lot${i}`;
+  clearCraftSlot(slotKey);
   p(0, -0.055, 0, 3.47, 0.16, 3.47, theme ? theme.lotRim : cream, 1);
   p(
     0,
@@ -950,6 +972,15 @@ export function district(
       : area >= 0
         ? [wardTrim, coral, amber, mint, 0x448eb1, wardTrim, glass, coral, mint, amber][k - 4]
         : [mint, coral, amber, mint, coral, amber, glass, coral, mint, amber][k - 4];
+    const craftFac = isCraftReady()
+      ? createFacilityCraft(slotKey, k, area, faded, accent)
+      : null;
+    if (craftFac) {
+      for (const z of [0.12, 0.73, 1.34]) districtTree(m, area, -1.4, z, 0.63);
+      const out = m.finish();
+      out.add(craftFac);
+      return out;
+    }
     if(k===8){
       m.tower(-.63,-.32,1.54,1.82,6,accent);
       m.tower(.84,.36,1.05,1.26,4,wardTrim);
@@ -983,7 +1014,19 @@ export function district(
       }
     }
     for(const z of [.12,.73,1.34]) districtTree(m, area, -1.4, z, 0.63);
-  }else if(i===home&&s.city){waterfrontHomes(m,s.city.area,s.city.growth)
+  }else if(i===home&&s.city){
+    const craftHome = isCraftReady()
+      ? createWardHomeCraft(slotKey, s.city.area, s.city.growth)
+      : null;
+    if (craftHome) {
+      const overflow = Math.max(0, read(s).stores - 4);
+      const hdStalls = isAhTangShopReady() ? createBoardwalkStalls(overflow) : null;
+      const out = m.finish();
+      out.add(craftHome);
+      if (hdStalls) out.add(hdStalls);
+      return out;
+    }
+    waterfrontHomes(m,s.city.area,s.city.growth)
   } else if (i === home) {
     if (isLandmarksReady()) {
       const lm = createHomeLandmark();
@@ -1105,6 +1148,14 @@ export function district(
   } else if (i === power) {
     const upgraded = s.city ? s.city.grid[i] === 3 : s.sites[3] >= 0;
     if (area >= 0 && area !== 3) {
+      const craftPower = isCraftReady()
+        ? createWardPowerCraft(slotKey, area, upgraded)
+        : null;
+      if (craftPower) {
+        const out = m.finish();
+        out.add(craftPower);
+        return out;
+      }
       districtPowerPlant(m, area, upgraded);
       return m.finish();
     }
@@ -1301,6 +1352,9 @@ export function city(area = -1, viaductHalfSpan = 25) {
   const m = new Model(),
     p = m.part.bind(m);
   const theme = area >= 0 ? DISTRICT_THEMES[area] : null;
+  const skyPrefix = `${area >= 0 ? `w${area}` : "pro"}-sky`;
+  clearCraftPrefix(`${skyPrefix}-`);
+  const extraGroups: T.Group[] = [];
   p(0, -0.49, 0, 16.48, 0.8, 12.48, theme ? theme.seawall : 0x92796c, 1);
   p(0, -0.105, 0, 16.36, 0.14, 12.36, theme ? theme.road : 0x75818b);
   for (let i = -8; i <= 8; i += 4)
@@ -1460,19 +1514,36 @@ export function city(area = -1, viaductHalfSpan = 25) {
     }
   }
   if (!theme || theme.turbines) {
-    for (const x of [9.6, 12.4, 15.2]) {
-      p(x, 1.32, -3.95, 0.13, 4.12, 0.13, cream, 2);
-      p(x, -0.41, -3.95, 0.48, 0.68, 0.48, amber, 2);
-    }
+    [9.6, 12.4, 15.2].forEach((x, idx) => {
+      const tw = isCraftReady()
+        ? createTurbineTowerCraft(`${skyPrefix}-turb${idx}`, x, -3.95)
+        : null;
+      if (tw) {
+        extraGroups.push(tw);
+      } else {
+        p(x, 1.32, -3.95, 0.13, 4.12, 0.13, cream, 2);
+        p(x, -0.41, -3.95, 0.48, 0.68, 0.48, amber, 2);
+      }
+    });
   }
   if (area > 0) {
-    districtHeadlandBeacon(m, area);
-    return m.finish();
+    const bcn = isCraftReady()
+      ? createWardBeaconCraft(`${skyPrefix}-beacon`, area)
+      : null;
+    if (bcn) {
+      extraGroups.push(bcn);
+    } else {
+      districtHeadlandBeacon(m, area);
+    }
+    const out = m.finish();
+    extraGroups.forEach((eg) => out.add(eg));
+    return out;
   }
   if (isLandmarksReady()) {
     const lm = createLighthouseLandmark();
     if (lm) {
       const out = m.finish();
+      extraGroups.forEach((eg) => out.add(eg));
       out.add(lm);
       return out;
     }
@@ -1538,7 +1609,9 @@ export function city(area = -1, viaductHalfSpan = 25) {
   p(x, 2.57, z, 0.69, 0.54, 0.69, 0xffce4e, 12);
   p(x, 3, z, 1.06, 0.42, 1.06, coral, 4);
   p(x, 3.22, z, 0.26, 0.14, 0.26, amber, 2);
-  return m.finish();
+  const out = m.finish();
+  extraGroups.forEach((eg) => out.add(eg));
+  return out;
 }
 function hullGeometry(halfLen: number, halfBeam: number, depth: number) {
   const s = new T.Shape();

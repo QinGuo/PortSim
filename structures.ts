@@ -1,5 +1,7 @@
 import * as T from "three";
 import { Model, cream, ink, coral, glass, amber, mint } from "./models";
+import { createFerryCraft, isCraftReady } from "./craft";
+import { getShopAssetMode } from "./shop";
 import {
   elevation,
   elevationCity,
@@ -499,14 +501,23 @@ export function interWardConnectors(
       p(px, cy, pz, 0.22, 0.16, 1.66, 0xd75638, 1, 0, bRy);
     }
   }
-  // Animated Cross-Sea Shuttle Coaches
+  // Animated Cross-Sea Shuttle Coaches (sculpted wheels, windshields, lights, mirrors, AC pod)
   const crossShuttles = [coral, mint].map((col) => {
     const bus = new Model();
-    bus.part(0, 0.14, 0, 0.72, 0.24, 0.26, col, 1);
-    bus.part(0, 0.22, 0, 0.70, 0.13, 0.27, ink, 1);
-    bus.part(0, 0.30, 0, 0.68, 0.06, 0.28, cream, 1);
+    bus.part(0, 0.14, 0, 0.72, 0.22, 0.26, col, 1);
+    bus.part(0, 0.22, 0, 0.70, 0.12, 0.27, ink, 1);
+    bus.part(0, 0.30, 0, 0.68, 0.055, 0.28, cream, 1);
+    bus.part(0.02, 0.345, 0, 0.26, 0.045, 0.18, cream, 1);
+    bus.part(0.355, 0.21, 0, 0.024, 0.12, 0.23, glass);
+    bus.part(-0.355, 0.21, 0, 0.024, 0.11, 0.22, glass);
     for (const side of [-1, 1]) {
       for (let j = -2; j <= 2; j++) bus.part(j * 0.12, 0.22, side * 0.14, 0.09, 0.07, 0.01, 0xffca82, 10);
+      for (const wx of [-0.20, 0.20]) {
+        bus.part(wx, 0.055, side * 0.132, 0.105, 0.036, 0.105, 0x1e2530, 2, Math.PI / 2);
+      }
+      bus.part(0.365, 0.10, side * 0.085, 0.018, 0.036, 0.048, 0xffe49c, 10);
+      bus.part(-0.365, 0.10, side * 0.085, 0.018, 0.036, 0.048, 0xff4e3b, 10);
+      bus.part(0.30, 0.22, side * 0.156, 0.024, 0.036, 0.036, ink);
     }
     const obj = bus.finish();
     land.add(obj);
@@ -535,7 +546,10 @@ export function interWardConnectors(
   fm.part(-0.42, 0.86, 0, 0.16, 0.30, 0.16, coral, 2);
   fm.part(0.18, 0.84, 0, 0.05, 0.30, 0.05, ink, 2);
   fm.part(0.18, 1.01, 0, 0.08, 0.08, 0.08, amber, 12);
-  const ferry = fm.finish();
+  const legacyFerry = fm.finish();
+  const ferry = new T.Group();
+  ferry.add(legacyFerry);
+  let hdFerry: T.Group | null = null;
   const ferryWakeMat = new T.ShaderMaterial({
     transparent: true,
     depthWrite: false,
@@ -572,6 +586,13 @@ export function interWardConnectors(
       crossShuttles[i].position.set(sx, bDeckY(u) + 0.02, sz);
       crossShuttles[i].rotation.set(0, bRy + (forward ? 0 : Math.PI), slope, "YXZ");
     }
+    const useHdFerry = getShopAssetMode() === "hd" && isCraftReady();
+    if (useHdFerry && !hdFerry) {
+      hdFerry = createFerryCraft("bay-ferry");
+      if (hdFerry) ferry.add(hdFerry);
+    }
+    if (hdFerry) hdFerry.visible = useHdFerry;
+    legacyFerry.visible = !useHdFerry || !hdFerry;
     const fu = (t * 0.028) % 1;
     const fp = ferryCurve.getPoint(fu);
     const ft = ferryCurve.getTangent(fu);

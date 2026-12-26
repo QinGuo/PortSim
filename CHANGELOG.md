@@ -1,5 +1,22 @@
 # 版本记录（CHANGELOG）
 
+## [未发布 / 1.8.0-x1.49] - 2026-12-26
+
+### 「建模拉到顶」全城 25 件 Blender `5.3` 零贴图精模资产包（`harbor_craft.glb` + `craft.ts`）
+- **新增 25 件倒角 + 烘焙 AO + Meshopt 精模（`art/source/build_craft.py` / `art/runtime/harbor_craft.glb`）**：
+  - 体积 **`413,780 B` Meshopt**（`609,140 B` raw，`images: 0`，`+0.00 MB` 贴图显存，`rootCount: 25`，`nodeCount: 144`），输出 5×5 审阅图板 [harbor_craft_sheet.png](file:///home/x1-lite/agy/PortSim/art/docs/harbor_craft_sheet.png)。
+  - 覆盖 9 座可建设施（大学/医院/工坊/工厂/创意楼/研究院/住宅楼/合作社/供销社）、3 座城区电站（旧港/学园湾/南岸，保留南缘 `SubstationInspectionKiosk` 净空）、3 座城区海岬信标（学园湾八角铜顶灯塔/南岸双檐珊瑚宝塔信标/东堤 VTS 雷达塔，透镜 `Z = 11.565 m`）、4 座滨海住宅（旧港钟楼红砖仓/学园湾观测穹顶院落/南岸樱花露台/东堤双塔生态舱）、远洋货轮（含 `ShipRadar` 独立枢轴与齐平 `Z = 4.185 m` 岸吊集装箱托底）、双层客运渡轮、3D 弧面鼓帆帆船、木质钓艇及 3 座海上风电机组（塔筒 + 旋翼）。
+  - 修复初版 `*_Accent` 无顶点色材质合并偏色问题，将多色屋顶/烟囱/桅杆/船体迁回 `body`（`*_Accent` 仅留作 9 座设施城区饰带与帆船吃水线/前帆滚边）；薄窗带改用单面 `DoubleSide` `win_strip`、移除埋底面并精简细小分段。
+- **运行时精模管线与场景集成（`craft.ts` / `vite.config.js` / `art/runtime/glb.d.ts` / `models.ts` / `waterfront.ts` / `structures.ts` / `harbor.ts`）**：
+  - `craft.ts` 接入 `virtual:harbor-craft.glb` 与 `MeshoptDecoder`，采用 Mesa 安全 `n2 * n2` 三平面法线、`harborBounce` / `archTrim` / `microDetail` / 雨湿及带 `uPaused` 停机熄灯控制的 `INTERIOR_WINDOW_GLSL`；保留 `landmarks.ts`（`area <= 0` 灯塔、`area === 3` 电站、`area === 2` Lot 11 滨海亭）及 `LandmarkStats` 不变量，支持 `"精模店面" ↔ "原版方块"` 实时切换与 `?craft=fail` 优雅回退。
+  - `structures.ts` 升级跨海大桥接驳巴士细节（圆柱车轮/挡风玻璃/前照灯/尾灯/后视镜/车顶空调舱）；`models.ts` 为 `shapes[0,1,2,3,4,7]` 补充柔和垂直 `aShade` 接触渐变。
+- **测试、性能与验收（`tests.mjs` / `craft-x49-check.mjs` / `bench-x49-final.json`）**：
+  - 零额外贴图显存；Radeon 780M `节能 24.9 FPS`、`均衡 48.3 FPS`（GTT `343.7 MB`）、`高画质 53.3 / 53.0 / 54.8 FPS`、`极致 54.0 / 52.9 FPS`、`手机 50.3 FPS`、`wallToInteractiveMs 2,582 ms`。
+  - `npm test` **`121/121 PASS`**；`npm run build` **PASS**（`dist/index.html` **`4,391,727 B`** / `gzip -9c` **`1,976,775 B`** / `1.885 MiB`，SHA-256 `7ed81716553a0f0bf02f750c5fd473d868b58c91b0c4b30713ad231e1d07040b`；`PortSim-1.8.0.zip` SHA-256 `00c78641b98e5c4861797ead7a995db531232f58c1022c8dc43f26914b88a7fa`）。
+  - `craft-x49-check.mjs`、`verify:fast` **`5/5`** 及专项 GPU 回归 **`9/9`** 全部 **PASS**；SxS 9 机位与 4 城区诊断图读图通过，隐私扫描 `0` 匹配。
+
+---
+
 ## [未发布 / 1.8.0-x1.48] - 2026-12-26
 
 ### 大屏实景观赏画质冲顶（`ultra-v6-*` 四城区旋转 PBR/夜灯池、水波/大气映画调校、几何缺陷根治与零 VRAM 性能反超）

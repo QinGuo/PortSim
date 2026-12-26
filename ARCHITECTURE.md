@@ -260,3 +260,12 @@ tsc --noEmit --strict main.ts  ->  vite build (portsim-inline-glb + vite-plugin-
 - **Mesa `radeonsi` OpenGL ES 3.2 MSAA 隔离**：实机定位 `HalfFloat` `target` 在 `samples > 0` 时会于旧港西侧陡崖产生 1px 细点双椭圆 resolve 伪影（SwiftShader 软件渲染下零出现）；仅在 `/radeonsi/i.test(unmaskedRenderer)` 时将 `maxSafeSamples` 设为 `0`（高画质/极致仍以 `2297×1436` / `2465×1541` 超采样运行），Mac mini / Metal / NVIDIA / Intel 保持原生 MSAA。
 - **X1 Lite（Radeon 780M）实测对比（`bench-x47-baseline.json` → `bench-x48-final.json`）**：`load` `2493 → 2476 ms`、`jsHeapMB` `42.63 → 35.57 MB`、全档 `textureMB` 零增长；`高画质 全景` `54.5 → 55.0 FPS`（GPU P50 `24.6 → 21.6 ms`，GTT `-84.2 MB`）；`极致 全景` **`42.7 → 54.7 FPS`（GPU P50 `31.8 → 25.0 ms`，GTT `755.5 → 553.8 MB`）**；`极致 早餐街` `48.9 → 53.3 FPS`（`24.7 → 22.3 ms`）；`手机 竖屏` `52.0 → 53.7 FPS`。
 - **最新产物**：`dist/index.html` **`3,825,135 B`**（`gzip -9c` **`1,791,192 B`**，Vite gzip **`1,793.58 kB`**，SHA-256 `e91ce27991676b879abbe588988fad09ed3f9aabe79bca620d65b590053fddb1`）；`PortSim-1.8.0.zip` **`4,485,791 B`**（SHA-256 `743b9e7527bd4deec32e733a9d20432199e0a4cc8479d1becc2bb2cdd98eb6ac`）。
+
+---
+
+## 9. `1.8.0-x1.49` 全城 25 件零贴图精模资产包（`harbor_craft.glb` + `craft.ts`）
+
+- **资产与管线**：`art/source/build_craft.py` 导出 **`art/runtime/harbor_craft.glb`**（**`413,780 B` Meshopt** / `609,140 B` raw / **`images: 0`** / `rootCount: 25` / `nodeCount: 144`），经 `vite.config.js` 的 `virtual:harbor-craft.glb` Base64 内联打包，四份运行时 GLB 总计 `1,272,960 B`（除早市四店共享 `1024²` WebP 外其余全部零贴图 `COLOR_0`，**`+0.00 MB` 贴图显存**）。
+- **运行时隔离与释放**：`craft.ts`（`SCALE = 1 / 4.5`）使用 Mesa 安全 `n2 * n2` 三平面法线与 `uPaused` 停机暗窗 uniform，通过 `Map<string, SlotRecord>` 与 `clearCraftSlot` / `clearCraftPrefix` 精细管理克隆材质释放；与 `landmarks.ts` 分工互补（`area <= 0` 灯塔、`area === 3` 电站、`area === 2` Lot 11 滨海亭留在 `harbor_landmarks.glb`），统一响应 `精模店面 ↔ 原版方块` 开关与 `?craft=fail` 回退。
+- **X1 Lite（Radeon 780M）实测对比（`bench-x48-final.json` → `bench-x49-final.json`）**：`wallToInteractiveMs` `2,476 → 2,582 ms`、全档 `textureMB` 精确零增长（`33.89 / 52.51 / 73.70 / 96.99 / 36.22 MB`）；`节能` `24.6 → 24.9 FPS`（`P50 20.6 ms`）、`均衡` `50.3 → 48.3 FPS`（`P50 19.4 ms`，GTT `343.7 MB`）、`高画质 全景 / 早餐街 / 码头雨夜` `53.3 / 53.0 / 54.8 FPS`、`极致 全景 / 早餐街` `54.0 / 52.9 FPS`（`P50 26.0 / 22.3 ms`）、`手机 竖屏` `50.3 FPS`（`P50 17.3 ms`）。
+- **最新产物**：`dist/index.html` **`4,391,727 B`**（`gzip -9c` **`1,976,775 B`** / `1.885 MiB`，Vite gzip **`1,954.57 kB`**，SHA-256 `7ed81716553a0f0bf02f750c5fd473d868b58c91b0c4b30713ad231e1d07040b`）；`PortSim-1.8.0.zip`（SHA-256 `00c78641b98e5c4861797ead7a995db531232f58c1022c8dc43f26914b88a7fa`）。

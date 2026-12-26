@@ -14,6 +14,7 @@ import { shipMotion } from "./motion.ts";
 import { clearActiveAhTangShop, clearActiveBoardwalkStalls, getShopAssetMode, isAhTangShopReady, onAhTangShopReady, syncAhTangShop } from "./shop";
 import { onCharactersReady, syncCharacters } from "./characters";
 import { clearLighthouseLandmark, clearLotLandmarks, isLandmarksReady, onLandmarksReady, syncLandmarks } from "./landmarks";
+import { createSailboatCraft, createSkiffCraft, createTurbineRotorCraft, isCraftReady, onCraftReady, syncCraft } from "./craft";
 import { DISTRICT_THEMES, districtWaterKind } from "./architecture";
 import {
   WARD_POSES,
@@ -119,7 +120,11 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
       );
     }
     m.part(0, 0, 0.04, 0.28, 0.28, 0.26, coral, 3);
-    const g = m.finish();
+    const legacy = m.finish();
+    const g = new T.Group();
+    g.add(legacy);
+    g.userData.legacy = legacy;
+    g.userData.hd = null;
     g.position.set(x, 3.36, -3.8);
     scene.add(g);
     return g;
@@ -383,7 +388,11 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
   sailM.part(-0.18, 0.72, 0, 0.44, 0.96, 0.045, 0xfffaf0, 4);
   sailM.part(0.24, 0.61, 0, 0.3, 0.74, 0.04, 0xfff4de, 4);
   sailM.part(0.04, 1.3, 0, 0.07, 0.07, 0.07, 0xffe49c, 12);
-  const sailboat = sailM.finish();
+  const legacySail = sailM.finish();
+  const sailboat = new T.Group();
+  sailboat.add(legacySail);
+  sailboat.userData.legacy = legacySail;
+  sailboat.userData.hd = null;
   sailboat.position.set(2.25, -0.61, 10.35);
   sailboat.rotation.y = -0.35;
   activeStage.add(sailboat);
@@ -392,7 +401,11 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
   skiffM.part(0.32, 0.07, 0, 0.18, 0.1, 0.18, 0xa86b3f, 1, 0, Math.PI / 4);
   skiffM.part(-0.08, 0.12, 0, 0.34, 0.04, 0.24, cream);
   skiffM.part(0.16, 0.18, 0, 0.16, 0.14, 0.18, coral, 1);
-  const skiff = skiffM.finish();
+  const legacySkiff = skiffM.finish();
+  const skiff = new T.Group();
+  skiff.add(legacySkiff);
+  skiff.userData.legacy = legacySkiff;
+  skiff.userData.hd = null;
   skiff.position.set(-0.25, -0.61, 10.45);
   skiff.rotation.y = 0.52;
   activeStage.add(skiff);
@@ -411,7 +424,12 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
     rm.part(0.03, 0.64, 0, 0.032, 0.98, 0.032, ink, 2);
     rm.part(-0.15, 0.64, 0, 0.38, 0.84, 0.04, 0xfffaf0, 4);
     rm.part(0.20, 0.54, 0, 0.25, 0.64, 0.035, stripeCol, 4);
-    const rg = rm.finish();
+    const leg = rm.finish();
+    const rg = new T.Group();
+    rg.add(leg);
+    rg.userData.legacy = leg;
+    rg.userData.hd = null;
+    rg.userData.stripeCol = stripeCol;
     rg.position.set(rx, -0.61, rz);
     rg.rotation.y = ry;
     southShoreSails.add(rg);
@@ -1648,16 +1666,9 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
     if (disposed) return;
     stateKey = "";
     skylineArea = -2;
-    lots[shops].key = "";
-    lots[home].key = "";
-    lots[port].key = "";
-    lots[power].key = "";
-    cityWards.forEach((w) => {
-      w.cells[shops].key = "";
-      w.cells[home].key = "";
-      w.cells[port].key = "";
-      w.cells[power].key = "";
-    });
+    citySkyDirty = true;
+    lots.forEach((l) => (l.key = ""));
+    cityWards.forEach((w) => w.cells.forEach((c) => (c.key = "")));
     if (!contextLost && lastState) paint(lastState, -1, 4, lastTime, 1);
   });
   onCharactersReady(() => {
@@ -1666,6 +1677,15 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
     if (!contextLost && lastState) paint(lastState, -1, 4, lastTime, 1);
   });
   onLandmarksReady(() => {
+    if (disposed) return;
+    stateKey = "";
+    skylineArea = -2;
+    citySkyDirty = true;
+    lots.forEach((l) => (l.key = ""));
+    cityWards.forEach((w) => w.cells.forEach((c) => (c.key = "")));
+    if (!contextLost && lastState) paint(lastState, -1, 4, lastTime, 1);
+  });
+  onCraftReady(() => {
     if (disposed) return;
     stateKey = "";
     skylineArea = -2;
@@ -1904,6 +1924,13 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
       zoom,
       panel.state.level,
     );
+    syncCraft(
+      film.night.value,
+      film.gold.value,
+      weather.occupancy.value,
+      zoom,
+      panel.state.level,
+    );
     layoutBubbles();
     (
       window as Window & {
@@ -2116,6 +2143,7 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
     illumination.value = Math.min(1, night * 1.32 + gold * 0.29);
     syncAhTangShop(panel.state.hour, night, gold, lit, zoom, panel.state.level);
     syncLandmarks(night, gold, lit, zoom, panel.state.level);
+    syncCraft(night, gold, lit, zoom, panel.state.level);
   }
   light();
   const toolbar = document.createElement("aside");
@@ -2558,13 +2586,13 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
               i === home ? (isFocus ? s.city.growth : fGrowth?.[w] ?? 0) : 0,
               slot,
               i === shops || i === home || i === 11
-                ? `${getShopAssetMode()}:${isLandmarksReady()}`
+                ? `${getShopAssetMode()}:${isLandmarksReady()}:${isCraftReady()}`
                 : i === power
-                  ? `${wState.sites[3] >= 0}:${getShopAssetMode()}:${isLandmarksReady()}`
+                  ? `${wState.sites[3] >= 0}:${getShopAssetMode()}:${isLandmarksReady()}:${isCraftReady()}`
                   : i === port
-                    ? `${read(wState).lost}:${wState.sites[2]}:${getShopAssetMode()}`
-                    : k === 0
-                      ? `${getShopAssetMode()}:${isLandmarksReady()}`
+                    ? `${read(wState).lost}:${wState.sites[2]}:${getShopAssetMode()}:${isCraftReady()}`
+                    : k === 0 || k >= 4
+                      ? `${getShopAssetMode()}:${isLandmarksReady()}:${isCraftReady()}`
                       : "",
             ].join(":");
             if (isFocus) pinLabelFor(i, lots[i].btn);
@@ -2640,13 +2668,13 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
             0,
             slot,
             i === shops || i === home || i === 11
-              ? `${getShopAssetMode()}:${isLandmarksReady()}`
+              ? `${getShopAssetMode()}:${isLandmarksReady()}:${isCraftReady()}`
               : i === power
-                ? `${s.sites[3] >= 0}:${getShopAssetMode()}:${isLandmarksReady()}`
+                ? `${s.sites[3] >= 0}:${getShopAssetMode()}:${isLandmarksReady()}:${isCraftReady()}`
                 : i === port
-                  ? `${read(s).lost}:${s.sites[2]}:${getShopAssetMode()}`
-                  : k === 0
-                    ? `${getShopAssetMode()}:${isLandmarksReady()}`
+                  ? `${read(s).lost}:${s.sites[2]}:${getShopAssetMode()}:${isCraftReady()}`
+                  : k === 0 || k >= 4
+                    ? `${getShopAssetMode()}:${isLandmarksReady()}:${isCraftReady()}`
                     : "",
           ].join(":");
           if (lot.key === key) {
@@ -2724,7 +2752,19 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
         lots[i].root.scale.y = sy;
       }
     }
-    turbines.forEach((g, i) => (g.rotation.z = t * 0.77 + i));
+    const useHdCraft = getShopAssetMode() === "hd" && isCraftReady();
+    turbines.forEach((g, i) => {
+      if (useHdCraft && !g.userData.hd) {
+        const hd = createTurbineRotorCraft(`turb-rotor-${i}`);
+        if (hd) {
+          g.add(hd);
+          g.userData.hd = hd;
+        }
+      }
+      if (g.userData.hd) g.userData.hd.visible = useHdCraft;
+      if (g.userData.legacy) g.userData.legacy.visible = !useHdCraft || !g.userData.hd;
+      g.rotation.z = t * 0.77 + i;
+    });
     beacon.rotation.y = t * 0.52;
     film.time.value = t;
     const sm = shipMotion(t);
@@ -2786,13 +2826,40 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
       b.rotation.z = Math.sin(t * 1.5 + i * 1.7) * 0.08;
       b.rotation.x = Math.cos(t * 1.3 + i * 2.4) * 0.06;
     });
+    if (useHdCraft && !sailboat.userData.hd) {
+      const hd = createSailboatCraft("sail-harbor", coral);
+      if (hd) {
+        sailboat.add(hd);
+        sailboat.userData.hd = hd;
+      }
+    }
+    if (sailboat.userData.hd) sailboat.userData.hd.visible = useHdCraft;
+    if (sailboat.userData.legacy) sailboat.userData.legacy.visible = !useHdCraft || !sailboat.userData.hd;
     sailboat.position.y = -0.61 + Math.sin(t * 1.35 + 0.5) * 0.035;
     sailboat.rotation.z = Math.sin(t * 1.1) * 0.055;
     sailboat.rotation.x = Math.cos(t * 0.9) * 0.03;
+    if (useHdCraft && !skiff.userData.hd) {
+      const hd = createSkiffCraft("skiff-harbor");
+      if (hd) {
+        skiff.add(hd);
+        skiff.userData.hd = hd;
+      }
+    }
+    if (skiff.userData.hd) skiff.userData.hd.visible = useHdCraft;
+    if (skiff.userData.legacy) skiff.userData.legacy.visible = !useHdCraft || !skiff.userData.hd;
     skiff.position.y = -0.61 + Math.sin(t * 1.65 + 1.9) * 0.03;
     skiff.rotation.z = Math.cos(t * 1.4) * 0.06;
     if (southShoreSails.visible) {
       resortBoats.forEach((rb, ri) => {
+        if (useHdCraft && !rb.userData.hd) {
+          const hd = createSailboatCraft(`sail-resort-${ri}`, rb.userData.stripeCol);
+          if (hd) {
+            rb.add(hd);
+            rb.userData.hd = hd;
+          }
+        }
+        if (rb.userData.hd) rb.userData.hd.visible = useHdCraft;
+        if (rb.userData.legacy) rb.userData.legacy.visible = !useHdCraft || !rb.userData.hd;
         rb.position.y = -0.61 + Math.sin(t * 1.25 + ri * 1.8) * 0.035;
         rb.rotation.z = Math.sin(t * 1.05 + ri * 1.3) * 0.05;
       });

@@ -4270,6 +4270,56 @@ test("x1.47 16 段 128kbps 外挂语音包完整对齐且《摇篮》双语音�
   }
 });
 
+test("x1.49 harbor_craft.glb 25 件零贴图精模资产包完整且满足预算", () => {
+  const glbPath = path.resolve("art/runtime/harbor_craft.glb");
+  assert.ok(fs.existsSync(glbPath), "harbor_craft.glb missing");
+  const buf = fs.readFileSync(glbPath);
+  assert.ok(buf.byteLength > 100000, `harbor_craft.glb unexpectedly small: ${buf.byteLength}`);
+  assert.ok(buf.byteLength <= 420000, `harbor_craft.glb exceeds 420 KB budget: ${buf.byteLength}`);
+  assert.equal(buf.readUInt32LE(0), 0x46546c67); // glTF magic
+  const jsonLen = buf.readUInt32LE(12);
+  const gltf = JSON.parse(buf.subarray(20, 20 + jsonLen).toString("utf8"));
+  assert.equal((gltf.images ?? []).length, 0, "harbor_craft.glb must carry zero raster images");
+  assert.ok(
+    (gltf.extensionsUsed ?? []).includes("EXT_meshopt_compression"),
+    "harbor_craft.glb must be Meshopt-compressed",
+  );
+  const nodeNames = new Set((gltf.nodes ?? []).map((n) => n.name));
+  const expectedRoots = [
+    "Craft_University",
+    "Craft_Hospital",
+    "Craft_Workshop",
+    "Craft_Factory",
+    "Craft_Creative",
+    "Craft_Institute",
+    "Craft_Apartment",
+    "Craft_Coop",
+    "Craft_SupplyCoop",
+    "Craft_Power_OldPort",
+    "Craft_Power_Campus",
+    "Craft_Power_South",
+    "Craft_Beacon_Campus",
+    "Craft_Beacon_South",
+    "Craft_Beacon_East",
+    "Craft_Home_OldPort",
+    "Craft_Home_Campus",
+    "Craft_Home_South",
+    "Craft_Home_East",
+    "Craft_CargoShip",
+    "Craft_Ferry",
+    "Craft_Sailboat",
+    "Craft_Skiff",
+    "Craft_TurbineTower",
+    "Craft_TurbineRotor",
+  ];
+  for (const name of expectedRoots) {
+    assert.ok(nodeNames.has(name), `Missing root node ${name} in harbor_craft.glb`);
+  }
+  assert.ok(nodeNames.has("ShipRadar"), "Missing ShipRadar pivot in Craft_CargoShip");
+  assert.ok(nodeNames.has("Power_Upgrade_Tier"), "Missing Power_Upgrade_Tier node");
+  assert.ok(nodeNames.has("Home_Growth_Tier"), "Missing Home_Growth_Tier node");
+});
+
 
 
 

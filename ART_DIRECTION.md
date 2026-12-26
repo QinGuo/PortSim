@@ -105,3 +105,8 @@
 - **四城区旋转本地坐标系（`finishes.ts` `ultra-v6-*`）**：顶点着色器输出 `vWLoc`（`WARD_POSES` 自动匹配），驱动四城区护岸花岗岩砌缝、柚木栈道板缝、雨夜水洼与街灯/码头/早茶街/门廊暖光池；三平面权重用 `n2 * n2` 替代 `pow(abs(nWorld), vec3(4.))`。
 - **电影级海面、雨夜与大气收敛（`optics.ts` / `daylight.ts` / `waterfront.ts` / `harbor.ts`）**：3 点前向差分各向同性波浪法线（`9` 次 `noise()/px`）、远海 `glint` 衰减与近岸镜面稳波、`r1d*r1d` 软高斯雨纹与双层斜细雨丝、蓝调/夜晚归零与鸟瞰衰减的 Tyndall 光束、双色顶底透光蒸气与活水池暗边，以及学园湾 `canalWater` 清渠活水与环湾渡轮开尔文尾流 `ferryWake`。
 - **零贴图显存几何精修**：修复东堤桥廊地形过渡与四柱玻璃候车亭、学园湾阶梯铜顶曼萨德翼楼、集装箱同色肋条/铭牌/角锁与收敛桩帽、仓库视差暖窗、南岸花架去饼化与东堤光伏铝肋；`Bloom` 实测全景 `0.0003%` / 早餐街 `0.0076%`。
+
+### 全城 25 件精模资产包规范（`1.8.0-x1.49`）
+- **资产与审阅图板**：`art/source/build_craft.py`、`art/source/harbor_craft.blend`、`art/runtime/harbor_craft.glb`（`413,780 B` Meshopt，`images: 0`，`+0.00 MB` 贴图显存，`rootCount: 25`）、`art/docs/harbor_craft_sheet.png`。
+- **着色与分槽规则**：严格遵循 Blender `5.3` `BYTE_COLOR` 规则（顶点色 `hex_srgb()`，BSDF `hex_lin()`）。固定多色屋顶/烟囱/桅杆/船体保留在 `body`（含烘焙 AO），`*_Accent` 仅留作 9 座可建设施的单一城区饰带与帆船吃水线/前帆滚边；薄窗带统一采用单面 `DoubleSide` `win_strip` 并通过 `uPaused` uniform 实现停机建筑准确熄灯。
+- **地标职责边界**：`harbor_landmarks.glb`（`276,464 B`）继续承载 `area <= 0` 灯塔、`area === 3` 电站与 `area === 2` Lot 11 滨海亭；`harbor_craft.glb` 补齐其余全部 9 座可建设施、3 座城区电站、3 座海岬信标、4 座滨海住宅及船队/海上风电机组，并支持 `精模店面 ↔ 原版方块` 无缝切换。

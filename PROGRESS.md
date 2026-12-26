@@ -1,12 +1,30 @@
 # 《潮汐：临湾港》（PortSim）当前进度
 
 > 最后更新：`2026-12-26`  
-> 当前版本：**`1.8.0-x1.48`（大屏视觉冲顶专轮：四城区旋转本地坐标系 PBR/夜灯池修复、`ultra-v6-*` 顶点级 `vWLoc` 与零额外贴图显存、3 点前向差分水波法线优化、东堤跨海桥头地形与玻璃候车亭精修、学园湾铜顶阶梯曼萨德屋顶与清渠活水、渡轮开尔文尾流、Mesa `radeonsi` `HalfFloat` MSAA 伪影规避与蓝调/鸟瞰 Tyndall 光束收敛）**（基于 `1.8.0-x1.47` 全角色 16 段本地离线配音与 `1.8.0-x1.46` 五大游戏性支柱）  
+> 当前版本：**`1.8.0-x1.49`（全城精模冲顶专轮：新增 `harbor_craft.glb` 25 件 Blender `5.3` 零贴图倒角烘焙 AO Meshopt 资产包 + `craft.ts`，覆盖全部 9 座可建设施、3 座城区电站、3 座海岬灯塔/雷达站、4 座滨海住宅、货轮/双层渡轮/帆船/小艇/3 座海上风电机组与跨海接驳巴士细节升级，零贴图显存增量）**（基于 `1.8.0-x1.48` 大屏实景观赏画质冲顶与 `1.8.0-x1.47` 全角色 16 段本地离线配音）  
 > 工作主机：X1 Lite（`AMD Ryzen 7 255` / `AMD Radeon 780M` / Fedora 45 / Node `24.22.3` / Blender `5.3.0`）
 
 ---
 
-## 1. 本轮完成状态（`1.8.0-x1.48`：大屏实景观赏画质冲顶与零 VRAM 性能反超）
+## 1. 本轮完成状态（`1.8.0-x1.49`：「建模拉到顶」全城 25 件精模化与零贴图 VRAM 验收）
+
+- [x] **零贴图 Blender `5.3` 全城精模包（`art/source/build_craft.py` / `art/runtime/harbor_craft.glb` / `art/docs/harbor_craft_sheet.png`）**：
+  - 生成 **`art/runtime/harbor_craft.glb`**（**`413,780 B` Meshopt** / `609,140 B` raw / `~110 KB` gzip，**`images: 0`**、**`+0.00 MB` 贴图显存**、`rootCount: 25`、`nodeCount: 144`），严格保留 `harbor_landmarks.glb`（`276,464 B`）与 `LandmarkStats` 不变量（`area <= 0` 灯塔、`area === 3` 电站、`area === 2` Lot 11 滨海亭继续由 `landmarks.ts` 承载）。
+  - **25 件精模覆盖**：9 座可建设施（大学/医院/工坊/工厂/创意楼/研究院/住宅楼/合作社/供销社）、3 座城区电站（旧港砖窑/学园湾双铜冷穹顶/南岸光伏螺旋风塔，保留 `Blender Y < -5.30 m` 净空避让 `SubstationInspectionKiosk`）、3 座城区海岬信标（学园湾八角铜顶灯塔/南岸双檐珊瑚宝塔信标/东堤 VTS 雷达塔，透镜统一齐平 `Z = 11.565 m`）、4 座滨海住宅（旧港钟楼红砖仓/学园湾观测穹顶院落/南岸阶梯樱花露台/东堤双塔生态舱）及 6 件船队/风电资产（货轮含 `ShipRadar` 独立枢轴与齐平 `Z = 4.185 m` 岸吊集装箱托底、双层渡轮、3D 弧面鼓帆帆船、木质钓艇、海上风电塔筒与三叶旋翼）。
+  - 修复初版 `*_Accent` 无顶点色材质合并导致的屋顶/条纹偏色问题：将固定多色屋顶/烟囱/桅杆/船体迁回带 `COLOR_0` + 烘焙 AO 的 `body`（`*_Accent` 仅保留在 9 座可建设施的单一城区主题饰带及帆船吃水线/前帆滚边）；薄窗带改用单面 `DoubleSide` `win_strip`、移除地下埋底面并调优细小圆柱段数，将体积压至 `413,780 B`（`<= 420 KB`）。
+- [x] **运行时精模管线与场景无缝接入（`craft.ts` / `vite.config.js` / `art/runtime/glb.d.ts` / `models.ts` / `waterfront.ts` / `structures.ts` / `harbor.ts`）**：
+  - `craft.ts`（`SCALE = 1 / 4.5`）接入 `virtual:harbor-craft.glb` 与 `MeshoptDecoder`，Mesa 安全三平面法线（`n2 * n2`）、`harborBounce` / `archTrim` / `microDetail` / 雨湿效果及 `INTERIOR_WINDOW_GLSL`（含 `uPaused` 停机熄灯 uniform），按 `slotKey` 注册与释放克隆材质，通过 `window.__PORTSIM_CRAFT_STATS__` 暴露实时状态；支持 `"精模店面" ↔ "原版方块"` 实时切换与 `?craft=fail` 优雅回退。
+  - 升级跨海大桥接驳巴士细节（圆柱车轮/前后挡风玻璃/前照灯/尾灯/后视镜/车顶空调舱）；在 `models.ts` 为 `shapes[0,1,2,3,4,7]` 补充柔和垂直 `aShade` 接触渐变，保持 `softCrown` / `softPine` / `sculptedRock` 不变。
+- [x] **单测、实机图板、性能与全量回归全绿（`bench-x49-final.json` / `craft-x49-check.mjs`）**：
+  - **零贴图显存增量**（全档 `textureMB`: `33.89 / 52.51 / 73.70 / 96.99 / 36.22 MB`），`wallToInteractiveMs`: `2,476 → 2,582 ms`（仅 `+106 ms`）：
+    - `节能 全景`：**`24.9 FPS`**（P50 `20.6 ms`，GTT `244.4 MB`）；`均衡 全景`：**`48.3 FPS`**（P50 `19.4 ms`，GTT **`343.7 MB`**）；
+    - `高画质 全景`：**`53.3 FPS`**（P50 `22.6 ms`）；`高画质 早餐街`：**`53.0 FPS`**（P50 `18.9 ms`）；`高画质 码头雨夜`：**`54.8 FPS`**（P50 `17.5 ms`）；
+    - **`极致 全景`**：**`54.0 FPS`**（P50 `26.0 ms`）；**`极致 早餐街`**：**`52.9 FPS`**（P50 `22.3 ms`）；`手机 竖屏`：**`50.3 FPS`**（P50 `17.3 ms`）。
+  - `npm test` **`121/121 PASS`**（新增 `x1.49` GLB 预算/零图/25 根节点单测）；`npm run build` **PASS**：**`dist/index.html` `4,391,727 B`**（`gzip -9c` **`1,976,775 B`** / `1.885 MiB` `<= 2.15 MiB`，Vite gzip **`1,954.57 kB`**，SHA-256 `7ed81716553a0f0bf02f750c5fd473d868b58c91b0c4b30713ad231e1d07040b`；`PortSim-1.8.0.zip` **`4,705 KB` / `00c78641b98e5c4861797ead7a995db531232f58c1022c8dc43f26914b88a7fa`**）。
+  - `craft-x49-check.mjs` **PASS**（20/20 设施、4/4 住宅、3/3 电站、3/3 信标、6/6 船队、6/6 风机、`LandmarkStats` 全绿、实时 `hd ↔ legacy` 与 `?craft=fail` 回退及停机暗窗复核）；`npm run verify:fast` **`5/5 PASS`**；专项 GPU 回归 **`9/9 PASS`**（`district-identity-x43`、`bigmap-x44`、`shop-check`、`apex-gameplay-x46`、`districts`、`taskd`、`ultra`、`apex-check` [`Bloom 0.0003% / 0.0076%`, `极致 54.4 FPS`]、`finale-check`）。
+  - SxS 9 机位对比（`.sxs/latest/sxs-overview.png`，`harbor-dock` `9.07%` / `bay` `4.99%` / `overview` `3.0–4.1%`，零 `size_mismatch`）与 `.sxs/diag-x49-final/`、`art/docs/harbor_craft_sheet.png`、`.sxs/craft-x49/*.png` 均已实机读图通过；隐私扫描 `0` 匹配，根目录零残留 PNG。
+
+### 上一轮完成状态（`1.8.0-x1.48`：大屏实景观赏画质冲顶与零 VRAM 性能反超）
 
 - [x] **四城区旋转本地坐标 PBR/夜灯池修复与着色器降耗（`finishes.ts` `ultra-v6-*`）**：
   - 将原先按世界 `world.xz` 判定的护岸花岗岩砌缝、柚木栈道板缝、雨夜路面水洼反光及街灯/码头/早茶街/门廊暖光池迁移至 **顶点着色器计算的城区本地坐标 `vWLoc`**（`cityMap > 0.5` 时按 `WARD_POSES` 自动匹配），一次性点亮旧港、学园湾、南岸、东堤四座旋转城区的夜景与雨夜质感。

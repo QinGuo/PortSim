@@ -17,6 +17,8 @@ const VIRTUAL_CHARS_ID = "virtual:harbor-characters.glb";
 const RESOLVED_CHARS_ID = "\0" + VIRTUAL_CHARS_ID;
 const VIRTUAL_LANDMARKS_ID = "virtual:harbor-landmarks.glb";
 const RESOLVED_LANDMARKS_ID = "\0" + VIRTUAL_LANDMARKS_ID;
+const VIRTUAL_CRAFT_ID = "virtual:harbor-craft.glb";
+const RESOLVED_CRAFT_ID = "\0" + VIRTUAL_CRAFT_ID;
 
 export default {
   plugins: [
@@ -26,6 +28,7 @@ export default {
         if (id === VIRTUAL_SHOP_ID) return RESOLVED_SHOP_ID;
         if (id === VIRTUAL_CHARS_ID) return RESOLVED_CHARS_ID;
         if (id === VIRTUAL_LANDMARKS_ID) return RESOLVED_LANDMARKS_ID;
+        if (id === VIRTUAL_CRAFT_ID) return RESOLVED_CRAFT_ID;
       },
       load(id) {
         if (id === RESOLVED_SHOP_ID) {
@@ -43,6 +46,12 @@ export default {
         if (id === RESOLVED_LANDMARKS_ID) {
           const buf = readFileSync(
             new URL("./art/runtime/harbor_landmarks.glb", import.meta.url),
+          );
+          return `export default ${JSON.stringify(buf.toString("base64"))};`;
+        }
+        if (id === RESOLVED_CRAFT_ID) {
+          const buf = readFileSync(
+            new URL("./art/runtime/harbor_craft.glb", import.meta.url),
           );
           return `export default ${JSON.stringify(buf.toString("base64"))};`;
         }

@@ -3,6 +3,7 @@ import { read, type State } from "./game";
 import { Model, vessel, ink, amber, cream, mint, coral, glass } from "./models";
 import { weather } from "./finishes";
 import { getShopAssetMode } from "./shop";
+import { createCargoShipCraft, isCraftReady } from "./craft";
 import { ease, lift, shipMotion } from "./motion.ts";
 
 export type PortStats = {
@@ -398,10 +399,14 @@ function gulls(scene: T.Object3D) {
   };
 }
 export function waterfront(scene: T.Object3D) {
-  const ship = vessel(),
+  const ship = new T.Group(),
+    legacyShip = vessel(),
     birds = gulls(scene),
     puffs = steam(scene);
-  const shipRadar = ship.getObjectByName("ShipRadar");
+  ship.add(legacyShip);
+  const legacyRadar = legacyShip.getObjectByName("ShipRadar");
+  let hdShip: T.Group | null = null;
+  let hdRadar: T.Object3D | undefined;
   const cranes = [gantry(scene, 0), gantry(scene, 1)];
   const wakeMat = new T.ShaderMaterial({
     transparent: true,
@@ -448,15 +453,26 @@ export function waterfront(scene: T.Object3D) {
   scene.add(ship, wake);
   return (t: number, s: State,volume:number) => {
     const motion = shipMotion(t);
+    const hdMode = getShopAssetMode() === "hd";
+    const useHdShip = hdMode && isCraftReady();
+    if (useHdShip && !hdShip) {
+      hdShip = createCargoShipCraft("cargo-ship");
+      if (hdShip) {
+        hdRadar = hdShip.getObjectByName("ShipRadar");
+        ship.add(hdShip);
+      }
+    }
+    if (hdShip) hdShip.visible = useHdShip;
+    legacyShip.visible = !useHdShip || !hdShip;
     ship.position.set(motion.x, motion.y, motion.z);
-    if (shipRadar) shipRadar.rotation.y = t * 2.6;
+    if (legacyRadar) legacyRadar.rotation.y = t * 2.6;
+    if (hdRadar) hdRadar.rotation.y = t * 2.6;
     wake.visible = motion.speed > 0.03;
     wakeMat.uniforms.clock.value = t;
     wakeMat.uniforms.speed.value = Math.min(1, motion.speed);
     wake.position.set(motion.x - 2.2, -0.616, motion.z);
     const odd = Math.floor(t / 38) % 2 === 1;
     const automated = read(s).lost;
-    const hdMode = getShopAssetMode() === "hd";
     const crane2 = s.sites[2] >= 0;
     const c0 = cranes[0](motion, true, true, odd, automated, hdMode);
     const c1 = cranes[1](motion, crane2, crane2 && !s.off[2], odd, automated, hdMode);
