@@ -60,6 +60,10 @@ export function start() {
           campaignChapter?: number;
           aiLevel?: number;
           workerStrike?: boolean;
+          fieldSpots?: import("./field-ops.ts").FieldSpot[];
+          fieldRemedies?: Partial<Record<import("./field-ops.ts").LongTermEvidenceId, boolean>>;
+          hasDriftOrMultiContract?: boolean;
+          act4Visual?: import("./harbor-stage.ts").Act4VisualHint;
         },
     day: 1,
     cash: 320,

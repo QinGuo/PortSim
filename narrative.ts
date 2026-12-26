@@ -2,6 +2,7 @@ import { BANNERS, type BannerId } from "./banners.ts";
 import { economy, tally, type City } from "./society.ts";
 import { renderSocialCompassCard } from "./sociology.ts";
 import { renderActVoiceButton } from "./voices.ts";
+import { renderActPacingStrip } from "./field-ops.ts";
 
 export interface StandardActInfo {
   act: 1 | 2 | 3;
@@ -190,6 +191,7 @@ export function renderActOverviewModal(
     `</div>` +
     `</section>` +
     renderSocialCompassCard(c) +
+    renderActPacingStrip(c) +
     `<h3>三幕时间轴</h3>` +
     `<div class="act-timeline">${timelineHtml}</div>` +
     `<h3>终局四条出路 · 高光路线核查</h3>` +

@@ -44,6 +44,7 @@ const TIERS = {
     "craft-x49-check.mjs",
     "apex-check.mjs",
     "full-upgrade-x50-check.mjs",
+    "cohesion-x51-check.mjs",
     "shop-check.mjs",
     "lighting.mjs",
   ],

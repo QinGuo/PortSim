@@ -1014,6 +1014,7 @@ if (isGovMode) {
       togglePhoto: () => view?.togglePhoto(),
       toggleBirdseye: () => view?.toggleBirdseye(),
       focusArea: (a) => view?.focusArea(a),
+      focusLocal: (lx, lz, tz) => view?.focusLocal(lx, lz, tz),
     },
   );
 } else {

@@ -62,6 +62,12 @@ import {
   type CivicAssemblyState,
 } from "./civic-clash.ts";
 import {
+  computeFieldSpots,
+  defaultFieldOps,
+  evaluateFieldOpsDelta,
+  type FieldOpsState,
+} from "./field-ops.ts";
+import {
   campaignEventsFor,
   defaultSandboxLab,
   evaluateCampaignCarryoverDelta,
@@ -274,6 +280,7 @@ export function newCity(mode = 0, seed = 1, chapter = 0) {
     evo: (mode === 0 || mode === 3 || mode === 4 ? defaultEvolution() : undefined) as EvolutionState | undefined,
     cradleOps: (mode === 0 || mode === 3 || mode === 4 ? defaultCradleOps() : undefined) as CradleOpsState | undefined,
     civic: (mode === 0 ? defaultCivicAssembly() : undefined) as CivicAssemblyState | undefined,
+    fieldOps: (mode === 0 ? defaultFieldOps() : undefined) as FieldOpsState | undefined,
     campaign: undefined as CampaignCarryover | undefined,
     sandboxLab: (mode === 4 ? defaultSandboxLab() : undefined) as SandboxLabState | undefined,
   };
@@ -384,6 +391,7 @@ export function economy(c: City) {
   });
   const crOpsD = evaluateCradleOpsDelta(c);
   const civD = evaluateCivicDelta(c);
+  const fieldD = evaluateFieldOpsDelta(c);
   const campCarryD = evaluateCampaignCarryoverDelta(c);
   const campD = evaluateCampaignRuleDelta(c);
   const capacity =
@@ -502,6 +510,7 @@ export function economy(c: City) {
       bayD.jobs +
       evoD.jobs +
       civD.jobs +
+      fieldD.jobs +
       campD.jobs,
   );
   const actions = voices(c).map((v) => v.strike);
@@ -522,6 +531,7 @@ export function economy(c: City) {
       bayD.cargo +
       crOpsD.cargo +
       civD.cargo +
+      fieldD.cargo +
       campCarryD.cargo +
       campD.cargo,
   );
@@ -538,6 +548,7 @@ export function economy(c: City) {
       bayD.science +
       evoD.science +
       civD.science +
+      fieldD.science +
       campCarryD.science +
       campD.science,
   );
@@ -571,6 +582,7 @@ export function economy(c: City) {
     bayD.wages +
     evoD.wages +
     civD.wages +
+    fieldD.wages +
     campCarryD.wages +
     campD.wages;
   const profit = Math.max(0, output - wages - 10);
@@ -612,7 +624,8 @@ export function economy(c: City) {
       (offline && !local ? (d[1] === 1 ? 36 : 15) : 0) +
       apexD.care +
       evoD.care +
-      civD.care,
+      civD.care +
+      fieldD.care,
   );
   const rights = clamp(
     75 -
@@ -630,6 +643,7 @@ export function economy(c: City) {
       evoD.rights +
       crOpsD.rights +
       civD.rights +
+      fieldD.rights +
       campCarryD.rights +
       campD.rights +
       origD.rights,
@@ -650,6 +664,7 @@ export function economy(c: City) {
       evoD.mood +
       crOpsD.mood +
       civD.mood +
+      fieldD.mood +
       origD.mood,
   );
   const fees = sum(
@@ -670,6 +685,7 @@ export function economy(c: City) {
     fd.budget +
     ld.budget +
     evoD.budget +
+    fieldD.budget +
     origD.budget;
   const council = review(c, { absent, trained, stores });
   const cvVotes = civicTrustVotes(c);
@@ -691,6 +707,7 @@ export function economy(c: City) {
         apexD.voteBias +
         evoD.voteBias +
         crOpsD.voteBias +
+        fieldD.voteBias +
         (i === 0 ? origD.workerVoteBias : 0),
     ),
   );
@@ -1134,6 +1151,11 @@ export function surface(
     campaignChapter: c.mode === 3 ? c.chapter : 0,
     aiLevel: c.ai,
     workerStrike: voices(c)[0]?.strike ?? false,
+    fieldSpots: computeFieldSpots(c, area),
+    fieldRemedies: c.fieldOps?.remedies,
+    hasDriftOrMultiContract:
+      Boolean(c.cradleOps?.activeDrift) ||
+      c.contracts.filter((x) => x > 0).length >= 2,
   };
   return view;
 }

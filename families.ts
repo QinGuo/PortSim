@@ -186,6 +186,25 @@ export function projectFamilies(c: City, r: Economy): Account[] {
         note += " 林岚把上一季续签的跨城长约备忘录压在调度台玻璃下，盯紧第 7 周锁定期。";
       }
     }
+    const activeChains = c.bay?.activeChains;
+    if (activeChains && activeChains.length > 0) {
+      if (
+        activeChains.includes("heavy_slipway") &&
+        i === 0 &&
+        (job === "设备维修员" || job === "测绘零工")
+      ) {
+        wage += 2;
+        note += " 搭跨河轻轨去学园湾联调船体构件。";
+      }
+      if (activeChains.includes("ferry_fresh") && i === 1) {
+        wage += 2;
+        note += " 早班渡轮送来对岸鲜货，蒸笼多开一摞。";
+      }
+      if (activeChains.includes("campus_fab") && i === 2) {
+        wage += 2;
+        note += " 跨海大桥走廊并网，东堤巡检顺畅许多。";
+      }
+    }
     const dividend = c.laws[1] ? 6 : 0,
       share = Math.floor(r.shared / 6);
     const living = [7, 8, 8][i] - (c.laws[2] ? 2 : 0);

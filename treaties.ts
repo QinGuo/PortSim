@@ -168,6 +168,22 @@ function adj(i: number): number[] {
     .map((j) => j + i - (i % 12));
 }
 
+export function hasMicrogridRetrofit(c: City): boolean {
+  const rets = c.evo?.retrofits;
+  if (!rets) return false;
+  for (const [locStr, rid] of Object.entries(rets)) {
+    const loc = Number(locStr);
+    if (!Number.isInteger(loc) || c.off[loc] || c.grid[loc] < 0) continue;
+    if (rid === "grid_micro") return true;
+  }
+  return false;
+}
+
+export function treatyExitFee(c: City, tier: number): number {
+  if (tier !== 1 || c.laws[8]) return 0;
+  return hasMicrogridRetrofit(c) ? 15 : 25;
+}
+
 export function inspectCityTreaty(
   c: City,
   cityIdx: number,
@@ -244,7 +260,7 @@ export function inspectCityTreaty(
           : "本地集市·无补贴依赖";
   }
 
-  const exitCost = tier === 1 && !c.laws[8] ? 25 : 0;
+  const exitCost = treatyExitFee(c, tier);
   const dailyFee = tier === 0 ? 0 : [6, 6, 4][cityIdx] + (tier === 2 ? 6 : 0);
   const cloudLoss =
     cityIdx === 1 && tier > 0 ? Math.max(0, 16 - (c.laws[6] ? 4 : 0)) : 0;

@@ -28,6 +28,7 @@ import {
   worldToWard,
 } from "./relief.ts";
 import { DISTANT_CITY_POSES, createDistantCities } from "./distant-cities";
+import { createHarborStageRig } from "./harbor-stage.ts";
 import * as T from "three";
 import {
   Model,
@@ -70,14 +71,21 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
   sun.shadow.bias = -0.00025;
   sun.shadow.normalBias = 0.028;
   let skyline = city(), skylineArea=-1, cityCamInit = false;
-  const distantCities = createDistantCities();
-  distantCities.group.visible = false;
+  let distantCities: ReturnType<typeof createDistantCities> | null = null;
+  const ensureDistantCities = () => {
+    if (!distantCities) {
+      distantCities = createDistantCities();
+      distantCities.group.visible = false;
+      scene.add(distantCities.group);
+    }
+    return distantCities;
+  };
   let activeLookCity = -1;
   let activeCampaignChapter = 0;
   const activeStage = new T.Group();
   const cityStage = new T.Group();
   cityStage.visible = false;
-  scene.add(sun, sun.target, sky, skyline, activeStage, cityStage, distantCities.group);
+  scene.add(sun, sun.target, sky, skyline, activeStage, cityStage);
   const setSky = studioSky(renderer, scene);
   const rim = new T.DirectionalLight(0xffdcba, 0.34);
   rim.position.set(-10, 9, -10);
@@ -975,6 +983,7 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
   treatyRelayPost.add(trPlinth, trPylon, trCap);
   activeStage.add(treatyRelayPost);
   const parent = canvas.parentElement!;
+  const stageRig = createHarborStageRig(parent, activeStage, cityStage, ink, cream, amber);
   const lots = Array.from({ length: 12 }, (_, i) => {
     const btn = document.createElement("button");
     btn.dataset.tile = String(i);
@@ -1956,6 +1965,15 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
     }
     for (const lot of lots) lot.btn.classList.toggle("birdseye-hide", isBirdseye);
     bubbleLayer.classList.toggle("birdseye-hide", isBirdseye);
+    const activeSpotId = parent.closest("main")?.dataset.fieldSpot ?? "";
+    const showFieldSpots =
+      isUnified &&
+      !isBirdseye &&
+      activeLookCity < 0 &&
+      !cityState.follow &&
+      !parent.closest(".photo") &&
+      parent.closest("main")?.dataset.deckOpen !== "1";
+    stageRig.syncFieldSpots(cityState?.fieldSpots, activeSpotId, showFieldSpots);
     const showLayer =
       isUnified &&
       activeLookCity < 0 &&
@@ -2015,6 +2033,7 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
     film.focusDepth.value = camera.position.distanceTo(focus);
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
+    const lotScreenPts: { x: number; y: number }[] = [];
     for (const lot of lots) {
       if (skylineArea >= 0) {
         const [wx, wz] = wardToWorld(skylineArea, lot.localPoint.x, lot.localPoint.z);
@@ -2023,10 +2042,28 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
         lot.point.copy(lot.localPoint);
       }
       const v = lot.point.clone().project(camera);
-      lot.btn.style.left = ((v.x + 1) * width) / 2 + "px";
-      lot.btn.style.top = ((1 - v.y) * height) / 2 + "px";
+      const sx = ((v.x + 1) * width) / 2;
+      const sy = ((1 - v.y) * height) / 2;
+      lot.btn.style.left = sx + "px";
+      lot.btn.style.top = sy + "px";
+      lotScreenPts.push({ x: sx, y: sy });
     }
     syncWardPills();
+    stageRig.projectFieldSpots(
+      (lx, ly, lz) => {
+        const [wx, wz] =
+          skylineArea >= 0 ? wardToWorld(skylineArea, lx, lz) : [lx, lz];
+        const pt = new T.Vector3(wx, ly, wz).project(camera);
+        return {
+          x: ((pt.x + 1) * width) / 2,
+          y: ((1 - pt.y) * height) / 2,
+          visible: pt.z >= -1 && pt.z <= 1,
+        };
+      },
+      width,
+      height,
+      lotScreenPts,
+    );
     syncAhTangShop(
       panel.state.hour,
       film.night.value,
@@ -2502,6 +2539,9 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
       s.bubbles
         ? s.bubbles.map((b) => `${b.id}:${b.area}:${b.tile}:${b.text}`).join("|")
         : "",
+      s.city?.fieldSpots
+        ? s.city.fieldSpots.map((sp) => `${sp.id}:${sp.label}:${sp.sub}`).join("|")
+        : "",
       getShopAssetMode(),
       isLandmarksReady(),
     ].join(":");
@@ -2836,6 +2876,7 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
         });
         if (geometryChanged) bake([skyline, ...lots.map((l) => l.root)], 0, 0);
         syncWardPills();
+        project();
       }
       lastState = s;
       currentBubbles = s.bubbles ?? [];
@@ -3156,8 +3197,11 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
       extensionSeal: !!ep?.extensionSeal,
       partitionMap: !!ep?.partitionMap,
     };
+    const activeSpotId = parent.closest("main")?.dataset.fieldSpot ?? "";
     const fdVis = s.city?.foundry;
-    slipwayCradle.visible = !!fdVis?.visible;
+    slipwayCradle.visible = Boolean(
+      fdVis?.visible || (s.city?.area === 0 && activeSpotId === "slipway"),
+    );
     if (fdVis?.visible) {
       trialWorkRig.visible = fdVis.stage === "trial_running";
       finishedPrototypeHull.visible = fdVis.stage === "hull_ready";
@@ -3187,7 +3231,9 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
       emptyTarpVisible: emptyCradleTarp.visible,
     };
     const trVis = s.city?.treaty;
-    treatyRelayPost.visible = !!trVis?.visible;
+    treatyRelayPost.visible = Boolean(
+      trVis?.visible || (s.city?.area === 0 && activeSpotId === "relay"),
+    );
     if (trVis?.visible) {
       for (let i = 0; i < 3; i++) {
         const tier = trVis.tiers[i] ?? 0;
@@ -3209,19 +3255,29 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
       tiers: trVis?.tiers ?? [0, 0, 0],
       alertCity: trVis?.alertCity ?? -1,
     };
+    stageRig.updateProps(
+      t,
+      s.city?.fieldRemedies,
+      Boolean(s.city?.fieldSpots?.some((x) => x.kind === "evidence")),
+      Boolean(s.city?.hasDriftOrMultiContract),
+      s.city?.act4Visual,
+      skylineArea,
+      Boolean(s.city),
+    );
     const nextLook = s.city?.lookCity ?? -1;
     let skylineChanged = false;
     if (nextLook !== activeLookCity) {
       activeLookCity = nextLook;
       if (activeLookCity >= 0 && activeLookCity <= 2) {
+        const dc = ensureDistantCities();
         const pose = DISTANT_CITY_POSES[activeLookCity];
         panel.stop();
         focus.set(pose.focus[0], pose.focus[1], pose.focus[2]);
         yaw = pose.yaw;
         zoom = pose.zoom;
-        distantCities.group.visible = true;
+        dc.group.visible = true;
       } else {
-        distantCities.group.visible = false;
+        if (distantCities) distantCities.group.visible = false;
         flyState = null;
         focus.set(wardPose().x, 0.48, wardPose().z);
         yaw = wardDefaultYaw();
@@ -3232,7 +3288,7 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
       skylineChanged = true;
     }
     if (activeLookCity >= 0) {
-      distantCities.update(
+      ensureDistantCities().update(
         t,
         film.night.value,
         (s.city?.treaty?.tiers ?? [0, 0, 0]) as [number, number, number],
@@ -3240,10 +3296,10 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
     }
     (window as Window & { __PORTSIM_SKYLINE_3D__?: object }).__PORTSIM_SKYLINE_3D__ = {
       lookCity: activeLookCity,
-      visible: distantCities.group.visible,
-      coolingTowers: distantCities.stats.coolingTowers,
-      mobiusSegments: distantCities.stats.mobiusSegments,
-      waterfallStreams: distantCities.stats.waterfallStreams,
+      visible: distantCities ? distantCities.group.visible : false,
+      coolingTowers: distantCities ? distantCities.stats.coolingTowers : 12,
+      mobiusSegments: distantCities ? distantCities.stats.mobiusSegments : 28,
+      waterfallStreams: distantCities ? distantCities.stats.waterfallStreams : 2,
       focus: [focus.x, focus.y, focus.z],
     };
     if (!contextLost) {
@@ -3350,6 +3406,15 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
     project();
     if (!contextLost) film.draw(true);
   }
+  function focusLocal(lx: number, lz: number, targetZoom = 1.65) {
+    if (disposed || restoreWalk || skylineArea < 0) return;
+    panel.stop();
+    const [wx, wz] = wardToWorld(skylineArea, lx, lz);
+    flyTo(wx, 0.48, wz, targetZoom, yaw, 0.28);
+    light();
+    project();
+    if (!contextLost) film.draw(true);
+  }
   function getAudioContext(): SceneAudioContext {
     const s = lastState;
     const isBirdseye = skylineArea >= 0 && zoom < 0.62;
@@ -3386,6 +3451,7 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
     guardBanner.remove();
     bubbleLayer.remove();
     wardPillLayer.remove();
+    stageRig.dispose();
     lots.forEach((l) => l.btn.remove());
     parent
       .querySelectorAll(".lighting,.suntime,.cinema,.walk-ui")
@@ -3414,6 +3480,7 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
     resetCamera,
     toggleBirdseye,
     focusArea,
+    focusLocal,
     togglePhoto,
     cameraState: () => ({
       zoom,

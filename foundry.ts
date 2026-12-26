@@ -130,6 +130,17 @@ export function leaseLockedHouseholds(c: City): string[] {
   return locked;
 }
 
+export function hasMakerOrEdgeRetrofit(c: City): boolean {
+  const rets = c.evo?.retrofits;
+  if (!rets) return false;
+  for (const [locStr, rid] of Object.entries(rets)) {
+    const loc = Number(locStr);
+    if (!Number.isInteger(loc) || c.off[loc] || c.grid[loc] < 0) continue;
+    if (rid === "park_maker" || rid === "station_edge") return true;
+  }
+  return false;
+}
+
 export function evaluateFoundryDelta(
   c: City,
   base: FoundryBaseSnapshot,
@@ -174,7 +185,7 @@ export function evaluateFoundryDelta(
   } else if (f.route === "apprentice") {
     watts -= 4;
     wages += 5;
-    science += 2;
+    science += 2 + (hasMakerOrEdgeRetrofit(c) ? 2 : 0);
     output -= 6;
     budget -= 3;
   } else if (f.route === "central") {
@@ -237,7 +248,10 @@ function getBaseSnapshot(c: City): FoundryBaseSnapshot {
     workshops,
     labs,
     stations,
-    hasDrill: c.tech.includes(11) || c.laws[9],
+    hasDrill:
+      c.tech.includes(11) ||
+      c.laws[9] ||
+      Boolean(c.fieldOps?.remedies?.manual_bench),
     hasExitLaw: c.laws[8],
     hasDataLaw: c.laws[6],
   };
@@ -360,7 +374,8 @@ export function settleFoundryDay(
     f.totalDispatched += 1;
   } else if (f.route === "apprentice") {
     f.totalDispatched += 1;
-    const ok = settledWatts >= 0 && !offline && !hotCapLoss;
+    const effWatts = settledWatts + (hasMakerOrEdgeRetrofit(c) ? 2 : 0);
+    const ok = effWatts >= 0 && !offline && !hotCapLoss;
     const reason = ok
       ? "余电充足，学徒与老师傅在旧港船坞完成首艘原型船壳"
       : offline

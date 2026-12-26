@@ -1,4 +1,5 @@
 import { renderBayChainsSection } from "./bay-life.ts";
+import { renderActPacingStrip } from "./field-ops.ts";
 import { renderSandboxWorkshopPanel } from "./campaign-voyage.ts";
 import { renderCradleOpsSection } from "./cradle-ai.ts";
 import { home, port, power, shops, tiles } from "./game.ts";
@@ -1385,6 +1386,7 @@ export function renderSandboxDock(
   return (
     `<div id="sandboxDeck" class="sandbox-deck" role="region" aria-label="战术直控舱">` +
     `<div class="dock-head"><strong>⚡ 战术直控舱</strong><span class="dock-hint">按 T 开关 · 背景实时可交互</span><button type="button" data-cmd="toggleDeck" class="dock-close" aria-label="收起直控舱">×</button></div>` +
+    (c.mode === 0 ? `<div class="dock-pacing-wrap">${renderActPacingStrip(c)}</div>` : "") +
     tabsHtml +
     `<div class="dock-body">${body}</div>` +
     `</div>`

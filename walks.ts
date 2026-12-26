@@ -18,6 +18,8 @@ export type Walk = {
   end: number;
   kit: number;
   returnLabel?: string;
+  subLabel?: string;
+  isXiaoManReturn?: boolean;
   initialPhase?: number;
 };
 export function itinerary(
@@ -70,6 +72,20 @@ export function itinerary(
               }
               return "变电站";
             })();
+  const activeChains = c.bay?.activeChains;
+  if (!strike && !moving && !search && activeChains && activeChains.length > 0) {
+    if (
+      who === 0 &&
+      activeChains.includes("heavy_slipway") &&
+      (kit === 4 || job === "测绘零工")
+    ) {
+      destination = "学园湾轻轨站 · 重工联调";
+    } else if (who === 1 && activeChains.includes("ferry_fresh")) {
+      destination = "早餐街 · 环湾鲜食接货";
+    } else if (who === 2 && activeChains.includes("campus_fab")) {
+      destination = "变电站 · 跨海走廊联调";
+    }
+  }
   let points: Point[] = [home];
   let start = night ? 21 : who === 1 ? 5.5 : 7.5,
     end = night ? 30 : who === 1 ? (job.includes("半日") ? 11 : 15) : 18;

@@ -320,7 +320,11 @@ function ensureLoaded() {
   }
 }
 
-ensureLoaded();
+if (typeof requestAnimationFrame === "function") {
+  requestAnimationFrame(() => setTimeout(ensureLoaded, 0));
+} else {
+  setTimeout(ensureLoaded, 0);
+}
 
 export function onCraftReady(fn: () => void) {
   listeners.add(fn);

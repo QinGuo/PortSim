@@ -4596,6 +4596,119 @@ test("x1.50 G5 四城战役专属危机与跨章继承 + 沙盒造景工坊与�
   assert.equal(cleared.grid[24 + 2], -1);
 });
 
+import {
+  EVIDENCE_SPECS,
+  applyFieldRemedy,
+  computeFieldSpots,
+  evaluateFieldOpsDelta,
+  inspectLongTermEvidences,
+  isFieldOpsUntouched,
+  renderActPacingStrip,
+  renderFieldHudCard,
+} from "./field-ops.ts";
+import { hasMakerOrEdgeRetrofit } from "./foundry.ts";
+import { hasMicrogridRetrofit, treatyExitFee } from "./treaties.ts";
+
+test("x1.51 M-A fieldOps 默认零漂移且 GDD §12.3 六处现场证物可触发可处置", () => {
+  assert.equal(EVIDENCE_SPECS.length, 6);
+  const c0 = newCity(0, 42);
+  assert.equal(isFieldOpsUntouched(c0.fieldOps), true);
+  const legacy = { ...structuredClone(c0), fieldOps: undefined };
+  assert.deepEqual(economy(c0), economy(legacy));
+  assert.deepEqual(tally(c0), tally(legacy));
+  assert.deepEqual(projectFamilies(c0, economy(c0)), projectFamilies(legacy, economy(legacy)));
+  assert.match(renderActPacingStrip(c0), /一幕 1–6/);
+
+  // Trigger multiple GDD §12.3 evidences in Act II+
+  let c = structuredClone(c0);
+  c.day = 9;
+  c.cash = 200;
+  c.ai = 4;
+  c.lost[0] = true;
+  c.contracts = [1, 1, 1];
+  c.laws[9] = true;
+  const evs = inspectLongTermEvidences(c);
+  assert.equal(evs.filter((e) => e.triggered).length, 6, "All 6 §12.3 evidences should trigger under test conditions");
+
+  const r1 = applyFieldRemedy(c, "harbor_screens");
+  assert.equal(r1.ok, true);
+  const d1 = evaluateFieldOpsDelta(r1.city);
+  assert.equal(d1.budget, -3);
+  assert.equal(d1.rights, 4);
+  assert.equal(d1.voteBias, -2);
+
+  const r2 = applyFieldRemedy(r1.city, "outage_order");
+  assert.equal(r2.ok, true);
+  assert.equal(r2.city.cash, 180);
+  assert.equal(r2.city.civic.elderTrust, 64);
+
+  const hudEv = renderFieldHudCard(r2.city, 0, "evidence:harbor_screens");
+  assert.match(hudEv, /id="fieldHudCard"/);
+  assert.match(hudEv, /已处置落实/);
+});
+
+test("x1.51 M-A 分幕现场锚点（Act I→III）与非模态 #fieldHudCard 渲染", () => {
+  let w1 = newCity(0, 42);
+  w1.day = 1;
+  // W1 untouched has zero distracting field spots
+  assert.equal(computeFieldSpots(w1, 0).length, 0);
+
+  // Ready combo appears even in W1
+  w1.grid[6] = 0;
+  w1.grid[7] = 0;
+  w1.grid[11] = 0;
+  assert.ok(computeFieldSpots(w1, 0).some((sp) => sp.kind === "combo"));
+
+  // Act II W9 exposes kiosk/slipway/relay and clash when active
+  w1.day = 9;
+  w1.civic.activeClash = "night_compute_vs_clinic";
+  const spots = computeFieldSpots(w1, 0);
+  assert.ok(spots.length <= 3, "Must cap field spots to 3 to avoid clutter");
+  assert.ok(spots.some((sp) => sp.kind === "clash"));
+  assert.match(renderFieldHudCard(w1, 0, "kiosk"), /配电室封条与电表/);
+  assert.match(renderFieldHudCard(w1, 0, "slipway"), /学徒船架/);
+  assert.match(renderFieldHudCard(w1, 0, "relay"), /三城协定快速闸口/);
+  assert.match(renderFieldHudCard(w1, 0, "clash"), /双人对质/);
+});
+
+test("x1.51 M-A 跨系统深度咬合（二阶改造↔试船/退约，跨湾链↔家庭账本与行程）", () => {
+  let c = newCity(0, 42);
+  c.grid[6] = 0;
+  c.grid[3] = 3;
+  c.evo.retrofits[6] = "station_edge";
+  c.evo.retrofits[3] = "grid_micro";
+  c.foundry.route = "apprentice";
+  c.contracts[0] = 1;
+
+  assert.equal(hasMakerOrEdgeRetrofit(c), true);
+  assert.equal(hasMicrogridRetrofit(c), true);
+  assert.equal(treatyExitFee(c, 1), 15);
+  c.laws[8] = true;
+  assert.equal(treatyExitFee(c, 1), 0);
+
+  // Maker/edge retrofit grants +2 science in apprentice route & +2 effective watts margin on hull trial
+  const settled = settleFoundryDay(c, -2, false, false);
+  assert.equal(settled.trials.at(-1)?.outcome, "hull_ready");
+
+  // Bay supply chains flow into household wages & itinerary destinations
+  c.grid[12 + 4] = 4;
+  c.grid[36 + 6] = 6;
+  c.grid[24 + 9] = 9;
+  c.grid[7] = 6;
+  c.lost[0] = true;
+  c.laws[9] = true;
+  const cPlain = structuredClone(c);
+  const cChain = structuredClone(c);
+  cChain.bay.activeChains = ["heavy_slipway", "ferry_fresh", "campus_fab"];
+  const fPlain = projectFamilies(cPlain, economy(cPlain));
+  const fChain = projectFamilies(cChain, economy(cChain));
+  assert.equal(fChain[0].wage, fPlain[0].wage + 2);
+  assert.equal(fChain[1].wage, fPlain[1].wage + 2);
+  assert.equal(fChain[2].wage, fPlain[2].wage + 2);
+  assert.match(fChain[1].note, /早班渡轮/);
+  assert.match(itinerary(cChain, fChain[1], 1).destination, /鲜食接货/);
+});
+
 
 
 
