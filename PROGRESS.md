@@ -271,28 +271,30 @@
 
 ---
 
-## 2. 自动化测试验收结果（`1.8.0-x1.24`）
+## 3. 自动化测试与性能基线汇总（`1.8.0-x1.55` / `v1.0.0-rc3`）
 
-| 测试项 | 运行环境 | 结果 | 耗时 / 指标 | 覆盖内容 |
-| --- | --- | :---: | ---: | --- |
-| `npm test` | Node `24.22.3` | **PASS (92/92)** | 0.30 s | 新增 3 项（AI 提案优先级与 L5 防遮蔽、街头气泡 `mode=0` 隔离与冲突阶梯、`今日规划` 发言人/代价说明） |
-| `npm run build` | Node `24.22.3` | **PASS** | 1.21 s | `dist/index.html` **`2,946,814 B`** / gzip **`1,235,797 B`**（`+20,295 B`）；`PortSim-1.8.0.zip` **`1,235,938 B`** 仅含 `index.html` |
-| `bubbles-check.mjs` | Radeon 780M (`DISPLAY=:0`) | **PASS** | — | Day 1 双气泡 + 悬停 + 一键预览 + 存档零污染、L5 自建无人港 vs 老周罢工跟拍（`返回港区`）、`390×844` 跨区防洪（`495px`）、`320×640` 双紧凑胶囊（`214px`）全零重叠 |
-| 11 套核心 GPU 回归 | Radeon 780M (`DISPLAY=:0`) | **PASS (11/11)** | — | `placement-check` / `theatre-check` / `tutorial-check` / `home-check` / `standard` / `smoke` / `shutdown-check` / `forensic-voice-check` / `foundry-treaty-check` / `finale-check` / `districts` 全绿 |
-| 9 机位 SxS 对照 | Radeon 780M (`DISPLAY=:0`) | **PASS** | 9 机位 | **全部 8 个三维机位 `changed_pct: 0.0`、`luma_diff: 0.0`**（仅 `ui-portrait` `25.19%` 体现 `x1.21` 轻文字首页） |
+| 验证项 | 运行环境 | 结果 | 关键指标 / 产物 |
+| --- | --- | :---: | --- |
+| `npm test` | Node `24.22.3` | **PASS (`140/140`)** | `458.7 ms`（覆盖规则、事务级 `undo`、`save-transfer`、第四幕、`state-digest` 等全链路） |
+| 离线单文件构建 (`npm run build`) | Node `24.22.3` | **PASS** | `dist/index.html` **`4,496,168 B`**（Vite gzip **`1,995.22 kB`**，SHA-256 `e25840146724f0fc412b036bd22752b756d433649851f8526f10fb3280940692`）；`PortSim-1.8.0.zip` **`4,686,265 B`**（SHA-256 `05f140d349b7342c6a8c1f190058fa555c8d8fec8b5b7f85f618796019995a3c`） |
+| 线上流式分包 (`npm run build:web`) | Node `24.22.3` | **PASS** | `dist-web/index.html` **`2,624 B`**（gzip `1.52 kB`）+ 4 个哈希 `.glb` + 4 个 JS 分包 + 16 段 `128kbps` MP3 + `.nojekyll`（GitHub Pages 已上线：[qinguo.github.io/PortSim](https://qinguo.github.io/PortSim/)） |
+| `npm run verify:fast` & 专项 GPU 回归 | Radeon 780M (`DISPLAY=:0`) | **PASS (`5/5` + `12/12`)** | `tools/verify-gpu.mjs` `full` 档共 **`30` 套脚本**；9 机位 SxS `size_mismatch === 0.0` |
+| 干净 GPU 性能基准 (`.sxs/bench-x55.json`) | Radeon 780M (`DISPLAY=:0`) | **PASS** | 零额外贴图显存（`33.89 / 52.51 / 73.70 / 96.99 / 36.22 MB`）；`wallToInteractiveMs 3,116 ms`、`firstWebglDrawMs 319 ms`、`jsHeapMB 48.07 MB`；`节能 24.8 / 均衡 49.1 / 高画质 62.0 / 极致全景 54.3 / 极致早餐街 73.0 / 手机竖屏 50.5 FPS` |
 
 > 注：旧历史对照脚本 `families.mjs` / `resilience.mjs` / `walks.mjs` 依赖交接包外缺失的 `.sxs/{families,resilience,walk}/v13..v16.html` 基线快照，本机无法直接执行。`320×640` 视口下 `.build-lens-bar` 末端的 `清除` 按钮通过 `overflow-x: auto` 横向滚动容纳（页面零溢出，且再次点击当前激活筹码即可清除）。
 
 ---
 
-## 3. 尚未解决的问题（`1.0` 正式版放行门槛）
+## 4. `v1.0.0` 正式版（GA）放行门槛（Milestone F）
 
-1. **5 人真人双盲判读**：执行 `docs/PLAYTEST_KIT.md` Part A（对应 `three-mornings-blind-sheet.png`）。
-2. **新手首玩理解与节奏校准**：完成 Part B（六天序章 `3–5 min`、标准局 `15–20 min`）。
-3. **多平台与移动端 10 分钟真机压测**：完成 Part C（macOS/iOS/Android/内置 WebView 发热、看门狗降档与 10 段离线 MP3）。
+1. **5 人真人双盲判读**：执行 [docs/PLAYTEST_KIT.md](docs/PLAYTEST_KIT.md) Part A（使用已生成的 `.local/playtest/three-mornings-blind-sheet.png`）。
+2. **新手首玩理解与节奏校准**：完成 Part B（六周序章 `3–5 min`、二十周标准局 `15–20 min`）。
+3. **多平台与移动端 10 分钟真机压测**：完成 Part C（macOS/iOS/Android/内置 WebView 温升发热、看门狗降档、双指捏合、WebGL 恢复、`PS1:` 往返及全部 **16 段离线 `Qwen3-TTS` MP3** + 浮动字幕 `CC`）。
 
 ---
 
-## 4. 当前里程碑总览
+## 5. 当前里程碑总览与后续规划
 
-**`GDD.md` 第 09 节（A–D）、第 14 节（远期一至五）、实时三维首页大厅、百炼 6 头像 + 9 横幅及远景隔海三城 3D 天际线均已全部实现并实机验收通过！**
+**`GDD.md` 第 02–09 节与第 11–14 节（远期一至五）、马蹄形环湾大地图、五大游戏性支柱、G1–G5 玩法跃迁、Milestone A 现场证物去弹窗化、Milestone B 第四幕《潮汐之后》及 Milestones C/D/E（`1.8.0-x1.55` / `v1.0.0-rc3`）均已实现并实机验收通过！**
+
+后续规划（**Milestone F `v1.0.0` GA → Milestone G `v1.0.1` 流式瘦身与 CI/PWA → Milestone H `v1.1` 第四幕原声补完 → Milestone I `v1.2` 只读海湾快照与主线海报 → Milestone J `v1.3–v2.0` 多语言/性能/多平台发行**）详见 [ROADMAP.md](ROADMAP.md) 第四节。
