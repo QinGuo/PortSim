@@ -2,6 +2,9 @@ import { invitation, report } from "./challenge";
 import {
   start,
   cargoGoal,
+  commissionMet,
+  dispatchOptions,
+  supplyShortage,
   success,
   build,
   read,
@@ -243,7 +246,7 @@ function render() {
   el("#hint").textContent = !saved
     ? "存档不可用，请保持页面打开"
     : bad
-      ? "供应不足，请调度停机"
+      ? `${supplyShortage(r)} · 请调整调度`
       : s.day === 4
         ? "热浪来袭 · 本周供电 −12"
         : s.day === 2 || s.day === 3
@@ -266,7 +269,7 @@ function render() {
         " 箱 · " +
         r.stores +
         " 家店 · " +
-        (projection >= target && r.stores >= 3 ? "可达成" : "未达标");
+        (commissionMet(projection, r.stores, target) ? "可达成" : "未达标");
     else if (s.day === 1 && sel >= 0 && preview)
       el("#hint").textContent =
         "建成后每周 " +
@@ -359,7 +362,8 @@ function render() {
         : "") +
       (last ? quotation(last) : "") +
       techs.map((n, i) => btn("t" + i, n + "<br>" + desc[i])).join("");
-  if (menu === "manage")
+  if (menu === "manage") {
+    const options = dispatchOptions(s);
     html =
       "<h2>运行调度</h2><p>剩余电力 " +
       r.watts +
@@ -372,20 +376,19 @@ function render() {
       " 家（" +
       (r.lost ? "夜班已裁撤" : "夜班在岗") +
       "）。停机后需手动恢复。</p>" +
-      [...names.slice(0, 3), techs[s.tech]]
-        .map((n, i) =>
-          (i === 3 ? s.tech === 0 || s.tech === 1 : s.sites[i] >= 0)
-            ? `<div class="row">${n} · ${[s.tech === 2 ? "8 电" : "12 电", "4 电", "8 算力", "4 算力"][i]}${btn("o" + i, s.off[i] ? "恢复" : "暂停", s.off[i] ? "primary" : "")}</div>`
-            : "",
+      options
+        .map(({ name, index: i }) =>
+          `<div class="row">${name} · ${[s.tech === 2 ? "8 电" : "12 电", "4 电", "8 算力", "4 算力"][i]}${btn("o" + i, s.off[i] ? "恢复" : "暂停", s.off[i] ? "primary" : "")}</div>`,
         )
         .join("") +
-      (s.sites[0] < 0 && s.sites[1] < 0
+      (!options.length
         ? "<p>建成设施后可以在这里暂停运行。</p>"
         : "") +
       (bad
         ? '<p class="warn">暂停耗能设施或恢复算力站，供给恢复后才能结算。</p>'
         : "") +
       close();
+  }
   if (menu === "pause")
     html =
       "<h2>临湾港的六周</h2><p>六周内装运至少 " +

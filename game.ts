@@ -157,8 +157,28 @@ export function advance(s: State) {
 }
 
 export const cargoGoal = 82;
+export const commissionMet = (total: number, stores: number, target: number) =>
+  total >= target && stores >= 3;
+
 export function success(s: State, target = cargoGoal) {
-  return s.day === 7 && s.total >= target && read(s).stores >= 3;
+  return s.day === 7 && commissionMet(s.total, read(s).stores, target);
+}
+
+// The dispatch dialog and coaching must offer the same switches. Slot 3
+// controls a running technology, never the permanent power upgrade.
+export function dispatchOptions(s: State) {
+  return [...names.slice(0, 3), techs[s.tech]]
+    .map((name, index) => ({ name, index }))
+    .filter(({ index }) =>
+      index === 3 ? s.tech === 0 || s.tech === 1 : s.sites[index] >= 0,
+    );
+}
+
+export function supplyShortage(r: ReturnType<typeof read>) {
+  return [
+    r.watts < 0 ? `缺电 ${-r.watts}` : "",
+    r.cpu < 0 ? `缺算力 ${-r.cpu}` : "",
+  ].filter(Boolean).join("、");
 }
 
 // Replay a single change, keeping the player's other decisions when affordable.

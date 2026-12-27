@@ -1,5 +1,8 @@
 import { INTRO_HERO_BANNER } from "./banners.ts";
-import { home, near, port, read, type State } from "./game.ts";
+import {
+  build, commissionMet, dispatchOptions, home, names, near, port, read,
+  supplyShortage, tiles, type State,
+} from "./game.ts";
 import { modeHref } from "./home.ts";
 import { PORTRAITS, householdAvatarPair } from "./portraits.ts";
 import type { City } from "./society.ts";
@@ -432,6 +435,56 @@ export function renderWorldGuideModal(
   );
 }
 
+// Evaluate at most 15 combinations. Stopping a power consumer can also
+// remove the port's only CPU supply, so check both balances after each plan.
+function dispatchAdvice(s: State, target?: number): string {
+  const options = dispatchOptions(s);
+  let best: string[] = [];
+  for (let mask = 1; mask < 1 << options.length; mask++) {
+    const changes = options.filter((_, bit) => mask & (1 << bit));
+    if (best.length && changes.length >= best.length) continue;
+    const off = s.off.slice();
+    for (const { index } of changes) off[index] = !off[index];
+    const r = read({ ...s, off });
+    if (r.watts < 0 || r.cpu < 0) continue;
+    if (target !== undefined && !commissionMet(s.total + r.cargo, r.stores, target)) continue;
+    best = changes.map(({ index, name }) => (off[index] ? "暂停" : "恢复") + name);
+  }
+  return best.join("、");
+}
+
+function finalWeekStep(s: State, target: number, r: ReturnType<typeof read>): CoachStep {
+  const total = s.total + r.cargo;
+  const badge = "新手引导 5/5";
+  const forecast = `预计 ${total}/${target} 箱 · ${r.stores}/3 店`;
+  if (commissionMet(total, r.stores, target)) {
+    return { badge, title: `👉 ${forecast} · 可达成`, body: "两项目标均已达标，可结束本周。", targetId: "next" };
+  }
+  const gap = [
+    total < target ? `${target - total} 箱` : "",
+    r.stores < 3 ? `${3 - r.stores} 家店` : "",
+  ].filter(Boolean).join("、");
+  const title = `👉 ${forecast} · 未达标`;
+  const plan = dispatchAdvice(s, target);
+  if (plan) {
+    return { badge, title, body: `还差 ${gap}。在「运行调度」${plan}即可达标。`, targetId: "manage" };
+  }
+  if (s.action < 0) {
+    for (const kind of [0, 1, 2]) {
+      for (const tile of tiles.keys()) {
+        const candidate = build(s, kind, tile);
+        if (!candidate) continue;
+        const next = read(candidate);
+        if (next.watts >= 0 && next.cpu >= 0 && commissionMet(s.total + next.cargo, next.stores, target)) {
+          const where = kind === 2 ? "港口" : `${tile + 1} 号地`;
+          return { badge, title, body: `还差 ${gap}。在${where}建${names[kind]}即可达标。`, targetId: "k" + kind, tile };
+        }
+      }
+    }
+  }
+  return { badge, title, body: `还差 ${gap}。可在结算后回放六周，比较不同路线。` };
+}
+
 export function computePrologueCoachStep(
   s: State,
   sel: number,
@@ -440,7 +493,17 @@ export function computePrologueCoachStep(
 ): CoachStep | null {
   if (s.day > 6) return null;
   const r = read(s);
-  const bad = r.watts < 0 || r.cpu < 0;
+  const shortage = supplyShortage(r);
+  if (shortage) {
+    const heat = s.day === 4 && r.watts < 0 ? "热浪 · " : "";
+    return {
+      badge: "新手引导 5/5",
+      title: `👉 ${heat}${shortage}，点「⚠ 处理超载」`,
+      body: `${dispatchAdvice(s)}，即可平衡供给。`,
+      targetId: "manage",
+    };
+  }
+  if (s.day === 6) return finalWeekStep(s, target, r);
 
   if (s.day === 1) {
     if (s.action < 0 && sel < 0) {
@@ -525,24 +588,7 @@ export function computePrologueCoachStep(
     };
   }
 
-  if (s.day === 4) {
-    if (bad) {
-      return {
-        badge: "新手引导 5/5",
-        title: "👉 热浪缺电！点「⚠ 处理超载」暂停 1 座设施",
-        body: "临时关掉集市即可结算度过热浪。",
-        targetId: "manage",
-      };
-    }
-    return {
-      badge: "新手引导 5/5",
-      title: `👉 点「结束本周」推进（已运 ${s.total}/${target} 箱 · ${r.stores}/3 店）`,
-      body: "守住 3 家早餐铺即可达成委托！",
-      targetId: "next",
-    };
-  }
-
-  if (s.off.some(Boolean)) {
+  if (s.day === 5 && s.off.some(Boolean)) {
     return {
       badge: "新手引导 5/5",
       title: "👉 供电恢复，点「运行调度」重启停机设施！",
@@ -554,7 +600,7 @@ export function computePrologueCoachStep(
   return {
     badge: "新手引导 5/5",
     title: `👉 点「结束本周」推进（已运 ${s.total}/${target} 箱 · ${r.stores}/3 店）`,
-    body: "守住 3 家早餐铺即可达成委托！",
+    body: `第 6 周末，累计装运至少 ${target} 箱且保住 3 家早餐铺才能达成委托。`,
     targetId: "next",
   };
 }
@@ -607,8 +653,8 @@ export function computeStandardCoachStep(
   if (hasTech) {
     return {
       badge: "市长引导 4/4",
-      title: "👉 科研已满！点右下「技术突破」三选一",
-      body: "永久科技立即生效。",
+      title: `👉 第 ${c.day} 周已到，点「技术突破」三选一`,
+      body: "科技按周解锁，选定后永久生效。科研增加财政收入，降低技术人员托管意愿。",
       targetId: "next",
     };
   }

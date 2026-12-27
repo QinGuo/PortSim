@@ -263,7 +263,7 @@ export function analyzeStandardBuildChoice(
     pros.push(`新增就业岗位 +${dJobs} 人（在岗 ${r0.jobs} → ${r1.jobs} 人，支撑街坊消费）`);
   if (dStores > 0) pros.push(`民生留灯：老街早餐铺 +${dStores} 家（就业与消费回暖信号）`);
   if (dIncome > 0) pros.push(`居民收入 +${dIncome}，提升街区消费与民意`);
-  if (dSci > 0) pros.push(`科研产出 +${dSci}/周，加速第 3/7/11/15 周科技突破`);
+  if (dSci > 0) pros.push(`科研产出 +${dSci}/周，每 3 点使每周财政收入增加 1，并降低技术人员托管意愿`);
   if (dMood > 0) pros.push(`全城民意 +${dMood}%`);
   if (zone && extra.label) {
     pros.push(`地形加成：${zone.name} · ${extra.label}${extra.spending ? `（消费 +${extra.spending}）` : ""}`);
@@ -361,7 +361,7 @@ export function analyzeStandardBuildChoice(
     7: "公园不仅提升生活品质，还能直接保护同一街边相邻地块免受第 10 周洪水损失。",
     8: "住宅会随收入与营业情况扩展人口，紧邻集市或合作社能同时拉动消费与民意。",
     9: "合作社让居民共享企业收益，紧邻住宅增加客流，有助于稳住第 20 周自主留守意愿。",
-    10: "研究院加快科研突破节奏；紧邻算力集群可获得额外突破加成。",
+    10: "研究院提高科研产出，紧邻算力集群再加 6 点科研。科技仍按周解锁。",
     11: "工厂由工坊改建免护坡费，邻接算力站产值翻倍，但需留意岗位减少引发的听证请愿。",
     12: "创意楼兼具创业收入与科研进度，适合平衡民生与技术路线。",
     13: "供销社分享利润并增加街区客流，是保住老街烟火与降低托管依赖的稳健选择。",
@@ -482,7 +482,7 @@ const STD_TECH_MECH: Record<number, { tone: BuildVerdictTone; badge: string; mec
   3: {
     tone: "optimal",
     badge: "🔬 科研加速",
-    mech: "翻倍科研进度助你提前拿到关键科技，但需预留科研满载 +2 电。",
+    mech: "分配给科研的算力产出翻倍。科技按周解锁，科研满载时额外耗电 2。",
   },
   4: {
     tone: "balanced",

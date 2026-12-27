@@ -5256,3 +5256,108 @@ test("x1.57 lot build & resource icons: SVG invariants and rule-accurate chips",
 
 
 
+
+import { supplyShortage } from "./game.ts";
+
+test("PS-01 末周引导与周结一致，保留旧委托且可补救时给出可行操作", () => {
+  for (const [total, lost, target, expected] of [
+    [50, false, 82, "还差 22 箱"],
+    [73, true, 82, "还差 1 家店"],
+    [50, true, 82, "还差 22 箱、1 家店"],
+    [72, false, 82, "可达成"],
+    [62, false, 72, "可达成"],
+  ]) {
+    const s = { ...start(), day: 6, tech: 2, total, lost };
+    const step = computePrologueCoachStep(s, -1, 0, target);
+    assert.ok(step.title.includes(`${total + 10}/${target} 箱`));
+    assert.ok((step.title + step.body).includes(expected));
+    assert.equal(step.title.includes("可达成"), success(advance(s), target));
+  }
+  const market = { ...start(), day: 6, tech: 2, total: 93, lost: true };
+  const buildStep = computePrologueCoachStep(market, -1, 0, 82);
+  assert.match(buildStep.body, /建.*即可达标/);
+  assert.ok(success(advance(build(market, Number(buildStep.targetId.slice(1)), buildStep.tile))));
+  const paused = build(market, 1, 4);
+  paused.off[1] = true;
+  const step = computePrologueCoachStep(paused, -1, 0, 82);
+  assert.match(step.title, /103\/82 箱 · 2\/3 店 · 未达标/);
+  assert.match(step.body, /恢复街区集市/);
+  assert.equal(step.targetId, "manage");
+});
+
+test("PS-02 调度建议只列实际可切换设施，按电力和算力缺口给出方案", () => {
+  const s = { ...start(), day: 4, tech: 0, sites: [6, -1, -1, 3] };
+  s.off[0] = true;
+  assert.equal(read(s).watts, 20);
+  assert.equal(read(s).cpu, -4);
+  const step = computePrologueCoachStep(s, -1, 0, 82);
+  assert.match(step.title, /缺算力 4/);
+  assert.match(step.body, /恢复边缘算力站/);
+  assert.doesNotMatch(step.title + step.body, /热浪|缺电|集市/);
+  assert.equal(s.off[0], true);
+  s.off[0] = false;
+  assert.equal(computePrologueCoachStep(s, -1, 0, 82).targetId, "next");
+  s.sites[3] = -1;
+  const heat = computePrologueCoachStep(s, -1, 0, 82);
+  assert.match(heat.title, /热浪 · 缺电 4/);
+  assert.match(heat.body, /暂停边缘算力站、暂停智能排泊/);
+  s.off[0] = s.off[3] = true;
+  assert.doesNotThrow(() => advance(s));
+  // With the current supply minimum the two deficits cannot coincide in play.
+  assert.equal(supplyShortage({ watts: -4, cpu: -8 }), "缺电 4、缺算力 8");
+  const noStation = { ...start(), day: 3, tech: 1 };
+  assert.match(computePrologueCoachStep(noStation, -1, 0, 82).body, /暂停社区团购/);
+});
+
+test("PS-04 科研高低不改变突破周次，引导与科技和建设分析均说明实际用途", () => {
+  for (const research of [0, 12]) {
+    const c = construct(newCity(), 6, 0);
+    c.levels[1] = research;
+    assert.equal(economy(c).science, research);
+    for (const day of [3, 7, 11, 15]) {
+      c.day = day - 1;
+      assert.equal(breakthrough(c), false);
+      c.day = day;
+      assert.equal(breakthrough(c), true);
+      if (day === 3) {
+        const step = computeStandardCoachStep(c, 0, -1, true, true);
+        assert.match(step.title, /第 3 周.*技术突破/);
+        assert.match(step.body, /按周解锁.*财政.*托管/);
+        assert.doesNotMatch(step.title, /科研已满/);
+      }
+      c.tech.push(offers(c)[0]);
+      assert.equal(breakthrough(c), false);
+    }
+  }
+  const base = construct(newCity(), 6, 0);
+  base.used = -1;
+  base.levels[1] = 8;
+  const lab = analyzeStandardBuildChoice(base, construct(base, 7, 10), 10, 7);
+  assert.match(lab.pros.join(" "), /科研产出.*财政/);
+  assert.match(lab.mechanism, /按周解锁/);
+  assert.match(analyzeStandardTechChoice(base, { ...base, tech: [3] }, 3).mechanism, /按周解锁/);
+});
+
+test("PS-05 渡轮 C 失效、恢复及改选后，卡片状态与实际周结一致", () => {
+  let c = construct(newCity(), 6, 0);
+  c.day = 4;
+  c.tech = [6];
+  c.levels[4] = 4;
+  c = decide(c, 2);
+  assert.equal(evaluateCrisisDilemma(c).options[2].statusTone, "selected");
+  c.levels[4] = 0;
+  const invalid = evaluateCrisisDilemma(c).options[2];
+  assert.equal(invalid.selected, false);
+  assert.equal(invalid.available, false);
+  assert.equal(invalid.statusTone, "locked");
+  assert.match(renderCrisisDilemmaCard(c), /原选项已失效.*交通算力 0\/4/);
+  assert.doesNotMatch(renderCrisisDilemmaCard(c), /tone-selected|✓ 已选/);
+  assert.throws(() => settle(c), /重选/);
+  c.levels[4] = 4;
+  assert.equal(evaluateCrisisDilemma(c).options[2].selected, true);
+  assert.equal(settle(c).day, 5);
+  c.levels[4] = 0;
+  const changed = decide(c, 0);
+  assert.equal(evaluateCrisisDilemma(changed).options[0].selected, true);
+  assert.equal(settle(changed).day, 5);
+});

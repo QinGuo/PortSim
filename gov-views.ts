@@ -111,7 +111,7 @@ export function renderLedgerModal(
       ["就业岗位", r.jobs],
       ["公共医疗", r.care],
       ["自主权", r.rights],
-      ["科研进度", r.science],
+      ["本周科研产出", r.science],
       ["财政净收入", signed(r.budget)],
     ]
       .map(([k, v]) => row(String(k), "<b>" + v + "</b>"))

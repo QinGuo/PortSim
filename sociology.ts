@@ -51,7 +51,7 @@ export const SOCIAL_MODELS: readonly SocialModelMeta[] = [
     index: 4,
     name: "科研加速",
     tag: "技术突破型",
-    desc: "高强度科研驱动芯片与演练突破；需同步兼顾电网余量与街头生计。",
+    desc: "提高科研产出可增加财政收入、降低技术人员托管意愿，需兼顾电网余量与街头生计。",
   },
   {
     index: 5,
@@ -667,7 +667,10 @@ export function evaluateCrisisDilemma(
   const simBase: City = { ...c, day: simDay, decisions: baseDecisions };
   const baseEco = economy(simBase);
   const baseMeanVote = meanRound(baseEco.votes);
-  const optionCAvailable = computeOptionCAvailable(simBase, eventIdx);
+  // Match the live decision button. The counterfactual baseline is for
+  // comparing consequences only, not for validating the current selection.
+  const live = incident(c) === eventIdx;
+  const optionCAvailable = computeOptionCAvailable(live ? c : simBase, eventIdx);
 
   const built = ([0, 1, 2] as const).map((opt): CrisisOptionPreview => {
     const optDecisions = simBase.decisions.slice();
@@ -744,7 +747,9 @@ export function evaluateCrisisDilemma(
         : opt === 1
           ? true
           : optionCAvailable;
-    const selected = c.decisions[eventIdx] === opt;
+    const wasSelected = c.decisions[eventIdx] === opt;
+    const invalidated = wasSelected && opt === 2 && !available;
+    const selected = wasSelected && !invalidated;
     const statusTone: CrisisOptionPreview["statusTone"] = selected
       ? "selected"
       : available
@@ -752,13 +757,15 @@ export function evaluateCrisisDilemma(
         : opt === 0
           ? "cash"
           : "locked";
-    const statusText = selected
-      ? "✓ 已选"
-      : available
-        ? "可执行"
-        : opt === 0
-          ? `⚠ 需资金 ${cost}`
-          : "🔒 待解锁";
+    const statusText = invalidated
+      ? "原选项已失效"
+      : selected
+        ? "✓ 已选"
+        : available
+          ? "可执行"
+          : opt === 0
+            ? `⚠ 需资金 ${cost}`
+            : "🔒 待解锁";
 
     return {
       index: opt,
@@ -789,7 +796,9 @@ export function evaluateCrisisDilemma(
     title: lineRow[0],
     themeTag: meta.themeTag,
     dilemma: meta.dilemma,
-    unlockHint: meta.unlockHint,
+    unlockHint: eventIdx === 0 && !optionCAvailable
+      ? `当前交通算力 ${baseEco.allocation[4]}/4。${meta.unlockHint}`
+      : meta.unlockHint,
     cost,
     optionCAvailable,
     options: [built[0], built[1], built[2]],

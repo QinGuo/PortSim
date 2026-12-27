@@ -351,7 +351,9 @@ aside button:last-child {
 .photo aside:hover {
   opacity: 1;
 }
-@media (max-height: 780px), (max-width: 365px) {
+/* Center the compact row only in the single-column game layout.
+   Desktop maps already anchor the vertical controls at the right edge. */
+@media (max-height: 780px) and (max-width: 979px), (max-width: 365px) {
   main:not(.photo) aside {
     grid-auto-flow: column;
     right: 50%;
@@ -1406,6 +1408,7 @@ main[data-calm-hud="1"] .build-lens-bar:focus-within {
     z-index: 2;
   }
   main.home:not(.photo) aside {
+    transform: none;
     right: 18px;
     bottom: 18px;
   }

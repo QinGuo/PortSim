@@ -814,6 +814,9 @@ export function renderGovModalBody(ctx: GovModalContext): { html: string; back: 
       (mode === 0 && !isAct4Issue ? renderIssueCustodyBadge(c, r.votes, r.rights, r.care) : "") +
       "<p>" + ask.lines[1] + "</p>" +
       (!isAct4Issue ? renderCrisisDilemmaCard(c, ask.e) : "") +
+      (ask.e === 0 && c.decisions[0] === 2 && !ask.available
+        ? button("dispatch", "返回调度 · 调整交通算力")
+        : "") +
       (mode === 0 && ask.e === 1
         ? renderDay8IssuePanel(c, activeVoiceId)
         : mode === 0 && ask.e === 2
