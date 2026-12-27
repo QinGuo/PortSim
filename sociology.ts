@@ -896,15 +896,17 @@ export function evaluatePrologueEraQuestion(
   let altCargo: number | null = null;
   let altStores: number | null = null;
   let altLost: boolean | null = null;
+  let startWeek: number | undefined;
   if (history.length === 6) {
     try {
-      const alt = parallel([...history]).route;
-      if (alt.length === 6) {
+      const { route: alt, example } = parallel([...history]);
+      if (!example && alt.length === 6) {
         const end = advance(alt[5]);
         const endR = read(end);
         altCargo = end.total;
         altStores = endR.stores;
         altLost = endR.lost;
+        startWeek = alt.find((d) => read(d).lost)?.day;
       }
     } catch {
       // Keep counterfactual null if partial or non-canonical history is passed.
@@ -920,7 +922,7 @@ export function evaluatePrologueEraQuestion(
 
   if (route === "night_shift") {
     const gapText =
-      altCargo !== null ? `，相比平行无人线（${altCargo} 箱 / ${altStores} 家店）少运 ${Math.max(0, altCargo - s.total)} 箱` : "";
+      altCargo !== null ? `，相比第 ${startWeek} 周启用码头的平行无人线（${altCargo} 箱 / ${altStores} 家店）少运 ${Math.max(0, altCargo - s.total)} 箱` : "";
     return {
       route,
       badge: "第一道时代追问 · 保留夜班",

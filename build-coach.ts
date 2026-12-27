@@ -180,7 +180,7 @@ export function analyzePrologueBuildChoice(
     tone = "tradeoff";
     badge = "⚖️ 高产但有不可逆代价";
     pros.push(`运行时每周装运 +${dCargo} 箱，本周末预计累计 ${after.total + r1.cargo}/${target} 箱，营业 ${r1.stores}/3 店`);
-    cons.push("首次运行并完成周结后，旧港将裁撤夜班，永久失去 2 家早餐铺");
+    cons.push("首次运行并完成周结，旧港夜班永久撤销，早餐铺少开 2 家。新客流能让铺子重开。");
     cons.push(`耗资 ${paid}，运行时占用 8 点算力（剩余算力 ${r1.cpu}）`);
     mechanism =
       "周结前可全额撤销。也可以在「运行调度」暂停无人码头，保留夜班，同时放弃这周的额外运量。";
@@ -410,21 +410,21 @@ export function analyzePrologueTechChoice(
   if (techId === 0) {
     tone = "optimal";
     badge = "🚢 运力提速";
-    pros.push(`运行时每周装运 +${dCargo} 箱（${r0.cargo} → ${r1.cargo} 箱），本周末预计累计 ${after.total + r1.cargo}/${target} 箱`);
+    pros.push(`每周装运 +${dCargo} 箱，本周末预计累计 ${after.total + r1.cargo}/${target} 箱`);
     pros.push("无额外资金消耗，保留现金应对后续建设");
-    cons.push(`占用 ${Math.max(4, -dCpu)} 点空闲算力（当前余算力 ${r1.cpu}）`);
+    cons.push(`占用 ${Math.max(4, -dCpu)} 算力，剩余 ${r1.cpu}`);
     cons.push("第 4 周热浪供电 −12 时若算力站断电，智能排泊需先暂停");
     mechanism =
-      "智能排泊最适合搭配「电站升级」路线：电力充足时白嫖 +2 箱/周运力，无需撤掉旧港夜班。";
+      "电站升级后，热浪期间仍可为算力站供电。开启排泊每周多运 2 箱，无需撤掉旧港夜班。";
   } else if (techId === 1) {
     tone = "balanced";
     badge = "🏮 老街护航";
-    pros.push(`早餐铺 +${Math.max(1, dStores)} 家（${r0.stores} → ${r1.stores} 家），稳住「老街留灯」`);
+    pros.push(`早餐铺 +${Math.max(1, dStores)} 家（${r0.stores} → ${r1.stores} 家）`);
     pros.push("可有效抵消无人码头撤夜班带来的客流损失");
-    cons.push(`占用 ${Math.max(4, -dCpu)} 点空闲算力（当前余算力 ${r1.cpu}）`);
+    cons.push(`占用 ${Math.max(4, -dCpu)} 算力，剩余 ${r1.cpu}`);
     cons.push("不直接增加每周货运箱数");
     mechanism =
-      "若决定启用无人码头，社区团购能帮你守住 3 家早餐铺底线；热浪缺电时可在「运行调度」临时暂停。";
+      "撤班后，社区团购能让附近住户接手一部分订单。热浪缺电时可在「运行调度」临时暂停团购。";
   } else {
     tone = "optimal";
     badge = "🛡️ 节能过热浪";
@@ -575,7 +575,7 @@ export function analyzeStandardTechChoice(
   if (dCargo < 0) cons.push(`装运 ${dCargo} 箱`);
   if (techId === 6 && r1.allocation[4] < 4)
     cons.unshift(
-      "当前交通算力未满 4，尚未触发 +3 箱：请点「调度」为交通配满 4 算力",
+      "尚未触发 +3 箱，请在「调度」配满 4 点交通算力",
     );
   if (!cons.length) cons.push("本轮只能三选一，会错过同批另外两项科技");
 
@@ -771,22 +771,33 @@ export function renderBuildAnalysisDialogHtml(a: BuildChoiceAnalysis): string {
   const shiftHtml = a.custodyShift
     ? `<div class="law-custody-shift">🗳 ${a.custodyShift}</div>`
     : "";
+  const tech = a.kind === "tech";
+  const detailToggle = tech
+    ? '<button type="button" class="ba-detail-toggle" data-coach-act="details" aria-expanded="false" aria-controls="baDetails">详情</button>'
+    : "";
+  const mute = '<div class="ba-foot"><button type="button" class="ba-mute" data-coach-act="mute">教学期不再自动弹出（可在暂停菜单重置引导）</button></div>';
   return (
     `<div class="ba-head">` +
-    `<div class="ba-title-wrap"><span class="ba-badge tone-${a.tone}">${a.badge}</span><strong>${a.title}</strong></div>` +
+    `<div class="ba-title-wrap">${tech ? "" : `<span class="ba-badge tone-${a.tone}">${a.badge}</span>`}<strong>${a.title}</strong></div>` +
+    detailToggle +
     `<button type="button" class="ba-close" data-coach-act="ok" aria-label="关闭分析框">×</button>` +
     `</div>` +
+    (tech
+      ? `<div class="ba-brief"><div class="ba-pros"><b>收益</b>${a.pros[0]}</div><div class="ba-cons"><b>代价</b>${a.cons[0]}</div></div>`
+      : "") +
+    `<div id="baDetails" class="ba-body"${tech ? " hidden" : ""}>` +
     shiftHtml +
     `<div class="ba-grid">` +
     `<div class="ba-col ba-pros"><strong>✅ 利（本次收益）</strong><ul>${prosHtml}</ul></div>` +
     `<div class="ba-col ba-cons"><strong>⚠ 弊（代价与风险）</strong><ul>${consHtml}</ul></div>` +
     `</div>` +
     `<p class="ba-mech"><b>💡 机制点拨：</b>${a.mechanism}</p>` +
+    mute +
+    `</div>` +
     `<div class="ba-actions">` +
     `<button type="button" data-coach-act="undo" class="${a.recommendUndo ? "ba-btn primary" : "ba-btn"}">${undoLabel}</button>` +
     `<button type="button" data-coach-act="ok" class="${a.recommendUndo ? "ba-btn" : "ba-btn primary"}">${okLabel}</button>` +
-    `</div>` +
-    `<div class="ba-foot"><button type="button" class="ba-mute" data-coach-act="mute">教学期不再自动弹出（可在暂停菜单重置引导）</button></div>`
+    `</div>`
   );
 }
 
@@ -854,6 +865,18 @@ export function openBuildAnalysisDialog(
     )?.dataset.coachAct;
     if (!act) return;
     e.stopPropagation();
+    if (act === "details") {
+      const toggle = el.querySelector<HTMLButtonElement>(".ba-detail-toggle")!;
+      const body = el.querySelector<HTMLElement>(".ba-body")!;
+      const brief = el.querySelector<HTMLElement>(".ba-brief")!;
+      const expand = body.hidden;
+      body.hidden = !expand;
+      brief.hidden = expand;
+      body.scrollTop = 0;
+      toggle.setAttribute("aria-expanded", String(expand));
+      toggle.textContent = expand ? "收起" : "详情";
+      return;
+    }
     const h = activeHandlers;
     closeBuildAnalysisDialog();
     if (act === "undo") h?.onUndo();

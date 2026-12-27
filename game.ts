@@ -119,6 +119,24 @@ export function read(s: State) {
     mood: 72 + (stores - 4) * 5,
   };
 }
+// Four street fronts are visible. Extra stores still count towards the goal.
+// The third shutter is Tang's. Use the same projection for the map and the receipt.
+export function breakfastStreet(s: State) {
+  const { stores, lost } = read(s);
+  const dockRunning = s.city ? s.city.active : s.sites[2] >= 0 && !s.off[2];
+  const market = s.city
+    ? s.city.grid.some((k, i) => [1, 9, 13].includes(k) && !s.city!.paused[i])
+    : !s.off[1] && near(s.sites[1], home);
+  const group = !s.city && s.tech === 1 && !s.off[3];
+  const open = [0, 1, 2, 3].map((i) => i < stores);
+  const crowd: "workers" | "market" | "group" | "residents" | "quiet" =
+    !lost ? "workers" : !open[2] ? "quiet" : market ? "market" : group ? "group" : "residents";
+  return {
+    stores, open, tangOpen: open[2], lost, dockRunning, crowd,
+    firstShiftLoss: !s.city && !s.lost && dockRunning,
+  };
+}
+
 export function build(s: State, k: number, id: number) {
   if (
     !tiles[id] ||
@@ -217,11 +235,12 @@ export function parallel(days: State[]) {
     }
     if (route.length === 6 && city.lost !== automated) {
       const change = automated
-        ? "无人码头建成后一直停机，保留夜班"
+        ? "无人码头建成后一直停机，保留夜班" +
+          (route[5].sites[1] >= 0 ? "，集市照原计划" : "")
         : "第 " +
           route.find((d) => read(d).lost)!.day +
           " 周起随算力站运行无人码头";
-      return { route, change };
+      return { route, change, example: false };
     }
   }
   // A port without compute cannot automate by changing only the dock.
@@ -240,7 +259,34 @@ export function parallel(days: State[]) {
   }
   return {
     route,
+    example: true,
     change:
       "原计划无法直接改用无人码头。示例路线依次建邻港站、无人码头和住宅旁集市，选节能冷却，热浪时暂停集市。",
   };
+}
+
+// Change only the final week's market. The preceding five snapshots, all
+// other switches, and the player's actual result remain untouched.
+export function marketAlternative(days: readonly State[]): State | null {
+  const d = days[5];
+  if (days.length !== 6 || d.day !== 6 || !d.lost || d.city) return null;
+  const changedDoor = (candidate: State | null) =>
+    candidate && !supplyShortage(read(candidate)) &&
+    breakfastStreet(candidate).tangOpen !== breakfastStreet(d).tangOpen;
+  if (d.sites[1] >= 0) {
+    if (!near(d.sites[1], home)) return null;
+    // A market built this week can be omitted. An older one can only be paused.
+    const alt = { ...d, sites: [...d.sites], off: [...d.off] };
+    if (d.action === 1 && !d.off[1]) {
+      alt.cash += cost(1, d.sites[1]);
+      alt.sites[1] = -1;
+      alt.action = -1;
+    } else alt.off[1] = !d.off[1];
+    return changedDoor(alt) ? alt : null;
+  }
+  for (const tile of tiles[home].neighbors) {
+    const alt = build(d, 1, tile);
+    if (changedDoor(alt)) return alt;
+  }
+  return null;
 }

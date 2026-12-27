@@ -1,5 +1,5 @@
 import { cycle, ease } from "./motion.ts";
-import { home, near, read, type State } from "./game.ts";
+import { breakfastStreet, home, near, read, type State } from "./game.ts";
 
 // The same 24-hour curve drives the street, steam and traffic, including frozen photo time.
 export function rhythm(hour: number) {
@@ -18,25 +18,20 @@ export function rhythm(hour: number) {
   };
 }
 export function streetLife(s: State, hour: number) {
-  const { lost, stores, queue } = read(s),
+  const { lost, stores, tangOpen, crowd: crowdKind } = breakfastStreet(s),
+    { queue } = read(s),
     r = rhythm(hour);
   const demand = s.city?.demand ?? 1;
   const activity = Math.min(1, (0.16 + 0.42 * r.day + 0.43 * r.rush) * demand);
-  const quiet = lost && stores <= 2;
-  const marketOn = s.city
+  // Keep mixed queues behind the workers, but after the shift is cancelled
+  // only show the customer source that actually sustains the third counter.
+  const marketOn = crowdKind === "market" || (!lost && (s.city
     ? s.city.grid.some((k, idx) => !s.city!.paused[idx] && (k === 1 || k === 9 || k === 13))
-    : s.sites[1] >= 0 && !s.off[1];
-  const groupBuyOn = s.city ? false : s.tech === 1 && !s.off[3];
+    : s.sites[1] >= 0 && !s.off[1]));
+  const groupBuyOn = crowdKind === "group" || (!lost && !s.city && s.tech === 1 && !s.off[3]);
   const homeHubOn = s.city
     ? s.city.grid.some((k, idx) => !s.city!.paused[idx] && k === 0 && near(idx, home))
     : s.sites[0] >= 0 && !s.off[0] && near(s.sites[0], home);
-  const crowdKind: "workers" | "market" | "group" | "residents" = !lost
-    ? "workers"
-    : marketOn
-      ? "market"
-      : groupBuyOn
-        ? "group"
-        : "residents";
   return {
     ...r,
     activity,
@@ -45,9 +40,11 @@ export function streetLife(s: State, hour: number) {
     marketOn,
     groupBuyOn,
     homeHubOn,
+    tangOpen,
+    prologue: !s.city,
     crowdKind,
     cars: Math.min(12, Math.round(3 + 9 * activity)),
-    customers: quiet
+    customers: crowdKind === "quiet"
       ? 0
       : Math.min(
           8,

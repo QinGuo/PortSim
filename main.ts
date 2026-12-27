@@ -1,8 +1,11 @@
+import "./breakfast.css";
+import { orderTicket } from "./breakfast.ts";
 import { invitation, report } from "./challenge";
 import {
   start,
   cargoGoal,
   commissionMet,
+  breakfastStreet,
   dispatchOptions,
   supplyShortage,
   success,
@@ -233,6 +236,9 @@ function render() {
     done = s.day > 6;
   const preview = build(s, kind, sel);
   const last = history.at(-1);
+  const street = breakfastStreet(s);
+  const forecast = preview && read(preview);
+  const showMarket = s.day === 6 && kind === 1 && forecast && !supplyShortage(forecast);
   const stats = [
     ["●", "资金", s.cash, "#ef9d24"],
     ["ϟ", "余电", r.watts, "#f27b42"],
@@ -252,7 +258,10 @@ function render() {
         : s.day === 2 || s.day === 3
           ? "热浪预警 · 第 4 周供电将减少 12"
           : s.day === 5
-            ? "供电恢复 · 可在调度中重启设施"
+            ? s.off.some(Boolean) ? "供电恢复 · 可在调度中重启设施"
+              : street.firstShiftLoss ? "周结将撤夜班 · 现在仍可停机"
+              : street.lost ? "夜班已撤 · 看看街坊的早饭单"
+              : "夜班在岗 · 可点早餐街看取餐单"
             : s.day === 6
               ? "最后一周 · 留意还在营业的早餐铺"
               : "点地图上的 ＋ 预览选址";
@@ -262,6 +271,8 @@ function render() {
     if (first)
       el("#hint").textContent =
         rival || previous || "点港口旁的 ＋，预览算力站";
+    else if (showMarket && forecast)
+      el("#hint").textContent = `建成后 ${s.total + forecast.cargo} 箱 · ${forecast.stores} 家店 · ${commissionMet(s.total + forecast.cargo, forecast.stores, target) ? "可达成" : "未达标"}`;
     else if (s.day === 6)
       el("#hint").textContent =
         "预计 " +
@@ -281,7 +292,7 @@ function render() {
   let note = [
     "邻港每周多运 3 箱，邻住宅多开 1 家店。用电 12。",
     "邻住宅多开 1 家店。用电 4。",
-    "每周多运 5 箱；裁撤夜班工人后街坊消费下滑，永久少 2 家店。需 8 算力。",
+    "每周 +5 箱，耗 8 算力。首次运行并周结将永久撤夜班，少开 2 店。",
     "永久增加 12 供电，热浪期间也能使用。",
   ][kind];
   if (kind === 0 && s.tech === 2) note = note.replace("12", "8");
@@ -305,12 +316,24 @@ function render() {
   else if (s.cash < cost(kind, sel)) note += " 资金不足。";
   if (first)
     note = `六周运满 ${target} 箱货（每周固定拨款 +40），保住 3 家亮灯老店。港边建站每周 +3 箱。`;
-  if (used && s.action === 2 && !s.lost && !s.off[2])
-    note = "本周结算将裁撤夜班工人，老街永久少两家店。现在还可撤销。";
+  if (street.firstShiftLoss)
+    note = used && s.action === 2
+      ? "周结将永久撤掉夜班。现在还可撤销建设或暂停码头。"
+      : "周结将永久撤掉夜班。现在还可在调度中暂停码头。";
+  if (kind === 2 && preview && forecast && !s.lost)
+    note = `本周 ${r.cargo} → ${forecast.cargo} 箱，${r.stores} → ${forecast.stores} 店。运行并周结后，夜班永久撤销。`;
+  if (showMarket && forecast && r.stores < 3 && forecast.stores >= 3)
+    note = `住宅旁 · 用电 4，余 ${forecast.watts}。街坊接单，第三扇门能重开。`;
   const coach =
     !done && !snapshot && !isTutorialSkipped("prologue")
       ? computePrologueCoachStep(s, sel, kind, target)
       : null;
+  const quickMarket = s.day === 6 && coach?.targetId === "k1" && coach.tile !== undefined && sel < 0;
+  if (coach && showMarket && forecast && r.stores < 3) {
+    coach.title = near(sel, home) ? "住宅旁的集市，能给阿棠带来新客" : "这里离住宅太远，带不来新客";
+    coach.body = `确认后 ${s.total + forecast.cargo}/${target} 箱 · ${forecast.stores}/3 店。${near(sel, home) ? "老周的夜班不会恢复。" : "换到住宅旁试试。"}`;
+    coach.targetId = near(sel, home) ? "build" : "cancel";
+  }
   if (coach?.tile !== undefined && !el("main").classList.contains("photo"))
     el("main").dataset.coachTile = String(coach.tile);
   else delete el("main").dataset.coachTile;
@@ -318,7 +341,7 @@ function render() {
     coach?.targetId === id ? (base ? base + " coach-pulse" : "coach-pulse") : base;
   const footerHead =
     coach && sel < 0 && !used
-      ? `<div class="row compact-head"><span class="compact-title">选择要建的设施</span>${btn("manage", bad ? "⚠ 处理超载" : "运行调度 ›", cCls("manage", "link"))}</div>`
+      ? `<div class="row compact-head">${quickMarket ? btn("log", "查看周报 ›", "link") : '<span class="compact-title">选择要建的设施</span>'}${btn("manage", bad ? "⚠ 处理超载" : "运行调度 ›", cCls("manage", "link"))}</div>`
       : `<div class="row"><h2>${first ? "港务委托" : used ? "本周建设完成" : sel >= 0 ? names[kind] : "建设计划"}</h2>${btn("manage", bad ? "⚠ 处理超载" : "运行调度 ›", cCls("manage", "link"))}</div><p>${note}</p>`;
   el("footer").innerHTML =
     `${coach ? renderCoachCard(coach, "id", sound.activeVoiceId(), sound.voiceProgress()) : ""}${footerHead}<div class="cards">${names.map((n, k) => {
@@ -329,7 +352,7 @@ function render() {
         cCls("k" + k, kind === k ? "selected" : ""),
         used || s.sites[k] >= 0,
       );
-    }).join("")}</div><div class="actions">${used ? btn("undo", "撤销") : sel >= 0 ? btn("cancel", "取消") : first ? btn("suggest", "试选港边", cCls("suggest")) : btn("log", "周报")}${sel >= 0 && !used ? btn("build", `${renderResIcon("cash")}确认建设 · ${cost(kind, sel)}`, cCls("build", "primary"), !preview) : btn("next", bad ? "调度供给" : "结束本周 · +" + r.cargo + "箱 · 拨款+40", cCls("next", "primary"))}</div>`;
+    }).join("")}</div><div class="actions">${used ? btn("undo", "撤销") : sel >= 0 ? btn("cancel", "取消") : first ? btn("suggest", "试选港边", cCls("suggest")) : quickMarket ? btn("marketPreview", "试选集市", "coach-pulse") : btn("log", "周报")}${sel >= 0 && !used ? btn("build", `${renderResIcon("cash")}确认建设 · ${cost(kind, sel)}`, cCls("build", "primary"), !preview) : btn("next", bad ? "调度供给" : "结束本周 · +" + r.cargo + "箱 · 拨款+40", cCls("next", "primary"))}</div>`;
   if (done && menu !== "modes" && menu !== "card") menu = "result";
   else if (s.day === 3 && s.tech < 0) menu = "tech";
   let html = "";
@@ -374,7 +397,7 @@ function render() {
       " 箱，营业 " +
       r.stores +
       " 家（" +
-      (r.lost ? "夜班已裁撤" : "夜班在岗") +
+      (s.lost ? "夜班已撤，停机不恢复" : street.firstShiftLoss ? "周结将撤班，仍可暂停" : "夜班在岗") +
       "）。停机后需手动恢复。</p>" +
       options
         .map(({ name, index: i }) =>
@@ -436,13 +459,27 @@ function render() {
       "<h2>街区走访</h2><p>" +
       (sel === home
         ? "住宅旁的算力站和集市各能多养活一家早餐铺。"
-        : "早餐街有 " +
-          r.stores +
-          " 家店正在营业。无人码头首次运行后将永久撤掉夜班，减少两家店。") +
+        : `按当前调度，${r.stores} 家店营业。${s.lost ? "老周的夜班已撤。街坊的订单能让铺子重开。" : street.firstShiftLoss ? "周结将撤掉夜班，现在仍可暂停无人码头。" : "老周下班，常来红顶的第三间带早饭。"}`) +
       "</p>" +
+      (sel === shops ? orderTicket(s, true) : "") +
       close();
-  if (menu === "summary" && last)
-    html = `<h2>第 ${last.day} 周 · 港务简报</h2>${renderWeekSailStrip(last.day, read(last).cargo, "拨款 +40")}<div class="number">+${read(last).cargo} 箱　+40 资金</div><p>民生留灯：${read(last).stores} 家早餐铺营业（${read(last).lost ? "夜班已撤" : "夜班在岗"}），民意 ${read(last).mood}%。</p><p>${["", "第一批远洋货船已经驶离海湾。", "气象台预警，第四周供电将减少 12。", "热浪到了。本周供电减少 12，请检查运行调度。", "供电已经恢复。记得重启暂停的设施。", "下周是最后一周，看看早餐街还有几盏灯。"][last.day]}</p><p>已运 ${s.total} / ${target} 箱 · ${s.total >= target ? "运量达标，守住三家店" : `剩下 ${7 - s.day} 周还需 ${target - s.total} 箱`}</p>${quotation(last)}${btn("close", "进入第 " + s.day + " 周", "primary")}`;
+  if (menu === "summary" && last) {
+    const settled = breakfastStreet(last);
+    const message = [
+      "", "第一批远洋货船已经驶离海湾。", "气象台预警，第四周供电将减少 12。",
+      "热浪到了。本周供电减少 12，请检查运行调度。", "供电已经恢复。记得重启暂停的设施。",
+      settled.lost
+        ? settled.tangOpen ? "老周的夜班已撤。街坊接下了早饭单。" : "夜班已撤，阿棠落了闸。最后一周，谁来接这张单？"
+        : "老周的夜班还在。明早，他要给小满带一只兔子包。",
+    ][last.day];
+    const ticket = last.day === 1 || last.day === 5 || settled.firstShiftLoss ? orderTicket(last) : "";
+    html = `<h2>第 ${last.day} 周 · 港务简报</h2>
+      ${renderWeekSailStrip(last.day, read(last).cargo, "拨款 +40")}
+      <div class="number">+${read(last).cargo} 箱　+40 资金</div>
+      <p>已运 ${s.total} / ${target} 箱 · ${settled.stores} 家早餐铺营业 · 民意 ${read(last).mood}%</p>
+      ${ticket}${quotation(last)}<p>${message}</p>
+      ${btn("close", "进入第 " + s.day + " 周", "primary")}`;
+  }
   if (menu === "result") {
     const win = success(s, target);
     const tips = [
@@ -453,7 +490,17 @@ function render() {
         ? "早餐铺不足 3 家。在住宅旁建集市，记得在热浪后恢复营业。"
         : "",
     ].join("");
-    html = `<small>潮汐　/　临湾港的六周</small><h2>${win ? "委托达成" : "委托未达成"} · ${r.lost ? "无人码头" : "夜班仍在"}</h2><div class="number">${s.total} 箱 · ${r.stores} 家店</div>${last ? quotation(last) : ""}<p>${tips || (r.lost ? "无人码头每周多运 5 箱，裁撤夜班后少了两家店。" : "夜班工人还在。换成无人码头，早餐街会怎样？")}</p>${rival || previous ? "<p>" + (rival || previous) + "</p>" : ""}<p>${techs[s.tech]}　·　民意 ${r.mood}%　·　目标 ${target} 箱 / 3 家</p>${renderPrologueEraQuestionCard(s, history, target)}${history.length === 6 ? btn("replay", "六周回放 · 对比平行选择", "dark") : ""}${btn("card", "保存战报 · 邀朋友挑战", "primary")}${btn("reset", "同图再试一次")}<a class="home-return primary-return" data-prologue-promote="1" href="${promotionHref()}">进入主线 · 二十周标准局（四港区） ›</a>${btn("modes", "选择其他模式")}`;
+    html = `<small>潮汐　/　临湾港的六周</small>
+      <h2>${win ? "委托达成" : "委托未达成"} · ${r.lost ? "无人码头" : "夜班仍在"}</h2>
+      <div class="number">${s.total} 箱 · ${r.stores} 家店</div>
+      ${last ? orderTicket(last) + quotation(last) : ""}
+      ${tips ? "<p>" + tips + "</p>" : ""}
+      ${rival || previous ? "<p>" + (rival || previous) + "</p>" : ""}
+      <p>${techs[s.tech]}　·　民意 ${r.mood}%　·　目标 ${target} 箱 / 3 家</p>
+      ${history.length === 6 ? `<div class="tang-choices">${btn("morning", "回看第三扇门", "dark")}${btn("replay", "六周平行回放")} </div>` : ""}
+      <a class="home-return primary-return" data-prologue-promote="1" href="${promotionHref()}">进入主线 · 二十周标准局（独立存档） ›</a>
+      <div class="tang-choices">${btn("reset", "同图再试一次")}${btn("card", "保存战报")}</div>
+      ${renderPrologueEraQuestionCard(s, history, target)}${btn("modes", "选择其他模式")}`;
   }
   if (menu === "card") {
     if (view) view.capture();
@@ -556,14 +603,22 @@ document.onclick = (e) => {
     return;
   }
   if (id === "suggest") return selectTile(6);
-  if (id === "replay") {
+  if (id === "marketPreview") {
+    const step = computePrologueCoachStep(s, -1, kind, target);
+    if (s.day === 6 && step?.targetId === "k1" && step.tile !== undefined) {
+      choose(1);
+      return selectTile(step.tile);
+    }
+    return;
+  }
+  if (id === "replay" || id === "morning") {
     modal.close();
     replay(history, target, (day) => {
       snapshot = day;
       view?.recall(day);
       if (day) draw();
       else render();
-    });
+    }, id === "morning" ? 4 : 0);
     return;
   }
   if (id.startsWith("playCast")) {
@@ -766,7 +821,7 @@ document.onclick = (e) => {
       if (s.day > 6) recordPrologueGraduation(s, target);
       auto();
       menu = s.day === 3 ? "" : "summary";
-      beep(s.day > 6 ? "win" : "day");
+      beep(s.day > 6 ? success(s, target) ? "win" : "warn" : "day");
     }
   }
   render();
@@ -851,16 +906,23 @@ function draw() {
   const active =
     rise < 1 && erectedTile >= 0 ? { ...baseActive, erectedTile } : baseActive;
   if (view) {
+    view.paint(active, sel, kind, reduced.matches ? 6 : clock, rise);
     sound.setRain(view.isRaining() ? 1 : 0);
     if (view.audioContext) sound.setSceneContext(view.audioContext());
-    return view.paint(
-      active,
-      sel,
-      kind,
-      reduced.matches ? 6 : clock,
-      rise,
-    );
+    return;
   }
+  const street = breakfastStreet(active);
+  const atShop = !!snapshot || sel === shops;
+  sound.setSceneContext({
+    zone: atShop ? "shops" : sel === port ? "port" : "overview",
+    zoom: atShop ? 1.65 : 1,
+    stores: street.stores,
+    automatedDock: street.dockRunning,
+    crowd: street.crowd,
+    aiLevel: active.city?.aiLevel ?? 0,
+    strike: !!active.city?.workerStrike,
+    storm: !!active.city?.closed,
+  });
   const w = Math.round(canvas.clientWidth * 2),
     h = Math.round(canvas.clientHeight * 2);
   if (canvas.width !== w || canvas.height !== h) {
@@ -873,7 +935,8 @@ function draw() {
     sel,
     kind,
     reduced.matches ? 6 : performance.now() / 1000,
-    reduced.matches ? 1 : Math.min(1, (performance.now() - erected) / 380),
+    rise,
+    !!snapshot,
   );
 }
 resizeObs.observe(canvas);

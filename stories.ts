@@ -1,10 +1,10 @@
-import { read, type State } from "./game.ts";
+import { breakfastStreet, type State } from "./game.ts";
 
 const speakers = ["阿棠 · 早餐铺老板", "老周 · 码头工人", "林岚 · 电力工程师"];
 export function voice(day: State) {
-  const r = read(day);
+  const r = breakfastStreet(day);
   const line = (who: number, words: string) => ({ who: speakers[who], words });
-  if (!day.lost && r.lost)
+  if (r.firstShiftLoss && day.day !== 6)
     return line(1, "工牌交回去了。明早不用赶四点的船，我能送女儿去上学了。");
   switch (day.day) {
     case 1:
@@ -40,14 +40,20 @@ export function voice(day: State) {
         r.lost
           ? r.stores > 2
             ? "夜班的长桌空了。今天有人来取整袋的早餐，说是替楼里邻居带的。"
-            : "早上还照旧蒸了八个。到中午，我一个人吃掉了三个。"
+            : "长桌空了。我把蒸笼收了，卷帘门上还贴着老周那班的单子。"
           : r.stores > 4
             ? "隔壁也开张了。我把多出来的两只蒸笼借给了他们。"
             : "老周来拿豆浆，问我能不能把明早的肉包捏成小兔子。",
       );
     default:
-      return r.lost
-        ? line(1, "女儿领我绕了远路。她说这条路能看见海，还能买到阿棠的包子。")
-        : line(0, "老周把兔子包揣进怀里，说得赶在女儿进校门前送到。");
+      if (!r.lost)
+        return line(0, "老周把兔子包揣进怀里，说得赶在女儿进校门前送到。");
+      if (!r.tangOpen)
+        return line(1, "女儿领我绕到阿棠铺前。卷帘门没开，小满踮着脚，在上面画了一只兔子。");
+      if (r.crowd === "group")
+        return line(0, "楼里的团购单到了。老周那桌没人坐，我就把一袋袋早饭排在那儿。");
+      return line(0, r.crowd === "market"
+        ? "老周那桌还空着。今早，赶集的街坊挎着篮子，一人替一层楼捎早饭。"
+        : "老周那桌还空着。住在机房旁的街坊来订早饭，我又能揭笼了。");
   }
 }

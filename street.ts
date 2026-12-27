@@ -9,7 +9,7 @@ import { illumination, weather } from "./finishes";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
 type QueueStats = {
-  crowdKind: "workers" | "market" | "group" | "residents";
+  crowdKind: ReturnType<typeof streetLife>["crowdKind"];
   totalCustomers: number;
   shopQueues: [number, number, number, number];
   stallCustomers: number;
@@ -921,7 +921,22 @@ export function street(scene: T.Object3D) {
     let workerCountInQueue = 0;
     let basketResidentCountInQueue = 0;
 
-    const hdCounterActive = isCharacterRigReady() && isAhTangShopReady() && life.stores >= 3;
+    const hdCounterActive = isCharacterRigReady() && isAhTangShopReady() && life.tangOpen;
+    // A pinned order slip stays on the same lintel after the shutter comes
+    // down. Use the street's existing instance buffers, including reduced motion.
+    if (life.prologue && isAhTangShopReady()) {
+      place(-2.405, 0.785, -2.566, 0);
+      part(0, 0, 0, -0.04, 0.04, 0.038, 0.15, 0x754734);
+      part(0, 0, -0.048, 0.028, 0.012, 0.098, 0.012, 0x87522d);
+      part(0, 0, -0.19, 0.026, 0.155, 0.215, 0.012, 0xffedbd);
+      part(0, 0, -0.093, 0.036, 0.068, 0.033, 0.024, 0x804937);
+      const stripe = !life.tangOpen ? coral : life.crowdKind === "workers" ? amber : mint;
+      part(0, 0, -0.134, 0.034, 0.13, 0.027, 0.005, stripe);
+      for (let row = 0; row < 3; row++)
+        part(0, -0.01, -0.174 - row * 0.033, 0.034, 0.10, 0.009, 0.005, ink);
+      if (!life.tangOpen)
+        part(0, 0, -0.204, 0.04, 0.183, 0.019, 0.006, coral, 0.76);
+    }
     let hdLeadSkipped = false;
     let hdExtra2Idx = 0;
 

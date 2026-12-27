@@ -204,19 +204,21 @@ export function renderStandardPromotionBriefing(
           PORTRAITS.zhou,
           "老周",
           "旧港 · 码头工人",
-          `你在旧港上了无人码头，运出 ${grad.cargo} 箱货。现在全城四个港区扩建，我最想知道：新厂房里还留不留我们转岗的位置？`,
+          `试运行时你在旧港上了无人码头，运出 ${grad.cargo} 箱货。正式排班表上，我又回到夜班。下回机器来之前，能先教我修它吗？`,
         ],
         [
           PORTRAITS.tang,
           "阿棠",
           "南岸 · 早餐铺老板",
-          `夜班撤了以后，亏得你把早市客流救回 ${grad.stores} 家店。接下来二十周，整座城的灯火都看你的法典怎么定了。`,
+          grad.stores < 3
+            ? `试运行最后一天，街上只剩 ${grad.stores} 家店。小满在我的卷帘门上画了只兔子。这次，我想让她吃到热的。`
+            : `试运行最后一天，街上还有 ${grad.stores} 家店。我的第三扇门开着，老周那桌却空了。今早，我又在那儿摆了两碗咸豆浆。`,
         ],
         [
           PORTRAITS.lin,
           "林岚",
           "东堤 · 电力工程师",
-          "旧港算力已经并入全城电网。台风、洪水、外城云端合约马上到来——这次你不再只管 12 格，而是四座港区一起统筹。",
+          "四个港区现在共用电网。等台风上岸，港口和街坊抢电的时候，记得来调度室找我。",
         ],
       ]
     : [
@@ -243,6 +245,7 @@ export function renderStandardPromotionBriefing(
     `<div class="promo-ribbon">` +
     `<b>${ribbonHead}</b>` +
     `<span>旧港实绩：${grad.cargo} 箱 · ${grad.stores} 家店 · ${routeLabel}</span>` +
+    `<span>标准局独立开局。保留试运行成绩，设施与排班重新安排。</span>` +
     `</div>` +
     `<div class="promo-echoes">` +
     echoes
@@ -568,16 +571,16 @@ export function computePrologueCoachStep(
   }
 
   if (s.day === 3) {
-    if (s.sites[2] >= 0 && s.sites[1] < 0 && s.action < 0) {
+    if (r.lost && r.stores < 3 && s.sites[1] < 0 && s.action < 0 && build(s, 1, 4)) {
       return {
         badge: "新手引导 5/5",
         title: "👉 夜班撤了只剩 2 店！建座「街区集市」救客流",
         body:
-          sel >= 0
+          kind === 1 && near(sel, home) && build(s, 1, sel)
             ? "点「确认建设」把早餐铺拉回 3 家。"
             : "先点「街区集市」，再点住宅旁发光的「+1店」。",
-        targetId: sel >= 0 ? "build" : "k1",
-        tile: sel >= 0 ? undefined : 4,
+        targetId: kind === 1 && near(sel, home) && build(s, 1, sel) ? "build" : "k1",
+        tile: kind === 1 && near(sel, home) ? undefined : 4,
       };
     }
     return {
@@ -588,6 +591,16 @@ export function computePrologueCoachStep(
     };
   }
 
+  if (s.day === 5 && !s.lost && s.sites[2] >= 0) {
+    return {
+      badge: "旧港 · 第五周",
+      title: r.lost ? "周结后，老周的夜班将永久撤销" : "无人码头已停机，老周今晚照常上班",
+      body: r.lost
+        ? "周结前可停机保住夜班。以后街坊能让店重开，夜班不会恢复。"
+        : "本周不加运。以后首次运行并结算，夜班仍会撤销。",
+      targetId: "manage",
+    };
+  }
   if (s.day === 5 && s.off.some(Boolean)) {
     return {
       badge: "新手引导 5/5",
@@ -597,6 +610,17 @@ export function computePrologueCoachStep(
     };
   }
 
+  if (s.day === 5 && !s.lost && (sel < 0 || kind === 2)) {
+    const dock = build(s, 2, port);
+    if (dock) {
+      const next = read(dock);
+      return {
+        badge: "旧港 · 第五周",
+        title: "明早，老周还来取那八个肉包吗？",
+        body: `本周留夜班 ${r.cargo} 箱 / ${r.stores} 店　开无人码头 ${next.cargo} 箱 / ${next.stores} 店`,
+      };
+    }
+  }
   return {
     badge: "新手引导 5/5",
     title: `👉 点「结束本周」推进（已运 ${s.total}/${target} 箱 · ${r.stores}/3 店）`,

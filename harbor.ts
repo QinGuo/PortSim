@@ -43,7 +43,7 @@ import {
   amber,
   mint,
 } from "./models";
-import { home, port, power, shops, near, read, type State } from "./game";
+import { breakfastStreet, home, port, power, shops, near, read, type State } from "./game";
 const labels: Record<number, string> = {
   [home]: "住宅",
   [port]: "港口",
@@ -1106,7 +1106,7 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
     const changed = stateKey !== newKey;
     if (changed) {
       stateKey = newKey;
-      const stores = read(s).stores;
+      const { stores, open: shopOpen } = breakfastStreet(s);
       weather.shopCount.value = stores;
       let geometryChanged = false;
       const nextArea = s.city?.area ?? -1;
@@ -1370,7 +1370,7 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
       for (let j = 0; j < 4; j++) {
         const sx = -2 + ((j % 2) - 0.5) * 1.45,
           sz = -4 + (Math.floor(j / 2) - 0.5) * 1.52;
-        const open = j < stores;
+        const open = shopOpen[j];
         const scale = open ? (hdStreet ? 0.34 : 0.48) + Math.max(0, stores - 4) * 0.055 : 0;
         for (const [dxIdx, dx] of [-0.48, 0.48].entries()) {
           const idx = ambientRig.cafeStart + j * 2 + dxIdx;
@@ -1523,11 +1523,16 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
     if(day){
       prior ??= {hour:panel.state.hour,speed:panel.state.speed,zoom,yaw,focus:focus.clone()};
       panel.state.speed=0;
-      panel.state.hour=[7.5,18.33,19,13,7.5,21][day.day-1];
+      flyState = null;
+      panel.state.hour=[7.5,18.33,19,13,7.5,7.5][day.day-1];
       if(day.day===2){
         focus.set(1.64,.91,5.9); yaw=.83; zoom=2.84;
       }else if(day.day===3||day.day===4){
         focus.set(0,.48,0);yaw=Math.PI/4;zoom=1;
+      }else if(day.day >= 5){
+        // Same morning, lens and counter in both timelines. Even in portrait the
+        // 4.5-unit minimum span includes the queue and both front shutters.
+        focus.set(-2.32,.58,-3.04); yaw=.30; zoom=4.8;
       }else{
         focus.set(-1.77,.74,-3.02);yaw=.56;zoom=3.52;
       }
@@ -1606,6 +1611,7 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
   }
   function getAudioContext(): SceneAudioContext {
     const s = lastState;
+    const street = s && breakfastStreet(s);
     const isBirdseye = skylineArea >= 0 && zoom < 0.62;
     let zone: SceneAudioContext["zone"] = isBirdseye ? "overview" : "ward";
     if (!isBirdseye && zoom >= 1.65) {
@@ -1618,8 +1624,9 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
     return {
       zoom,
       zone,
-      stores: s ? read(s).stores : 4,
-      automatedDock: s ? read(s).lost : false,
+      stores: street?.stores ?? 4,
+      automatedDock: street?.dockRunning ?? false,
+      crowd: street?.crowd,
       aiLevel: s?.city?.aiLevel ?? 0,
       strike: Boolean(s?.city?.workerStrike),
       storm: Boolean(s?.city?.closed),

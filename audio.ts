@@ -1,5 +1,6 @@
 // Zero-asset synthesized Web Audio soundscape & procedural harbor music for PortSim.
 import { findVoiceClip, loadVoiceInlineFallback, voiceSubtitleAt } from "./voices.ts";
+import type { breakfastStreet } from "./game.ts";
 
 export const MUSIC_STORAGE_KEY = "portsim-music-v1";
 export const CAPTION_STORAGE_KEY = "portsim-cc-v1";
@@ -20,6 +21,7 @@ export interface SceneAudioContext {
   zone: "overview" | "shops" | "port" | "ward";
   stores: number;
   automatedDock: boolean;
+  crowd?: ReturnType<typeof breakfastStreet>["crowd"];
   aiLevel: number;
   strike: boolean;
   storm: boolean;
@@ -29,24 +31,30 @@ export interface SceneAudioProfile {
   zone: SceneAudioContext["zone"];
   surfHz: number;
   shopLevel: number;
+  shopHz: number;
   servoLevel: number;
   bellSuppressed: boolean;
 }
 
 export function computeSceneAudioProfile(sc: SceneAudioContext): SceneAudioProfile {
   const surfHz = sc.storm ? 520 : 340;
+  // Warm worker chatter gives way to lighter basket and paper-bag rustle.
+  // Keep the surf audible on an empty pavement, even with two back shops open.
+  const shopHz = sc.crowd === "market" ? 1380 : sc.crowd === "group" ? 1760 : 920;
   const shopLevel =
     sc.zone === "shops" && sc.zoom >= 1.65 && sc.stores > 1 && !sc.strike
-      ? Math.min(1, sc.stores / 7)
+      ? Math.min(1, sc.stores / 7) * (sc.crowd === "quiet" ? 0.1 : 1)
       : 0;
   const servoLevel =
     (sc.zone === "port" && sc.automatedDock) || sc.aiLevel >= 4
       ? Math.min(1, 0.55 + Math.max(0, sc.aiLevel - 3) * 0.22)
       : 0;
-  const bellSuppressed = sc.automatedDock || sc.aiLevel >= 4;
+  const bellSuppressed = sc.automatedDock || sc.aiLevel >= 4 ||
+    (sc.crowd !== undefined && sc.crowd !== "workers");
   return {
     zone: sc.zone,
     surfHz,
+    shopHz,
     shopLevel: Number(shopLevel.toFixed(3)),
     servoLevel: Number(servoLevel.toFixed(3)),
     bellSuppressed,
@@ -87,6 +95,9 @@ export function createAudio() {
   let surfFilter: BiquadFilterNode | undefined;
   let rainGain: GainNode | undefined;
   let shopGain: GainNode | undefined;
+  let shopFilter: BiquadFilterNode | undefined;
+  let lastCounterOpen: boolean | undefined;
+  let lastShutterTime = -Infinity;
   let servoGain: GainNode | undefined;
   let musicGain: GainNode | undefined;
   let noiseBuf: AudioBuffer | undefined;
@@ -98,6 +109,7 @@ export function createAudio() {
     zone: "overview",
     surfHz: 340,
     shopLevel: 0,
+    shopHz: 920,
     servoLevel: 0,
     bellSuppressed: false,
   };
@@ -271,9 +283,9 @@ export function createAudio() {
       const shopNoise = ctx.createBufferSource();
       shopNoise.buffer = noiseBuf;
       shopNoise.loop = true;
-      const shopFilter = ctx.createBiquadFilter();
+      shopFilter = ctx.createBiquadFilter();
       shopFilter.type = "bandpass";
-      shopFilter.frequency.value = 920;
+      shopFilter.frequency.value = sceneProfile.shopHz;
       shopFilter.Q.value = 1.1;
       shopGain = ctx.createGain();
       shopGain.gain.value = sceneProfile.shopLevel * 0.022;
@@ -676,15 +688,36 @@ export function createAudio() {
         rainGain.gain.setTargetAtTime(rainTarget * 0.075, ctx.currentTime, 0.25);
     },
     setSceneContext(next: SceneAudioContext) {
+      const previous = sceneProfile;
       sceneProfile = computeSceneAudioProfile(next);
+      const wasOpen = lastCounterOpen;
+      lastCounterOpen = next.zone === "shops" && next.crowd !== undefined
+        ? next.crowd !== "quiet" && next.stores >= 3
+        : undefined;
       if (ctx) {
-        if (surfFilter) {
+        // Play one short rolling shutter only when the same counter changes
+        // in view. Entering the street, panning or refreshing must stay silent.
+        if (wasOpen !== undefined && lastCounterOpen !== undefined &&
+            wasOpen !== lastCounterOpen && ctx.state === "running" &&
+            !muted && currentVoice < 0 && !document.hidden &&
+            ctx.currentTime - lastShutterTime > 0.5) {
+          lastShutterTime = ctx.currentTime;
+          for (let i = 0; i < 4; i++) {
+            const step = lastCounterOpen ? i : 3 - i;
+            noiseBurst(560 + step * 240, 2.6, 0.09, 0.095, i * 0.045);
+          }
+          tone(lastCounterOpen ? 240 : 155, 72, 0.095, 0.028, 0.19, "triangle");
+        }
+        if (surfFilter && previous.surfHz !== sceneProfile.surfHz) {
           surfFilter.frequency.setTargetAtTime(sceneProfile.surfHz, ctx.currentTime, 0.35);
         }
-        if (shopGain) {
+        if (shopFilter && previous.shopHz !== sceneProfile.shopHz) {
+          shopFilter.frequency.setTargetAtTime(sceneProfile.shopHz, ctx.currentTime, 0.3);
+        }
+        if (shopGain && previous.shopLevel !== sceneProfile.shopLevel) {
           shopGain.gain.setTargetAtTime(sceneProfile.shopLevel * 0.022, ctx.currentTime, 0.3);
         }
-        if (servoGain) {
+        if (servoGain && previous.servoLevel !== sceneProfile.servoLevel) {
           servoGain.gain.setTargetAtTime(sceneProfile.servoLevel * 0.014, ctx.currentTime, 0.35);
         }
       }

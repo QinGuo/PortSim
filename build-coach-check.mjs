@@ -133,7 +133,7 @@ async function run() {
     await settle(p, 180);
     const autoTxt = await p.locator("#buildAnalysisDialog").innerText();
     assert.match(autoTxt, /不可逆代价/);
-    assert.match(autoTxt, /永久失去 2 家早餐铺/);
+    assert.match(autoTxt, /夜班永久撤销.*少开 2 家.*重开/);
     await checkDialogClearance(p, "desk prologue unmanned");
     await p.screenshot({ path: path.join(OUT, "2-desk-prologue-tradeoff.png") });
     console.log("[Prologue Unmanned Port Tradeoff] PASS");

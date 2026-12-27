@@ -7,7 +7,7 @@ import {
   power,
   shops,
   near,
-  read,
+  breakfastStreet,
   type State,
 } from "./game.ts";
 export function paint(
@@ -17,14 +17,20 @@ export function paint(
   kind: number,
   t: number,
   rise = 1,
+  replaying = false,
 ) {
   const c = canvas.getContext("2d")!;
   const w = canvas.width,
     h = canvas.height;
   c.setTransform(1, 0, 0, 1, 0, 0);
   c.clearRect(0, 0, w, h);
-  const scale = Math.min(w / 430, h / 385);
-  c.setTransform(scale, 0, 0, scale, w / 2 - 215 * scale, h / 2 - 192 * scale);
+  // Only the read-only fifth and sixth snapshots use a close shot. The live
+  // map keeps its original transform and canvas hit areas.
+  const closeup = replaying && !s.city && (s.day === 5 || s.day === 6);
+  const scale = closeup ? Math.min(w / 126, h / 108) : Math.min(w / 430, h / 385);
+  const cx = closeup ? tiles[shops].x : 215;
+  const cy = closeup ? tiles[shops].y - 8 : 192;
+  c.setTransform(scale, 0, 0, scale, w / 2 - cx * scale, h / 2 - cy * scale);
   function path(color: string, p: number[], line = 0) {
     c.beginPath();
     for (let i = 0; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]);
@@ -119,6 +125,83 @@ export function paint(
       }
     box(x, y - z, a + 1, a + 1, 3, roof, "#bb5943", "#923f37");
     box(x + 1, y - z - 6, 4, 4, 3, white, "#c2c9bb", "#879fad");
+  }
+  const street = breakfastStreet(s);
+  function breakfastBlock(x: number, y: number) {
+    // Match the 3D block: two back counters, then Ah Tang and the wonton shop.
+    // The red roof stays put when the shutter drops, even on the small map.
+    const roofs = ["#426781", "#e8a43b", "#e74633", "#218984"];
+    for (let j = 0; j < 4; j++) {
+      const a = x + 2 + ((j % 2) - Math.floor(j / 2)) * 20;
+      const b = y - 11 + ((j % 2) + Math.floor(j / 2)) * 12;
+      const open = street.open[j];
+      const roof = roofs[j];
+      box(a, b, 10, 10, 12, white, "#ffdc9d", "#b4794e");
+      for (const side of [-1, 1]) {
+        c.save();
+        c.transform(side, -0.6, 0, 1, a, b);
+        c.fillStyle = ink;
+        c.fillRect(0.6, -11, 8.9, 11);
+        if (open) {
+          c.fillStyle = side > 0 ? "#f9a334" : "#ffcf53";
+          c.fillRect(1.5, -9, 7, 5.5);
+          c.fillStyle = "#fff2a4";
+          c.fillRect(2, -8.5, 2.2, 4.5);
+          c.fillStyle = white;
+          c.fillRect(0.5, -3.5, 9.5, 1.4);
+          for (let stripe = 0; stripe < 5; stripe++) {
+            c.fillStyle = stripe % 2 ? white : roof;
+            c.fillRect(stripe * 2, -11, 2.1, 3.4);
+          }
+        } else {
+          c.fillStyle = "#547184";
+          c.fillRect(1.4, -10.5, 7.4, 9.5);
+          for (let slat = 0; slat < 4; slat++) {
+            c.fillStyle = "#98a9af";
+            c.fillRect(1.4, -9.8 + 2.4 * slat, 7.4, 0.9);
+          }
+          if (side < 0) {
+            c.fillStyle = "#ffe5bd";
+            c.fillRect(2.7, -7.2, 5.2, 3.7);
+            path("#a33831", [3.6, -6.5, 7, -4.4], 1);
+          }
+        }
+        c.restore();
+      }
+      box(a, b - 12, 10.6, 10.6, 2.2, roof, "#713c39", ink);
+      path("#ffffff69", [a - 9, b - 20.6, a, b - 26, a + 8, b - 21.2], 1);
+      box(a + 2, b - 19, 2.1, 2.1, 2.8, ink, white, "#aebbc1");
+      if (open) {
+        for (let puff = 0; puff < 2; puff++) {
+          const v = (t * 0.53 + j * 0.17 + puff * 0.5) % 1;
+          const drift = 3.4 * v + Math.sin(v * 6 + j);
+          c.save();
+          c.globalAlpha *= 0.9 * (1 - v * v);
+          oval(a + 2 + drift, b - 24 - v * 10, 1.75 + v * 2, 2 + v, white);
+          c.restore();
+        }
+      }
+    }
+    if (!street.tangOpen || street.crowd === "quiet") return;
+    const workers = street.crowd === "workers";
+    const basket = street.crowd === "market";
+    const group = street.crowd === "group";
+    for (let n = 0; n < (workers ? 3 : 2); n++) {
+      const a = x - 30 + n * 6.6, b = y + 6.5 + n * 4;
+      const bob = 0.4 * Math.sin(t * 2.4 + n * 1.8);
+      oval(a, b, 3.9, 1.6, "#523c3452");
+      oval(a, b - 3.3 + bob, 2.4, 3.4, workers ? ink : group ? teal : "#b34943");
+      oval(a, b - 6.8 + bob, 2.2, 2.2, "#ffc896");
+      oval(a, b - 8.1 + bob, basket ? 3.6 : 2.7, 1.7, workers ? gold : basket ? "#ffe294" : ink);
+      if (workers) path(gold, [a - 2, b - 3 + bob, a + 2, b - 3 + bob], 1);
+      else if (basket) {
+        oval(a - 2.6, b - 3.7 + bob, 2.1, 1.7, "#34855c");
+        oval(a - 2.6, b - 2.4 + bob, 2.6, 1.5, "#f9b046");
+      } else {
+        c.fillStyle = group ? "#6ff3d8" : white;
+        c.fillRect(a - 4.3, b - 4 + bob, 3.4, 3.5);
+      }
+    }
   }
   function crane(x: number, y: number) {
     const mast = theme ? hex(theme.craneMain) : gold;
@@ -305,12 +388,11 @@ export function paint(
     box(x, y, 5, 3, 3, white, red, ink);
   }
 
-  const r = read(s);
   for (const { x, y, i } of tiles
     .map((p, i) => ({ ...p, i }))
     .sort((a, b) => a.y - b.y)) {
-    const active = selected === i,
-      link = near(selected, i) && (i === home || i === port);
+    const active = !replaying && selected === i,
+      link = !replaying && near(selected, i) && (i === home || i === port);
     let k = s.city?.grid[i] ?? s.sites.indexOf(i);
     const empty = k < 0 && ![home, shops, port, power].includes(i);
     const green = empty || i === home;
@@ -372,7 +454,7 @@ export function paint(
       if (active && kind < 2) {
         k = kind;
         c.globalAlpha = 0.72;
-      } else {
+      } else if (!replaying) {
         oval(x, y, 12, 12, "#537d6350");
         oval(x, y - 2, 11, 11, "#ffffffec");
         path(teal, [x - 5, y - 2, x + 5, y - 2], 2.5);
@@ -390,18 +472,21 @@ export function paint(
       building(x + 12, y + 6, 12, 24, gold);
       tree(x - 23, y + 6);
       tree(x - 6, y + 13, 0.75);
+      // Extra trading licences are promenade stalls, never a fifth shop door.
+      for (let j = 0; j < Math.min(3, street.stores - 4); j++) {
+        const a = x - 27 + j * 8, b = y + 7 + j * 4.8;
+        box(a, b, 4, 4, 5, white, "#b36d44", ink);
+        for (const dx of [-3, 3]) path(ink, [a + dx, b - 6, a + dx, b - 11], 1);
+        box(a, b - 9, 4.7, 4.7, 1.7, [red, gold, teal][j], white, ink);
+      }
     }
-    if (i === shops || k === 1) {
+    if (i === shops) {
+      breakfastBlock(x, y);
+    } else if (k === 1) {
       for (let j = 0; j < 4; j++) {
         const a = x + ((j % 2) - Math.floor(j / 2)) * 18,
           b = y - 6 + ((j % 2) + Math.floor(j / 2)) * 10;
-        building(
-          a,
-          b,
-          10,
-          k === 1 ? 7 : 14,
-          i === shops && j >= r.stores ? "#828889" : j % 2 ? red : gold,
-        );
+        building(a, b, 10, 7, j % 2 ? red : gold);
         for (let n = 0; n < 4; n++)
           path(
             n % 2 ? white : red,
@@ -535,13 +620,28 @@ export function paint(
       c.fillText("Ⅱ", x - 5, y - 5);
     }
   }
+  if (closeup) {
+    const { x, y } = tiles[shops];
+    c.fillStyle = ink;
+    c.beginPath();
+    c.roundRect(x - 38, y - 41, 40, 11, 5);
+    c.fill();
+    path(ink, [x - 21, y - 31, x - 18, y - 27, x - 15, y - 31]);
+    c.font = "bold 6px sans-serif";
+    c.textAlign = "center";
+    c.fillStyle = white;
+    c.fillText(street.tangOpen ? "阿棠 · 开门" : "阿棠 · 落闸", x - 18, y - 33.4);
+    return;
+  }
   for (const [i, label] of [
     [home, "住宅"],
     [port, "港口"],
     [power, "电站"],
     [shops, "早餐街"],
   ] as const) {
-    const { x, y } = tiles[i];
+    const offset = i === shops || (i === home && street.stores > 4);
+    const x = tiles[i].x + (offset ? 10 : 0);
+    const y = tiles[i].y + (offset ? 5 : 0);
     c.fillStyle = ink;
     c.beginPath();
     c.roundRect(x - 21, y + 9, 42, 17, 8);

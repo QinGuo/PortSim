@@ -323,7 +323,7 @@ function smoothstep(x: number, e0: number, e1: number): number {
 export function syncCharacters(
   scene: T.Object3D,
   t: number,
-  life: { stores: number; customers: number; lost: boolean },
+  life: { stores: number; customers: number; lost: boolean; tangOpen: boolean },
   cast: Walk[] = [],
   hour = 8,
   phase?: number,
@@ -357,7 +357,7 @@ export function syncCharacters(
   const stallCap = Math.max(0, life.stores - 4);
   const stallCust = Math.min(stallCap, Math.max(0, life.customers - 4));
   const streetCust = life.customers - stallCust;
-  const shop2Open = isAhTangShopReady() && life.stores >= 3;
+  const shop2Open = isAhTangShopReady() && life.tangOpen;
 
   if (shop2Open && ahTangCounter && custCounter) {
     ahTangCounter.root.visible = true;

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { start, advance, build, read, cost } from "./game.ts";
+import { start, advance, build, read, cost, breakfastStreet, marketAlternative } from "./game.ts";
 test("旧码头双邻接和加固费", () => {
   const s = start(),
     b = build(s, 0, 9);
@@ -2691,6 +2691,8 @@ test("x1.30 序章直通主线晋升简报区分两条路线且独立于游戏�
   });
   assert.match(unmannedBrief, /无人码头高产线/);
   assert.match(unmannedBrief, /上了无人码头/);
+  assert.match(unmannedBrief, /标准局独立开局.*设施与排班重新安排/);
+  assert.match(unmannedBrief, /又回到夜班/);
   assert.match(unmannedBrief, /103 箱/);
 
   assert.equal(promotionHref("?shop=fail", "/dist/index.html"), "?shop=fail&mode=0&guide=1&promo=1");
@@ -2876,7 +2878,7 @@ test("x1.33 教学建造利弊分析覆盖序章与主线全部关键分支，�
   const aAuto = analyzePrologueBuildChoice(s1, build(s1, 2, 10), 2, 10, 82);
   assert.equal(aAuto.tone, "tradeoff");
   assert.ok(aAuto.pros.some((p) => p.includes("+5 箱")));
-  assert.ok(aAuto.cons.some((c) => c.includes("永久失去 2 家早餐铺")));
+  assert.ok(aAuto.cons.some((c) => /夜班永久撤销.*少开 2 家.*重开/.test(c)));
 
   const aPow = analyzePrologueBuildChoice(s1, build(s1, 3, 3), 3, 3, 82);
   assert.equal(aPow.tone, "optimal");
@@ -5384,4 +5386,116 @@ test("PS-01 末周新建无人码头的浮窗显示真实累计值，不承诺�
   const tech = analyzePrologueTechChoice(week3, 0, 82);
   assert.match(tech.pros.join(" "), /累计 41\/82 箱/);
   assert.doesNotMatch(analyzePrologueTechChoice(week3, 2).mechanism, /稳过|避免全港/);
+});
+
+import { orderTicket } from "./breakfast.ts";
+
+function fifthWeekRoute(dock = true, market = false) {
+  const days = [];
+  let s = start();
+  for (let i = 1; i <= 6; i++) {
+    if (i === 1) s = build(s, 0, 6);
+    if (i === 2) s = build(s, 3, 3);
+    if (i === 3) s.tech = 0;
+    if (i === 5 && dock) s = build(s, 2, 10);
+    if (i === 6 && market) s = build(s, 1, 4);
+    days.push(structuredClone(s));
+    s = advance(s);
+  }
+  return days;
+}
+
+test("第五周 ∙ 周结前停机可留班，周结后停机不能复岗", () => {
+  const [,,,, pending, after] = fifthWeekRoute();
+  const crew = fifthWeekRoute(false);
+  const coach = computePrologueCoachStep(crew[4], -1, 1, 82);
+  assert.match(coach.body, /15 箱 . 4 店.*20 箱 . 2 店/);
+  assert.equal(advance(crew[5]).total, 86);
+  assert.equal(breakfastStreet(pending).firstShiftLoss, true);
+  assert.equal(pending.lost, false);
+  assert.equal(advance(pending).lost, true);
+  assert.equal(advance(pending).total, 76);
+  pending.off[2] = true;
+  assert.equal(breakfastStreet(pending).crowd, "workers");
+  assert.equal(advance(pending).lost, false);
+  assert.equal(advance(pending).total, 71);
+  after.off[2] = true;
+  assert.equal(breakfastStreet(after).dockRunning, false);
+  assert.equal(breakfastStreet(after).crowd, "quiet");
+  assert.equal(advance(after).total, 91);
+  assert.equal(read(advance(after)).stores, 2);
+});
+
+test("第六周 ∙ 同一前五周只改变住宅集市，双向比较不动存档或拨款", () => {
+  for (const on of [false, true]) {
+    const days = fifthWeekRoute(true, on);
+    const before = structuredClone(days);
+    const alt = marketAlternative(days);
+    assert.deepEqual(alt, fifthWeekRoute(true, !on)[5]);
+    assert.deepEqual(days, before);
+    assert.equal(advance(alt).total, 96);
+    assert.equal(advance(days[5]).total, 96);
+    assert.equal(success(advance(alt)), !on);
+    assert.equal(success(advance(days[5])), on);
+    assert.deepEqual(breakfastStreet(alt).open, [true, true, !on, false]);
+    assert.equal(breakfastStreet(alt).crowd, on ? "quiet" : "market");
+    assert.equal(advance(alt).lost, true);
+    assert.equal(alt.cash, on ? 200 : 120);
+  }
+});
+
+test("第三扇门 ∙ 无效选址、资金不足、已有建设、第三间本已开门时隐藏假设", () => {
+  assert.equal(marketAlternative(fifthWeekRoute(false)), null);
+  const days = fifthWeekRoute();
+  const closed = days[5];
+  for (const change of [
+    { cash: 79 }, { action: 3 }, { sites: [6, 0, 10, 3] },
+    { sites: [6, -1, 10, -1], day: 4 }, { tech: 1 }, { sites: [9, -1, 10, 3] },
+  ]) {
+    days[5] = { ...closed, ...change };
+    assert.equal(marketAlternative(days), null);
+  }
+  assert.equal(marketAlternative(days.slice(0, 4)), null);
+  days[5] = { ...closed, sites: [6, 4, 10, 3], off: [false, true, false, false] };
+  assert.equal(marketAlternative(days).cash, closed.cash);
+  assert.equal(marketAlternative(days).off[1], false);
+  days[5].off[1] = false;
+  assert.equal(marketAlternative(days).off[1], true);
+  assert.equal(days[5].off[1], false);
+});
+
+test("第三扇门 ∙ 台词、取餐单、声景与晋升简报只认实际营业状态", () => {
+  const days = fifthWeekRoute();
+  const quiet = days[5], market = marketAlternative(days);
+  assert.match(voice(days[4]).words, /工牌/);
+  assert.match(voice(quiet).words, /卷帘门没开/);
+  assert.match(orderTicket(quiet), /暂停营业/);
+  assert.match(voice(market).words, /篮子/);
+  assert.match(orderTicket(market), /街坊赶集/);
+  const group = { ...quiet, tech: 1 };
+  assert.equal(breakfastStreet(group).crowd, "group");
+  assert.match(voice(group).words, /团购单/);
+  assert.equal(breakfastStreet({ ...quiet, sites: [9, -1, 10, 3] }).crowd, "residents");
+  assert.equal(breakfastStreet(build(quiet, 1, 0)).crowd, "quiet");
+  const profile = (s) => computeSceneAudioProfile({
+    zone: "shops", zoom: 2, stores: read(s).stores, automatedDock: true,
+    aiLevel: 0, strike: false, storm: false, crowd: breakfastStreet(s).crowd,
+  });
+  assert.ok(profile(quiet).shopLevel < profile(market).shopLevel);
+  assert.notEqual(profile(group).shopHz, profile(market).shopHz);
+  assert.match(renderStandardPromotionBriefing(recordPrologueGraduation(advance(quiet), 82, makeMemoryStorage({}))), /卷帘门/);
+  assert.match(renderStandardPromotionBriefing(recordPrologueGraduation(advance(market), 82, makeMemoryStorage({}))), /第三扇门开着/);
+});
+
+test("六周未建站只能看示例，不能把它算成本局仅变更码头的得失", () => {
+  const days = [];
+  let s = start();
+  for (let w = 1; w <= 6; w++) {
+    if (w === 3) s.tech = 2;
+    days.push(structuredClone(s));
+    s = advance(s);
+  }
+  assert.equal(parallel(days).example, true);
+  assert.equal(parallel(fifthWeekRoute()).example, false);
+  assert.doesNotMatch(renderPrologueEraQuestionCard(s, days, 82), /平行无人线约为/);
 });
