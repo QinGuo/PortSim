@@ -8,13 +8,29 @@
     />
     <meta name="description" content="收藏级近未来海港城市建设、策略经营与社会模拟。体验二十周标准局、五分钟六周序章、四城战役与自由沙盒。" />
     <meta name="theme-color" content="#175568" />
-    <link rel="icon" href="data:," />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23175568'/%3E%3Cpath d='M8 49c6-3 12 3 18 0s12 3 18 0 12 3 12 0v7H8z' fill='%2374ceca' opacity='.85'/%3E%3Cpath d='M25 46l3-24h8l3 24z' fill='%23f3ebdd'/%3E%3Cpath d='M26.2 36h11.6l.8 6H25.4zm1.4-10h8.8l.6 5H27z' fill='%23c95732'/%3E%3Crect x='26' y='17' width='12' height='5' rx='1.5' fill='%23f5b552'/%3E%3Cpath d='M24 17l8-6 8 6z' fill='%23c95732'/%3E%3C/svg%3E" />
     <title>潮汐：临湾港</title>
-    <script type="module" crossorigin src="./assets/index-DCeZFA-4.js"></script>
-    <link rel="modulepreload" crossorigin href="./assets/media-art-bj_SaXIB.js">
-    <link rel="modulepreload" crossorigin href="./assets/voices-inline-xF1cWLs1.js">
+    <script type="module" crossorigin src="./assets/index-BNpB970q.js"></script>
     <link rel="modulepreload" crossorigin href="./assets/vendor-three-hfclfwdh.js">
     <link rel="stylesheet" crossorigin href="./assets/index-DkhlD8qJ.css">
+      <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="潮汐：临湾港" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="潮汐：临湾港" />
+    <meta property="og:title" content="潮汐：临湾港 · PortSim" />
+    <meta property="og:description" content="收藏级近未来海港城市建设、策略经营与社会模拟。体验二十周标准局、五分钟六周序章、四城战役与自由沙盒。" />
+    <meta property="og:url" content="https://qinguo.github.io/PortSim/" />
+    <meta property="og:image" content="https://qinguo.github.io/PortSim/og-cover.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="潮汐：临湾港 · PortSim" />
+    <meta name="twitter:description" content="收藏级近未来海港城市建设、策略经营与社会模拟。" />
+    <meta name="twitter:image" content="https://qinguo.github.io/PortSim/og-cover.png" />
   </head>
   <body>
     <main>
@@ -30,7 +46,23 @@
       <dialog></dialog>
     </main>
     <div id="voiceCaption" class="voice-caption-float" popover="manual" role="status" aria-live="polite" hidden></div>
-  <!-- Three.js
+  <script>
+(function () {
+  if (!("serviceWorker" in navigator)) return;
+  var qs = new URLSearchParams(location.search);
+  if (qs.get("sw") === "0") {
+    navigator.serviceWorker.getRegistrations().then(function (regs) {
+      regs.forEach(function (r) { r.unregister(); });
+    });
+    return;
+  }
+  if (navigator.webdriver && qs.get("sw") !== "1") return;
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("./sw.js").catch(function () {});
+  });
+})();
+</script>
+<!-- Three.js
 The MIT License
 
 Copyright © 2010-2025 three.js authors

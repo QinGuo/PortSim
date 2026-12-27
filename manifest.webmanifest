@@ -1,0 +1,26 @@
+{
+  "name": "潮汐：临湾港 · PortSim",
+  "short_name": "潮汐：临湾港",
+  "description": "收藏级近未来海港城市建设、策略经营与社会模拟。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#113946",
+  "theme_color": "#175568",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
