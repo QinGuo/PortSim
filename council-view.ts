@@ -1,4 +1,4 @@
-import { demands, petitions, respond, voices, trustVote } from "./council.ts";
+import { demands, isCradleLockBlockingL2, petitions, respond, voices, trustVote } from "./council.ts";
 import {
   civicTrustVotes,
   defaultCivicAssembly,
@@ -21,6 +21,9 @@ export function hearing(c: City, done: boolean, diagnosisHtml = "") {
       const p = petitions[i],
         result = r.council[i];
       const reply = (choice: number, label: string) => {
+        if (i === 2 && choice === 1 && isCradleLockBlockingL2(c)) {
+          return `<button data-cmd="respond${i * 10 + choice}" disabled>🔒 接管锁 ≥L${c.apex!.cradle.minAi} 生效中 · ${label}<small>需启用《独立审计》或前往调度拔除《摇篮》接管锁</small></button>`;
+        }
         const id = i * 10 + choice,
           after = respond(c, id),
           next = economy(after);

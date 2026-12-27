@@ -297,6 +297,7 @@ export function redevelopLot(
       off,
       evo: nextEvo,
       cash: c.cash - chk.cost,
+      ...(c.used === loc ? { used: -1, paid: 0 } : {}),
     },
     ok: true,
     reason: "",
@@ -458,10 +459,12 @@ export function renderLotEvolutionSection(c: City, loc: number): string {
     html += `</div>`;
   }
   html +=
-    `<button type="button" data-cmd="redevelopLot" data-arg="${loc}" class="deny evo-demolish-btn" ${redChk.ok ? "" : "disabled"}>` +
-    `🏗 腾退拆改地块（${redChk.cost === 0 ? "沙盒免费" : `● ${redChk.cost} 安置费`}）` +
-    `<small>清空当前设施以便重新选址；已撤除的夜班不会因拆除而自动恢复</small>` +
-    `</button></div>`;
+    c.used === loc
+      ? `<button type="button" data-cmd="undo" class="primary">↩ 撤销新建（免费全额退回）</button></div>`
+      : `<button type="button" data-cmd="redevelopLot" data-arg="${loc}" class="deny evo-demolish-btn" ${redChk.ok ? "" : "disabled"}>` +
+        `🏗 腾退拆改地块（${redChk.cost === 0 ? "沙盒免费" : `● ${redChk.cost} 安置费`}）` +
+        `<small>清空当前设施以便重新选址；已撤除的夜班不会因拆除而自动恢复</small>` +
+        `</button></div>`;
   return html;
 }
 
@@ -513,7 +516,9 @@ export function renderTileHudCard(
       : "") +
     `<div class="thc-actions">` +
     `<button type="button" data-cmd="off${loc}" class="${paused ? "primary" : "dark"}">${paused ? "恢复运行" : "暂停"}</button>` +
-    `<button type="button" data-cmd="redevelopLot" data-arg="${loc}" ${redChk.ok ? "" : "disabled"}>拆改 ${redChk.cost ? redChk.cost + "资" : "免费"}</button>` +
+    (c.used === loc
+      ? `<button type="button" data-cmd="undo" class="primary">↩ 撤销新建</button>`
+      : `<button type="button" data-cmd="redevelopLot" data-arg="${loc}" ${redChk.ok ? "" : "disabled"}>拆改 ${redChk.cost ? redChk.cost + "资" : "免费"}</button>`) +
     `<button type="button" data-cmd="openLotModal">详情</button>` +
     `</div></div>`
   );

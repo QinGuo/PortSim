@@ -3,6 +3,7 @@ import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import shopGlbBase64 from "virtual:ah-tang-shop.glb";
+import { resolveGlbSource } from "./glb-source.ts";
 import { illumination, weather } from "./finishes";
 
 export type ShopAssetMode = "hd" | "legacy";
@@ -178,13 +179,6 @@ function notify() {
   listeners.forEach((fn) => fn());
 }
 
-function base64ToArrayBuffer(b64: string): ArrayBuffer {
-  const bin = atob(b64);
-  const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  return bytes.buffer;
-}
-
 function hookHarborLighting(mat: T.MeshStandardMaterial, key: string) {
   mat.envMapIntensity = 0.92;
   mat.customProgramCacheKey = () => "shop-" + key;
@@ -243,15 +237,22 @@ function ensureLoaded() {
     return;
   }
   const t0 = performance.now();
-  try {
-    const buffer = base64ToArrayBuffer(shopGlbBase64);
-    glbBytes = buffer.byteLength;
-    const loader = new GLTFLoader();
-    loader.setMeshoptDecoder(MeshoptDecoder);
-    loader.parse(
-      buffer,
-      "",
-      (gltf) => {
+  const handleFail = (err: unknown) => {
+    console.warn("[PortSim shop] GLB decode error; falling back to procedural shop:", err);
+    loadState = "fallback";
+    notify();
+  };
+  resolveGlbSource(
+    shopGlbBase64,
+    (buffer) => {
+      try {
+        glbBytes = buffer.byteLength;
+        const loader = new GLTFLoader();
+        loader.setMeshoptDecoder(MeshoptDecoder);
+        loader.parse(
+          buffer,
+          "",
+          (gltf) => {
         const root = gltf.scene;
         const found: string[] = [];
         root.traverse((obj) => {
@@ -300,11 +301,12 @@ function ensureLoaded() {
         notify();
       },
     );
-  } catch (err) {
-    console.warn("[PortSim shop] GLB decode error; falling back to procedural shop:", err);
-    loadState = "fallback";
-    notify();
-  }
+      } catch (err) {
+        handleFail(err);
+      }
+    },
+    handleFail,
+  );
 }
 
 ensureLoaded();

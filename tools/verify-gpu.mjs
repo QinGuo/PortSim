@@ -46,6 +46,7 @@ const TIERS = {
     "full-upgrade-x50-check.mjs",
     "cohesion-x51-check.mjs",
     "act4-x52-check.mjs",
+    "rc3-release-x55-check.mjs",
     "shop-check.mjs",
     "lighting.mjs",
   ],

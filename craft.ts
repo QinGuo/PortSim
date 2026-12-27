@@ -3,6 +3,7 @@ import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import craftGlbBase64 from "virtual:harbor-craft.glb";
+import { resolveGlbSource } from "./glb-source.ts";
 import { INTERIOR_WINDOW_GLSL, illumination, weather } from "./finishes";
 import { getShopAssetMode, type ShopAssetMode } from "./shop";
 
@@ -99,13 +100,6 @@ const HOME_MAP: Record<number, string> = {
   2: "Craft_Home_South",
   3: "Craft_Home_East",
 };
-
-function base64ToArrayBuffer(b64: string): ArrayBuffer {
-  const bin = atob(b64);
-  const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  return bytes.buffer;
-}
 
 function hookCraftLighting(mat: T.MeshStandardMaterial, key: string) {
   mat.vertexColors = true;
@@ -261,15 +255,23 @@ function ensureLoaded() {
     return;
   }
   const t0 = performance.now();
-  try {
-    const buffer = base64ToArrayBuffer(craftGlbBase64);
-    glbBytes = buffer.byteLength;
-    const loader = new GLTFLoader();
-    loader.setMeshoptDecoder(MeshoptDecoder);
-    loader.parse(
-      buffer,
-      "",
-      (gltf) => {
+  const handleFail = (err: unknown) => {
+    console.warn("[PortSim craft] GLB decode error; falling back to procedural geometry:", err);
+    loadState = "fallback";
+    stats.status = "fallback";
+    listeners.forEach((fn) => fn());
+  };
+  resolveGlbSource(
+    craftGlbBase64,
+    (buffer) => {
+      try {
+        glbBytes = buffer.byteLength;
+        const loader = new GLTFLoader();
+        loader.setMeshoptDecoder(MeshoptDecoder);
+        loader.parse(
+          buffer,
+          "",
+          (gltf) => {
         const root = gltf.scene;
         root.traverse((obj) => {
           if (obj instanceof T.Mesh) {
@@ -312,12 +314,12 @@ function ensureLoaded() {
         listeners.forEach((fn) => fn());
       },
     );
-  } catch (err) {
-    console.warn("[PortSim craft] GLB decode error; falling back to procedural geometry:", err);
-    loadState = "fallback";
-    stats.status = "fallback";
-    listeners.forEach((fn) => fn());
-  }
+      } catch (err) {
+        handleFail(err);
+      }
+    },
+    handleFail,
+  );
 }
 
 if (typeof requestAnimationFrame === "function") {

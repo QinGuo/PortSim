@@ -333,6 +333,20 @@ export const CHARTER_POOL: readonly CharterSpec[] = [
     target: 1,
     dynamicOnly: true,
   },
+  {
+    id: "post_tide_convoy",
+    name: "潮后跨湾补给船",
+    shortName: "潮后补给",
+    windowStart: 21,
+    windowEnd: 24,
+    duration: 2,
+    goalText: "任 1 周货运 ≥22 箱且留灯 ≥3 家",
+    rewardCash: 80,
+    penaltyCash: 20,
+    rewardNote: "资金 +80",
+    mode: "single",
+    target: 1,
+  },
 ];
 
 export const EDICT_SPECS: readonly EdictSpec[] = [
@@ -647,6 +661,48 @@ export function claimCombo(
     city: { ...c, apex, cash: c.cash + cashDelta },
     cashDelta,
     claimed: true,
+  };
+}
+
+export function reconcileApexAfterUndo(c: City, prior: City): City {
+  if (!c.apex) return c;
+  const apex = ensureApex(c);
+  let cashRefundAdjust = 0;
+  const priorCombos = new Set(prior.apex?.claimedCombos ?? []);
+  const g = liveGrid(c);
+  const keptCombos: string[] = [];
+  for (const cid of apex.claimedCombos) {
+    if (priorCombos.has(cid)) {
+      keptCombos.push(cid);
+      continue;
+    }
+    const spec = COMBO_SPECS.find((s) => s.id === cid);
+    const live = detectLiveCombos({ ...c, apex: { ...apex, claimedCombos: [] } }).find(
+      (x) => x.spec.id === cid,
+    );
+    if (live && live.wards.length > 0) {
+      keptCombos.push(cid);
+    } else if (spec) {
+      cashRefundAdjust -= spec.instantCash;
+    }
+  }
+  apex.claimedCombos = keptCombos;
+  for (let w = 0; w < 4; w++) {
+    if (apex.charteredWards[w] && !prior.apex?.charteredWards?.[w]) {
+      const spec = WARD_SPECS[w];
+      const count = g
+        .slice(w * 12, w * 12 + 12)
+        .filter((k) => spec.blocks.includes(k)).length;
+      if (count < 2) {
+        apex.charteredWards[w] = false;
+        cashRefundAdjust -= spec.instantCash;
+      }
+    }
+  }
+  return {
+    ...c,
+    apex: isApexUntouched(apex) && !prior.apex ? undefined : apex,
+    cash: c.cash + cashRefundAdjust,
   };
 }
 
@@ -1048,6 +1104,9 @@ export function settleApexWeek(
         if (achieved) apex.activeCharter.progress = 1;
       } else if (spec.id === "sunny_festival") {
         achieved = r.stores >= 5 && r.mood >= 72;
+        if (achieved) apex.activeCharter.progress = 1;
+      } else if (spec.id === "post_tide_convoy") {
+        achieved = r.cargo >= 22 && r.stores >= 3;
         if (achieved) apex.activeCharter.progress = 1;
       }
       if (achieved) {

@@ -3,6 +3,7 @@ import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import landmarksGlbBase64 from "virtual:harbor-landmarks.glb";
+import { resolveGlbSource } from "./glb-source.ts";
 import { INTERIOR_WINDOW_GLSL, illumination, weather } from "./finishes";
 import { getShopAssetMode, type ShopAssetMode } from "./shop";
 
@@ -64,13 +65,6 @@ const stats: LandmarkStats = {
 if (typeof window !== "undefined") window.__PORTSIM_LANDMARK_STATS__ = stats;
 
 let lastSync = { night: 0, gold: 0, occupancy: 0.05, zoom: 1, qualityLevel: 1 };
-
-function base64ToArrayBuffer(b64: string): ArrayBuffer {
-  const bin = atob(b64);
-  const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  return bytes.buffer;
-}
 
 function hookLandmarkLighting(mat: T.MeshStandardMaterial, key: string) {
   mat.vertexColors = true;
@@ -220,15 +214,23 @@ function ensureLoaded() {
     return;
   }
   const t0 = performance.now();
-  try {
-    const buffer = base64ToArrayBuffer(landmarksGlbBase64);
-    glbBytes = buffer.byteLength;
-    const loader = new GLTFLoader();
-    loader.setMeshoptDecoder(MeshoptDecoder);
-    loader.parse(
-      buffer,
-      "",
-      (gltf) => {
+  const handleFail = (err: unknown) => {
+    console.warn("[PortSim landmarks] GLB decode error; falling back to procedural landmarks:", err);
+    loadState = "fallback";
+    stats.status = "fallback";
+    listeners.forEach((fn) => fn());
+  };
+  resolveGlbSource(
+    landmarksGlbBase64,
+    (buffer) => {
+      try {
+        glbBytes = buffer.byteLength;
+        const loader = new GLTFLoader();
+        loader.setMeshoptDecoder(MeshoptDecoder);
+        loader.parse(
+          buffer,
+          "",
+          (gltf) => {
         const root = gltf.scene;
         root.traverse((obj) => {
           if (obj instanceof T.Mesh) {
@@ -271,12 +273,12 @@ function ensureLoaded() {
         listeners.forEach((fn) => fn());
       },
     );
-  } catch (err) {
-    console.warn("[PortSim landmarks] GLB decode error; falling back to procedural landmarks:", err);
-    loadState = "fallback";
-    stats.status = "fallback";
-    listeners.forEach((fn) => fn());
-  }
+      } catch (err) {
+        handleFail(err);
+      }
+    },
+    handleFail,
+  );
 }
 
 ensureLoaded();

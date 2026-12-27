@@ -1,59 +1,96 @@
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { viteSingleFile } from "vite-plugin-singlefile";
 
 const ROOT_DIR = path.dirname(fileURLToPath(import.meta.url));
-const RUNTIME_VOICES_DIR = path.join(ROOT_DIR, "art", "runtime", "voices");
-const DIST_VOICES_DIR = path.join(ROOT_DIR, "dist", "voices");
+const RUNTIME_DIR = path.join(ROOT_DIR, "art", "runtime");
+const RUNTIME_VOICES_DIR = path.join(RUNTIME_DIR, "voices");
+const isWebSplit = process.env.PORTSIM_WEB_SPLIT === "1";
+const outDirName = isWebSplit ? "dist-web" : "dist";
+const OUT_DIR = path.join(ROOT_DIR, outDirName);
+const OUT_VOICES_DIR = path.join(OUT_DIR, "voices");
+const OUT_ASSETS_DIR = path.join(OUT_DIR, "assets");
 
 const license = readFileSync(
   new URL("./node_modules/three/LICENSE", import.meta.url),
   "utf8",
 );
-const VIRTUAL_SHOP_ID = "virtual:ah-tang-shop.glb";
-const RESOLVED_SHOP_ID = "\0" + VIRTUAL_SHOP_ID;
-const VIRTUAL_CHARS_ID = "virtual:harbor-characters.glb";
-const RESOLVED_CHARS_ID = "\0" + VIRTUAL_CHARS_ID;
-const VIRTUAL_LANDMARKS_ID = "virtual:harbor-landmarks.glb";
-const RESOLVED_LANDMARKS_ID = "\0" + VIRTUAL_LANDMARKS_ID;
-const VIRTUAL_CRAFT_ID = "virtual:harbor-craft.glb";
-const RESOLVED_CRAFT_ID = "\0" + VIRTUAL_CRAFT_ID;
+
+const GLB_ENTRIES = [
+  { id: "virtual:ah-tang-shop.glb", file: "ah_tang_shop.glb" },
+  { id: "virtual:harbor-characters.glb", file: "harbor_characters.glb" },
+  { id: "virtual:harbor-landmarks.glb", file: "harbor_landmarks.glb" },
+  { id: "virtual:harbor-craft.glb", file: "harbor_craft.glb" },
+];
+
+const RESOLVED_MAP = new Map(
+  GLB_ENTRIES.map((e) => {
+    const abs = path.join(RUNTIME_DIR, e.file);
+    const buf = readFileSync(abs);
+    const hash8 = createHash("sha256").update(buf).digest("hex").slice(0, 8);
+    const base = e.file.replace(/\.glb$/i, "");
+    return [
+      "\0" + e.id,
+      {
+        ...e,
+        abs,
+        buf,
+        hashedName: `${base}.${hash8}.glb`,
+      },
+    ];
+  }),
+);
+const ID_TO_RESOLVED = new Map(GLB_ENTRIES.map((e) => [e.id, "\0" + e.id]));
 
 export default {
+  base: isWebSplit ? "./" : "/",
+  build: isWebSplit
+    ? {
+        outDir: outDirName,
+        emptyOutDir: true,
+        assetsInlineLimit: 0,
+        chunkSizeWarningLimit: 900,
+        rollupOptions: {
+          output: {
+            manualChunks(id) {
+              if (id.includes("node_modules/three")) return "vendor-three";
+              if (id.endsWith("/banners.ts") || id.endsWith("/portraits.ts")) {
+                return "media-art";
+              }
+              if (id.endsWith("/voices.ts")) return "voices-inline";
+            },
+          },
+        },
+      }
+    : undefined,
   plugins: [
     {
       name: "portsim-inline-glb",
       resolveId(id) {
-        if (id === VIRTUAL_SHOP_ID) return RESOLVED_SHOP_ID;
-        if (id === VIRTUAL_CHARS_ID) return RESOLVED_CHARS_ID;
-        if (id === VIRTUAL_LANDMARKS_ID) return RESOLVED_LANDMARKS_ID;
-        if (id === VIRTUAL_CRAFT_ID) return RESOLVED_CRAFT_ID;
+        return ID_TO_RESOLVED.get(id);
       },
       load(id) {
-        if (id === RESOLVED_SHOP_ID) {
-          const buf = readFileSync(
-            new URL("./art/runtime/ah_tang_shop.glb", import.meta.url),
-          );
-          return `export default ${JSON.stringify(buf.toString("base64"))};`;
+        const entry = RESOLVED_MAP.get(id);
+        if (!entry) return;
+        if (isWebSplit) {
+          return `export default ${JSON.stringify(`url:./assets/${entry.hashedName}`)};`;
         }
-        if (id === RESOLVED_CHARS_ID) {
-          const buf = readFileSync(
-            new URL("./art/runtime/harbor_characters.glb", import.meta.url),
-          );
-          return `export default ${JSON.stringify(buf.toString("base64"))};`;
-        }
-        if (id === RESOLVED_LANDMARKS_ID) {
-          const buf = readFileSync(
-            new URL("./art/runtime/harbor_landmarks.glb", import.meta.url),
-          );
-          return `export default ${JSON.stringify(buf.toString("base64"))};`;
-        }
-        if (id === RESOLVED_CRAFT_ID) {
-          const buf = readFileSync(
-            new URL("./art/runtime/harbor_craft.glb", import.meta.url),
-          );
-          return `export default ${JSON.stringify(buf.toString("base64"))};`;
+        return `export default ${JSON.stringify(entry.buf.toString("base64"))};`;
+      },
+      closeBundle() {
+        if (!isWebSplit) return;
+        mkdirSync(OUT_ASSETS_DIR, { recursive: true });
+        for (const entry of RESOLVED_MAP.values()) {
+          copyFileSync(entry.abs, path.join(OUT_ASSETS_DIR, entry.hashedName));
         }
       },
     },
@@ -86,19 +123,24 @@ export default {
         });
       },
       closeBundle() {
-        if (!existsSync(RUNTIME_VOICES_DIR)) return;
-        mkdirSync(DIST_VOICES_DIR, { recursive: true });
-        for (const f of readdirSync(RUNTIME_VOICES_DIR)) {
-          if (f.endsWith(".mp3")) {
-            copyFileSync(
-              path.join(RUNTIME_VOICES_DIR, f),
-              path.join(DIST_VOICES_DIR, f),
-            );
+        if (existsSync(RUNTIME_VOICES_DIR)) {
+          mkdirSync(OUT_VOICES_DIR, { recursive: true });
+          for (const f of readdirSync(RUNTIME_VOICES_DIR)) {
+            if (f.endsWith(".mp3")) {
+              copyFileSync(
+                path.join(RUNTIME_VOICES_DIR, f),
+                path.join(OUT_VOICES_DIR, f),
+              );
+            }
           }
+        }
+        if (isWebSplit) {
+          mkdirSync(OUT_DIR, { recursive: true });
+          writeFileSync(path.join(OUT_DIR, ".nojekyll"), "");
         }
       },
     },
-    viteSingleFile(),
+    ...(isWebSplit ? [] : [viteSingleFile()]),
     {
       name: "three-license",
       transformIndexHtml: {

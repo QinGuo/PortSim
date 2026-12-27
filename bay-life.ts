@@ -224,6 +224,17 @@ export function toggleSupplyChain(
   };
 }
 
+export function pruneIneligibleSupplyChains(c: City): City {
+  if (!c.bay || c.bay.activeChains.length === 0) return c;
+  const statuses = inspectSupplyChains(c, false, false);
+  const eligibleSet = new Set(
+    statuses.filter((s) => s.eligible).map((s) => s.spec.id),
+  );
+  const kept = c.bay.activeChains.filter((id) => eligibleSet.has(id));
+  if (kept.length === c.bay.activeChains.length) return c;
+  return { ...c, bay: { activeChains: kept } };
+}
+
 export function evaluateBayChainDelta(
   c: City,
   ctx: { storm: boolean; workerStrike: boolean },

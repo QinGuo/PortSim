@@ -1,12 +1,35 @@
 # 《潮汐：临湾港》（PortSim）当前进度
 
 > 最后更新：`2026-12-26`  
-> 当前版本：**`1.8.0-x1.52`（Milestone B 第四幕《潮汐之后》：第 21–26 周四种可玩后公投体制、双电网物理裂变 3D 光环与渡口闸机、第 22/25 周体制危机及互动微缩尾声《多年后：小满归港》；基于 `1.8.0-x1.51` Milestone A 去弹窗化现场证物与跨系统深度咬合、`1.8.0-x1.50` G1–G5 全面玩法跃迁）**（基于 `1.8.0-x1.49` 全城 25 件精模与 `1.8.0-x1.48` 大屏实景观赏画质冲顶）  
+> 当前版本：**`1.8.0-x1.55`（`v1.0.0-rc3` · Milestones C + D + E：P0/P1 修复与第四幕生态补齐、`WeakMap` 结构化摘要、双模式流式构建 `dist-web/`、`harbor.ts` / `governor.ts` 巨石模块化拆分、`npm run deploy:pages` 发布 `gh-pages` 与 CI 模板归档、盲测图与宣发套件刷新）**（基于 `1.8.0-x1.52` 第四幕《潮汐之后》与 `1.8.0-x1.51` Milestone A）  
 > 工作主机：X1 Lite（`AMD Ryzen 7 255` / `AMD Radeon 780M` / Fedora 45 / Node `24.22.3` / Blender `5.3.0`）
 
 ---
 
-## 1. 本轮完成状态（`1.8.0-x1.52`：Milestone B 第四幕《潮汐之后》与小满归港 + `1.8.0-x1.51`：Milestone A 去弹窗化与深度咬合）
+## 1. 本轮完成状态（`1.8.0-x1.55` / `v1.0.0-rc3`：Milestones C + D + E）
+
+### Milestone C · P0/P1 修复与第四幕生态补齐
+- [x] **事务级 `undo` 回滚与 `redevelopLot` 协调（`governor.ts` / `evolution.ts` / `apex.ts` / `bay-life.ts`）**：撤销当周新建时同步退回同周二阶改造费用与 `lastRetrofitDay`、调用 `reconcileApexAfterUndo` 撤回无效连携/区专精奖励、调用 `pruneIneligibleSupplyChains` 剪除失效跨湾链；`#tileHudCard` 与完整地块面板对当周新建展示 **`↩ 撤销新建`**；`redevelopLot` 在 `c.used === loc` 时同步清理 `used: -1, paid: 0` 并在 `governor.ts` 回接 `reconcileApexAfterUndo` / `pruneIneligibleSupplyChains` 返回值。
+- [x] **听证会《摇篮》接管锁联动（`council.ts` / `council-view.ts`）**：新增 `isCradleLockBlockingL2(c)`，锁定期间禁用 UI 回退并阻止 `respond(c, 21)` 绕过接管锁；解锁后高耦合度无审计回退经 `changeAiWithRatchet` 触发 1 周交接阵痛。
+- [x] **旧港 3D 道具分区门控（`harbor-stage.ts` / `harbor.ts`）**：将 `HarborBroadcastScreen`、`ManualResetBench` 与 `DualGridFerryGate` 严格门控至 `skylineArea === 0`（并同步修正 `__PORTSIM_ACT4_3D__.gateVisible`），避免跨区切至第 1–3 区时误显。
+- [x] **第四幕生态闭环（`act-four.ts` / `society.ts` / `narrative.ts` / `tide.ts` / `civic-clash.ts` / `apex.ts` / `council.ts`）**：`decideActFour` 增加防重复扣款护栏；`society.ts` `surface()` 修复第 21–26 周持续生成活体行人；`narrative.ts` 扩展至 `ACT IV` 四幕总览（修复 `bannerKey: "vote3_partition"`）；`tide.ts` 在第四幕追加第 25 周 `"双网边界台风"`；`council.ts` 与 `civic-clash.ts` 顺延请愿与冲突窗口至第 26 / 24 周；`apex.ts` 新增 `post_tide_convoy`（`潮后跨湾补给船`）船期订单。
+- [x] **离线存档备份扩展与深度校验（`save-transfer.ts`）**：纳入 `portsim-medals-v1` 与 `portsim-campaign-fleet-v1`，并为 `portsim-city-1-*` 的 `act4` / `evo` / `fieldOps` / `apex` / `cradleOps` / `civic` 子对象补充结构校验。
+
+### Milestone D · 性能、流式分包构建与巨石文件拆分
+- [x] **`WeakMap` 结构化摘要（`state-digest.ts` / `harbor.ts`）**：以 `WeakMap` 缓存的 `digestCityView`、`digestPinHints`、`digestBubbles` 替代 `paint()` 每帧 `JSON.stringify(s.city)`，修正全部视觉子状态字段名并在 `newKey` 补入 `isCraftReady()`。
+- [x] **双模式构建（`vite.config.js` / `glb-source.ts` / `package.json` / `shop/characters/landmarks/craft.ts`）**：新增 `npm run build:web`（`PORTSIM_WEB_SPLIT=1`）输出 `dist-web/`（入口 `index.html` **`2,624 B` / gzip `1.52 kB`**、`.nojekyll`、4 个 SHA-256 哈希二进制 `.glb`、4 个 JS 分包 + CSS、16 段 `128kbps` MP3），同时完整保留单文件离线 `dist/index.html`；清理 4 处冗余本地 `base64ToArrayBuffer`。
+- [x] **巨石模块拆分（均 `< 1,800` 行）**：`harbor.ts` **`3,503 → 1,685`** 行（拆出 `harbor-ambient.ts`、`harbor-props.ts`、`harbor-city.ts`、`harbor-bubbles.ts` + 既有 `harbor-stage.ts`）；`governor.ts` **`2,810 → 1,786`** 行（拆出 `gov-modals.ts` + 既有 `gov-views.ts` 并清理 116 行无用导入/局部变量）。拆分回归抓出并修复 `harbor.ts` `paint()` 缺失的 `film.shipYaw/shipPose`、`film.animateCoast`、`updateLife(s, t)`（`craft-x49` 恢复 `fleetMounted: 3/6`）。
+
+### Milestone E · CI/Pages、盲测物料、回归与洁净基准
+- [x] **CI/Pages 模板与工具修复**：新增 `tools/deploy-pages.mjs`（`npm run deploy:pages`，通过临时 worktree 将 `dist-web/` 发布至 `gh-pages`）并将完整 GitHub Actions CI + Pages 模板归档于 `docs/ci.workflow.yml`（待 `gh auth refresh -h github.com -s workflow` 授权 `workflow` scope 后迁入 `.github/workflows/ci.yml`）；修复 `tools/visual/build_taptap_xhs_kit.mjs` 硬编码个人路径并刷新 `.local/taptap-xhs-kit/`（`16,393,954 B`）；新增 `tools/visual/build_blind_sheet.mjs` 产出无标签 `.local/playtest/three-mornings-blind-sheet.png`（`2796×812`，修复存档结构 `{ s, history, mute }`、`tech: 0` 与 Fedora 45 `NotoSansCJK-VF.ttc`）；`tools/visual/capture.mjs` 支持有 `DISPLAY` 时启用硬件 ANGLE OpenGL；新增 `rc3-release-x55-check.mjs` 并并入 `tools/verify-gpu.mjs` `full` 档（共 **`30`** 套）。
+- [x] **测试、构建与干净基准验收（`.sxs/bench-x55.json`）**：
+  - `npm test` **`140/140 PASS`（`458.7 ms`）**；`npm run build && npm run build:web` **PASS**（`dist/index.html` **`4,496,168 B`** / Vite gzip **`1,995.22 kB`**，SHA-256 `e25840146724f0fc412b036bd22752b756d433649851f8526f10fb3280940692`；`PortSim-1.8.0.zip` **`4,686,265 B`**，SHA-256 `05f140d349b7342c6a8c1f190058fa555c8d8fec8b5b7f85f618796019995a3c`）。
+  - `npm run verify:fast` **`5/5 PASS`**（`164.6 s`）；专项 GPU 回归 **`12/12 PASS`**（`craft-x49`、`rc3-release-x55`、`apex-gameplay-x46`、`bigmap-x44`、`district-identity-x43`、`bubbles-check`、`shutdown-check`、`foundry-treaty-check`、`finale-check`、`act4-x52`、`cohesion-x51`、`full-upgrade-x50`）；9 机位 SxS 复核通过（`size_mismatch === 0.0`，`ui-portrait luma_diff = 0.0`，差异仅源自 `x1.49` `harbor_craft.glb`）。
+  - Radeon 780M 干净基准：零额外贴图显存（`33.89 / 52.51 / 73.70 / 96.99 / 36.22 MB`），`wallToInteractiveMs: 3,116 ms`（较 `x1.52` 受污染 `5,202 ms` 恢复正常），`firstWebglDrawMs: 319 ms`，`jsHeapMB: 48.07 MB`；`节能 24.8 FPS`（`gpuP50 18.4 ms`）、`均衡 49.1 FPS`（`24.1 ms`）、`高画质 62.0 / 83.8 / 54.9 FPS`（`26.7 / 25.9 / 28.8 ms`）、`极致 全景 54.3 FPS`（`36.5 ms`）、`极致 早餐街 73.0 FPS`（`28.5 ms`）、`手机 390×844 均衡 50.5 FPS`（`13.6 ms`）。
+
+---
+
+## 2. 上一轮完成状态（`1.8.0-x1.52`：Milestone B 第四幕《潮汐之后》与小满归港 + `1.8.0-x1.51`：Milestone A 去弹窗化与深度咬合）
 
 ### Milestone B（`1.8.0-x1.52` · 第四幕《潮汐之后》）
 - [x] **四种可玩后公投体制与第 21–26 周循环（`act-four.ts` / `society.ts` / `apex.ts` / `governor.ts` / `style.css`）**：

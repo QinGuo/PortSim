@@ -1143,7 +1143,7 @@ export function surface(
   ).length;
   const people =
     c.mode === 0
-      ? c.day <= 20
+      ? c.day <= duration(c)
         ? projectFamilies(c, r)
         : c.log.at(-1)?.families
       : undefined;

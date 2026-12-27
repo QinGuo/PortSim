@@ -1,4 +1,4 @@
-import type { City } from "./society.ts";
+import { economy, type City } from "./society.ts";
 import type { Walk } from "./walks.ts";
 import type { Act4VisualHint } from "./harbor-stage.ts";
 import { voteBannerImg } from "./banners.ts";
@@ -243,14 +243,16 @@ export function actFourIssue(c: City) {
 
 export function decideActFour(c: City, option: number): City {
   const q = actFourIssue(c);
-  if (
-    !q ||
-    !c.act4 ||
-    ![0, 1, 2].includes(option) ||
-    (option === 2 && !q.available) ||
-    (option === 0 && q.cost > c.cash)
-  ) {
+  if (!q || !c.act4 || ![0, 1, 2].includes(option)) {
     throw Error("第四幕提案不可用");
+  }
+  const r = economy(c);
+  const fullAvailable = q.available && r.remaining >= 0 && r.watts >= 0;
+  if ((option === 2 && !fullAvailable) || (option === 0 && q.cost > c.cash)) {
+    throw Error("第四幕提案不可用");
+  }
+  if (q.chosen >= 0 && !(q.chosen === 2 && !fullAvailable)) {
+    throw Error("已处理本周提案");
   }
   const nextAct4: ActFourState = {
     ...c.act4,

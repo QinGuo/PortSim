@@ -2,9 +2,9 @@
 
 **开发交接**　先读 [《潮汐：临湾港》游戏策划与交接书](GDD.md) 和 [工程约定](AGENTS.md)。第 03 节可复现两条路线，第 09 节列出下一阶段任务，第 11–14 节收录海湾四城、算力治理、公投尾声与远期路线。[单文件图文阅读版](docs/PortSim-GDD.html) 内嵌四张概念图。包内采用独立存档空间。
 
-**`1.8.0-x1.52` 试玩构建**　[发布说明与校验值](RELEASE_NOTES.md) · [一页纸玩家速查卡](docs/QUICK_REFERENCE.md) · [外部试玩与多端验收包](docs/PLAYTEST_KIT.md)
+**`1.8.0-x1.55`（`v1.0.0-rc3`）试玩构建**　[发布说明与校验值](RELEASE_NOTES.md) · [在线试玩（GitHub Pages）](https://qinguo.github.io/PortSim/) · [一页纸玩家速查卡](docs/QUICK_REFERENCE.md) · [外部试玩与多端验收包](docs/PLAYTEST_KIT.md)
 
-> 新增：**Milestone A（`1.8.0-x1.51`）** 3D 现场证物浮卡（`#fieldHudCard`、`GDD.md §12.3` 六处街头证据一键处置）、三幕节奏条与跨系统咬合；**Milestone B（`1.8.0-x1.52`）** 第四幕《潮汐之后》（第 21–26 周四种可玩后公投体制、双网 3D 光环与渡口闸机、互动尾声《多年后：小满归港》）；全量 **`135/135`** 单测通过。
+> 新增：**Milestone C/D/E（`1.8.0-x1.55` / `v1.0.0-rc3`）** 事务级 `undo` 完整回滚（连携/专精/跨湾链/二阶改造）、听证会《摇篮》接管锁联动、旧港 3D 道具分区门控、第四幕全生态补齐（第 23 周行人/四幕总览/第 25 周台风/请愿/`潮后跨湾补给船` 船期）、勋章墙与四城战役传承纳入 `PS1:` 存档备份、`WeakMap` 结构化摘要（`state-digest.ts`）、`harbor.ts` / `governor.ts` 模块化拆分、`npm run build:web` 极速分包构建（`dist-web/`，入口 HTML **`2.62 kB`** + 4 个独立 `.glb` + 16 段 HQ MP3）、`npm run deploy:pages` 发布 GitHub Pages 及 [CI/Pages 工作流模板](docs/ci.workflow.yml)；全量 **`140/140`** 单测与 **`30`** 套 GPU 验收脚本通过。
 
 在浏览器中打开 dist/index.html 即可离线游玩。也可以解压 PortSim-1.8.0.zip 后打开其中的 index.html。进度使用浏览器本地存储，可通过菜单中的「💾 存档备份与跨端续玩」导出/导入 `PS1:` 存档码或 `.json` 备份文件，实现零后端跨设备与跨浏览器续玩。
 
@@ -122,7 +122,7 @@ Three.js 使用 WebGL 2。拖动平移，滚轮或加减按钮缩放，**移动�
   - **6 大空间连携阵型 & 四区专精动脉**：凑齐 `三连智算簇`、`智造修船港`、`全天候生命线`、`烟火共富街`、`海湾创客园`、`零碳风电走廊` 可授牌领奖并点亮 3D 阵型光环；四区各建满 2 座对应设施即可并网授牌，点亮环湾渡轮、跨河轻轨与红钢斜拉桥 3D 动脉（台风封桥时东堤需双独立电网海底互备保电）。
   - **限时远洋船期 & 4 项市长急令**：自愿签约 7 类限时特种船期冲刺波峰奖惩；每周可发 1 项急令（`机房液冷超频`、`环湾夜渡专班`、`工坊连夜扩建` 同周二建、`独立电网应急并网`）。
   - **《摇篮》AI 糖衣炮弹契约 & 委托棘轮**：可签补贴/调峰/消费券救火契约，代价是锁定最低 AI 等级与提高耦合度；降级无审计会触发 1 周交接阵痛，凭《独立审计》或《人工演练》可低价合法拔插头并永久获 `+5` 自主权。
-  - **5 大市长出身宪章、动态潮汐、异构四城战役 & 8 枚勋章墙**：第 1 周简报可选出身宪章（含破产接盘侠高难模式）与种子化动态灾害/船期日程；`四城战役` 四章各自拥有专属区域潮汐法则；独立持久化 `portsim-medals-v1` 勋章墙（不改动 `PS1:` 导出槽位数）。
+  - **5 大市长出身宪章、动态潮汐、异构四城战役 & 8 枚勋章墙**：第 1 周简报可选出身宪章（含破产接盘侠高难模式）与种子化动态灾害/船期日程；`四城战役` 四章各自拥有专属区域潮汐法则；独立持久化 `portsim-medals-v1` 勋章墙（已纳入 `PS1:` / `.json` 备份与严格校验）。
 - **G1–G5 玩法跃迁（`1.8.0-x1.50` · `bay-life.ts` / `evolution.ts` / `cradle-ai.ts` / `civic-clash.ts` / `campaign-voyage.ts`）**：
   - **鲜活海湾与自适应声景（G1）**：3 条跨区供应链（`campus_fab` / `ferry_fresh` / `heavy_slipway`）、邻区实时码头与蒸汽、跨湾动脉脉冲及零资产 Web Audio 昼夜/雨夜动态海港声景。
   - **二级专精与非模态浮卡（G2）**：5 类建筑共 10 项二级专精改造、付费重构（`30`）与 `#tileHudCardHost` 悬停/点选浮卡（配 3D 辨识环与 `★ ` 图钉）。
@@ -138,10 +138,12 @@ coast.ts 用同一高度场生成地形与近岸水深。finishes.ts 负责材�
 
 - npm ci 安装锁定依赖
 - npm run dev 启动开发服务
-- npm test 检查规则（当前 **128/128** 通过）
-- npm run build 做类型检查、生成单文件网页及离线 ZIP
+- npm test 检查规则（当前 **140/140** 通过）
+- npm run build 做类型检查、生成离线单文件 `dist/index.html`、`dist/voices/` 及 `PortSim-1.8.0.zip`
+- npm run build:web 生成线上分包流式构建 `dist-web/`（入口 `2.62 kB` + 4 个二进制 `.glb` + 4 个 JS 分包 + 16 段 `128kbps` MP3 + `.nojekyll`）
+- npm run deploy:pages 通过临时 worktree 将 `dist-web/` 发布至 `origin/gh-pages`（CI 自动部署模板见 `docs/ci.workflow.yml`，需授权 `workflow` scope 后迁入 `.github/workflows/ci.yml`）
 - `npm run verify:fast` 在 X1 Lite / `DISPLAY=:0` 硬件 GPU 上执行快速回归（`smoke.mjs`、`standard.mjs`、`home-check.mjs`、`tutorial-check.mjs`、`ux-guard-x42-check.mjs`）
-- `npm run verify:gpu` 在硬件 GPU 上执行全量 24 套回归套件（`tools/verify-gpu.mjs --tier full`）
+- `npm run verify:gpu` 在硬件 GPU 上执行全量 30 套回归套件（`tools/verify-gpu.mjs --tier full`，含 `rc3-release-x55-check.mjs`）
 - node districts.mjs 用测试存档抓取无界面四港区、经营变化与晨夜客流，写入 .sxs/districts/after。architecture.ts 管理港区造型，life.ts 管理街道节奏。
 - node standard.mjs 在离线 Chrome 走完二十周标准局、回访公投后街区、读档并切入沙盒。
 - node walks.mjs 检查跟随镜头、暂停、移动和历史回看，先将 1.6.0 的 index.html 放在 .sxs/walk/v16.html。

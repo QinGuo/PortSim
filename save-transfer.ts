@@ -7,6 +7,8 @@ export const SAVE_PROGRESS_KEYS = [
   "portsim-city-1-4",
   "portsim-prologue-grad-v1",
   "portsim-legacy-v1",
+  "portsim-medals-v1",
+  "portsim-campaign-fleet-v1",
   "portsim-last-mode",
 ] as const;
 
@@ -29,6 +31,8 @@ const MODE_LABELS: Record<string, string> = {
   "portsim-city-1-4": "自由沙盒",
   "portsim-prologue-grad-v1": "序章晋升记录",
   "portsim-legacy-v1": "跨季传承档案",
+  "portsim-medals-v1": "勋章成就墙",
+  "portsim-campaign-fleet-v1": "四城战役舰队传承",
 };
 
 const VALID_KEYS = new Set<string>(SAVE_PROGRESS_KEYS);
@@ -121,7 +125,69 @@ export function validateSaveSlot(key: string, val: unknown): boolean {
     if (!Array.isArray(c.tech)) return false;
     if (!Array.isArray(c.decisions) || c.decisions.length !== 5) return false;
     if (!Array.isArray(c.log)) return false;
+    if (c.act4 !== undefined) {
+      if (
+        !isObj(c.act4) ||
+        typeof c.act4.active !== "boolean" ||
+        !isIntIn(c.act4.regime, 0, 3) ||
+        !Array.isArray(c.act4.custodyWards)
+      )
+        return false;
+    }
+    if (c.evo !== undefined) {
+      if (!isObj(c.evo) || !isObj(c.evo.retrofits)) return false;
+    }
+    if (c.fieldOps !== undefined) {
+      if (!isObj(c.fieldOps) || !isObj(c.fieldOps.remedies)) return false;
+    }
+    if (c.apex !== undefined) {
+      if (
+        !isObj(c.apex) ||
+        !Array.isArray(c.apex.claimedCombos) ||
+        !Array.isArray(c.apex.charteredWards) ||
+        c.apex.charteredWards.length !== 4 ||
+        !isObj(c.apex.cradle)
+      )
+        return false;
+    }
+    if (c.cradleOps !== undefined) {
+      if (!isObj(c.cradleOps) || !isFiniteNum(c.cradleOps.offersAccepted))
+        return false;
+    }
+    if (c.civic !== undefined) {
+      if (
+        !isObj(c.civic) ||
+        !isFiniteNum(c.civic.youthTrust) ||
+        !isFiniteNum(c.civic.elderTrust) ||
+        !Array.isArray(c.civic.resolvedClashes)
+      )
+        return false;
+    }
     return true;
+  }
+
+  if (key === "portsim-medals-v1") {
+    return (
+      Array.isArray(val) &&
+      val.length <= 32 &&
+      val.every((x) => typeof x === "string" && x.length > 0 && x.length <= 48)
+    );
+  }
+
+  if (key === "portsim-campaign-fleet-v1") {
+    if (!isObj(val)) return false;
+    if (
+      !Array.isArray(val.completedChapters) ||
+      !val.completedChapters.every((x) => isIntIn(x, 0, 3))
+    )
+      return false;
+    if (!isFiniteNum(val.totalCargo) || val.totalCargo < 0) return false;
+    if (
+      !Array.isArray(val.unlockedPerks) ||
+      !val.unlockedPerks.every((x) => typeof x === "string")
+    )
+      return false;
+    return val.activePerk === null || typeof val.activePerk === "string";
   }
 
   if (key === "portsim-prologue-grad-v1") {

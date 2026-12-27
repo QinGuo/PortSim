@@ -35,12 +35,12 @@ const XHS_DIR = path.join(KIT_DIR, "02-小红书首发图文包");
 const XHS_SLIDES = path.join(XHS_DIR, "slides-1080x1440");
 
 const ART_DIR =
-  "/home/x1-lite/.gemini/antigravity/brain/368f2202-a2b2-4c6a-abf8-a9a3f0da0533";
+  process.env.PORTSIM_KIT_PLATE_DIR || path.join(KIT_DIR, "plates");
 const TAPTAP_PLATE = path.join(ART_DIR, "taptap-assets-preview-plate.png");
 const XHS_PLATE = path.join(ART_DIR, "xhs-6slides-preview-plate.png");
 
 fs.rmSync(KIT_DIR, { recursive: true, force: true });
-for (const d of [RAW_DIR, TAPTAP_SHOTS, XHS_SLIDES]) {
+for (const d of [RAW_DIR, TAPTAP_SHOTS, XHS_SLIDES, ART_DIR]) {
   fs.mkdirSync(d, { recursive: true });
 }
 

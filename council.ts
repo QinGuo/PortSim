@@ -1,4 +1,11 @@
 import type { City } from "./society.ts";
+import { changeAiWithRatchet } from "./apex.ts";
+
+export function isCradleLockBlockingL2(c: City): boolean {
+  return Boolean(
+    (c.apex?.cradle.pactWeeksLeft ?? 0) > 0 && (c.apex?.cradle.minAi ?? 0) > 2,
+  );
+}
 
 export const petitions = [
   {
@@ -67,7 +74,8 @@ export function demands(c: City, r: Conditions) {
 export function review(c: City, r: Conditions) {
   const current = voices(c),
     needs = demands(c, r);
-  if (c.mode !== 0 || c.day > 20) return current;
+  const maxDay = c.act4?.active ? 26 : 20;
+  if (c.mode !== 0 || c.day > maxDay) return current;
   return current.map((prior, i) => {
     const v = {
       ...prior,
@@ -111,11 +119,11 @@ export function review(c: City, r: Conditions) {
         v.due = 0;
         if (c.refused?.includes(i)) change(-15, title + "的请愿被驳回");
         else change(-10, title + "的请愿到期");
-        v.strike = v.trust <= 45 && c.day < 20;
+        v.strike = v.trust <= 45 && c.day < maxDay;
         v.rest = v.strike ? 0 : 2;
         v.news += v.strike ? " · 下周" + petitions[i].strike : " · 暂缓行动";
       } else change(-4, title + "等待答复");
-    } else if (needs[i] && !prior.rest && c.day <= 17) {
+    } else if (needs[i] && !prior.rest && c.day <= maxDay - 3) {
       v.due = c.day + 2;
       change(-6, title + "发起请愿 · 第 " + v.due + " 周截止");
     } else if (!needs[i] && v.trust < 60) v.trust++;
@@ -127,7 +135,8 @@ export const trustVote = (v: Voice[], i: number) =>
 export function respond(c: City, id: number) {
   const i = Math.floor(id / 10),
     choice = id % 10;
-  if (!voices(c)[i]?.due || c.day > 20 || !petitions[i]) return c;
+  const maxDay = c.act4?.active ? 26 : 20;
+  if (!voices(c)[i]?.due || c.day > maxDay || !petitions[i]) return c;
   const refused = (c.refused ?? []).filter((k) => k !== i);
   if (choice === 2)
     return {
@@ -137,8 +146,10 @@ export function respond(c: City, id: number) {
   const laws = c.laws.slice();
   if (choice === 0) laws[petitions[i].law] = true;
   else if (choice === 1 && i === 1) laws[1] = true;
-  else if (choice === 1 && i === 2)
-    return { ...c, refused, ai: Math.min(c.ai, 2) };
-  else return c;
+  else if (choice === 1 && i === 2) {
+    if (isCradleLockBlockingL2(c)) return c;
+    const res = changeAiWithRatchet({ ...c, refused }, Math.min(c.ai, 2));
+    return res.blocked ? c : res.city;
+  } else return c;
   return { ...c, refused, laws };
 }

@@ -219,8 +219,9 @@ export function createHarborStageRig(
     _skylineArea: number,
     cityVisible: boolean,
   ) {
+    const inOldPort = cityVisible && _skylineArea === 0;
     const showScreen = Boolean(
-      cityVisible && (evidencesActive || hasDriftOrMulti || remedies?.harbor_screens),
+      inOldPort && (evidencesActive || hasDriftOrMulti || remedies?.harbor_screens),
     );
     screenProp.visible = showScreen;
     if (showScreen) {
@@ -232,15 +233,15 @@ export function createHarborStageRig(
             : 0x1e8e94,
       );
     }
-    const showBench = Boolean(cityVisible && remedies?.manual_bench);
+    const showBench = Boolean(inOldPort && remedies?.manual_bench);
     benchProp.visible = showBench;
     if (showBench) {
       benchLampMat.color.setHex(Math.sin(t * 1.9) > -0.2 ? 0xffcf5a : 0xd9922b);
     }
 
     const act4On = Boolean(cityVisible && act4?.active);
-    ferryGate.visible = act4On;
-    if (act4On && act4) {
+    ferryGate.visible = Boolean(act4On && _skylineArea === 0);
+    if (ferryGate.visible && act4) {
       const pulse = 0.5 + 0.5 * Math.sin(t * 2.6);
       if (act4.regime === 0) {
         gateMatL.color.setHex(pulse > 0.3 ? 0x45e6df : 0x249c98);
@@ -255,6 +256,8 @@ export function createHarborStageRig(
         gateMatL.color.setHex(0x45e6df);
         gateMatR.color.setHex(0xf5b552);
       }
+    }
+    if (act4On && act4) {
       wardRings.forEach((ring, w) => {
         ring.visible = true;
         const isCustody = act4.custodyWards.includes(w);

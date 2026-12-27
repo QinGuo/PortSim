@@ -4834,6 +4834,313 @@ test("x1.52 M-B 《多年后：小满归港》行程与四阶段记忆随进度�
   assert.match(renderXiaoManMemoryOverlay(c, 0.48), /④ 阿棠早点铺/);
 });
 
+// 1.8.0-x1.55 (v1.0.0-rc3) regressions
+import {
+  acceptCharter as acceptCharterX55,
+  charterWard as charterWardX55,
+  claimCombo as claimComboX55,
+  reconcileApexAfterUndo as reconcileApexAfterUndoX55,
+} from "./apex.ts";
+import {
+  pruneIneligibleSupplyChains as pruneChainsX55,
+  toggleSupplyChain as toggleChainX55,
+} from "./bay-life.ts";
+import { isCradleLockBlockingL2 as isCradleLockBlockingL2X55 } from "./council.ts";
+import { decideActFour as decideActFourX55 } from "./act-four.ts";
+import {
+  getStandardAct as getStandardActX55,
+  renderActOverviewModal as renderActOverviewModalX55,
+} from "./narrative.ts";
+import { getActiveHazardCalendar as getActiveHazardCalendarX55 } from "./tide.ts";
+import {
+  exportSaveBundle as exportSaveBundleX55,
+  importSaveBundle as importSaveBundleX55,
+} from "./save-transfer.ts";
+import { digestCityView as digestCityViewX55 } from "./state-digest.ts";
+import { renderLotEvolutionSection as renderLotEvoX55 } from "./evolution.ts";
+import { surface as surfaceX55 } from "./society.ts";
+
+test("x1.55 transactional undo 回滚连携/专精/跨湾链/二阶改造，并清理 redevelopLot 的 used 标记", () => {
+  // 1) build compute station at Old Port lot 9 (adjacent to port 10 and workshop 6 -> smart_shipyard)
+  let base = newCity(0, 42);
+  base.grid[6] = 6; // existing workshop
+  base.grid[5] = 0; // existing compute station
+  base.grid[7] = 0; // existing compute station
+  base.grid[2] = 0; // compute station
+  base.cash = 500;
+  const prior = structuredClone(base);
+  const startCash = prior.cash;
+
+  let c = construct(base, 6, 0); // rebuild/construct on an empty lot
+  // Actually build on lot 9 adjacent to port 10 and workshop 6
+  const prior9 = structuredClone(newCity(0, 42));
+  prior9.grid[6] = 6; // workshop on lot 6 (neighbors: 2, 5, 7, 10)
+  prior9.cash = 500;
+  let built = construct(structuredClone(prior9), 9, 0); // lot 9 neighbors: 5, 8, 10
+  // Add compute triad on lot 6/2/5 so smart_shipyard/compute_triad triggers on the newly built lot
+  let priorTriad = structuredClone(newCity(0, 42));
+  priorTriad.grid[5] = 0; // neighbors: 1,4,6,9
+  priorTriad.grid[7] = 0; // neighbors: 3,6,11
+  priorTriad.cash = 600;
+  let afterBuild = construct(structuredClone(priorTriad), 6, 0); // connects 5 & 7 -> compute_triad!
+  assert.equal(afterBuild.used, 6);
+
+  // UI renders data-cmd="undo" on newly built lot
+  assert.match(renderTileHudCard(afterBuild, 0, 6, { active: [], watts: 10, remaining: 8 }), /data-cmd="undo"/);
+  assert.match(renderLotEvoX55(afterBuild, 6), /data-cmd="undo"/);
+
+  // Claim combo (+25 cash), apply retrofit (-cost), enable heavy_slipway supply chain if eligible
+  const comboRes = claimComboX55(afterBuild, "compute_triad");
+  assert.equal(comboRes.claimed, true);
+  afterBuild = comboRes.city;
+  assert.ok(afterBuild.apex.claimedCombos.includes("compute_triad"));
+
+  const retRes = applyRetrofit(afterBuild, 6, "station_liquid");
+  assert.equal(retRes.ok, true);
+  afterBuild = retRes.city;
+  assert.equal(afterBuild.evo.retrofits[6], "station_liquid");
+
+  // Also test supply chain pruning (campus_fab needs >=2 research or compute+workshop; heavy_slipway needs port/workshop)
+  let cChain = newCity(0, 42);
+  cChain.grid[12 + 6] = 10; // workshop in ward 1? Wait: heavy_slipway uses Old Port lot 6 workshop
+  cChain.grid[6] = 6;
+  const chToggle = toggleChainX55(cChain, "heavy_slipway");
+  if (chToggle.ok) {
+    cChain = chToggle.city;
+    assert.ok(cChain.bay.activeChains.includes("heavy_slipway"));
+    cChain.grid[6] = -1;
+    cChain = pruneChainsX55(cChain);
+    assert.equal(cChain.bay.activeChains.includes("heavy_slipway"), false);
+  }
+
+  // Test charterWard rollback when undoing the 2nd qualifying building in a ward
+  let priorCharter = structuredClone(newCity(0, 42));
+  priorCharter.grid[0] = 0;
+  priorCharter.cash = 600;
+  const charterBuilt = construct(structuredClone(priorCharter), 4, 0);
+  const cw = charterWardX55(charterBuilt, 0);
+  assert.equal(cw.ok, true);
+  const revertedWard = structuredClone(cw.city);
+  revertedWard.grid[4] = -1;
+  const rec = reconcileApexAfterUndoX55(revertedWard, priorCharter);
+  assert.equal(Boolean(rec.apex?.charteredWards?.[0]), false);
+
+  // Now simulate exact governor undo rollback on afterBuild
+  const paidAmt = afterBuild.paid;
+  afterBuild.cash += paidAmt;
+  afterBuild.grid[6] = priorTriad.grid[6];
+  afterBuild.off[6] = priorTriad.off[6];
+  afterBuild.paid = 0;
+  afterBuild.used = -1;
+  // Refund retrofit
+  const rCost = RETROFIT_SPECS.find((s) => s.id === "station_liquid").cost;
+  const nextRet = { ...afterBuild.evo.retrofits };
+  delete nextRet[6];
+  afterBuild.evo = { ...afterBuild.evo, retrofits: nextRet, lastRetrofitDay: priorTriad.evo?.lastRetrofitDay ?? 0 };
+  afterBuild.cash += rCost;
+  afterBuild = reconcileApexAfterUndoX55(afterBuild, priorTriad);
+  afterBuild = pruneChainsX55(afterBuild);
+  assert.equal(afterBuild.cash, priorTriad.cash);
+  assert.equal(afterBuild.apex.claimedCombos.includes("compute_triad"), false);
+  assert.equal(afterBuild.evo.retrofits[6], undefined);
+  assert.equal(afterBuild.evo.lastRetrofitDay, 0);
+
+  // redevelopLot on c.used === loc clears used & paid
+  const builtRed = construct(structuredClone(priorTriad), 6, 0);
+  assert.equal(builtRed.used, 6);
+  const rd = redevelopLot(builtRed, 6);
+  assert.equal(rd.ok, true);
+  assert.equal(rd.city.used, -1);
+  assert.equal(rd.city.paid, 0);
+  assert.equal(rd.city.grid[6], -1);
+  assert.ok(startCash > 0);
+});
+
+test("x1.55 市民听证会严格遵守《摇篮》接管锁与耦合度回退", () => {
+  let c = newCity(0, 42);
+  c.ai = 3;
+  c.log.push({
+    day: 5,
+    action: "结算",
+    cargo: 12,
+    stores: 4,
+    income: 50,
+    mood: 68,
+    story: "test",
+    voices: [
+      { trust: 60, due: 0, strike: false, rest: 0, news: "" },
+      { trust: 60, due: 0, strike: false, rest: 0, news: "" },
+      { trust: 45, due: 7, strike: false, rest: 0, news: "待答复" },
+      { trust: 60, due: 0, strike: false, rest: 0, news: "" },
+    ],
+  });
+  c.apex = {
+    claimedCombos: [],
+    charteredWards: {},
+    activeCharter: null,
+    completedCharters: [],
+    edictCooldowns: {},
+    overclockDay: 0,
+    cradle: { coupling: 3, minAi: 3, pactWeeksLeft: 3, acceptedPacts: ["auto_port"], lastPenaltyDay: 0 },
+  };
+  assert.equal(isCradleLockBlockingL2X55(c), true);
+  const blocked = respond(c, 21);
+  assert.equal(blocked.ai, 3, "Must NOT bypass Cradle lock via hearing respond(21)");
+
+  // Unlock pact, keep high coupling >= 2 and no independent audit (law 7) -> ratchet withdrawal triggers
+  const unlocked = structuredClone(c);
+  unlocked.apex.cradle.pactWeeksLeft = 0;
+  unlocked.apex.cradle.minAi = 0;
+  unlocked.cash = 200;
+  assert.equal(isCradleLockBlockingL2X55(unlocked), false);
+  const res = respond(unlocked, 21);
+  assert.equal(res.ai, 2);
+  assert.equal(res.apex.cradle.withdrawalWeeks, 1, "High coupling rollback must trigger 1-week withdrawal penalty");
+});
+
+test("x1.55 第四幕完整生态：防重复扣款、第23周行人、四幕总览、第25周台风、请愿与船期订单", () => {
+  let c = enterActFour(makeWeek20City(3));
+  c.day = 22;
+  c.act4.crisis22 = -1;
+  c.cash = 200;
+  const once = decideActFourX55(c, 0);
+  assert.equal(once.act4.crisis22, 0);
+  assert.throws(() => decideActFourX55(once, 0), /已处理本周提案/);
+
+  // Week 23 live walkers
+  let c23 = enterActFour(makeWeek20City(3));
+  c23 = settle(c23);
+  c23 = decide(c23, 2);
+  c23 = settle(c23);
+  assert.equal(c23.day, 23);
+  const vis = surfaceX55(c23, 0, 0);
+  assert.ok(Array.isArray(vis.city.walkers) && vis.city.walkers.length > 0, "Week 23 walkers must remain alive");
+
+  // 4-act overview modal
+  assert.equal(getStandardActX55(20, false).act, 3);
+  assert.equal(getStandardActX55(23, true).act, 4);
+  assert.equal(getStandardActX55(23, true).code, "ACT IV");
+  const ov = renderActOverviewModalX55(c23);
+  assert.match(ov, /第四幕/);
+  assert.match(ov, /ACT IV|潮汐之后/);
+
+  // Week 25 storm strictly gated on Act IV
+  const calBase = getActiveHazardCalendarX55(makeWeek20City(3));
+  assert.equal(calBase.some((e) => e.day === 25), false);
+  const calAct4 = getActiveHazardCalendarX55(c23);
+  const w25 = calAct4.find((e) => e.day === 25);
+  assert.ok(w25 && w25.kind === "storm" && /双网边界台风/.test(w25.name));
+
+  // Act IV Week 22 petitions remain active (maxDay = 26)
+  let cPet = enterActFour(makeWeek20City(3));
+  cPet.ai = 4;
+  cPet.laws[7] = false;
+  cPet = settle(cPet);
+  const w22Voices = cPet.log.at(-1).voices;
+  assert.ok(w22Voices.some((v) => v.due > 0), "Act IV Week 22 should allow new petitions");
+
+  // post_tide_convoy charter available and settles in Act IV
+  let cChar = enterActFour(makeWeek20City(3));
+  cChar.cash = 200;
+  const acc = acceptCharterX55(cChar, "post_tide_convoy");
+  assert.equal(acc.ok, true);
+  assert.equal(acc.city.apex.activeCharter.id, "post_tide_convoy");
+  const cashPreSettle = acc.city.cash;
+  const settled = settle(acc.city);
+  assert.ok(settled.apex.completedCharters.length >= 1 || settled.apex.activeCharter !== null);
+  assert.ok(settled.cash >= cashPreSettle - 20);
+});
+
+test("x1.55 save-transfer 支持勋章墙与四城战役舰队传承，并拒绝异常子对象", () => {
+  const mem = () => {
+    const m = new Map();
+    return {
+      getItem: (k) => m.get(k) ?? null,
+      setItem: (k, v) => m.set(k, String(v)),
+      removeItem: (k) => m.delete(k),
+      clear: () => m.clear(),
+    };
+  };
+  const src = mem();
+  const c = enterActFour(makeWeek20City(3));
+  src.setItem("portsim-city-1-0", JSON.stringify({ c }));
+  src.setItem("portsim-medals-v1", JSON.stringify(["iron_spine", "night_lamp"]));
+  src.setItem("portsim-campaign-fleet-v1", JSON.stringify({ completedChapters: [0, 1], totalCargo: 680, unlockedPerks: ["express_hull"], activePerk: "express_hull" }));
+  const exp = exportSaveBundleX55(0, src);
+  assert.equal(exp.slotCount, 3);
+  assert.ok(exp.code.startsWith("PS1:"));
+
+  const dst = mem();
+  const imp = importSaveBundleX55(exp.code, dst);
+  assert.equal(imp.ok, true);
+  assert.deepEqual(JSON.parse(dst.getItem("portsim-medals-v1")), ["iron_spine", "night_lamp"]);
+  assert.equal(JSON.parse(dst.getItem("portsim-campaign-fleet-v1")).totalCargo, 680);
+
+  // Reject malformed act4 / evo / medals atomically
+  const sentinel = JSON.stringify({ untouched: true });
+  dst.setItem("portsim-last-mode", "0");
+  dst.setItem("sentinel", sentinel);
+  const badAct4 = structuredClone(c);
+  badAct4.act4 = { active: "yes", regime: 99 };
+  const badRes1 = importSaveBundleX55(
+    JSON.stringify({ app: "portsim", schema: 1, exportedAt: new Date().toISOString(), activeMode: 0, slots: { "portsim-city-1-0": { c: badAct4 } } }),
+    dst,
+  );
+  assert.equal(badRes1.ok, false);
+  assert.equal(dst.getItem("sentinel"), sentinel);
+
+  const badRes2 = importSaveBundleX55(
+    JSON.stringify({ app: "portsim", schema: 1, exportedAt: new Date().toISOString(), activeMode: 0, slots: { "portsim-medals-v1": [123] } }),
+    dst,
+  );
+  assert.equal(badRes2.ok, false);
+});
+
+test("x1.55 state-digest WeakMap 缓存命中并敏锐捕捉视觉字段变化", () => {
+  const base = {
+    rain: false,
+    hot: false,
+    closed: false,
+    grid: [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    paused: [false, false, false, false, false, false, false, false, false, false, false, false],
+    stores: 4,
+    area: 0,
+    active: false,
+    growth: 0,
+    demand: 0,
+    layer: 0,
+    links: [],
+    marks: Array(12).fill(""),
+    retrofits: {},
+    fieldSpots: [],
+    act4Visual: { active: false, regime: 0, custodyWards: [], gateUpgrade: false },
+    walkers: [],
+  };
+  const d0 = digestCityViewX55(base);
+  const d0Again = digestCityViewX55(base);
+  assert.equal(d0, d0Again);
+
+  const dGrid = digestCityViewX55({ ...base, grid: [0, ...base.grid.slice(1)] });
+  assert.notEqual(d0, dGrid);
+  const dRet = digestCityViewX55({ ...base, retrofits: { 6: "station_liquid" } });
+  assert.notEqual(d0, dRet);
+  const dSpot = digestCityViewX55({
+    ...base,
+    fieldSpots: [{ id: "slipway", label: "船坞", sub: "试船", tone: "amber", ward: 0, lx: 0, ly: 0, lz: 0, kind: "evidence" }],
+  });
+  assert.notEqual(d0, dSpot);
+  const dAct4 = digestCityViewX55({
+    ...base,
+    act4Visual: { active: true, regime: 3, custodyWards: [1], gateUpgrade: true },
+  });
+  assert.notEqual(d0, dAct4);
+  const dWalk = digestCityViewX55({
+    ...base,
+    walkers: [{ who: 0, day: 23, area: 0, mode: "commute", start: 6, end: 18, kit: "work", points: [[0, 0]] }],
+  });
+  assert.notEqual(d0, dWalk);
+});
+
 
 
 

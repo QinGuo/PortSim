@@ -5,8 +5,8 @@ import { renderActVoiceButton } from "./voices.ts";
 import { renderActPacingStrip } from "./field-ops.ts";
 
 export interface StandardActInfo {
-  act: 1 | 2 | 3;
-  code: "ACT I" | "ACT II" | "ACT III" | "FINALE";
+  act: 1 | 2 | 3 | 4;
+  code: "ACT I" | "ACT II" | "ACT III" | "ACT IV" | "FINALE";
   shortTag: string;
   title: string;
   span: string;
@@ -48,8 +48,33 @@ const ACTS_META: readonly Omit<StandardActInfo, "weeksLeft">[] = [
   },
 ];
 
-export function getStandardAct(day: number): StandardActInfo {
+const ACT4_META: Omit<StandardActInfo, "weeksLeft"> = {
+  act: 4,
+  code: "ACT IV",
+  shortTag: "第四幕·潮后",
+  title: "第四幕 · 潮汐之后：后公投秩序",
+  span: "第 21–26 周",
+  bannerKey: "vote3_partition",
+  summary:
+    "公投尘埃落定后的六个清晨。双网电价、渡轮月票、外云撤离或最后一把人工闸刀迎来自治大考。",
+};
+
+export function getStandardAct(day: number, act4Active = false): StandardActInfo {
   const d = Math.max(1, Math.floor(day));
+  if (act4Active && d >= 21 && d <= 26) {
+    return {
+      ...ACT4_META,
+      weeksLeft: 27 - d,
+    };
+  }
+  if (act4Active && d > 26) {
+    return {
+      ...ACT4_META,
+      code: "FINALE",
+      shortTag: "终章·归港",
+      weeksLeft: 0,
+    };
+  }
   if (d > 20) {
     return {
       ...ACTS_META[2],
@@ -144,7 +169,8 @@ export function renderActOverviewModal(
   c: City,
   activeVoiceId = -1,
 ): string {
-  const act = getStandardAct(c.day);
+  const act4Active = Boolean(c.act4?.active);
+  const act = getStandardAct(c.day, act4Active);
   const t = tally(c);
   const r = economy(c);
   const stores = c.log.at(-1)?.stores ?? r.stores;
@@ -152,9 +178,10 @@ export function renderActOverviewModal(
   const cargoPct = Math.min(100, Math.round((t.cargo / 320) * 100));
   const storeOk = stores >= 3;
 
-  const timelineHtml = ACTS_META.map((item) => {
+  const metaList = act4Active ? [...ACTS_META, ACT4_META] : ACTS_META;
+  const timelineHtml = metaList.map((item) => {
     const state =
-      c.day > 20 || item.act < act.act
+      (act4Active ? c.day > 26 : c.day > 20) || item.act < act.act
         ? "done"
         : item.act === act.act
           ? "current"
@@ -177,14 +204,34 @@ export function renderActOverviewModal(
     );
   }).join("");
 
+  const act4RegimeNames = ["恒温穹顶与 2% 余电", "自己掌舵的凛冬", "电表封条倒计时", "一湾双网 · 两个清晨"];
+  const act4RegimeGoals = [
+    "保留人工闸刀：期末自主权 ≥55 且留灯 ≥3 店",
+    "熬过断云：后六周新增装运 ≥90 箱且留灯 ≥3 店",
+    "凑齐封条筹码 ≥3/4 且留灯 ≥3 店",
+    "平衡双区：留灯 ≥3 店且后六周平均民意 ≥62%",
+  ];
+  const heading = act4Active ? "第四幕 · 潮汐之后（第 21–26 周）" : "《摇篮协议》二十周倒计时";
+  const kickerTitle = act4Active ? "临湾市　/　市长总纲与四幕纪事" : "临湾市　/　市长总纲与三幕纪事";
+  const nsBadge = act4Active
+    ? act.weeksLeft > 0
+      ? `距第四幕终章 ${act.weeksLeft} 周`
+      : "已完成第四幕终章"
+    : act.weeksLeft > 0
+      ? `距终局公投 ${act.weeksLeft} 周`
+      : "已进入终局公投";
+  const nsBody = act4Active && c.act4
+    ? `公投结果已冻结（支持率 ${t.support}%）。当前处于<b>「${act4RegimeNames[c.act4.regime] ?? "潮汐之后"}」</b>体制阶段，目标：${act4RegimeGoals[c.act4.regime] ?? ""}`
+    : "二十周后，超级 AI《摇篮协议》将交付全城公投——是否交出 <b>98% 能源电网</b>，由机器永久托管人类。作为临湾市市长，你必须以两项铁证交出自治答卷：";
+
   return (
     `<div class="act-overview">` +
-    `<small>临湾市　/　市长总纲与三幕纪事</small>` +
-    `<h2>《摇篮协议》二十周倒计时</h2>` +
+    `<small>${kickerTitle}</small>` +
+    `<h2>${heading}</h2>` +
     `<img class="story-banner act-chapter-banner" src="${BANNERS[act.bannerKey]}" alt="${act.title}" decoding="async">` +
     `<section class="act-northstar">` +
-    `<div class="act-ns-top"><b>北极星总使命</b><span>${act.weeksLeft > 0 ? `距终局公投 ${act.weeksLeft} 周` : "已进入终局公投"}</span></div>` +
-    `<p>二十周后，超级 AI《摇篮协议》将交付全城公投——是否交出 <b>98% 能源电网</b>，由机器永久托管人类。作为临湾市市长，你必须以两项铁证交出自治答卷：</p>` +
+    `<div class="act-ns-top"><b>${act4Active ? "后公投治港目标" : "北极星总使命"}</b><span>${nsBadge}</span></div>` +
+    `<p>${nsBody}</p>` +
     `<div class="act-ns-pillars">` +
     `<div><b>海港复兴（生产力与产值）</b><span>装运 ${t.cargo} / 320 箱（${cargoPct}% · 本周产值 ${r.output}）</span></div>` +
     `<div class="${storeOk ? "ok" : "warn"}"><b>老街留灯（就业与民生温度计）</b><span>营业 ${stores} / 3 家早餐铺（在岗 ${r.jobs} 人 · 收入 ${r.income}）</span></div>` +
@@ -192,7 +239,7 @@ export function renderActOverviewModal(
     `</section>` +
     renderSocialCompassCard(c) +
     renderActPacingStrip(c) +
-    `<h3>三幕时间轴</h3>` +
+    `<h3>${act4Active ? "四幕时间轴" : "三幕时间轴"}</h3>` +
     `<div class="act-timeline">${timelineHtml}</div>` +
     `<h3>终局四条出路 · 高光路线核查</h3>` +
     `<section class="act-split-check">` +

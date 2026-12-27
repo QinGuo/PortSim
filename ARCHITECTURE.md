@@ -70,7 +70,8 @@ tsc --noEmit --strict main.ts  ->  vite build (portsim-inline-glb + vite-plugin-
 - **`1.8.0-x1.38`（终局社会演化答卷卡 + 公投四路平行次周回溯对比）产物**：扩展 `sociology.ts`（`evaluateFinaleGovernanceReport` / `renderFinaleGovernanceAnswerCard` / `renderEpilogueRetrospectiveCard`），接入 `governor.ts`（`page === "vote"` / `page === "result"`）与 `epilogues.ts`（非旧档 `renderEpilogueModal`，零循环依赖）；零改动模拟数学、存档键、3D 与 14 段音频；`dist/index.html` 为 **`3,617,381 B`**（`gzip -9c` **`1,688,781 B`**，Vite gzip **`1,691.26 kB`**），构建耗时 `1.34 s`。
 - **`1.8.0-x1.39`（TapTap H5 合规打包加固 + 发行与小红书素材套件）产物**：更新 `index.html` 视口与周制描述、`main.ts` `!("tap" in window)` 容器链接防护、`.gitignore` 忽略 `.local/`，新增 `tools/visual/build_taptap_xhs_kit.mjs` 生成 `.local/taptap-xhs-kit/PortSim-TapTap-XHS-Kit.zip`（`13,658,187 B`）；`dist/index.html` 为 **`3,617,433 B`**（`gzip -9c` **`1,688,824 B`**，Vite gzip **`1,691.30 kB`**），构建耗时 `1.52 s`。
 - **`1.8.0-x1.51`（Milestone A · 去弹窗化、模块化拆分与跨系统深度咬合）产物**：新增 `field-ops.ts`（`GDD.md §12.3` 六处 3D 长期街头证物、`#fieldHudCard` 与三幕节奏条）、`gov-views.ts`（拆分自 `governor.ts` 的 5 个模态视图）与 `harbor-stage.ts`（拆分自 `harbor.ts` 的外沿针脚排斥、`HarborBroadcastScreen`、`ManualResetBench`、`DualGridFerryGate` 与四区双网光环）；接入 `foundry.ts`/`treaties.ts`/`families.ts`/`walks.ts` 跨系统联动，惰性化 `ensureDistantCities()` 与 `craft.ts` 解码；`npm test` **`131/131 PASS`**。
-- **`1.8.0-x1.52`（Milestone B · 第四幕《潮汐之后》与小满归港）产物**：新增 `act-four.ts`（第 21–26 周四种可玩后公投体制、第 22/25 周体制危机存至 `c.act4.crisis22/25` 保 `c.decisions` 定长 5、`tally` 严格冻结第 20 周日志、以及互动 3D 尾声 `buildXiaoManReturnWalk` / `renderXiaoManMemoryOverlay`）；修复 `governor.ts`（`isIssuePending`）与 `bubbles.ts` 对 `q.e >= 100` 的待决判断；当前共 **`71` 个 `.ts` 模块**，`npm test` **`135/135 PASS`**，`dist/index.html` 为 **`4,487,474 B`**（`gzip -9c` **`1,984,912 B`**，Vite gzip **`1,987.62 kB`**），构建耗时 `2.31 s`，全档贴图显存精确维持 `33.89 / 52.51 / 73.70 / 96.99 / 36.22 MB`（`+0.00 MB`）。
+- **`1.8.0-x1.52`（Milestone B · 第四幕《潮汐之后》与小满归港）产物**：新增 `act-four.ts`（第 21–26 周四种可玩后公投体制、第 22/25 周体制危机存至 `c.act4.crisis22/25` 保 `c.decisions` 定长 5、`tally` 严格冻结第 20 周日志、以及互动 3D 尾声 `buildXiaoManReturnWalk` / `renderXiaoManMemoryOverlay`）；修复 `governor.ts`（`isIssuePending`）与 `bubbles.ts` 对 `q.e >= 100` 的待决判断；`npm test` **`135/135 PASS`**，`dist/index.html` 为 **`4,487,474 B`**（`gzip -9c` **`1,984,912 B`**，Vite gzip **`1,987.62 kB`**），构建耗时 `2.31 s`，全档贴图显存精确维持 `33.89 / 52.51 / 73.70 / 96.99 / 36.22 MB`（`+0.00 MB`）。
+- **`1.8.0-x1.55`（`v1.0.0-rc3` · Milestones C + D + E）产物**：当前共 **`78` 个 `.ts` 模块**，`harbor.ts`（`1,685` 行）与 `governor.ts`（`1,786` 行）均已拆至 `< 1,800` 行；新增 `state-digest.ts`（`WeakMap` 摘要）、`glb-source.ts`（内联/HTTP 双模加载）、`npm run build:web`（`dist-web/`）、`npm run deploy:pages`（`tools/deploy-pages.mjs`）及 `docs/ci.workflow.yml` 模板。详见下文第 11 节。
 
 ---
 
@@ -284,3 +285,36 @@ tsc --noEmit --strict main.ts  ->  vite build (portsim-inline-glb + vite-plugin-
   - `campaign-voyage.ts`（G5，`486` 行）：`mode=3` 专属章节事件/色调与独立 `localStorage["portsim-campaign-fleet-v1"]` 跨章传承，`mode=4` `🧪 造景工坊`（`freeBuild`、`weatherOverride` 接入 `hazards.ts`、预设与全法典）。
 - **X1 Lite（Radeon 780M）实测对比（`bench-x49-final.json` → `bench-x50.json`）**：全档 `textureMB` 精确持平（`33.89 / 52.51 / 73.70 / 96.99 / 36.22 MB`），`jsHeapMB` `51.02 → 40.15 MB`，`wallToInteractiveMs` `2,582 → 3,010 ms`；`节能` `24.9 → 24.7 FPS`（`P50 20.6 → 18.0 ms`）、`均衡` `48.3 → 50.5 FPS`（`P50 19.4 → 17.5 ms`，GTT `343.7 → 259.9 MB`）、`高画质 全景 / 早餐街 / 码头雨夜` `54.8 / 54.9 / 54.7 FPS`、`极致 全景` `48.9 FPS`（`intervalStats.p50Ms = 17.3 ms`，单次 `100 ms` 抖动；`GPU P50 27.0 ms`）、`极致 早餐街` `60.8 FPS`（`GPU P50 26.2 ms`）、`手机 竖屏` `51.6 FPS`（`GPU P50 17.8 ms`）。
 - **最新产物**：`dist/index.html` **`4,442,917 B`**（Vite gzip **`1,975.74 kB`** / `gzip -9c` **`1,971,907 B`** / `1.881 MiB`，SHA-256 `d686bdb188dbf70d3924760f36af26c39a1be2be2acb838fbedabcbc43fe182a`）；`PortSim-1.8.0.zip` **`4,667,645 B`**（SHA-256 `fcc02681ac3657106708de5e204aac08ae5662e40118a398817fb6fb40b47a28`）。
+
+---
+
+## 11. `1.8.0-x1.55`（`v1.0.0-rc3`）巨石模块拆分、流式分包与洁净基准
+
+### 11.1 模块化拆分与行数映射（全项目 `78` 个 `.ts` 模块）
+
+| 领域 | 入口模块 | 拆分后子模块与行数 | 职责边界 |
+| --- | --- | --- | --- |
+| **3D 港口引擎** | `harbor.ts`（`3,503 → 1,685` 行） | `harbor-ambient.ts`（`498`）、`harbor-props.ts`（`666`）、`harbor-city.ts`（`487`）、`harbor-bubbles.ts`（`363`）、`harbor-stage.ts`（`293`） | 主循环保留相机/光线/烘焙/引脚/`updateLife` 协调；风电/信标/浮标/帆船/列车/水池、剧情道具与遥测、四区动脉与邻区码头、DOM 双轨气泡、现场锚点与双网闸机各自成模块并明确销毁顺序（`cityRig.dispose()` 先于 `ambientRig.dispose()`） |
+| **二十周主线治理** | `governor.ts`（`2,810 → 1,786` 行） | `gov-modals.ts`（`898`）、`gov-views.ts`（`203`） | `governor.ts` 负责状态机、事务级 `undo`/`redevelopLot` 回滚与副作用（`saveArchivedLegacy` / `recordUnlockedMedals`）；`gov-modals.ts` 负责纯函数式 HUD chrome 与弹窗正文渲染 |
+| **性能优化与加载** | `state-digest.ts`（`141` 行）、`glb-source.ts`（`28` 行） | — | `WeakMap` 结构化摘要替代 `JSON.stringify(s.city)`；统一支持单文件 Base64 同步解码与分包模式 HTTP `fetch()` 二进制 `.glb` |
+
+### 11.2 双模式构建与 Pages 发布（`vite.config.js` / `tools/deploy-pages.mjs` / `docs/ci.workflow.yml`）
+
+- **`npm run build`（离线单文件）**：`dist/index.html` **`4,496,168 B`**（Vite gzip **`1,995.22 kB`**，SHA-256 `e25840146724f0fc412b036bd22752b756d433649851f8526f10fb3280940692`）、`dist/voices/*.mp3`（16 个）、`PortSim-1.8.0.zip` **`4,686,265 B`**（SHA-256 `05f140d349b7342c6a8c1f190058fa555c8d8fec8b5b7f85f618796019995a3c`）。
+- **`npm run build:web`（`PORTSIM_WEB_SPLIT=1` 线上流式分包）**：`dist-web/index.html` **`2,624 B`**（gzip **`1.52 kB`**）、`.nojekyll`、16 段 `128kbps` MP3、4 个 SHA-256 哈希二进制 `.glb`（`ah_tang_shop.36cff721.glb` `461K` / `harbor_characters.7ad49f42.glb` `109K` / `harbor_craft.6c334ec9.glb` `405K` / `harbor_landmarks.ca4bec83.glb` `270K`）与 4 个 JS 分包（`index` `738.83 kB` / `vendor-three` `656.15 kB` / `media-art` `836.75 kB` / `voices-inline` `468.31 kB`）+ CSS `96.39 kB`。
+- **`npm run deploy:pages` & `docs/ci.workflow.yml`**：通过 `tools/deploy-pages.mjs` 在临时 worktree 将 `dist-web/` 发布至 `origin/gh-pages`（`https://qinguo.github.io/PortSim/`）；完整 Node 24 GitHub Actions 工作流模板归档于 `docs/ci.workflow.yml`，待 OAuth token 具备 `workflow` scope（`gh auth refresh -h github.com -s workflow`）后移入 `.github/workflows/ci.yml` 即可启用自动部署。
+
+### 11.3 X1 Lite（Radeon 780M）洁净基准（`.sxs/bench-x55.json`）
+
+> 对比说明：`x1.52` 采集期间存在 ~12.7 GB 系统 GTT 并发占用导致 `wallToInteractiveMs 5,202 ms`；本次于无并发 GPU 负载条件下重新采样，全档 `textureMB` 零增长（`33.89 / 52.51 / 73.70 / 96.99 / 36.22 MB`），`wallToInteractiveMs 3,116 ms`、`firstWebglDrawMs 319 ms`、`jsHeapMB 48.07 MB`。
+
+| 场景（780M `DISPLAY=:0`） | `shippedFps` | `interval P50` | `GPU P50` | 三角面 | `textureMB` | GTT 增量 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 桌面 `1280×800` · 节能 · 全景清晨 | **24.8** | `39.8 ms` | `18.4 ms` | `2.75M` | `33.89 MB` | `181.4 MB` |
+| 桌面 `1280×800` · 均衡 · 全景清晨 | **49.1** | `18.4 ms` | `24.1 ms` | `2.87M` | `52.51 MB` | `278.5 MB` |
+| 桌面 `1280×800` · 高画质 · 全景清晨 | **62.0** | `16.3 ms` | `26.7 ms` | `2.99M` | `73.70 MB` | `397.6 MB` |
+| 桌面 `1280×800` · 高画质 · 早餐街 | **83.8** | `10.3 ms` | `25.9 ms` | `2.66M` | `73.70 MB` | `395.1 MB` |
+| 桌面 `1280×800` · 高画质 · 码头雨夜 | **54.9** | `18.2 ms` | `28.8 ms` | `2.82M` | `73.70 MB` | `390.6 MB` |
+| 桌面 `1280×800` · 极致 · 全景清晨 | **54.3** | `18.2 ms` | `36.5 ms` | `3.44M` | `96.99 MB` | `479.0 MB` |
+| 桌面 `1280×800` · 极致 · 早餐街 | **73.0** | `10.4 ms` | `28.5 ms` | `2.90M` | `96.99 MB` | `470.0 MB` |
+| 手机 `390×844` · 均衡 · 竖屏 | **50.5** | `19.5 ms` | `13.6 ms` | `2.86M` | `36.22 MB` | `192.8 MB` |

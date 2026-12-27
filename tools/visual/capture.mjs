@@ -171,7 +171,23 @@ async function main() {
   const outDir = path.resolve(args.out);
   fs.mkdirSync(outDir, { recursive: true });
 
-  const browser = await chromium.launch({ channel: "chrome" });
+  const useGpu = Boolean(process.env.DISPLAY) && process.env.PORTSIM_SXS_CPU !== "1";
+  const browser = await chromium.launch(
+    useGpu
+      ? {
+          channel: "chrome",
+          headless: false,
+          args: [
+            "--window-position=-2400,-2400",
+            "--enable-gpu",
+            "--ignore-gpu-blocklist",
+            "--use-gl=angle",
+            "--use-angle=gl",
+            "--enable-unsafe-swiftshader=false",
+          ],
+        }
+      : { channel: "chrome" },
+  );
   const errors = [];
   const captured = [];
 
@@ -183,7 +199,7 @@ async function main() {
       reducedMotion: args.live ? "no-preference" : "reduce",
     });
     const page = await context.newPage();
-    page.setDefaultTimeout(10000);
+    page.setDefaultTimeout(20000);
     page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
     page.on("console", (m) => {
       if (m.type() === "error") errors.push(`console: ${m.text()}`);

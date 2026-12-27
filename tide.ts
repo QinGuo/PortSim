@@ -312,7 +312,15 @@ const HAZARD_META: Record<
 };
 
 export function getActiveHazardCalendar(c: City): readonly DynamicHazardEntry[] {
-  if (c.mode !== 0 || !c.tide?.dynamic) return CLASSIC_HAZARD_CALENDAR;
+  const act4Storm: DynamicHazardEntry = {
+    day: 25,
+    kind: "storm",
+    name: "双网边界台风",
+    tip: "强台风封锁跨海桥并冲击双网渡口。每座在运独立电网抵消 4 电、1 箱港口损失，最多三座。",
+  };
+  const withAct4 = (base: readonly DynamicHazardEntry[]) =>
+    c.mode === 0 && c.act4?.active ? [...base, act4Storm] : base;
+  if (c.mode !== 0 || !c.tide?.dynamic) return withAct4(CLASSIC_HAZARD_CALENDAR);
   const windows: [number, number][] = [
     [5, 7],
     [8, 10],
@@ -345,7 +353,7 @@ export function getActiveHazardCalendar(c: City): readonly DynamicHazardEntry[] 
       tip: meta.tip,
     });
   }
-  return entries;
+  return withAct4(entries);
 }
 
 export function evaluateCampaignRuleDelta(c: City): CampaignRuleDelta {

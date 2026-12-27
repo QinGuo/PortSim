@@ -212,7 +212,7 @@ export function civicTrustVotes(c: City): { youth: number; elder: number } {
 }
 
 export function detectTriggeredClash(c: City): ClashId | null {
-  if (c.mode !== 0 || c.day > 18) return null;
+  if (c.mode !== 0 || c.day > (c.act4?.active ? 24 : 18)) return null;
   const cv = c.civic ?? defaultCivicAssembly();
   if (cv.activeClash) return cv.activeClash;
   const doneIds = new Set(cv.resolvedClashes.map((x) => x.id));

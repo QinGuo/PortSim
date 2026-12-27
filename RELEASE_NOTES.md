@@ -1,9 +1,9 @@
-# 《潮汐：临湾港》（PortSim）`1.8.0-x1.52` 发行说明
+# 《潮汐：临湾港》（PortSim）`1.8.0-x1.55`（`v1.0.0-rc3`）发行说明
 
-> **构建号**：`1.8.0-x1.52`（Milestone B 第四幕《潮汐之后》：第 21–26 周四种可玩后公投体制、双网物理裂变 3D 光环与渡口闸机、第 22/25 周体制危机及互动尾声《多年后：小满归港》；含 Milestone A `1.8.0-x1.51` 3D 现场证物浮卡、三幕节奏条、跨系统咬合与模块化拆分；延续 `1.8.0-x1.50` G1–G5、`1.8.0-x1.49` 全城 25 件精模 `harbor_craft.glb` 与 `1.8.0-x1.47` 16 段离线配音；**未推送远端**）  
+> **构建号**：`1.8.0-x1.55`（`v1.0.0-rc3`：含 Milestones C + D + E —— 事务级 `undo` 回滚、听证会《摇篮》接管锁、旧港 3D 道具分区门控、第四幕全生态补齐、`PS1:` 勋章/战役舰队备份校验、`WeakMap` 状态摘要、`harbor.ts` / `governor.ts` 模块化拆分、双模式 Vite 构建 `dist/` + `dist-web/` 及 `npm run deploy:pages` 发布 `gh-pages`；CI 自动部署模板见 `docs/ci.workflow.yml`）  
 > **发布日期**：`2026-12-26`  
 > **构建主机**：X1 Lite（`AMD Ryzen 7 255` / `AMD Radeon 780M` / Fedora 45 / Node `24.22.3` / Blender `5.3.0`）  
-> **交付性质**：单文件 + `128kbps` 外挂语音包可玩构建（内部与受邀外部试玩用）
+> **交付性质**：`v1.0.0-rc3` 双构建发布候选（离线单文件包 + GitHub Pages 流式分包版，已推送 `origin/main`）
 
 ---
 
@@ -11,9 +11,10 @@
 
 | 产物 | 路径 | 字节数 | Gzip 体积 | SHA-256 | 说明 |
 | --- | --- | ---: | ---: | --- | --- |
-| 离线单文件构建 | `dist/index.html` | `4,487,474 B` | `1,984,912 B`（Vite `1,987.62 kB`） | `688669fabf714084523f70a1499905a13fb861030ecbb9f4f38ca7d2e02999b2` | 内联全部 JS/CSS、4 件 GLB（含 `harbor_craft.glb`）、22 张 Retina WebP 与 16 段 `20kbps` 离线 MP3 兜底 |
-| 高码率外挂语音包 | `dist/voices/*.mp3`（16 个文件） | `2,752,896 B`（`2,688.4 KiB`） | — | — | `24 kHz` 单声道 `128kbps` MP3（在线/HTTP 服务优先按 HTTP `200/206` 加载，缺失或离线时自动无缝回退内联兜底） |
-| 独立发行压缩包 | `PortSim-1.8.0.zip`（未入库） | `4,680,309 B` | — | `ac6613b2b56f9ec81d367a51526118929dbc30799b8f990958c0fe1c99ad4ff4` | 仅含 `index.html` + `voices/`（16 个 MP3），不含本地报告/源码/测试脚本 |
+| 离线单文件构建 | `dist/index.html` | `4,496,168 B` | `1,995.22 kB`（Vite） | `e25840146724f0fc412b036bd22752b756d433649851f8526f10fb3280940692` | 内联全部 JS/CSS、4 件 GLB（含 `harbor_craft.glb`）、22 张 Retina WebP 与 16 段 `20kbps` 离线 MP3 兜底 |
+| 线上分包流式构建 | `dist-web/`（GitHub Pages） | 入口 `2,624 B` | `1.52 kB`（入口） | CI 自动部署 | 含 `.nojekyll`、4 个 SHA-256 哈希二进制 `.glb`（`109K–461K`）、4 个 JS 分包（`index 738.83 kB` / `vendor-three 656.15 kB` / `media-art 836.75 kB` / `voices-inline 468.31 kB`）与 CSS `96.39 kB` |
+| 高码率外挂语音包 | `dist/voices/*.mp3` / `dist-web/voices/*.mp3`（16 个） | `2,752,896 B`（`2,688.4 KiB`） | — | — | `24 kHz` 单声道 `128kbps` MP3（在线/HTTP 服务优先按 HTTP `200/206` 加载，缺失或离线时自动无缝回退内联兜底） |
+| 独立发行压缩包 | `PortSim-1.8.0.zip`（未入库） | `4,686,265 B` | — | `05f140d349b7342c6a8c1f190058fa555c8d8fec8b5b7f85f618796019995a3c` | 仅含 `index.html` + `voices/`（16 个 MP3），不含本地报告/源码/测试脚本 |
 
 校验命令（Linux / macOS）：
 
@@ -26,8 +27,9 @@ sha256sum dist/index.html PortSim-1.8.0.zip
 
 ## 2. 启动方式
 
-1. **零安装离线直玩**：双击打开 `dist/index.html`，或解压 `PortSim-1.8.0.zip` 后打开其中的 `index.html`（需支持 WebGL 2 的现代浏览器；无 WebGL 2 或上下文丢失时支持降级至全新二维地图 `<canvas>`）。
-2. **局域网 / HTTP 预览**（推荐跨设备或避免部分浏览器对 `file://` 的存储限制）：
+1. **线上即玩（GitHub Pages）**：打开 [https://qinguo.github.io/PortSim/](https://qinguo.github.io/PortSim/)（经 `npm run deploy:pages` 发布 `dist-web/` 至 `gh-pages`，首次加载二进制 `.glb` 与分包 JS/CSS，缓存友好；CI 自动部署模板已备于 `docs/ci.workflow.yml`）。
+2. **零安装离线直玩**：双击打开 `dist/index.html`，或解压 `PortSim-1.8.0.zip` 后打开其中的 `index.html`（需支持 WebGL 2 的现代浏览器；无 WebGL 2 或上下文丢失时支持降级至全新二维地图 `<canvas>`）。
+3. **局域网 / HTTP 预览**（推荐跨设备或避免部分浏览器对 `file://` 的存储限制）：
    ```bash
    python3 -m http.server 18826 --bind 0.0.0.0 --directory dist
    ```
@@ -129,10 +131,10 @@ sha256sum dist/index.html PortSim-1.8.0.zip
 
 ## 5. 自动化测试与画质验收矩阵（Radeon 780M 实机）
 
-- **单元测试（`npm test`，Node `24.22.3`）**：**128/128 PASS**（`437.5 ms`，含 `x1.49` GLB 预算单测与 `x1.50` G1–G5 零漂移/功能单测）。
-- **构建与打包（`npm run build`）**：**PASS**（`tsc --strict` 零错误 + Vite 单文件打包 + `dist/voices/` 16 个 `128kbps` MP3 同步 + `PortSim-1.8.0.zip`）。
-- **Radeon 780M GPU 回归与性能（`DISPLAY=:0`，`bench-x50.json`）**：`full-upgrade-x50-check.mjs`（2×3 验收图板 + `390×844`/`320×640` 溢出 `<= 1`）、`npm run verify:fast` **5/5 PASS（`113.7 s`）** 及 7 套专项回归（`bigmap-x44`、`district-identity-x43`、`apex-gameplay-x46`、`craft-x49`、`polish-x30`、`shutdown`、`bubbles`）全部 **PASS**；全档 `textureMB` 零增长（`33.89 / 52.51 / 73.70 / 96.99 / 36.22 MB`），`节能 24.7 / 均衡 50.5 / 高画质 54.8 / 极致全景 48.9 (P50 17.3 ms) / 极致早餐街 60.8 / 手机 51.6 FPS`，`jsHeapMB 40.15 MB`。
-- **在线预览服务（`:18826`）**：HTTP `/` `200 OK`（`Content-Encoding: gzip`，`1,975,742 B`）与 `/voices/welcome_harbor.mp3` `200 OK`（`418,944 B`）。
+- **单元测试（`npm test`，Node `24.22.3`）**：**140/140 PASS**（`458.7 ms`，新增 5 套 `x1.55` 回归：事务级 `undo` 回滚与 `redevelopLot` 清理、听证会《摇篮》接管锁、第四幕完整生态、`save-transfer` 勋章/战役舰队往返与原子校验、`state-digest` `WeakMap` 缓存）。
+- **双模式构建与 Pages 发布（`npm run build && npm run build:web && npm run deploy:pages`）**：**PASS**（`tsc --strict` 零错误；离线单文件 `dist/index.html` `4,496,168 B` + `PortSim-1.8.0.zip` `4,686,265 B`；线上分包 `dist-web/index.html` `2,624 B` + 4 个二进制 `.glb` + 4 个 JS 分包 + 16 个 `128kbps` MP3 + `.nojekyll`；经 `tools/deploy-pages.mjs` 部署 `gh-pages`，GitHub Actions 模板归档于 `docs/ci.workflow.yml`，待授权 `workflow` scope 后迁入 `.github/workflows/ci.yml`）。
+- **Radeon 780M GPU 回归与性能（`DISPLAY=:0`，`.sxs/bench-x55.json`）**：`npm run verify:fast` **5/5 PASS**、12 套专项 GPU 回归 **12/12 PASS**（含 `rc3-release-x55-check.mjs` `dist-web/` 流式 `.glb`/MP3 + `undo` + `gateVisible` + `WEBGL_lose_context` 恢复、`craft-x49` 满编 `fleetMounted: 3/6`、`act4-x52`、`cohesion-x51`、`full-upgrade-x50`）；`tools/verify-gpu.mjs` `full` 档共 **30 套脚本**；9 机位 SxS（`size_mismatch === 0.0`）核验通过；全档 `textureMB` 零增长（`33.89 / 52.51 / 73.70 / 96.99 / 36.22 MB`），`wallToInteractiveMs 3,116 ms`、`firstWebglDrawMs 319 ms`、`jsHeapMB 48.07 MB`，`节能 24.8 / 均衡 49.1 / 高画质 62.0 / 极致全景 54.3 (gpuP50 36.5 ms) / 极致早餐街 73.0 (gpuP50 28.5 ms) / 手机 50.5 FPS (gpuP50 13.6 ms)`。
+- **盲测与宣发物料**：本地生成无标签 3 张早晨街景盲测图 `.local/playtest/three-mornings-blind-sheet.png`（`2796×812`，`NotoSansCJK-VF.ttc` 锐利排版）并刷新 `.local/taptap-xhs-kit/`（`16,393,954 B`，移除硬编码个人路径）。
 
 ---
 
@@ -141,10 +143,12 @@ sha256sum dist/index.html PortSim-1.8.0.zip
 | 键名 | 所属模块 | 是否纳入 `PS1:` / `.json` 备份 | 用途 | 清理/重置说明 |
 | --- | --- | :---: | --- | --- |
 | `portsim-v1` | `main.ts` / `home.ts` | ✅ | 六周序章存档（含旧 `72 箱` 兼容） | 重开或清除浏览器站点数据 |
-| `portsim-city-1-0` … `portsim-city-1-4` | `governor.ts` / `home.ts` | ✅ | 标准局、两项专题、四城战役与自由沙盒独立存档 | 各模式互不覆盖 |
+| `portsim-city-1-0` … `portsim-city-1-4` | `governor.ts` / `home.ts` | ✅ | 标准局、两项专题、四城战役与自由沙盒独立存档（含 `act4` / `evo` / `fieldOps` / `apex` / `cradleOps` / `civic` 子对象深度校验） | 各模式互不覆盖 |
 | `portsim-last-mode` | `home.ts` | ✅ | 首页「继续旅程」记录 | 随切换航程自动更新 |
 | `portsim-prologue-grad-v1` | `main.ts` / `governor.ts` | ✅ | 序章晋升路线回响记录 | 独立于主线存档数值 |
 | `portsim-legacy-v1` | `legacy.ts` | ✅ | 远期五跨季传承归档 | 空白新档零影响，支持手动清除 |
+| `portsim-medals-v1` | `tide.ts` | ✅ | 8 枚市长勋章墙解锁记录 | `x1.55` 起纳入备份与严格校验 |
+| `portsim-campaign-fleet-v1` | `campaign-voyage.ts` | ✅ | 四城战役跨章舰队与传承特权 | `x1.55` 起纳入备份与严格校验 |
 | `portsim-quality` | `controls.ts` | — | 画质档位偏好（`0` 节能 / `1` 均衡 / `2` 高画质 / `3` 极致） | 本机设备硬件偏好 |
 | `portsim-assets` | `shop.ts` | — | 早餐铺精模 / 回退模型偏好 | 独立于游戏存档 |
 | `portsim-tutorial-v1` | `tutorial.ts` | — | 新手引导完成与跳过偏好 | 独立于游戏存档 |
@@ -158,11 +162,11 @@ sha256sum dist/index.html PortSim-1.8.0.zip
 
 ## 7. `1.0` 正式版（GA）放行门槛
 
-在将本构建升级为正式 `v1.0.0` 前，尚需完成以下**外部人工验收项**（见 [外部试玩与多端验收包](docs/PLAYTEST_KIT.md)）：
+在将本 `v1.0.0-rc3` 构建升级为正式 `v1.0.0` 前，尚需完成以下**外部人工验收项**（见 [外部试玩与多端验收包](docs/PLAYTEST_KIT.md)，绝不以自动化测试替代或伪造真人数据）：
 
-1. **5 名真人双盲判读测试**：使用 `three-mornings-blind-sheet.png` 在未见标签条件下完成判读，核对营业店数、停业店定位与夜班/住户客流辨识率。
+1. **5 名真人双盲判读测试**：使用已生成的 `.local/playtest/three-mornings-blind-sheet.png` 在未见标签条件下完成判读，核对营业店数、停业店定位与夜班/住户客流辨识率。
 2. **新手首玩理解与节奏校准**：观察 3–5 名新玩家在不看文档情况下完成六周序章（目标 `3–5 min`）与进入二十周标准局首周（目标 `15–20 min` 全程节奏）的卡点。
-3. **多平台与移动端 10 分钟压测**：覆盖 macOS Safari/Chrome、iOS Safari、Android Chrome 及微信/小红书内置 WebView 的 WebGL 2 加载、双指捏合缩放、切后台恢复/二维降级、发热降频、低帧率自动降档看门狗与全部 **14 段离线 MP3** + 浮动字幕 `CC` 解码播放。
+3. **多平台与移动端 10 分钟真机压测**：覆盖 macOS Safari/Chrome、iOS Safari、Android Chrome 及微信/小红书内置 WebView 的 WebGL 2 加载、双指捏合缩放、切后台恢复/二维降级、真机温升/发热降频、低帧率自动降档看门狗与全部 **16 段离线 MP3** + 浮动字幕 `CC` 解码播放。
 
 > 若以上三项无阻塞性缺陷，即可零改动或经微调后升格为 `v1.0.0` 正式版。
 
