@@ -3,7 +3,15 @@ import { tangModel } from "./tang-model";
 import { createTangActors } from "./tang-actors";
 import { tangStreet } from "./tang-street";
 import { tangLens } from "./tang-lens";
+import type { TangFilmVariant } from "./tang-variants.ts";
 import type { MorningFilmAudio } from "./audio.ts";
+
+const ARIA_LABELS: Record<TangFilmVariant, string> = {
+  nightshift: "阿棠早点 · 那年早班",
+  shuttered: "阿棠早点 · 撤班落闸",
+  market: "阿棠早点 · 第三扇门",
+  xiaoman: "阿棠早点 · 小满归港",
+};
 
 // A 15-second memory of the night shift, independent of the governor's save.
 // The same WebGL context and counter models are used for the overhead game.
@@ -12,13 +20,15 @@ export function openTangFilm(
   environment: T.Texture | null,
   finish: () => void,
   filmAudio?: MorningFilmAudio,
+  variant: TangFilmVariant = "nightshift",
 ) {
   const canvas = renderer.domElement,
     parent = canvas.parentElement!,
     next = canvas.nextSibling;
   const box = document.createElement("dialog");
   box.className = "tang-screen";
-  box.setAttribute("aria-label", "阿棠早点 · 那年早班");
+  box.dataset.variant = variant;
+  box.setAttribute("aria-label", ARIA_LABELS[variant]);
   box.innerHTML = `<div class="tang-bar">
     <button type="button" data-play>暂停</button>
     <input type="range" aria-label="画面时间" min="0" max="15" step="any" value="0">
@@ -29,14 +39,22 @@ export function openTangFilm(
   const clock = box.querySelector("output")!;
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(35, 16 / 9, 0.045, 100);
-  scene.background = new T.Color(0xafdcf3);
-  scene.fog = new T.FogExp2(0xffe4c4, 0.017);
+  scene.background = new T.Color(
+    variant === "shuttered" ? 0x9fc3da : variant === "xiaoman" ? 0xb6dff5 : 0xafdcf3,
+  );
+  scene.fog = new T.FogExp2(
+    variant === "shuttered" ? 0xd2dce4 : variant === "xiaoman" ? 0xffdfbe : 0xffe4c4,
+    0.017,
+  );
   scene.environment = environment;
-  scene.environmentIntensity = 0.28;
-  const model = tangModel(),
-    actors = createTangActors();
+  scene.environmentIntensity = variant === "shuttered" ? 0.24 : 0.28;
+  const model = tangModel(false, variant),
+    actors = createTangActors(variant);
   scene.add(model, actors.root);
-  const sunlight = new T.DirectionalLight(0xffdfa8, 5.6);
+  const sunlight = new T.DirectionalLight(
+    variant === "shuttered" ? 0xdde8f2 : 0xffdfa8,
+    variant === "shuttered" ? 3.9 : variant === "xiaoman" ? 5.85 : 5.6,
+  );
   sunlight.position.set(7.7, 5.7, 9.0);
   sunlight.target.position.set(0, 1.2, 2.7);
   sunlight.castShadow = true;
@@ -137,7 +155,7 @@ export function openTangFilm(
     camera.lookAt(target);
     camera.updateProjectionMatrix();
     renderer.shadowMap.needsUpdate = true;
-    renderer.toneMappingExposure = 1.02;
+    renderer.toneMappingExposure = variant === "shuttered" ? 0.96 : 1.02;
     lens.draw(scene, camera, camera.position.distanceTo(target) + focalOffset, aperture);
     range.value = String(t);
     clock.textContent = String(Math.floor(t)).padStart(2, "0") + " / 15";

@@ -1,4 +1,4 @@
-import { openTangFilm } from "./tang-film";
+import type { TangFilmHandle, TangFilmVariant } from "./tang-variants.ts";
 import { CAMPAIGN_CHAPTER_META } from "./campaign-voyage.ts";
 import { type MorningFilmAudio, type SceneAudioContext } from "./audio.ts";
 import {followControls} from "./follow";
@@ -54,7 +54,7 @@ const labels: Record<number, string> = {
 export function harbor(
   canvas: HTMLCanvasElement,
   onFallback2D?: () => void,
-  audio?: { beginMorningFilm: (fromGesture?: boolean) => MorningFilmAudio },
+  audio?: { beginMorningFilm: (fromGesture?: boolean, variant?: TangFilmVariant) => MorningFilmAudio },
 ) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true });
   renderer.shadowMap.enabled = true;
@@ -299,7 +299,7 @@ export function harbor(
   function updateLife(s:State,t:number){
     const life=streetLife(s,panel.state.hour)
     harborLife(t,s,life.steam)
-    traffic(t,illumination.value,weather.rain.value,life,s.city?.walkers,panel.state.hour,walkPhase)
+    traffic(t,illumination.value,weather.rain.value,life,s.city?.walkers,panel.state.hour,walkPhase,zoom)
     syncCharacters(activeStage,t,life,s.city?.walkers,panel.state.hour,walkPhase)
   }
   const panel = lightingPanel(parent, () => {
@@ -312,18 +312,38 @@ export function harbor(
     if(lastState)updateLife(lastState,lastTime)
     if (!contextLost) film.draw(true);
   });
-  let morning: ReturnType<typeof openTangFilm> | undefined;
-  function playMorning(fromGesture = true) {
-    if (morning || disposed || contextLost) return;
+  let morning: TangFilmHandle | undefined;
+  let morningLoading = false;
+  function playMorning(fromGesture = true, variant: TangFilmVariant = "nightshift") {
+    if (morning || morningLoading || disposed || contextLost) return;
     panel.stop();
-    const filmAudio = audio?.beginMorningFilm(fromGesture);
-    morning = openTangFilm(renderer, scene.environment, () => {
-      morning = undefined;
-      level = -1;
-      lastWallMs = 0;
-      film.invalidate();
-      if (!disposed && !contextLost && lastState) paint(lastState, lastSel, lastKind, lastTime, 1);
-    }, filmAudio);
+    morningLoading = true;
+    const filmAudio = audio?.beginMorningFilm(fromGesture, variant);
+    import("./tang-film.ts")
+      .then(({ openTangFilm }) => {
+        morningLoading = false;
+        if (disposed || contextLost || morning) {
+          filmAudio?.end();
+          return;
+        }
+        morning = openTangFilm(
+          renderer,
+          scene.environment,
+          () => {
+            morning = undefined;
+            level = -1;
+            lastWallMs = 0;
+            film.invalidate();
+            if (!disposed && !contextLost && lastState) paint(lastState, lastSel, lastKind, lastTime, 1);
+          },
+          filmAudio,
+          variant,
+        );
+      })
+      .catch(() => {
+        morningLoading = false;
+        filmAudio?.end();
+      });
   }
   const onContextLost = (e: Event) => {
     e.preventDefault();
@@ -1656,6 +1676,9 @@ export function harbor(
       aiLevel: s?.city?.aiLevel ?? 0,
       strike: Boolean(s?.city?.workerStrike),
       storm: Boolean(s?.city?.closed),
+      act4Regime: s?.city?.act4Visual?.active
+        ? (s.city.act4Visual.regime as 0 | 1 | 2 | 3)
+        : undefined,
     };
   }
   function togglePhoto() {

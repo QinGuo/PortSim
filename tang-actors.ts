@@ -2,6 +2,9 @@
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import type { TangFilmVariant } from "./tang-variants.ts";
+
+type ActorKind = "tang" | "tang_elder" | "zhou" | "market" | "xiaoman";
 
 type Parent = T.Object3D;
 type Pt = [number, number, number];
@@ -109,11 +112,15 @@ function lathe(p: Parent, m: Paint, rings: [number, number, number, number?][], 
   });
 }
 
-function face(parent: Parent, zhou: boolean, skin: Paint) {
+function face(parent: Parent, kind: ActorKind, skin: Paint) {
+  const zhou = kind === "zhou";
+  const elder = kind === "tang_elder";
+  const isMarket = kind === "market";
+  const isXiaoMan = kind === "xiaoman";
   const head = group(parent),
-    hair = paint(zhou ? 0x303139 : 0x321f21, 0.56),
-    shine = paint(zhou ? 0x626266 : 0x522e22, 0.49);
-  const gray = paint(zhou ? 0x959398 : 0x6c3926, 0.57);
+    hair = paint(zhou ? 0x303139 : isMarket ? 0x3f2a24 : 0x321f21, 0.56),
+    shine = paint(zhou ? 0x626266 : isXiaoMan ? 0x4b312d : 0x522e22, 0.49);
+  const gray = paint(zhou || elder ? 0x959398 : 0x6c3926, 0.57);
   const ink = paint(zhou ? 0x302326 : 0x321e1c, 0.52),
     iris = paint(0x38201a, 0.29);
   const eyeshine = paint(0xfffbed, 0.29);
@@ -340,7 +347,7 @@ function face(parent: Parent, zhou: boolean, skin: Paint) {
       const a = i * 0.009;
       cord(
         head,
-        zhou ? (i % 2 === 0 ? gray : shine) : hair,
+        zhou ? (i % 2 === 0 ? gray : shine) : elder && i === 0 ? gray : hair,
         0.0055,
         [
           [s * (0.174 - a), 0.148, 0.111 + a],
@@ -411,9 +418,9 @@ function face(parent: Parent, zhou: boolean, skin: Paint) {
       14,
     );
   }
-  if (!zhou) {
+  if (!zhou && !isXiaoMan) {
     oval(head, hair, 0, 0.136, -0.199, 0.14, 0.134, 0.13, 26);
-    oval(head, paint(0xc75c38), 0, 0.155, -0.215, 0.142, 0.052, 0.134, 20).rotation.x = 0.48;
+    oval(head, paint(isMarket ? 0x5d8c78 : 0xc75c38), 0, 0.155, -0.215, 0.142, 0.052, 0.134, 20).rotation.x = 0.48;
     oval(head, hair, -0.019, 0.198, -0.223, 0.138, 0.098, 0.12, 22);
     for (let i = 0; i < 5; i++) {
       const a = 0.015 * i;
@@ -442,24 +449,43 @@ function face(parent: Parent, zhou: boolean, skin: Paint) {
       4,
     );
     oval(head, pin, -0.171, 0.245, -0.235, 0.017, 0.017, 0.017);
+  } else if (isXiaoMan) {
+    // Low tied ponytail with coral hairband for adult Xiao Man.
+    oval(head, paint(0xd16d4b), 0, 0.095, -0.205, 0.055, 0.044, 0.045, 16);
+    cord(
+      head,
+      hair,
+      0.048,
+      [
+        [0, 0.09, -0.215],
+        [0.01, -0.01, -0.258],
+        [0.016, -0.13, -0.248],
+      ],
+      12,
+      10,
+    );
   }
   weld(head);
   for (const eye of eyes) weld(eye);
   return { head, eyes };
 }
 
-function uniform(parent: Parent, zhou: boolean) {
-  const skin = paint(zhou ? 0xe2a178 : 0xffc4a1, 0.68),
-    shirt = paint(zhou ? 0x233d56 : 0xfff2d4),
-    dark = paint(zhou ? 0x182c40 : 0x13534b);
+function uniform(parent: Parent, kind: ActorKind) {
+  const zhou = kind === "zhou";
+  const isTang = kind === "tang" || kind === "tang_elder";
+  const isMarket = kind === "market";
+  const isXiaoMan = kind === "xiaoman";
+  const skin = paint(zhou ? 0xe2a178 : isMarket ? 0xf2b591 : 0xffc4a1, 0.68),
+    shirt = paint(zhou ? 0x233d56 : isMarket ? 0xc46b45 : isXiaoMan ? 0x2b6872 : 0xfff2d4),
+    dark = paint(zhou ? 0x182c40 : isMarket ? 0x5c4638 : isXiaoMan ? 0x223846 : 0x13534b);
   const chest = group(parent),
     gold = paint(0xdeaa54, 0.44, 0.36),
-    piping = paint(zhou ? 0x658497 : 0x46917b),
+    piping = paint(zhou ? 0x658497 : isXiaoMan ? 0x74ceca : 0x46917b),
     stripe = paint(0xffc945),
     tape = paint(0xe8e6cd);
   const apron = paint(0x216c5c),
-    collar = paint(zhou ? 0x314f6e : 0xe8d8b7);
-  const { head, eyes } = face(chest, zhou, skin);
+    collar = paint(zhou ? 0x314f6e : isMarket ? 0xf6e6cc : isXiaoMan ? 0xf2e4c9 : 0xe8d8b7);
+  const { head, eyes } = face(chest, kind, skin);
   head.position.set(0, zhou ? 1.666 : 1.643, 0.046);
   lathe(
     chest,
@@ -509,7 +535,7 @@ function uniform(parent: Parent, zhou: boolean) {
     block(leg, paint(0x292427), 0, 0.028, 0.046, 0.181, 0.05, 0.313, 0.018);
     weld(leg);
   }
-  if (!zhou) {
+  if (isTang) {
     lathe(
       chest,
       apron,
@@ -586,6 +612,32 @@ function uniform(parent: Parent, zhou: boolean) {
     oval(chest, tape, -0.044, 1.153, 0.184, 0.029, 0.026, 0.009);
     for (const s of [-1, 1])
       oval(chest, tape, -0.044 + s * 0.013, 1.18, 0.179, 0.008, 0.023, 0.009).rotation.z = -s * 0.19;
+  } else if (isMarket) {
+    // Cozy knitted cardigan buttons & cream inner blouse hem (zero reflective vest).
+    block(chest, collar, 0, 1.07, 0.152, 0.082, 0.48, 0.028, 0.008);
+    for (let i = 0; i < 4; i++) oval(chest, gold, 0.048, 0.94 + i * 0.095, 0.168, 0.011, 0.011, 0.006);
+  } else if (isXiaoMan) {
+    // Teal windbreaker zip + crossbody satchel strap carrying her father's old ferry pass tag.
+    block(chest, piping, 0, 1.06, 0.161, 0.018, 0.48, 0.016, 0.004);
+    cord(
+      chest,
+      paint(0x6c4c34),
+      0.019,
+      [
+        [-0.218, 0.86, 0.072],
+        [-0.11, 1.0, 0.148],
+        [0.025, 1.19, 0.175],
+        [0.164, 1.33, 0.084],
+        [0.168, 1.34, 0],
+        [0.164, 1.29, -0.1],
+      ],
+      16,
+      8,
+    );
+    // Father's worn brass-rimmed monthly ferry pass hanging at chest level.
+    block(chest, gold, 0.092, 1.12, 0.177, 0.078, 0.106, 0.009, 0.003);
+    block(chest, paint(0xf9ecd2), 0.092, 1.12, 0.181, 0.064, 0.092, 0.006, 0.002);
+    block(chest, paint(0xd16d4b), 0.092, 1.148, 0.185, 0.056, 0.022, 0.004, 0.001);
   } else {
     lathe(chest, dark, [
       [0.774, 0.242, 0.167],
@@ -791,6 +843,46 @@ function helmet(root: Parent) {
   weld(hat);
   return hat;
 }
+function marketBasket(root: Parent) {
+  const basket = group(root),
+    bamboo = paint(0xd29752, 0.84),
+    rim = paint(0x8d5830, 0.78),
+    greens = paint(0x5b9a52, 0.74),
+    radish = paint(0xdf7b59, 0.68);
+  lathe(
+    basket,
+    bamboo,
+    [
+      [-0.17, 0.095, 0.078],
+      [-0.12, 0.132, 0.102],
+      [-0.02, 0.165, 0.122],
+      [0.04, 0.172, 0.128],
+    ],
+    0.022,
+    20,
+  );
+  form(basket, new T.TorusGeometry(0.15, 0.014, 7, 24).scale(1.12, 1, 0.84), rim, 0, 0.04, 0).rotation.x =
+    Math.PI / 2;
+  cord(
+    basket,
+    rim,
+    0.013,
+    [
+      [-0.145, 0.04, 0],
+      [-0.125, 0.19, 0],
+      [0, 0.23, 0],
+      [0.125, 0.19, 0],
+      [0.145, 0.04, 0],
+    ],
+    14,
+    7,
+  );
+  oval(basket, greens, -0.05, 0.06, 0.01, 0.078, 0.066, 0.062, 14);
+  oval(basket, greens, 0.03, 0.075, -0.02, 0.062, 0.058, 0.054, 12);
+  oval(basket, radish, 0.065, 0.048, 0.04, 0.046, 0.044, 0.046, 12);
+  weld(basket);
+  return basket;
+}
 function packet(root: Parent) {
   const bag = group(root),
     kraft = paint(0xc88b49, 0.86),
@@ -873,17 +965,49 @@ function packet(root: Parent) {
   return bag;
 }
 
-export function createTangActors() {
+export function createTangActors(variant: TangFilmVariant = "nightshift") {
   const root = new T.Group();
   root.name = "阿棠早点 · 交班";
-  const shop = group(root, -0.2, 0.065, 2.28),
+  const shop = group(root, -0.2, 0.065, variant === "shuttered" ? 2.16 : 2.28),
     street = group(root, 0.15, 0, 3.68);
-  const tang = uniform(shop, false),
-    zhou = uniform(street, true),
-    hat = helmet(street),
+  const tang = uniform(shop, variant === "xiaoman" ? "tang_elder" : "tang"),
+    zhou = uniform(
+      street,
+      variant === "market" ? "market" : variant === "xiaoman" ? "xiaoman" : "zhou",
+    ),
+    hat = variant === "nightshift" ? helmet(street) : variant === "market" ? marketBasket(street) : null,
     bag = packet(root);
+  if (variant === "shuttered") {
+    street.visible = false;
+    bag.visible = false;
+  }
+  const cloth =
+    variant === "shuttered"
+      ? block(root, paint(0xf4ead2, 0.9), -0.34, 1.07, 2.74, 0.16, 0.024, 0.12, 0.008)
+      : null;
   const local = (parent: T.Group, pos: T.Vector3) => pos.clone().sub(parent.position);
   function update(t: number) {
+    if (variant === "shuttered") {
+      const breathA = sin(t * 2.1) * 0.007;
+      const wipe = sin(t * 2.2) * ease(1.2, 2.0, t) * (1 - ease(9.4, 10.6, t));
+      const lookUp = ease(9.8, 12.2, t);
+      tang.chest.position.set(0.06 * wipe, breathA - 0.018 * (1 - lookUp), 0.01);
+      tang.chest.rotation.y = -0.18 - 0.24 * lookUp + 0.08 * wipe;
+      tang.head.rotation.set(
+        0.16 - 0.28 * lookUp + 0.025 * sin(t * 1.1),
+        -0.12 - 0.42 * lookUp,
+        -0.04,
+        "YXZ",
+      );
+      const open = 1 - 0.921 * [2.4, 6.9, 11.2].reduce((n, b) => n + Math.exp(-(((t - b) / 0.072) ** 2)), 0);
+      tang.eyes.forEach((eye) => (eye.scale.y = open));
+      const cx = -0.32 + 0.24 * wipe;
+      const cz = 2.72 + 0.03 * cos(t * 4.4) * (1 - lookUp);
+      if (cloth) cloth.position.set(cx, 1.068 + breathA * 0.25, cz);
+      tang.right(local(shop, new V(cx - 0.04, 1.095 + breathA, cz - 0.03)), 0.12, 0.08, -0.15);
+      tang.left(local(shop, new V(0.14, 1.08 + breathA, 2.72)), -0.16, -0.5, 0.04);
+      return;
+    }
     const reach = ease(6.1, 8.88, t),
       accept = ease(7.35, 8.91, t),
       release = ease(9.16, 10.68, t),
@@ -932,8 +1056,15 @@ export function createTangActors() {
     tang.left(local(shop, b), -0.1 - 0.17 * give, -0.66, 0.025);
     const c = new V(0.388, 1.078 + breathZ, 3.41).lerp(grip(0.109, 0.313, 0.019), accept);
     zhou.right(local(street, c), Math.PI + 0.29, -0.14 * accept, 0.1 + 0.58 * accept);
-    hat.position.set(-0.265, 0.923 + breathZ, -0.056);
-    hat.rotation.set(-0.67, -0.8, 0.71);
+    if (hat) {
+      if (variant === "market") {
+        hat.position.set(-0.305, 0.86 + breathZ, -0.04);
+        hat.rotation.set(0.04, -0.35, 0.08);
+      } else {
+        hat.position.set(-0.265, 0.923 + breathZ, -0.056);
+        hat.rotation.set(-0.67, -0.8, 0.71);
+      }
+    }
     zhou.left(new V(-0.326, 0.817 + breathZ, -0.168), Math.PI - 0.69, -0.5, -0.35);
   }
   update(0);

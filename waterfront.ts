@@ -2,7 +2,7 @@ import * as T from "three";
 import { read, type State } from "./game";
 import { Model, vessel, ink, amber, cream, mint, coral, glass } from "./models";
 import { weather } from "./finishes";
-import { getShopAssetMode } from "./shop";
+import { getShopAssetMode, isTangDetailedActive } from "./shop";
 import { createCargoShipCraft, isCraftReady } from "./craft";
 import { ease, lift, shipMotion } from "./motion.ts";
 
@@ -262,10 +262,11 @@ function steam(scene: T.Object3D) {
       clock: { value: 0 },
       count: { value: 4 },
       volume:{value:1},
+      tangDetail: { value: 0 },
       dusk: weather.dusk,
       gold: weather.gold,
     },
-    vertexShader: `uniform float clock,count,volume;varying vec2 v;varying float alpha,seed,age;
+    vertexShader: `uniform float clock,count,volume,tangDetail;varying vec2 v;varying float alpha,seed,age;
  void main(){
  float id=float(gl_InstanceID),shop=floor(id/12.);
  bool basket=shop>=4.;
@@ -274,6 +275,7 @@ function steam(scene: T.Object3D) {
  float k=mod(shop,2.);
  vec3 at=vec3(-2.+(k-.5)*1.45+.3,1.54,-4.+(floor(shop/2.)-.5)*1.52+.19);
  if(basket)at+=vec3(0.,-1.205,.505);
+ if(tangDetail>0.5&&basket&&abs(shop-2.)<.1)at+=vec3(-.02,.07,-.075);
  at.y+=(basket?.45:1.34)*a;
  at.x+=(basket?.27:1.08)*a*(.38+.22*sin(id*5.+a*4.2+clock*.9));
  at.z+=(basket?.06:.21)*a*cos(id*7.+a*7.4);
@@ -308,6 +310,7 @@ function steam(scene: T.Object3D) {
     mat.uniforms.volume.value=volume;
     mat.uniforms.clock.value = t;
     mat.uniforms.count.value = count;
+    mat.uniforms.tangDetail.value = isTangDetailedActive() ? 1 : 0;
   };
 }
 

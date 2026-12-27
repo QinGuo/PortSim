@@ -3,9 +3,35 @@ import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import shopGlbBase64 from "virtual:ah-tang-shop.glb";
-import { tangModel } from "./tang-model";
 import { resolveGlbSource } from "./glb-source.ts";
 import { illumination, weather } from "./finishes";
+
+type TangModelFn = (lite?: boolean) => T.Group;
+type NeighborOverlayFn = (j: 0 | 1 | 3) => T.Group;
+let lazyTangModelFn: TangModelFn | null = null;
+let lazyNeighborFn: NeighborOverlayFn | null = null;
+let closeupLoadStarted = false;
+
+function ensureCloseupDetailLoaded() {
+  if (closeupLoadStarted || (lazyTangModelFn && lazyNeighborFn)) return;
+  closeupLoadStarted = true;
+  Promise.all([import("./tang-model.ts"), import("./tang-neighbors.ts")])
+    .then(([tm, tn]) => {
+      lazyTangModelFn = tm.tangModel;
+      lazyNeighborFn = tn.neighborDetailOverlay;
+      for (const h of activeHandles) applyHandleState(h);
+      applyCounterLightState();
+      notify();
+    })
+    .catch((err) => {
+      closeupLoadStarted = false;
+      console.warn("[PortSim shop] Lazy closeup detail load failed:", err);
+    });
+}
+
+export function isTangDetailedActive(): boolean {
+  return Boolean(activeHandles.find((h) => h.j === 2)?.detailed?.visible);
+}
 
 export type ShopAssetMode = "hd" | "legacy";
 
@@ -397,10 +423,13 @@ function applyHandleState(h: ShopHandle) {
   // The extra-detail model sits on the same anchor as the GLB. Leave the
   // shutter, low-detail meshes and original unlit closed shop intact.
   const warmth = Math.min(1, night * 1.18 + gold * 0.42);
+  if (mode === "hd" && qualityLevel >= 1 && zoom >= 2.2) {
+    ensureCloseupDetailLoaded();
+  }
+  const detailed = h.open && lod === 0 && qualityLevel >= 1 && zoom >= 3;
   if (h.j === 2) {
-    const detailed = h.open && lod === 0 && qualityLevel >= 1 && zoom >= 3;
-    if (detailed && !h.detailed) {
-      h.detailed = tangModel(true);
+    if (detailed && !h.detailed && lazyTangModelFn) {
+      h.detailed = lazyTangModelFn(true);
       let lampMat: T.MeshStandardMaterial | null = null;
       h.detailed.traverse((obj) => {
         if (obj instanceof T.Mesh && obj.material instanceof T.MeshStandardMaterial) {
@@ -422,23 +451,50 @@ function applyHandleState(h: ShopHandle) {
       h.root.add(h.detailed);
     }
     if (h.detailed) {
-      h.detailed.visible = detailed;
+      const showDetailed = detailed && Boolean(h.detailed);
+      h.detailed.visible = showDetailed;
       for (const name of ["Lantern_L", "Lantern_R"]) {
         const lamp = h.root.getObjectByName(name);
-        if (lamp) lamp.visible = !detailed;
+        if (lamp) lamp.visible = !showDetailed;
       }
-      if (detailed) {
+      if (showDetailed) {
         for (const n of [h.lod0, h.awning, h.propsOpen, h.shutter]) if (n) n.visible = false;
       }
     }
-    if (h.detailedLampMat) {
-      if (h.open) {
-        h.detailedLampMat.color.setHex(0xffdf9e);
-        h.detailedLampMat.emissive.setHex(0xffb454);
-        h.detailedLampMat.emissiveIntensity = 0.38 + 0.78 * warmth * (0.45 + 0.55 * occupancy);
-      } else {
-        h.detailedLampMat.emissiveIntensity = 0;
-      }
+  } else if (h.j === 0 || h.j === 1 || h.j === 3) {
+    if (detailed && !h.detailed && lazyNeighborFn) {
+      h.detailed = lazyNeighborFn(h.j);
+      let lampMat: T.MeshStandardMaterial | null = null;
+      h.detailed.traverse((obj) => {
+        if (obj instanceof T.Mesh && obj.material instanceof T.MeshStandardMaterial) {
+          const m = obj.material;
+          if (m.name === "Warm opaline light") {
+            if (!lampMat) {
+              lampMat = m.clone();
+              lampMat.userData.sharedAsset = false;
+            }
+            obj.material = lampMat;
+          } else if (!m.transparent && !m.userData.harborHooked) {
+            m.userData.harborHooked = true;
+            hookHarborLighting(m, "nb-" + m.name);
+            m.needsUpdate = true;
+          }
+        }
+      });
+      h.detailedLampMat = lampMat;
+      h.root.add(h.detailed);
+    }
+    if (h.detailed) {
+      h.detailed.visible = detailed;
+    }
+  }
+  if (h.detailedLampMat) {
+    if (h.open) {
+      h.detailedLampMat.color.setHex(0xffdf9e);
+      h.detailedLampMat.emissive.setHex(0xffb454);
+      h.detailedLampMat.emissiveIntensity = 0.38 + 0.78 * warmth * (0.45 + 0.55 * occupancy);
+    } else {
+      h.detailedLampMat.emissiveIntensity = 0;
     }
   }
 
@@ -480,11 +536,12 @@ function applyCounterLightState() {
   }
   let cx = 0, cz = 0;
   for (const h of targets) {
-    cx += h.root.position.x + (h.axis === "east" ? 0.74 : h.axis === "west" ? -0.74 : 0);
+    const tangShift = h.j === 2 && h.detailed?.visible ? -0.08 : 0;
+    cx += h.root.position.x + tangShift + (h.axis === "east" ? 0.74 : h.axis === "west" ? -0.74 : 0);
     cz += h.root.position.z + (h.axis === "south" ? 0.78 : 0);
   }
-  activeCounterLight.position.set(cx / targets.length, 0.64, cz / targets.length);
-  activeCounterLight.intensity = 0.24 + 0.78 * warmth;
+  activeCounterLight.position.set(cx / targets.length, 0.60, cz / targets.length);
+  activeCounterLight.intensity = 0.22 + 0.74 * warmth;
 }
 
 function applyStallState(st: StallHandle) {
@@ -554,7 +611,7 @@ export function createBreakfastStreet(stores: number): T.Group | null {
   }
 
   // Single shadowless counter fill PointLight across the entire street (NUM_POINT_LIGHTS stays 1!)
-  const counterLight = new T.PointLight(0xffcb78, 0.5, 2.25, 2);
+  const counterLight = new T.PointLight(0xffcb78, 0.5, 2.05, 2);
   activeCounterLight = counterLight;
   activeHandles = handles;
   applyCounterLightState();

@@ -3,6 +3,7 @@ import type { Walk } from "./walks.ts";
 import type { Act4VisualHint } from "./harbor-stage.ts";
 import { voteBannerImg } from "./banners.ts";
 import { householdAvatarPair } from "./portraits.ts";
+import { renderAct4VoiceButton } from "./voices.ts";
 
 export type ActFourRegime = 0 | 1 | 2 | 3;
 export type ReserveFocus = "ferry" | "clinic" | "street";
@@ -410,7 +411,7 @@ export function computeActFourVisual(c: City): Act4VisualHint | undefined {
   };
 }
 
-export function renderActFourDockSection(c: City): string {
+export function renderActFourDockSection(c: City, activeVoiceId = -1): string {
   const a4 = c.act4;
   if (c.mode !== 0 || !a4?.active || c.day > 26) return "";
   const meta = ACT4_REGIME_META[a4.regime];
@@ -454,12 +455,13 @@ export function renderActFourDockSection(c: City): string {
     `<section class="act4-dock-box">` +
     `<div class="act4-dock-head"><b>第四幕 · ${meta.name}</b><span>剩 ${Math.max(1, 27 - c.day)} 周</span></div>` +
     `<small class="act4-sub">${meta.goal}</small>` +
+    renderAct4VoiceButton(0, activeVoiceId) +
     controls +
     `</section>`
   );
 }
 
-export function renderActFourFinaleModal(c: City): string {
+export function renderActFourFinaleModal(c: City, activeVoiceId = -1): string {
   const a4 = c.act4!;
   const meta = ACT4_REGIME_META[a4.regime];
   const out = evaluateActFourOutcome(c);
@@ -468,6 +470,7 @@ export function renderActFourFinaleModal(c: City): string {
     `<h2>${out.title}</h2>` +
     voteBannerImg(a4.regime) +
     `<blockquote><strong>${out.passed ? "✓ 第四幕目标达成" : "○ 第四幕勉强收束"} · ${meta.name}</strong>${out.summary}</blockquote>` +
+    `<div class="row">${renderAct4VoiceButton(0, activeVoiceId)}${renderAct4VoiceButton(2, activeVoiceId)}</div>` +
     `<div class="act4-kpi-grid">` +
     `<div><span>后六周新增装运</span><b>${out.act4Cargo} 箱</b></div>` +
     `<div><span>后六周平均民意</span><b>${out.avgMood}%</b></div>` +
@@ -475,6 +478,8 @@ export function renderActFourFinaleModal(c: City): string {
     `<div><span>终章自主权</span><b>${out.lastRights}</b></div>` +
     `</div>` +
     `<button data-cmd="xiaomanWalk" class="primary">🎫 多年后：陪小满带着旧月票走回渡口</button>` +
+    `<button data-cmd="tangXiaoman">▶ 近看阿棠递包窗口（15s 实机小景）</button>` +
+    `<button data-cmd="bayCard">🖼 保存治港海报 · 分享只读海湾</button>` +
     `<button data-cmd="visit">重返街头 · 终章晨景</button>` +
     `<button data-cmd="epilogue">回看街头尾声</button>` +
     `<button data-cmd="result20" class="dark">回看第 20 周公投档案</button>` +
@@ -517,7 +522,7 @@ export function buildXiaoManReturnWalk(c: City): Walk {
   };
 }
 
-export function renderXiaoManMemoryOverlay(c: City, phase: number): string {
+export function renderXiaoManMemoryOverlay(c: City, phase: number, activeVoiceId = -1): string {
   const u = Math.max(0, Math.min(1, phase / 0.46));
   const regime = c.act4?.regime ?? (c.final >= 0 ? c.final : 1);
   const lastLog = c.log.at(-1);
@@ -567,6 +572,7 @@ export function renderXiaoManMemoryOverlay(c: City, phase: number): string {
     `<div id="xiaomanMemoryCard" class="xiaoman-memory-card" data-step="${step}">` +
     `<div class="xm-head">${householdAvatarPair(0)}<div><small>${loc} · 进度 ${Math.round(u * 100)}%</small><strong>多年后 · 小满归港</strong></div></div>` +
     `<p>${text}</p>` +
+    `<div class="xm-actions">${renderAct4VoiceButton(2, activeVoiceId)}${step === 4 ? `<button type="button" data-cmd="tangXiaoman" class="voice-chip voice-chip-sm">▶ 阿棠窗口</button>` : ""}</div>` +
     `</div>`
   );
 }

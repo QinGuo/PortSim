@@ -73,15 +73,15 @@
 
 ## 四、后续里程碑规划（Post-RC3：`v1.0.0` GA → `v2.0` 演进路线）
 
-> **规划边界说明**：以下条目为尚未实装的**后续计划**，与当前 `1.8.0-x1.55`（`v1.0.0-rc3`）现行玩法严格隔离（详见 [AGENTS.md](AGENTS.md)）。
+> **规划边界说明**：Milestone G（主体）、H、I 与部分鸟瞰减负已于 `1.8.0-x1.58` 落地实测通过；Milestone F 外部真人验收与 Milestone J 其余条目仍为**后续计划**（详见 [AGENTS.md](AGENTS.md)）。
 
 | 里程碑 | 目标版本 | 优先级 / 性质 | 核心目标 | 关键验收门槛 |
 | --- | --- | --- | --- | --- |
-| **Milestone F** | `v1.0.0` GA | 最高 · 发布门禁 | 外部真人验收、真机压测与正式版封板 | 5 人双盲判读 ≥ 80%、新手节奏达标、多端 10 分钟零阻塞缺陷、打标发布 GitHub Release |
-| **Milestone G** | `v1.0.1` (`1.8.0-x1.56`) | 已完成（待 `workflow` scope） | 线上流式首屏瘦身、PWA 离线缓存与 OG 卡片 | 首屏 JS `2,699.89 → 1,407.84 kB`、PWA 离线启动与懒加载语音 `PASS`（CI 模板待 `workflow` scope） |
-| **Milestone H** | `v1.1` | 中 · 叙事视听 | 第四幕《潮汐之后》原声补完与终章视听打磨 | 新增 `16 → 19+` 段离线配音与 `CC` 对齐 cues、四体制声景微调不替玩家表态 |
-| **Milestone I** | `v1.2` | 中 · 社交分享 | 只读海湾快照漫游与二十周市长治港海报（`GDD.md §14`） | `1080×1440` 主线海报导出、`PB1:` / `#bay=` 只读访客模式（零泄露家庭账本/零覆写存档） |
-| **Milestone J** | `v1.3–v2.0` | 远期 · 扩展与发行 | 多语言国际化、后期渲染减负与多平台发行 | `zh-CN` / `zh-Hant` / `en` 文案解耦、48 格满建脏标记合批优化、TapTap/itch.io/桌面壳打包 |
+| **Milestone F** | `v1.0.0` GA | 最高 · 发布门禁 | 外部真人验收、真机压测与正式版封板 | 自动化回归已全绿；待 5 人真人双盲判读 ≥ 80%、真机 10 分钟发热/音频压测、打标发布 GitHub Release |
+| **Milestone G** | `v1.0.1` (`1.8.0-x1.56–x1.58`) | 已完成（待 `workflow` scope） | 线上流式首屏瘦身、懒加载分包、PWA 与 OG 卡片 | 首屏 JS `1,460.23 kB`，`tang-shop`/`tang-film`/`voices-inline` 零提前 `modulepreload`（CI 模板待 `workflow` scope） |
+| **Milestone H** | `v1.1` (`1.8.0-x1.58`) | **已完成** | 第四幕《潮汐之后》原声补完与四体制声景微调 | 已离线合成 `16 → 19` 段配音（`#110–#112` `TRY 1 gate=OK`）、四体制自适应环境音与四变体清晨小景拟音 |
+| **Milestone I** | `v1.2` (`1.8.0-x1.58`) | **已完成** | 只读海湾快照漫游与二十周市长治港海报（`GDD.md §14`） | `1080×1440` 主线海报导出、`PB1-` / `#bay=` 只读访客模式（16-bit FNV-1a 校验、零写回 `localStorage`） |
+| **Milestone J** | `v1.3–v2.0` | 远期 · 扩展与发行 | 多语言国际化、后期渲染减负与多平台发行 | 鸟瞰远景减负（`street.ts` ~20 Hz / `optics.ts` `×1.45`）已先行落地；`zh-CN`/`zh-Hant`/`en` 与多平台打包待排期 |
 
 ### Milestone F · `v1.0.0` GA 外部真人验收与正式版封板（最高优先级 · 发布门禁）
 - 执行 [docs/PLAYTEST_KIT.md](docs/PLAYTEST_KIT.md) **Part A**：5 名真人无标签双盲判读 `.local/playtest/three-mornings-blind-sheet.png`（营业/停业铺数与夜班/住户辨识率均 ≥ `80%`）。
@@ -94,16 +94,15 @@
 - [x] 优化 `PORTSIM_WEB_SPLIT=1`（`vite.config.js` / `voices.ts` / `audio.ts`）：16 张横幅与 6 张头像 WebP 外置为 `./assets/{banner,portrait}-<hash8>.webp`（移除 `media-art` 分包），16 段内联 `20kbps` 兜底音频抽离为按需动态导入的 `virtual:portsim-voices-inline`（移除 `modulepreload`），**首屏 JS 由 `2,699.89 kB` 降至 `1,407.84 kB`（`-1,292 kB` / `-47.9%`）**。
 - [x] 补齐内联 SVG 灯塔 favicon、`tools/visual/build_web_icons.py` 生成的 `icon-192.png` / `icon-512.png` / `apple-touch-icon.png` / `og-cover.png`（`1200×630`）、OpenGraph/Twitter 元数据、`manifest.webmanifest` 与版本化 `sw.js`（离线冷启动与 `Range` 透传实测通过，零影响离线单文件 `dist/index.html`）。
 
-### Milestone H · `v1.1` 第四幕《潮汐之后》原声补完与终章视听打磨
-- 经 `tools/visual/gen_voices.py` 本地离线 `Qwen3-TTS-12Hz-1.7B-VoiceDesign` 补录：**第四幕第 21 周转场旁白（`act4_week21`）**、**第 22/25 周体制危机证词** 与 **成年小满渡口独白（`epilogue_xiaoman`）**，按波形静音谷对齐 `CC` 字幕时间轴（`16 → 19+` 段），延续 `128kbps` 外挂 + `20kbps` 内联双层加载。
-- 在 `audio.ts` 接入克制的后公投四体制自适应海港环境音微调（如双网低频嗡鸣 vs 自主港市井声，严格遵守 `GDD.md §07` 不以配乐评价社会选择）。
-- 打磨 `四城战役` 第四章终局回响体验，保持与标准局主线存档及默认零增量护栏隔离。
+### Milestone H · `v1.1` 第四幕《潮汐之后》原声补完与终章视听打磨（`1.8.0-x1.58` · 已完成）
+- [x] 经 `tools/visual/gen_voices.py` 本地离线 `Qwen3-TTS-12Hz-1.7B-VoiceDesign` 补录：**第四幕第 21 周转场旁白（`#110 act4_week21`）**、**老周渡口证词（`#111 act4_crisis_zhou`）** 与 **成年小满归港独白（`#112 epilogue_xiaoman`）**，共 `19` 段离线 MP3（`128kbps` 外挂 + 懒加载 `20kbps` 内联双层兜底）。
+- [x] 在 `audio.ts` 接入克制的后公投四体制自适应海港环境音微调（`act4Regime?: 0 | 1 | 2 | 3`）及四变体 `beginMorningFilm` 拟音。
 
-### Milestone I · `v1.2` 只读海湾快照漫游与二十周市长治港海报（对应 `GDD.md §14`）
-- 将 `challenge.ts` 由六周序章扩展至二十周/二十六周标准局及沙盒，导出 `1080×1440`（`3:4` 社交尺寸）**市长治港海报**（融合实时 WebGL 环湾海岬视图、社会形态罗盘原型、公投决议与核心指标；继续遵循 `!("tap" in window)` 容器合规防护）。
-- 实装 `GDD.md §14` **只读海湾快照（`PB1:` 码 / `#bay=` 链接）**：仅编码四区建筑布局、二阶改造、天气/时刻与体制光环（压缩后目标 `~300 B`），支持好友在只读访客模式下环绕漫游或跟随参观，严禁携带家庭账本或覆写接收方 `localStorage`。
+### Milestone I · `v1.2` 只读海湾快照漫游与二十周市长治港海报（`1.8.0-x1.58` · 已完成）
+- [x] 新增 `bay-share.ts`，导出 `1080×1440`（`3:4`）**市长治港海报**（融合实时 WebGL 环湾视角、四轴社会形态罗盘钻石图、公投决议与阿棠回响）。
+- [x] 实装 `PB1-` / `#bay=` **只读海湾快照**（16-bit FNV-1a 校验和、`RetrofitId` / 天气 / 路由完整映射，零改动 `localStorage`），并同步接入四变体「三个早晨 / 小满归港」15 秒小景与 `#atang=*` 路由。
 
 ### Milestone J · `v1.3–v2.0` 多语言国际化、后期渲染减负与多平台发行
-- 抽离界面与叙事文本表（`i18n/`），支持 `zh-CN` / `zh-Hant` / `en` 切换，同时兼容离线单文件 `dist/index.html` 与线上分包 `dist-web/`。
-- 面向后期 48 格满建场景实施性能减负（对应 `ARCHITECTURE.md §5`）：在 `street.ts` 引入脏标记与视锥裁剪式 `InstancedMesh` 矩阵更新，并在高密度全城鸟瞰下自适应拉长反射/阴影刷新间隔。
-- 打包验证多平台发行构建：TapTap H5（基于 `.local/taptap-xhs-kit/`）、itch.io HTML5 内嵌包，以及按需评估轻量 Tauri/Electron 离线桌面端封装。
+- [ ] 抽离界面与叙事文本表（`i18n/`），支持 `zh-CN` / `zh-Hant` / `en` 切换，同时兼容离线单文件 `dist/index.html` 与线上分包 `dist-web/`。
+- [x] 鸟瞰远景减负先行落地（`street.ts` `zoom < 0.62` ~20 Hz 节流与细节裁剪、`optics.ts` `refreshGap ×1.45`）；48 格满建脏标记合批与视锥裁剪待继续推进。
+- [ ] 打包验证多平台发行构建：TapTap H5（基于 `.local/taptap-xhs-kit/`）、itch.io HTML5 内嵌包，以及按需评估轻量 Tauri/Electron 离线桌面端封装。

@@ -1,6 +1,7 @@
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import type { TangFilmVariant } from "./tang-variants.ts";
 
 type XYZ = [number, number, number];
 type Finish = T.MeshStandardMaterial;
@@ -10,7 +11,7 @@ const TAU = PI * 2;
 // The close-up model uses metres, with its origin on the shop floor and +Z facing the quay.
 // The street version retains the eaves, cloth silhouette and sign. Its cupboards
 // are behind the counter from an overhead camera, so no fine crockery is built.
-export function createTangShop(lite = false): T.Group {
+export function createTangShop(lite = false, variant: TangFilmVariant = "nightshift"): T.Group {
   const shop = new T.Group();
   shop.name = "Tang_HandcraftedStorefront";
   let seed = 72631;
@@ -106,9 +107,12 @@ export function createTangShop(lite = false): T.Group {
   const lacquer = finish("Pine lacquer", 0.36, 0.025);
   const pottery = finish("Enamel", 0.23, 0.04);
   const plaster = finish("Stone and lime", 0.78);
-  const metal = finish("Antiqued brass", 0.279, 0.74);
+  const metal = finish("Antiqued brass", lite ? 0.42 : 0.34, lite ? 0.58 : 0.68);
   const iron = finish("Hearth iron", 0.54, 0.42);
-  const lamp = finish("Warm opaline light", 0.32, 0, { emissive: 0xffb54a, emissiveIntensity: 2.2 });
+  const lamp = finish("Warm opaline light", 0.32, 0, {
+    emissive: 0xffb54a,
+    emissiveIntensity: variant === "shuttered" ? 0.78 : 2.2,
+  });
   const glass = finish("Shop glass", 0.12, 0.07, {
     transparent: true,
     opacity: 0.24,
@@ -361,11 +365,17 @@ export function createTangShop(lite = false): T.Group {
   if (!lite) {
     // Counter order slips and wooden pegs, hung clear of the handoff.
     pipe(metal, gold, [-2.26, 2.71, 2.84], [-1.83, 2.71, 2.84], 0.012, 8);
+    const slipColors =
+      variant === "market"
+        ? [0x74ceca, 0x8fd6c8, 0xf9ecd2]
+        : variant === "xiaoman"
+          ? [0xffdda0, 0xffe9bf, 0xf9ecd2]
+          : [0xffdda0, 0xf9ecd2, 0xf6b38a];
     for (let k = 0; k < 3; k++) {
       const x = -2.185 + k * 0.139;
       box(
         plaster,
-        [0xffdda0, 0xf9ecd2, 0xf6b38a][k],
+        slipColors[k],
         [x, 2.57 - 0.014 * k, 2.86],
         [0.115, 0.245 + 0.027 * k, 0.004],
         0,
@@ -374,6 +384,34 @@ export function createTangShop(lite = false): T.Group {
       box(wood, toast, [x, 2.702, 2.875], [0.028, 0.074, 0.026], 0.006);
       for (let j = 0; j < 4; j++)
         box(lacquer, 0xa85737, [x - 0.008, 2.636 - j * 0.035, 2.865], [j === 3 ? 0.033 : 0.066, 0.006, 0.002]);
+    }
+    if (variant === "shuttered") {
+      // Crossed-out lead night-shift order slip and half-lowered corrugated roller shutter.
+      box(lacquer, 0xbd452e, [-2.185, 2.57, 2.868], [0.165, 0.022, 0.006], 0.002, [0, 0, 0.62]);
+      box(iron, 0x3a4f52, [0, 3.41, 2.77], [5.48, 0.16, 0.16], 0.015);
+      for (let r = 0; r < 14; r++) {
+        const sy = 1.72 + r * 0.125;
+        box(lacquer, r % 2 ? 0x1b4642 : 0x22514d, [0, sy, 2.79], [5.38, 0.112, 0.042], 0.006);
+      }
+      box(metal, gold, [0, 1.66, 2.795], [5.42, 0.056, 0.068], 0.008);
+    } else if (variant === "market") {
+      // Quiet empty folded oak stool beside the east post echoing Old Zhou's absent shift.
+      const sx = 2.16,
+        sz = 3.22;
+      box(wood, toast, [sx, 0.455, sz], [0.36, 0.038, 0.28], 0.008);
+      for (const lx of [-0.13, 0.13]) {
+        pipe(wood, 0x8b552c, [sx + lx, 0, sz - 0.105], [sx + lx, 0.44, sz + 0.085], 0.018, 8);
+        pipe(wood, 0x8b552c, [sx + lx, 0, sz + 0.105], [sx + lx, 0.44, sz - 0.085], 0.018, 8);
+      }
+      pipe(wood, 0x7a4824, [sx - 0.13, 0.18, sz], [sx + 0.13, 0.18, sz], 0.014, 8);
+    } else if (variant === "xiaoman") {
+      // Commemorative tide-timetable plaque on the east inner mullion.
+      box(wood, 0x6b3921, [2.16, 2.38, 2.86], [0.46, 0.62, 0.034], 0.01);
+      box(plaster, 0xf9e9c1, [2.16, 2.38, 2.882], [0.38, 0.54, 0.012], 0.004);
+      box(lacquer, 0x205d53, [2.16, 2.57, 2.89], [0.34, 0.072, 0.006], 0.002);
+      for (let row = 0; row < 5; row++) {
+        box(lacquer, row === 1 ? 0xbd452e : 0x3b4d52, [2.16, 2.46 - row * 0.068, 2.89], [0.28, 0.014, 0.004]);
+      }
     }
     // A row of tea cups on brass hooks beneath the upper pass shelf.
     for (const x of [-1.64, -1.29, 1.31, 1.67]) {

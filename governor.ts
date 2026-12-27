@@ -43,6 +43,7 @@ import {
   changeAiWithRatchet,
   charterWard,
   claimCombo,
+  detectLiveCombos,
   forceUnplugCradle,
   reconcileApexAfterUndo,
   renderSandboxDock,
@@ -60,6 +61,7 @@ import {
 } from "./shutdown.ts";
 import {
   ACT_VOICE_CLIPS,
+  ACT4_VOICE_CLIPS,
   CAST_VOICE_CLIPS,
   CRADLE_VOICE_CLIPS,
   VOICE_CLIPS,
@@ -68,11 +70,14 @@ import {
   WELCOME_VOICE_ID,
 } from "./voices.ts";
 import {
-  copySaveCodeToClipboard,
-  exportSaveBundle,
-  importSaveBundle,
-  triggerSaveJsonDownload,
-} from "./save-transfer.ts";
+  encodeBaySnapshot,
+  handleGovSaveCmd,
+  handleGovSaveFileChange,
+  renderBayCardModal,
+  renderMayorPoster,
+  runBayShareAction,
+} from "./bay-share.ts";
+import { resolveTangFilmVariant, type TangFilmVariant } from "./tang-variants.ts";
 import { resolveHarborKeyCommand } from "./shortcuts.ts";
 import {
   analyzeStandardBuildChoice,
@@ -166,6 +171,8 @@ export interface CameraControl {
   toggleBirdseye?(): void;
   focusArea?(area: number): void;
   focusLocal?(lx: number, lz: number, targetZoom?: number): void;
+  captureCanvas?(): HTMLCanvasElement;
+  playMorning?(fromGesture?: boolean, variant?: TangFilmVariant): void;
 }
 export function governor(
   mode: number,
@@ -197,6 +204,8 @@ export function governor(
     xiaomanPhase = 0.02,
     saveMsg = "",
     saveErr = false,
+    bayCardUrl = "",
+    bayCardMsg = "",
     muted = false,
     saved = true,
     deckOpen = false,
@@ -382,7 +391,12 @@ export function governor(
       if (mode === 0 && c.final >= 0) saveArchivedLegacy(c);
       recordUnlockedMedals(c, t.score);
     }
-    const { html } = renderGovModalBody(modalCtx);
+    const { html: modalRaw } = renderGovModalBody(modalCtx);
+    const html =
+      page === "bayCard"
+        ? renderBayCardModal(bayCardUrl, encodeBaySnapshot(c), bayCardMsg) +
+          `<button data-cmd="${c.act4?.completed ? "act4Result" : "result"}" class="dark">返回结局</button>`
+        : modalRaw;
     const scroll = modal.scrollTop;
     const openingModal = Boolean(html && !modal.open);
     const modesOpen =
@@ -502,9 +516,25 @@ export function governor(
       xmHost.id = "xiaomanMemoryHost";
       hostParent.append(xmHost);
     }
+    const dockFab = document.querySelector<HTMLElement>("aside [data-tactical-dock]");
+    if (dockFab) {
+      const hasCue =
+        !done &&
+        !deckOpen &&
+        (detectLiveCombos(c).some((x) => x.ready && !x.claimed) ||
+          Boolean(c.act4?.active && c.day === 21));
+      if (hasCue) dockFab.dataset.dockCue = "1";
+      else delete dockFab.dataset.dockCue;
+    }
+    if (showTileHud || showFieldHud || showDeck)
+      get("main").dataset.overlayFocus = "card";
+    else delete get("main").dataset.overlayFocus;
+    if (!done && c.day >= 6 && buildLens < 0)
+      get("main").dataset.midgame = "1";
+    else delete get("main").dataset.midgame;
     if (page === "xiaomanWalk" && mode === 0 && c.final >= 0 && xmHost) {
       xmHost.hidden = false;
-      xmHost.innerHTML = renderXiaoManMemoryOverlay(c, xiaomanPhase);
+      xmHost.innerHTML = renderXiaoManMemoryOverlay(c, xiaomanPhase, audio.activeVoiceId());
     } else if (xmHost) {
       xmHost.hidden = true;
       xmHost.innerHTML = "";
@@ -664,6 +694,8 @@ export function governor(
       selected = -1;
       page = "";
       audio.play("day");
+      const a4Clip = ACT4_VOICE_CLIPS[0];
+      if (a4Clip && !muted) audio.playVoice(a4Clip.index, a4Clip.dataUri, () => render());
       render();
       return;
     } else if (cmd === "act4Result" && mode === 0 && c.act4?.active) {
@@ -686,7 +718,29 @@ export function governor(
       walkReturn = c.act4?.completed ? "act4" : "family";
       page = "xiaomanWalk";
       audio.play("click");
+      const xmClip = ACT4_VOICE_CLIPS[2];
+      if (xmClip && !muted) audio.playVoice(xmClip.index, xmClip.dataUri, () => render());
       render();
+      return;
+    } else if (cmd === "tangOutcome" || cmd === "tangXiaoman") {
+      const lastRow = c.log.at(-1);
+      const variant = resolveTangFilmVariant({
+        lost: c.final === 0 || (c.grid.some((k, i) => k === 2 && !c.off[i]) && (lastRow?.stores ?? 4) < 4),
+        stores: lastRow?.stores ?? economy(c).stores,
+        xiaoman: cmd === "tangXiaoman",
+      });
+      cameraControl?.playMorning?.(true, variant);
+      return;
+    } else if (cmd === "bayCard") {
+      const cv = cameraControl?.captureCanvas?.();
+      if (cv) {
+        bayCardUrl = renderMayorPoster(cv, c, tally(c));
+        bayCardMsg = "";
+        page = "bayCard";
+      }
+      render();
+      return;
+    } else if (runBayShareAction(cmd, modal, bayCardUrl, c, (msg) => { bayCardMsg = msg; render(); })) {
       return;
     } else if (cmd === "act4Reserve" && c.act4?.active) {
       c = { ...c, act4: { ...c.act4, reserveFocus: arg as ReserveFocus } };
@@ -958,6 +1012,7 @@ export function governor(
       cmd !== "playCast" &&
       cmd !== "playVote" &&
       cmd !== "playAct" &&
+      cmd !== "playActFour" &&
       cmd !== "playCradle" &&
       cmd !== "toggle" &&
       cmd !== "off" &&
@@ -1011,6 +1066,9 @@ export function governor(
       if (clip) audio.playVoice(clip.index, clip.dataUri, () => render());
     } else if (cmd === "playAct") {
       const clip = ACT_VOICE_CLIPS[id];
+      if (clip) audio.playVoice(clip.index, clip.dataUri, () => render());
+    } else if (cmd === "playActFour") {
+      const clip = ACT4_VOICE_CLIPS[id];
       if (clip) audio.playVoice(clip.index, clip.dataUri, () => render());
     } else if (cmd === "playCradle") {
       const clip = CRADLE_VOICE_CLIPS[id];
@@ -1150,46 +1208,22 @@ export function governor(
       saveMsg = "";
       saveErr = false;
       page = "saveTransfer";
-    } else if (cmd === "copySaveCode") {
-      const { code } = exportSaveBundle(mode);
-      copySaveCodeToClipboard(code, modal).then((ok) => {
-        saveMsg = ok
-          ? "✓ 已复制 PS1: 存档码，可粘贴到其他设备导入。"
-          : "请全选上方文本框手动复制存档码。";
-        saveErr = !ok;
+    } else if (
+      handleGovSaveCmd(cmd, mode, key, modal, audio, (msg, err, loaded) => {
+        if (loaded) {
+          ({ c, area, muted, undo } = loaded);
+          audio.setMuted(Boolean(muted));
+          selected = -1;
+          buildLens = -1;
+          lawCoach = null;
+        }
+        saveMsg = msg;
+        saveErr = err;
+        page = "saveTransfer";
         render();
-      });
+      })
+    ) {
       return;
-    } else if (cmd === "downloadSaveJson") {
-      const { json } = exportSaveBundle(mode);
-      triggerSaveJsonDownload(json);
-      saveMsg = "✓ 已生成 .json 离线备份文件。";
-      saveErr = false;
-    } else if (cmd === "applySaveImport") {
-      const raw =
-        modal.querySelector<HTMLTextAreaElement>("[data-save-import]")?.value ??
-        "";
-      const res = importSaveBundle(raw);
-      if (!res.ok) {
-        audio.play("warn");
-        saveMsg = res.error;
-        saveErr = true;
-      } else {
-        audio.play("stamp");
-        try {
-          const parsed = JSON.parse(localStorage.getItem(key) || "null");
-          if (parsed?.c) {
-            ({ c, area, muted, undo } = parsed);
-            audio.setMuted(Boolean(muted));
-            selected = -1;
-            buildLens = -1;
-            lawCoach = null;
-          }
-        } catch {}
-        saveMsg = `✓ 已导入 ${res.slotCount} 个存档槽位（${res.summary}）。`;
-        saveErr = false;
-      }
-      page = "saveTransfer";
     } else if (cmd === "stat") {
       page = "stat" + Math.max(0, Math.min(3, id));
     } else if (cmd === "statOff") {
@@ -1625,41 +1659,19 @@ export function governor(
     const file = input.files?.[0];
     input.value = "";
     if (!file) return;
-    file
-      .text()
-      .then((text) => {
-        const box =
-          modal.querySelector<HTMLTextAreaElement>("[data-save-import]");
-        if (box) box.value = text;
-        const res = importSaveBundle(text);
-        if (!res.ok) {
-          audio.play("warn");
-          saveMsg = res.error;
-          saveErr = true;
-        } else {
-          audio.play("stamp");
-          try {
-            const parsed = JSON.parse(localStorage.getItem(key) || "null");
-            if (parsed?.c) {
-              ({ c, area, muted, undo } = parsed);
-              audio.setMuted(Boolean(muted));
-              selected = -1;
-              buildLens = -1;
-              lawCoach = null;
-            }
-          } catch {}
-          saveMsg = `✓ 已从文件导入 ${res.slotCount} 个存档槽位（${res.summary}）。`;
-          saveErr = false;
-        }
-        page = "saveTransfer";
-        render();
-      })
-      .catch(() => {
-        saveMsg = "读取备份文件失败。";
-        saveErr = true;
-        page = "saveTransfer";
-        render();
-      });
+    handleGovSaveFileChange(file, key, modal, audio, (msg, err, loaded) => {
+      if (loaded) {
+        ({ c, area, muted, undo } = loaded);
+        audio.setMuted(Boolean(muted));
+        selected = -1;
+        buildLens = -1;
+        lawCoach = null;
+      }
+      saveMsg = msg;
+      saveErr = err;
+      page = "saveTransfer";
+      render();
+    });
   });
   window.addEventListener("keydown", (e) => {
     const active = document.activeElement;
@@ -1742,7 +1754,7 @@ export function governor(
     const xmHost = document.getElementById("xiaomanMemoryHost");
     if (xmHost && mode === 0 && c.final >= 0) {
       xmHost.hidden = false;
-      xmHost.innerHTML = renderXiaoManMemoryOverlay(c, xiaomanPhase);
+      xmHost.innerHTML = renderXiaoManMemoryOverlay(c, xiaomanPhase, audio.activeVoiceId());
     }
   });
   render();

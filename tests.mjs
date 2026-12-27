@@ -3539,8 +3539,8 @@ import {
 } from "./save-transfer.ts";
 import { resolveHarborKeyCommand } from "./shortcuts.ts";
 
-test("x1.42/x1.47 浮动语音字幕映射覆盖全部 16 段离线原声且正确按比例切句", () => {
-  assert.equal(ALL_VOICE_CLIPS.length, 16);
+test("x1.42/x1.47/x1.58 浮动语音字幕映射覆盖全部 19 段离线原声且正确按比例切句", () => {
+  assert.equal(ALL_VOICE_CLIPS.length, 19);
   const w0 = voiceSubtitleAt(100, 0.1);
   const w1 = voiceSubtitleAt(100, 0.55);
   const w2 = voiceSubtitleAt(100, 0.9);
@@ -4223,16 +4223,28 @@ test("x1.46 八枚市长勋章墙解锁、持久化且不改变存档迁移槽�
 import fs from "node:fs";
 import path from "node:path";
 import {
+  ACT4_VOICE_BASE_ID,
+  ACT4_VOICE_CLIPS,
   CRADLE_VOICE_BASE_ID,
   CRADLE_VOICE_CLIPS,
+  renderAct4VoiceButton,
   renderCradleVoiceButton,
 } from "./voices.ts";
 import { renderSandboxDock } from "./apex.ts";
+import { parseTangHash, resolveTangFilmVariant } from "./tang-variants.ts";
+import {
+  decodeBaySnapshot,
+  encodeBaySnapshot,
+  parseBayHash,
+  snapshotToReadOnlyCity,
+} from "./bay-share.ts";
 
-test("x1.47 16 段 128kbps 外挂语音包完整对齐且《摇篮》双语音接入战术直控舱", () => {
+test("x1.47/x1.58 19 段 128kbps 外挂语音包完整对齐且《摇篮》双语音接入战术直控舱", () => {
   assert.equal(CRADLE_VOICE_BASE_ID, 108);
   assert.equal(CRADLE_VOICE_CLIPS.length, 2);
-  assert.equal(ALL_VOICE_CLIPS.length, 16);
+  assert.equal(ACT4_VOICE_BASE_ID, 110);
+  assert.equal(ACT4_VOICE_CLIPS.length, 3);
+  assert.equal(ALL_VOICE_CLIPS.length, 19);
   for (let i = 0; i < 2; i++) {
     const clip = CRADLE_VOICE_CLIPS[i];
     assert.equal(clip.index, 108 + i);
@@ -5537,4 +5549,119 @@ test("阿棠早点小景声景 ∙ 截停旁白、切入清晨街景档案并在
   assert.deepEqual(audio.getSceneProfile(), before);
   film.end(); // idempotent
   assert.deepEqual(audio.getSceneProfile(), before);
+});
+
+test("x1.58 第四幕 3 段离线配音、四体制声景微调与阿棠四态分镜映射", () => {
+  assert.deepEqual(
+    ACT4_VOICE_CLIPS.map((c) => c.id),
+    ["act4_week21", "act4_crisis_zhou", "epilogue_xiaoman"],
+  );
+  for (let i = 0; i < 3; i++) {
+    const clip = ACT4_VOICE_CLIPS[i];
+    assert.equal(clip.index, 110 + i);
+    assert.equal(clip.audioUrl, `./voices/${clip.id}.mp3`);
+    assert.ok(clip.dataUri.startsWith("data:audio/mpeg;base64,"));
+    assert.ok(clip.durationSec >= 5.0);
+    assert.ok(voiceSubtitleAt(clip.index, 0.2)?.text.length);
+  }
+  assert.match(renderAct4VoiceButton(0, -1), /data-cmd="playActFour0"/);
+  assert.match(renderAct4VoiceButton(2, 112), /dark.*⏹ 停止小满归港独白/);
+
+  const base = {
+    zone: "ward",
+    zoom: 1,
+    stores: 3,
+    automatedDock: false,
+    crowd: "workers",
+    aiLevel: 2,
+    strike: false,
+    storm: false,
+  };
+  const none = computeSceneAudioProfile(base);
+  const r0 = computeSceneAudioProfile({ ...base, act4Regime: 0 });
+  const r1 = computeSceneAudioProfile({ ...base, act4Regime: 1 });
+  const r2 = computeSceneAudioProfile({ ...base, act4Regime: 2 });
+  const r3 = computeSceneAudioProfile({ ...base, act4Regime: 3 });
+  assert.equal(none.surfHz, 340);
+  assert.equal(r0.surfHz, 268);
+  assert.equal(r0.bellSuppressed, true);
+  assert.ok(r0.servoLevel >= 0.42);
+  assert.equal(r1.surfHz, 372);
+  assert.ok(r1.shopLevel >= 0.16);
+  assert.equal(r2.surfHz, 318);
+  assert.equal(r3.bellSuppressed, false);
+
+  assert.equal(parseTangHash("#atang"), "nightshift");
+  assert.equal(parseTangHash("#atang=shuttered"), "shuttered");
+  assert.equal(parseTangHash("#atang=market"), "market");
+  assert.equal(parseTangHash("#atang=xiaoman"), "xiaoman");
+  assert.equal(parseTangHash("#unknown"), null);
+  assert.equal(resolveTangFilmVariant({ lost: false, stores: 4 }), "nightshift");
+  assert.equal(resolveTangFilmVariant({ lost: true, stores: 2 }), "shuttered");
+  assert.equal(resolveTangFilmVariant({ lost: true, stores: 3 }), "market");
+  assert.equal(resolveTangFilmVariant({ lost: true, stores: 2, xiaoman: true }), "xiaoman");
+});
+
+test("x1.58 PB1 只读海湾快照编码紧凑、校验和防篡改且零家庭隐私泄露", () => {
+  let c = newCity(0, 42);
+  c.grid[0] = 0;
+  c.grid[5] = 2;
+  c.grid[14] = 3;
+  c.off[5] = true;
+  c.day = 26;
+  c.final = 3;
+  c.ai = 2;
+  c.evo = { retrofits: { 0: "station_edge", 14: "grid_micro" }, lastRetrofitDay: 12 };
+  c.apex = {
+    ...c.apex,
+    claimedCombos: ["compute_triad"],
+    charteredWards: [true, false, true, false],
+  };
+  c.act4 = {
+    active: true,
+    regime: 3,
+    custodyWards: [1, 3],
+    gridTransfer: 0,
+    passSubsidy: true,
+    reserveFocus: "street",
+    coopMobilize: false,
+    crisis22: 2,
+    crisis25: 0,
+    startCargo: 340,
+    completed: true,
+  };
+  c.log = [{ day: 26, action: "结", cargo: 412, stores: 5, jobs: 40, income: 80, output: 100, spending: 60, profits: 20, budget: 10, science: 8, care: 70, rights: 74, mood: 78, votes: [40, 40, 40, 40, 40, 40], route: [40, 40, 40, 40, 40, 40], story: "", decision: "", weather: "" }];
+
+  const code = encodeBaySnapshot(c, 18.5);
+  assert.ok(code.startsWith("PB1-"));
+  assert.ok(code.length < 140, `Expected compact PB1 code < 140 chars, got ${code.length}`);
+
+  const parsed = parseBayHash("#bay=" + code);
+  assert.ok(parsed);
+  assert.equal(parsed.day, 26);
+  assert.equal(parsed.final, 3);
+  assert.equal(parsed.act4Active, true);
+  assert.equal(parsed.act4Regime, 3);
+  assert.equal(parsed.cargo, 412);
+  assert.equal(parsed.stores, 5);
+  assert.equal(parsed.mood, 78);
+  assert.equal(parsed.rights, 74);
+  assert.equal(parsed.grid[0], 0);
+  assert.equal(parsed.grid[5], 2);
+  assert.equal(parsed.grid[14], 3);
+  assert.equal(parsed.off[5], true);
+  assert.deepEqual(parsed.retrofits, [
+    [0, "station_edge"],
+    [14, "grid_micro"],
+  ]);
+
+  const ro = snapshotToReadOnlyCity(parsed);
+  assert.equal(ro.grid[5], 2);
+  assert.equal(ro.off[5], true);
+  assert.equal(ro.log.length, 1);
+  assert.equal(ro.log[0].families, undefined);
+
+  // Tamper one payload char -> checksum must reject
+  const badChar = code[code.length - 1] === "A" ? "B" : "A";
+  assert.equal(decodeBaySnapshot(code.slice(0, -1) + badChar), null);
 });

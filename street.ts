@@ -197,6 +197,9 @@ export function street(scene: T.Object3D) {
     batch.setMatrixAt(i, local.matrix.premultiply(origin.matrix));
     batch.setColorAt(i, color.setHex(c));
   }
+  let isBirdseye = false;
+  let lastBirdseyeT = -10;
+  let lastBirdseyeKey = "";
   function walker(
     i: number,
     dist: number,
@@ -233,20 +236,22 @@ export function street(scene: T.Object3D) {
     part(3, 0.004, hip + 0.061, 0, 0.081, 0.134, 0.109, shirt, -0.065 * energy);
     part(1, 0.012, head, 0, 0.103, 0.11, 0.103, face, 0, 0, headYaw);
     part(1, 0.003, head + 0.031, 0, 0.117, 0.068, 0.111, hair, 0, 0, headYaw);
-    for (const side of [-1, 1])
-      part(
-        0,
-        0.012 + Math.cos(headYaw) * 0.046 + Math.sin(headYaw) * side * 0.021,
-        head + 0.007,
-        -Math.sin(headYaw) * 0.046 + Math.cos(headYaw) * side * 0.021,
-        0.011,
-        0.012,
-        0.009,
-        0x412826,
-        0,
-        0,
-        headYaw,
-      );
+    if (!isBirdseye) {
+      for (const side of [-1, 1])
+        part(
+          0,
+          0.012 + Math.cos(headYaw) * 0.046 + Math.sin(headYaw) * side * 0.021,
+          head + 0.007,
+          -Math.sin(headYaw) * 0.046 + Math.cos(headYaw) * side * 0.021,
+          0.011,
+          0.012,
+          0.009,
+          0x412826,
+          0,
+          0,
+          headYaw,
+        );
+    }
     if (kit >= 0) {
       const helmet = kit === 0 || kit === 2 || kit === 4;
       if (helmet) {
@@ -359,17 +364,18 @@ export function street(scene: T.Object3D) {
         pants,
         Math.atan2(ankleX - kneeX, kneeY - ankleY),
       );
-      part(
-        3,
-        ankleX + 0.011,
-        ankleY - 0.006,
-        z,
-        0.064,
-        0.026,
-        0.044,
-        i % 3 ? cream : rubber,
-        -lift * 0.24,
-      );
+      if (!isBirdseye)
+        part(
+          3,
+          ankleX + 0.011,
+          ankleY - 0.006,
+          z,
+          0.064,
+          0.026,
+          0.044,
+          i % 3 ? cream : rubber,
+          -lift * 0.24,
+        );
       const arm = -side * swing * 0.047;
       part(
         2,
@@ -571,45 +577,47 @@ export function street(scene: T.Object3D) {
           Math.PI / 2,
           steer,
         );
-        part(
-          2,
-          axle * len * 0.312,
-          0.074,
-          side * (width * 0.46 + 0.026),
-          0.086,
-          0.012,
-          0.086,
-          0xc4d1ca,
-          0,
-          Math.PI / 2,
-          steer,
-        );
-        part(
-          0,
-          axle * len * 0.312,
-          0.074,
-          side * (width * 0.46 + 0.034),
-          0.074,
-          0.014,
-          0.01,
-          ink,
-          -distance / 0.074,
-          0,
-          steer,
-        );
-        part(
-          0,
-          axle * len * 0.312,
-          0.074,
-          side * (width * 0.46 + 0.034),
-          0.074,
-          0.014,
-          0.01,
-          ink,
-          -distance / 0.074 + Math.PI / 2,
-          0,
-          steer,
-        );
+        if (!isBirdseye) {
+          part(
+            2,
+            axle * len * 0.312,
+            0.074,
+            side * (width * 0.46 + 0.026),
+            0.086,
+            0.012,
+            0.086,
+            0xc4d1ca,
+            0,
+            Math.PI / 2,
+            steer,
+          );
+          part(
+            0,
+            axle * len * 0.312,
+            0.074,
+            side * (width * 0.46 + 0.034),
+            0.074,
+            0.014,
+            0.01,
+            ink,
+            -distance / 0.074,
+            0,
+            steer,
+          );
+          part(
+            0,
+            axle * len * 0.312,
+            0.074,
+            side * (width * 0.46 + 0.034),
+            0.074,
+            0.014,
+            0.01,
+            ink,
+            -distance / 0.074 + Math.PI / 2,
+            0,
+            steer,
+          );
+        }
         part(
           2,
           axle * len * 0.312,
@@ -817,7 +825,19 @@ export function street(scene: T.Object3D) {
     cast: Walk[] = [],
     hour = 8,
     phase?: number,
+    zoom = 1,
   ) => {
+    isBirdseye = zoom < 0.62 && phase === undefined;
+    if (isBirdseye) {
+      const bKey = `${life.stores}|${life.customers}|${life.workers}|${life.lost ? 1 : 0}|${life.crowdKind}|${Math.round(hour * 4)}|${Math.round(rain * 10)}|${cast.length}`;
+      if (bKey === lastBirdseyeKey && Math.abs(t - lastBirdseyeT) < 0.048) {
+        return;
+      }
+      lastBirdseyeKey = bKey;
+      lastBirdseyeT = t;
+    } else {
+      lastBirdseyeKey = "";
+    }
     if (!placards.length && cast.some((w) => w.mode === "strike")) makeSigns();
     for (const group of placards)
       for (const sign of group) sign.visible = false;

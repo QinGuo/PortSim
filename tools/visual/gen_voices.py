@@ -78,6 +78,10 @@ PASSENGER_INSTRUCT = (
     "三十六岁海港早班渡轮通勤女市民，平实克制、略带清晨赶船疲惫与切身关切的"
     "自然成年女中音真声，语速舒缓克制，在句号后留出自然停顿。"
 )
+XIAOMAN_ADULT_INSTRUCT = (
+    "二十六岁重返故乡海港的年轻女性，嗓音清澈温和、略带多年未归的怀念与踏实感，"
+    "自然真声女中音，语速舒缓平实，绝不甜腻发嗲或播音腔。"
+)
 
 CLIPS = [
     {
@@ -404,7 +408,67 @@ CRADLE_CLIPS = [
     },
 ]
 
-ALL_CLIPS = [*CLIPS, WELCOME_CLIP, *CAST_CLIPS, *VOTE_CLIPS, *ACT_CLIPS, *CRADLE_CLIPS]
+ACT4_CLIPS = [
+    {
+        "group": "act4",
+        "index": 110,
+        "id": "act4_week21",
+        "shortTitle": "第四幕旁白",
+        "speaker": "林岚 · 第四幕纪事",
+        "label": "第四幕潮汐之后旁白",
+        "voice": "linlan_vd_v1",
+        "instruct": LINLAN_INSTRUCT,
+        "seed": 67,
+        "f0_min": 165.0,
+        "f0_max": 222.0,
+        "f0_target": 190.0,
+        "pct250_max": 0.22,
+        "min_mp3_dur": 7.5,
+        "max_mp3_dur": 20.0,
+        "max_tries": 3,
+        "text": "公投落槌，潮水没有替任何人做完决定。接下来的六周，留下的电网、渡轮和老街账本，都要靠临湾市自己一笔一笔算清楚。",
+    },
+    {
+        "group": "act4",
+        "index": 111,
+        "id": "act4_crisis_zhou",
+        "shortTitle": "老周渡口证词",
+        "speaker": "老周 · 渡口闸机前",
+        "label": "第四幕老周渡口原声",
+        "voice": "oldzhou_vd_v1",
+        "instruct": OLDZHOU_INSTRUCT,
+        "seed": 79,
+        "f0_min": 85.0,
+        "f0_max": 165.0,
+        "f0_target": 122.0,
+        "pct250_max": 0.25,
+        "min_mp3_dur": 6.5,
+        "max_mp3_dur": 19.0,
+        "max_tries": 3,
+        "text": "不管对岸点的是哪套灯，早班船六点十五分都得解缆。把刀闸、封条和月票守住了，街坊们才算脚下有岸。",
+    },
+    {
+        "group": "act4",
+        "index": 112,
+        "id": "epilogue_xiaoman",
+        "shortTitle": "小满归港独白",
+        "speaker": "小满 · 多年后归港",
+        "label": "成年小满渡口独白",
+        "voice": "xiaoman_adult_vd_v1",
+        "instruct": XIAOMAN_ADULT_INSTRUCT,
+        "seed": 83,
+        "f0_min": 172.0,
+        "f0_max": 242.0,
+        "f0_target": 204.0,
+        "pct250_max": 0.35,
+        "min_mp3_dur": 8.0,
+        "max_mp3_dur": 22.0,
+        "max_tries": 3,
+        "text": "好久没坐六点十五分的早班船了。爸那张磨毛的旧月票我一直夹在工牌里——走过灯塔巷，闻见阿棠姐掀开蒸笼的白汽，就知道临湾港还在。",
+    },
+]
+
+ALL_CLIPS = [*CLIPS, WELCOME_CLIP, *CAST_CLIPS, *VOTE_CLIPS, *ACT_CLIPS, *CRADLE_CLIPS, *ACT4_CLIPS]
 
 
 def find_qwen_snapshot() -> str:
@@ -793,7 +857,32 @@ def build_voices_ts(entries: dict[str, dict], r1: float, r2: float) -> str:
             "  const active = activeVoiceId === clip.index;",
             "  const tag = CRADLE_SHORT_LABELS[cradleIndex] ?? clip.label;",
             "  const stateText = active ? `⏹ 停止${tag}` : `▶ 听${tag}`;",
-            '  return `<button type="button" data-cmd="playCradle${cradleIndex}" class="voice-chip voice-chip-sm${active ? " dark" : ""}">${stateText}（${clip.durationSec.toFixed(1)}s）</button>`;',
+            "  return `<button type=\"button\" data-cmd=\"playCradle${cradleIndex}\" class=\"voice-chip voice-chip-sm${active ? \" dark\" : \"\"}\">${stateText}（${clip.durationSec.toFixed(1)}s）</button>`;",
+            "}",
+            "",
+            f"export const ACT4_VOICE_BASE_ID = {ACT4_CLIPS[0]['index']};",
+            "",
+            "export const ACT4_VOICE_CLIPS: readonly VoiceClip[] = [",
+        ]
+    )
+    for clip in ACT4_CLIPS:
+        lines.extend(emit_clip("  ", entries[clip["id"]]))
+    lines.extend(
+        [
+            "];",
+            "",
+            'const ACT4_SHORT_LABELS = ["第四幕旁白", "老周渡口证词", "小满归港独白"] as const;',
+            "",
+            "export function renderAct4VoiceButton(",
+            "  act4Index: number,",
+            "  activeVoiceId = -1,",
+            "): string {",
+            "  const clip = ACT4_VOICE_CLIPS[act4Index];",
+            '  if (!clip) return "";',
+            "  const active = activeVoiceId === clip.index;",
+            "  const tag = ACT4_SHORT_LABELS[act4Index] ?? clip.label;",
+            "  const stateText = active ? `⏹ 停止${tag}` : `▶ 听${tag}`;",
+            '  return `<button type="button" data-cmd="playActFour${act4Index}" class="voice-chip voice-chip-sm act-voice-chip${active ? " dark" : ""}">${stateText}（${clip.durationSec.toFixed(1)}s）</button>`;',
             "}",
             "",
             "export const ALL_VOICE_CLIPS: readonly VoiceClip[] = [",
@@ -803,6 +892,7 @@ def build_voices_ts(entries: dict[str, dict], r1: float, r2: float) -> str:
             "  ...VOTE_VOICE_CLIPS,",
             "  ...ACT_VOICE_CLIPS,",
             "  ...CRADLE_VOICE_CLIPS,",
+            "  ...ACT4_VOICE_CLIPS,",
             "];",
             "",
             "export function findVoiceClip(voiceId: number): VoiceClip | undefined {",
@@ -838,6 +928,19 @@ def build_voices_ts(entries: dict[str, dict], r1: float, r2: float) -> str:
             "    }",
             "  }",
             "  return { speaker, text: segments[segments.length - 1] };",
+            "}",
+            "",
+            "export type InlineVoiceLoader = (voiceId: number) => Promise<string>;",
+            "let inlineVoiceLoader: InlineVoiceLoader | null = null;",
+            "",
+            "export function registerInlineVoiceLoader(loader: InlineVoiceLoader | null): void {",
+            "  inlineVoiceLoader = loader;",
+            "}",
+            "",
+            "export async function loadVoiceInlineFallback(voiceId: number): Promise<string> {",
+            '  const direct = findVoiceClip(voiceId)?.dataUri ?? "";',
+            "  if (direct) return direct;",
+            '  return inlineVoiceLoader ? inlineVoiceLoader(voiceId) : "";',
             "}",
             "",
         ]
@@ -918,7 +1021,7 @@ def main() -> None:
         from qwen_tts import Qwen3TTSModel
 
         snap = find_qwen_snapshot()
-        torch.set_num_threads(8)
+        torch.set_num_threads(6)
         t_load = time.perf_counter()
         tts = Qwen3TTSModel.from_pretrained(snap, dtype=torch.float32)
         print(

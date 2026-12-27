@@ -113,7 +113,7 @@ import {
   renderWorldGuideModal,
 } from "./tutorial.ts";
 import { renderTreatyDetailModal, renderTradeModal, treatyYearbookSummary } from "./treaties.ts";
-import { renderCradleVoiceButton } from "./voices.ts";
+import { renderCradleVoiceButton, renderAct4VoiceButton } from "./voices.ts";
 import { itinerary, type Walk } from "./walks.ts";
 
 const button = (key: string, text: string, cls = "", disabled = false) =>
@@ -813,7 +813,7 @@ export function renderGovModalBody(ctx: GovModalContext): { html: string; back: 
       (isAct4Issue && c.act4 ? voteBannerImg(c.act4.regime) : eventBannerImg(ask.e)) +
       (mode === 0 && !isAct4Issue ? renderIssueCustodyBadge(c, r.votes, r.rights, r.care) : "") +
       "<p>" + ask.lines[1] + "</p>" +
-      (!isAct4Issue ? renderCrisisDilemmaCard(c, ask.e) : "") +
+      (!isAct4Issue ? renderCrisisDilemmaCard(c, ask.e) : renderAct4VoiceButton(1, activeVoiceId)) +
       (ask.e === 0 && c.decisions[0] === 2 && !ask.available
         ? button("dispatch", "返回调度 · 调整交通算力")
         : "") +
@@ -917,6 +917,10 @@ export function renderGovModalBody(ctx: GovModalContext): { html: string; back: 
             ? button("close", "继续第四幕（第 " + c.day + " 周）", "primary")
             : button("startAct4", "🌊 开启第四幕 · 潮汐之后（第 21–26 周可玩终章）", "primary")
         : "") +
+      (mode === 0 || mode === 3
+        ? button("bayCard", "🖼 保存治港海报 · 分享只读海湾") +
+          button("tangOutcome", "▶ 近看今早阿棠窗口（15s 实机小景）")
+        : "") +
       button("visit", "重返街头 · 公投次周", mode === 0 && c.final >= 0 ? "" : "primary") +
       (epEval
         ? button("epilogue", epEval.active ? "街头尾声 · 《" + epEval.active.title + "》" : "公投次周回访手记")
@@ -930,7 +934,7 @@ export function renderGovModalBody(ctx: GovModalContext): { html: string; back: 
   }
   if (page === "act4Result" && mode === 0 && c.act4?.active) {
     back = false;
-    html = renderActFourFinaleModal(c);
+    html = renderActFourFinaleModal(c, activeVoiceId);
   }
   if (html && back) html += button("close", done ? "返回结局" : "返回港区", "dark");
   return { html, back };

@@ -1291,7 +1291,7 @@ export function renderSandboxDock(
       .map((k, local) => ({ k, local, loc: area * 12 + local }))
       .filter((x) => x.k >= 0);
     body =
-      renderActFourDockSection(c) +
+      renderActFourDockSection(c, activeVoiceId) +
       `<div class="dock-kpi">` +
       `<span>余电 <b class="${r.watts < 0 ? "warn" : ""}">${r.watts}</b></span>` +
       `<span>算力 <b class="${r.remaining < 0 ? "warn" : ""}">${r.remaining}/${r.capacity}</b></span>` +

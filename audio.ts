@@ -1,6 +1,7 @@
 // Zero-asset synthesized Web Audio soundscape & procedural harbor music for PortSim.
 import { findVoiceClip, loadVoiceInlineFallback, voiceSubtitleAt } from "./voices.ts";
 import type { breakfastStreet } from "./game.ts";
+import type { TangFilmVariant } from "./tang-variants.ts";
 
 export const MUSIC_STORAGE_KEY = "portsim-music-v1";
 export const CAPTION_STORAGE_KEY = "portsim-cc-v1";
@@ -25,6 +26,7 @@ export interface SceneAudioContext {
   aiLevel: number;
   strike: boolean;
   storm: boolean;
+  act4Regime?: 0 | 1 | 2 | 3;
 }
 
 export interface SceneAudioProfile {
@@ -37,20 +39,38 @@ export interface SceneAudioProfile {
 }
 
 export function computeSceneAudioProfile(sc: SceneAudioContext): SceneAudioProfile {
-  const surfHz = sc.storm ? 520 : 340;
+  let surfHz = sc.storm ? 520 : 340;
   // Warm worker chatter gives way to lighter basket and paper-bag rustle.
   // Keep the surf audible on an empty pavement, even with two back shops open.
   const shopHz = sc.crowd === "market" ? 1380 : sc.crowd === "group" ? 1760 : 920;
-  const shopLevel =
+  let shopLevel =
     sc.zone === "shops" && sc.zoom >= 1.65 && sc.stores > 1 && !sc.strike
       ? Math.min(1, sc.stores / 7) * (sc.crowd === "quiet" ? 0.1 : 1)
       : 0;
-  const servoLevel =
+  let servoLevel =
     (sc.zone === "port" && sc.automatedDock) || sc.aiLevel >= 4
       ? Math.min(1, 0.55 + Math.max(0, sc.aiLevel - 3) * 0.22)
       : 0;
-  const bellSuppressed = sc.automatedDock || sc.aiLevel >= 4 ||
+  let bellSuppressed = sc.automatedDock || sc.aiLevel >= 4 ||
     (sc.crowd !== undefined && sc.crowd !== "workers");
+  if (sc.act4Regime !== undefined) {
+    if (sc.act4Regime === 0) {
+      surfHz = sc.storm ? 450 : 268;
+      servoLevel = Math.max(servoLevel, 0.42);
+      bellSuppressed = true;
+    } else if (sc.act4Regime === 1) {
+      surfHz = sc.storm ? 540 : 372;
+      shopLevel = Math.max(shopLevel, sc.stores >= 2 && !sc.strike ? 0.16 : 0);
+    } else if (sc.act4Regime === 2) {
+      surfHz = sc.storm ? 505 : 318;
+      servoLevel = Math.max(servoLevel, 0.22);
+    } else {
+      surfHz = sc.storm ? 520 : 346;
+      servoLevel = Math.max(servoLevel, 0.28);
+      shopLevel = Math.max(shopLevel, sc.stores >= 2 && !sc.strike ? 0.12 : 0);
+      bellSuppressed = false;
+    }
+  }
   return {
     zone: sc.zone,
     surfHz,
@@ -731,20 +751,43 @@ export function createAudio() {
     getSceneProfile(): SceneAudioProfile {
       return sceneProfile;
     },
-    beginMorningFilm(fromGesture = false): MorningFilmAudio {
+    beginMorningFilm(fromGesture = false, variant: TangFilmVariant = "nightshift"): MorningFilmAudio {
       stopVoice();
       const prevProfile = sceneProfile;
       const prevRain = rainTarget;
-      const filmProfile: SceneAudioContext = {
-        zoom: 2.8,
-        zone: "shops",
-        stores: 4,
-        automatedDock: false,
-        crowd: "workers",
-        aiLevel: 0,
-        strike: false,
-        storm: false,
-      };
+      const filmProfile: SceneAudioContext =
+        variant === "shuttered"
+          ? {
+              zoom: 2.8,
+              zone: "shops",
+              stores: 2,
+              automatedDock: true,
+              crowd: "quiet",
+              aiLevel: 0,
+              strike: false,
+              storm: false,
+            }
+          : variant === "market"
+            ? {
+                zoom: 2.8,
+                zone: "shops",
+                stores: 3,
+                automatedDock: false,
+                crowd: "market",
+                aiLevel: 0,
+                strike: false,
+                storm: false,
+              }
+            : {
+                zoom: 2.8,
+                zone: "shops",
+                stores: 4,
+                automatedDock: false,
+                crowd: variant === "xiaoman" ? "market" : "workers",
+                aiLevel: 0,
+                strike: false,
+                storm: false,
+              };
       const applyTargets = () => {
         if (!ctx) return;
         if (surfFilter) surfFilter.frequency.setTargetAtTime(sceneProfile.surfHz, ctx.currentTime, 0.35);
@@ -786,7 +829,29 @@ export function createAudio() {
             return;
           }
           const crossed = (mark: number) => prevT < mark && nextT >= mark;
-          if (crossed(0.25)) horn(0, 0.022);
+          if (variant === "shuttered") {
+            if (crossed(0.35)) {
+              noiseBurst(480, 2.2, 0.14, 0.022, 0, "bandpass");
+              tone(160, 92, 0.14, 0.014, 0.04, "triangle");
+            }
+            if (crossed(11.5)) {
+              noiseBurst(340, 0.7, 0.65, 0.018, 0, "lowpass");
+            }
+            return;
+          }
+          if (variant === "market") {
+            if (crossed(0.25)) {
+              tone(523.25, 523.25, 0.24, 0.016, 0, "sine");
+              tone(659.25, 659.25, 0.3, 0.014, 0.12, "sine");
+            }
+          } else if (variant === "xiaoman") {
+            if (crossed(0.25)) {
+              horn(0, 0.018);
+              horn(0.38, 0.014);
+            }
+          } else if (crossed(0.25)) {
+            horn(0, 0.022);
+          }
           if (crossed(3.55)) {
             noiseBurst(1150, 0.85, 0.42, 0.025, 0, "bandpass");
             tone(310, 255, 0.085, 0.014, 0, "triangle");
@@ -798,6 +863,7 @@ export function createAudio() {
           if (crossed(12.25)) {
             tone(261.63, 261.63, 0.32, 0.012, 0, "sine");
             tone(392.0, 392.0, 0.38, 0.01, 0.08, "sine");
+            if (variant === "xiaoman") tone(659.25, 659.25, 0.46, 0.01, 0.16, "sine");
           }
         },
         end() {

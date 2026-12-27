@@ -1,5 +1,14 @@
 # 版本记录（CHANGELOG）
 
+## [1.8.0-x1.58] - 2026-12-27
+
+### 全量 8 项改进：四变体清晨小景、四店近景与懒加载、第四幕离线原声（19 段）、渐进 HUD 与市长海报/只读海湾快照（Milestones H + I）
+- **四变体 15 秒清晨小景（`tang-variants.ts` / `tang-shop.ts` / `tang-model.ts` / `tang-actors.ts` / `tang-film.ts`）**：新增 `nightshift / shuttered / market / xiaoman` 反应式变体及 `#atang=*` 直达；补齐半落卷帘与撤单红斜条、薄荷绿便签与提篮街坊、潮汐时刻牌与成年小满归港（旧船票挂坠与阿棠银丝）；柔化东侧铜管/手轮材质夜间高光；移除 `tang-film.ts` 对 `TANG_FILM_META` 的运行时导入，彻底消除 `dist-web/index.html` 对 `tang-shop` / `tang-film` 的提前 `modulepreload`。
+- **半分辨率散景、四店近景、蒸汽对齐、懒加载与鸟瞰减负（`tang-lens.ts` / `tang-neighbors.ts` / `shop.ts` / `waterfront.ts` / `street.ts` / `optics.ts` / `harbor.ts` / `vite.config.js`）**：`tang-lens.ts` 改用半分辨率 4 邻域 CoC 膨胀 + 20 采样 Vogel 预通道并融合全分辨率前景与 6 采样深度 AO（`radeonsi` 关 MSAA）；新增 `tang-neighbors.ts` 为三家邻铺提供高分招牌、釉面滴水檐与黄铜吊灯；`shop.ts` 在 `hd` / `quality>=1` / `zoom>=2.2` 时按需动态加载近景模块，`waterfront.ts` 精准对齐笼屉蒸汽；`street.ts` 与 `optics.ts` 在 `zoom < 0.62` 鸟瞰下节流约 `20 Hz` 重建并拉长反射间隔 `×1.45`；`harbor.ts` 懒加载 `tang-film.ts`（`1,743` 行）。
+- **Milestone H · 第四幕离线原声（`16 → 19`）与四体制声景（`tools/visual/gen_voices.py` / `voices.ts` / `audio.ts` / `act-four.ts` / `apex.ts` / `gov-modals.ts` / `governor.ts`）**：离线合成 `act4_week21`（`10.4s`）、`act4_crisis_zhou`（`13.4s`）、`epilogue_xiaoman`（`13.1s`，`xiaoman_adult_vd_v1`），保留 `ACT_VOICE_CLIPS.length === 2` 与懒加载内联兜底；`audio.ts` 接入 `act4Regime?: 0 | 1 | 2 | 3` 环境音微调与四变体小景音效。
+- **Milestone I · 渐进披露 HUD、`1080×1440` 市长海报与 `PB1-` / `#bay=` 只读快照（`bay-share.ts` / `main.ts` / `governor.ts` / `gov-modals.ts` / `style.css`）**：支持导出 `1080×1440` 市长治港海报（含四轴社会罗盘与阿棠回响）、带 16-bit FNV-1a 校验和的 `PB1-` 二进制快照与 `#bay=` 只读访客漫游（零写回 `localStorage`），并优化移动端 `<= 520px` 紧凑 `.build-lens-bar`（`governor.ts` `1,798` 行）。
+- **验证与发布**：`npm test` **`155/155 PASS`（`839.6 ms`）**；`npm run build && npm run build:web` **PASS**（`dist/index.html` **`4,732,692 B`**，SHA-256 `8e985709fb4e9c4db1d37d0293afe750f9dfc25532632cb868f85a647f9a8d86`；`PortSim-1.8.0.zip` **`5,389,041 B`**，SHA-256 `637bb244be589b7a0e393897158ff4077931f6ae25e161bac46aa515f37c6712`；首屏 JS **`1,460,230 B`**）；`x58-all-improvements-check.mjs`（并入 `verify-gpu` `full` 档共 **`34`** 套）`PASS`（`tangNightFps=55.3`、`posterDims=1080×1440`、`pbCodeLen=68`、`mobileOverflow=0`）；`verify:fast` **`5/5 PASS`**、14 套定向 GPU 回归 **`14/14 PASS`**（`apex-check` `均衡 51.2 / 高画质·极致 55.6 FPS`）；9 机位 SxS 复核通过（`早餐街 2.33%` / `斑马线 2.35%` / `size_mismatch: 0.0`），盲测图已刷新。
+
 ## [1.8.0 · 阿棠早点审核精修] - 2026-12-27
 
 - **俯视近景受光与水牌避让（`tang-shop.ts` / `tang-props.ts` / `tang-model.ts` / `shop.ts`）**：`lite` 档补齐后排木层板、灯带与温暖内壁发光板并接入昼夜 `detailedLampMat` 及 `hookHarborLighting`（保持 `NUM_POINT_LIGHTS === 1`）；外移 `activeCounterLight` 位置以缓解阿棠早点与临湾云吞交界墙面的夜间过曝亮斑；俯视档将左侧盆栽与「今早现蒸」A 字水牌移至人行道外侧避让排队顾客与货车；统一标记 `sharedAsset = true` 至几何体、材质与贴图。

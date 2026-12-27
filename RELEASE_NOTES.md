@@ -1,9 +1,9 @@
-# 《潮汐：临湾港》（PortSim）`1.8.0`（2026-12-27 阿棠早点精修 · 第三扇门 · 图标可视化）发行说明
+# 《潮汐：临湾港》（PortSim）`1.8.0-x1.58`（2026-12-27 全量改进 · Milestones H & I）发行说明
 
-> **构建号**：`1.8.0`（基于 `1.8.0-x1.57` + `PS-01..PS-05` + 第三扇门 + 阿棠早点 15 秒清晨小景及审核精修；代码基线标签 `v1.0.0-rc3` → `e5bc674`）  
+> **构建号**：`1.8.0-x1.58`（包含四变体 15 秒清晨小景、四店近景与懒加载、第四幕离线原声 19 段、渐进 HUD、`1080×1440` 市长海报与 `PB1-` / `#bay=` 只读海湾快照；基线标签 `v1.0.0-rc3` → `e5bc674`）  
 > **更新日期**：`2026-12-27`  
 > **构建主机**：X1 Lite（`AMD Ryzen 7 255` / `AMD Radeon 780M` / Fedora 45 / Node `24.22.3` / Blender `5.3.0`）  
-> **交付性质**：离线单文件包与 Web 分包双构建（`dist/index.html` 与源码已合入 `origin/main`；`origin/gh-pages` 线上试玩页待另行 `npm run deploy:pages` 同步）
+> **交付性质**：离线单文件包与 Web 分包双构建（`origin/main` 与 `origin/gh-pages` 同步发布）
 
 ---
 
@@ -11,10 +11,10 @@
 
 | 产物 | 路径 | 字节数 | Gzip 体积 | SHA-256 | 说明 |
 | --- | --- | ---: | ---: | --- | --- |
-| 离线单文件构建 | `dist/index.html` | `4,604,706 B` | `2,037.50 kB`（Vite） | `eca0b571258fee67e21b0dce0bf459587461ef87eb8f91bb4636315bfd65f313` | 内联全部 JS/CSS（含阿棠早点精修近景与 15 秒清晨小景、14 设施 + 12 资源矢量 SVG）、4 件 GLB、22 张 Retina WebP、16 段 `20kbps` 离线 MP3 兜底与内联 SVG 灯塔 favicon |
-| 线上分包流式 PWA 构建 | `dist-web/`（GitHub Pages） | 入口 `4,918 B` | `2.31 kB`（入口） | 待下次 `deploy:pages` 同步 | 首屏 JS **`1,500.87 kB`**（`index-B5umCR7m.js` `839.13 kB` + `vendor-three-BTm5Mt3n.js` `661.74 kB`，gzip **`500.08 kB`**）；22 个哈希 `.webp` + 按需懒加载 `voices-inline-DHNnlhKn.js`（`459.33 kB`）+ 4 个哈希 `.glb` + CSS `111.12 kB` + `manifest.webmanifest` / `sw.js` / 4 枚 PNG |
-| 高码率外挂语音包 | `dist/voices/*.mp3` / `dist-web/voices/*.mp3`（16 个） | `2,752,896 B`（`2,688.4 KiB`） | — | — | `24 kHz` 单声道 `128kbps` MP3（在线/HTTP 服务优先按 HTTP `200/206` 加载，缺失或离线时自动无缝回退懒加载内联兜底） |
-| 独立发行压缩包 | `PortSim-1.8.0.zip`（未入库） | `4,727,363 B` | — | `575426a5d857899387450d1b512704a04eb0f86c3fb7dca9af419b34018f9479` | 仅含 `index.html` + `voices/`（16 个 MP3），不含本地报告/源码/测试脚本 |
+| 离线单文件构建 | `dist/index.html` | `4,732,692 B` | `2,120.00 kB`（Vite） | `8e985709fb4e9c4db1d37d0293afe750f9dfc25532632cb868f85a647f9a8d86` | 内联全部 JS/CSS、4 件 GLB、22 张 Retina WebP、19 段 `20kbps` 离线 MP3 兜底与内联 SVG 灯塔 favicon |
+| 线上分包流式 PWA 构建 | `dist-web/`（GitHub Pages） | 入口 `4,918 B` | `2.31 kB`（入口） | 随 `npm run deploy:pages` 同步 | 首屏 JS **`1,460,230 B`**（`index-DFQE0pka.js` `798,492 B` + `vendor-three-DcuZpo8m.js` `661,738 B`）；按需懒加载 `tang-shop-C3PD_Kpd.js`（`33,319 B`）、`tang-film-R-spfyQM.js`（`35,296 B`）、`voices-inline-Cn96s4pe.js`（`557,976 B`），零多余 `modulepreload`；CSS `111,820 B` |
+| 高码率外挂语音包 | `dist/voices/*.mp3` / `dist-web/voices/*.mp3`（19 个） | `3,344,256 B` | — | — | `24 kHz` 单声道 `128kbps` MP3（在线优先按 HTTP `200/206` 加载，离线/缺失无缝回退懒加载内联兜底） |
+| 独立发行压缩包 | `PortSim-1.8.0.zip`（未入库） | `5,389,041 B` | — | `637bb244be589b7a0e393897158ff4077931f6ae25e161bac46aa515f37c6712` | 仅含 `index.html` + `voices/`（19 个 MP3），不含本地报告/源码/测试脚本 |
 
 校验命令（Linux / macOS）：
 
@@ -104,7 +104,7 @@ sha256sum dist/index.html PortSim-1.8.0.zip
 - **街头尾声插画（`banners.ts` `EPILOGUE_BANNERS`，`800×450`，6 张）**：JSON `182,635` 字符（全部 6 篇街头尾声）。
 - **主要人物头像（`portraits.ts` `PORTRAITS`，`256×256`，6 张）**：JSON `71,516` 字符（老周、小满、阿棠、唐姨、林岚、林伯）。
 
-### 本地离线原声（`voices.ts` + `art/runtime/voices/*.mp3`，`qwen3-tts-voicedesign`，24 kHz 单声道，共 16 段）
+### 本地离线原声（`voices.ts` + `art/runtime/voices/*.mp3`，`qwen3-tts-voicedesign`，24 kHz 单声道，共 19 段）
 
 | 分组 | 编号 | 文件 ID | 角色声线 | 时长 | F0 中位数 | `128k` 外挂 | `20k` 内联兜底 |
 | --- | :---: | --- | --- | ---: | ---: | ---: | ---: |
@@ -124,6 +124,9 @@ sha256sum dist/index.html PortSim-1.8.0.zip
 | 幕间旁白 | `107` | `act3_week14` | `linlan_vd_v1` | `11.4 s` | `203.7 Hz` | `182,400 B` | `22,800 B` |
 | 《摇篮》契约 | `108` | `cradle_pact_offer` | `cradle_ai_vd_v1` | `12.8 s` | `178.4 Hz` | `204,288 B` | `25,536 B` |
 | 《摇篮》警告 | `109` | `cradle_unplug_warn` | `cradle_ai_vd_v1` | `11.9 s` | `201.4 Hz` | `190,464 B` | `23,808 B` |
+| 第四幕旁白 | `110` | `act4_week21` | `linlan_vd_v1` | `10.4 s` | `200.2 Hz` | `166,272 B` | `20.3 KB` |
+| 第四幕证词 | `111` | `act4_crisis_zhou` | `oldzhou_vd_v1` | `13.4 s` | `96.7 Hz` | `215,040 B` | `26.2 KB` |
+| 小满归港独白 | `112` | `epilogue_xiaoman` | `xiaoman_adult_vd_v1` | `13.1 s` | `222.2 Hz` | `210,048 B` | `25.6 KB` |
 
 > `welcome_harbor` 三段字幕边界由实测波形静音谷自动标定为 `[0.31, 0.73, 1.01]`。原图与原始 WAV 仅保留在本地 `.gitignore` 忽略目录 `art/source/{textures,portraits,banners,voices}/` 中。
 
@@ -131,10 +134,10 @@ sha256sum dist/index.html PortSim-1.8.0.zip
 
 ## 5. 自动化测试与画质验收矩阵（Radeon 780M 实机）
 
-- **单元测试（`npm test`，Node `24.22.3`）**：**140/140 PASS**（`458.7 ms`，新增 5 套 `x1.55` 回归：事务级 `undo` 回滚与 `redevelopLot` 清理、听证会《摇篮》接管锁、第四幕完整生态、`save-transfer` 勋章/战役舰队往返与原子校验、`state-digest` `WeakMap` 缓存）。
-- **双模式构建与 Pages 发布（`npm run build && npm run build:web && npm run deploy:pages`）**：**PASS**（`tsc --strict` 零错误；离线单文件 `dist/index.html` `4,496,168 B` + `PortSim-1.8.0.zip` `4,686,265 B`；线上分包 `dist-web/index.html` `2,624 B` + 4 个二进制 `.glb` + 4 个 JS 分包 + 16 个 `128kbps` MP3 + `.nojekyll`；经 `tools/deploy-pages.mjs` 部署 `gh-pages`，GitHub Actions 模板归档于 `docs/ci.workflow.yml`，待授权 `workflow` scope 后迁入 `.github/workflows/ci.yml`）。
-- **Radeon 780M GPU 回归与性能（`DISPLAY=:0`，`.sxs/bench-x55.json`）**：`npm run verify:fast` **5/5 PASS**、12 套专项 GPU 回归 **12/12 PASS**（含 `rc3-release-x55-check.mjs` `dist-web/` 流式 `.glb`/MP3 + `undo` + `gateVisible` + `WEBGL_lose_context` 恢复、`craft-x49` 满编 `fleetMounted: 3/6`、`act4-x52`、`cohesion-x51`、`full-upgrade-x50`）；`tools/verify-gpu.mjs` `full` 档共 **30 套脚本**；9 机位 SxS（`size_mismatch === 0.0`）核验通过；全档 `textureMB` 零增长（`33.89 / 52.51 / 73.70 / 96.99 / 36.22 MB`），`wallToInteractiveMs 3,116 ms`、`firstWebglDrawMs 319 ms`、`jsHeapMB 48.07 MB`，`节能 24.8 / 均衡 49.1 / 高画质 62.0 / 极致全景 54.3 (gpuP50 36.5 ms) / 极致早餐街 73.0 (gpuP50 28.5 ms) / 手机 50.5 FPS (gpuP50 13.6 ms)`。
-- **盲测与宣发物料**：本地生成无标签 3 张早晨街景盲测图 `.local/playtest/three-mornings-blind-sheet.png`（`2796×812`，`NotoSansCJK-VF.ttc` 锐利排版）并刷新 `.local/taptap-xhs-kit/`（`16,393,954 B`，移除硬编码个人路径）。
+- **单元测试（`npm test`，Node `24.22.3`）**：**155/155 PASS**（`839.6 ms`，新增 `x1.58` 第四幕语音/声景/四变体清晨小景与 `PB1-` 只读快照往返及篡改拦截单测）。
+- **双模式构建与 Pages 发布（`npm run build && npm run build:web && npm run deploy:pages`）**：**PASS**（`tsc --strict` 零错误；离线单文件 `dist/index.html` `4,732,692 B` + `PortSim-1.8.0.zip` `5,389,041 B`；线上分包 `dist-web/index.html` `4,918 B` + 首屏 JS `1,460,230 B` + 懒加载 `tang-shop` / `tang-film` / `voices-inline` 零多余 `modulepreload` + 19 个 `128kbps` MP3）。
+- **Radeon 780M GPU 回归与性能（`DISPLAY=:0`）**：`x58-all-improvements-check.mjs`（并入 `tools/verify-gpu.mjs` `full` 档共 **34 套脚本**）**PASS**（`tangNightFps=55.3`、`posterDims=1080×1440`、`pbCodeLen=68`、`mobileOverflow=0`）；`npm run verify:fast` **5/5 PASS**（`191.2 s`）；14 套定向 GPU 回归 **14/14 PASS**（含 `rc3-release-x55-check`、`shop-check`、`forensic-voice-check`、`coach-act-voice-x34-check`、`act4-x52-check`、`bubbles-check`、`placement-check`、`cohesion-x51-check`、`apex-gameplay-x46-check`、`apex-check` `Bloom 0.0003% / 0.0076%`、`节能 25.6 / 均衡 51.2 / 高画质 55.6 / 极致 55.6 FPS`、`tang-film-check`、`third-door-check`、`camera-layout-check`、`CHECK_SHARE=1 smoke.mjs`）；9 机位 SxS `size_mismatch: 0.0`（`早餐街 2.33%` / `斑马线 2.35%` / `全景夜晚 0.36%`）。
+- **盲测与宣发物料**：已刷新无标签 3 张早晨街景盲测图 `.local/playtest/three-mornings-blind-sheet.png`（`2796×812`）并经人工读图复核四店招牌檐口清晰可辨。
 
 ---
 

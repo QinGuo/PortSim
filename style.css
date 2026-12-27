@@ -6871,3 +6871,13 @@ dialog.tang-screen[open] {
 .tang-screen .tang-bar output {font:13px monospace;white-space:nowrap}
 .tang-screen[data-quiet] .tang-bar:not(:hover):not(:focus-within){opacity:0;pointer-events:none}
 @media(max-width:450px){.tang-screen .tang-bar{gap:6px;padding:5px 7px}.tang-screen .tang-bar button{font-size:13px}.tang-screen .tang-bar output{font-size:11px}.home-tools button{padding-inline:3px}}
+main[data-overlay-focus="card"] .bubble-layer{opacity:0;pointer-events:none;transition:opacity .16s ease}
+main[data-overlay-focus="card"] .field-spot:not(.active){opacity:.38}
+main[data-calm-hud="1"] aside [data-tactical-dock]{opacity:.65}
+aside [data-tactical-dock][data-dock-cue="1"]{position:relative}
+aside [data-tactical-dock][data-dock-cue="1"]::after{content:"";position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:50%;background:#ffae34;box-shadow:0 0 0 2px #10323f}
+.xm-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+@media(max-width:520px){
+  main[data-midgame="1"] .build-lens-bar{padding:2px 6px;gap:4px}
+  main[data-midgame="1"] .lens-chip{padding:3px 7px;font-size:11px}
+}

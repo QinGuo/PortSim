@@ -1,7 +1,7 @@
-# 《潮汐：临湾港》`1.8.0-x1.55`（`v1.0.0-rc3`）外部试玩与多端验收包
+# 《潮汐：临湾港》`1.8.0-x1.58` 外部试玩与多端验收包
 
-> 用途：完成 `1.8.0-x1.55`（`v1.0.0-rc3`）→ `1.0.0` 正式版（GA）放行前的**真人双盲判读、新手节奏校准、多平台/移动端 10 分钟压测、触控捏合/WebGL 恢复/`PS1:` 存档迁移核验**。  
-> 对应交付包：`dist/index.html` / `PortSim-1.8.0.zip` / 线上 `dist-web/`（见 [RELEASE_NOTES.md](../RELEASE_NOTES.md)，构建号 `1.8.0-x1.55`）。  
+> 用途：完成 `1.8.0-x1.58` → `1.0.0` 正式版（GA）放行前的**真人双盲判读、新手节奏校准、多平台/移动端 10 分钟压测、四变体清晨小景/`PB1-` 只读快照/`PS1:` 存档迁移核验**。  
+> 对应交付包：`dist/index.html` / `PortSim-1.8.0.zip` / 线上 `dist-web/`（见 [RELEASE_NOTES.md](../RELEASE_NOTES.md)，构建号 `1.8.0-x1.58`）。  
 > 视觉盲测素材：`.local/playtest/three-mornings-blind-sheet.png`（由 `tools/visual/build_blind_sheet.mjs` 生成的本地实验刺激图，**不打入发行 zip**，由测试主持人单独展示）。
 
 ---
@@ -88,7 +88,7 @@
 - [ ] **`PS1:` 存档码与 `.json` 往返迁移**：在设备 A 通过「💾 存档备份与跨端续玩」复制 `PS1:` 存档码（并下载 `.json`），粘贴/导入至设备 B 或无痕窗口，确认含第四幕进度、勋章墙（`portsim-medals-v1`）与四城战役舰队传承（`portsim-campaign-fleet-v1`）在内的进度完整恢复；尝试粘贴损坏字符或异常子对象，确认原子报错拦截且原存档未被清空或修改。
 - [ ] **竖屏触控与叠加层**：核验手机竖屏（含 `390×844` 与窄屏 `320×640`）下 `.pin.hintBadge` 选址微角标、`.build-lens-bar` 试放条、`.map-bubble` 双轨气泡与 `#voiceCaption` 浮动字幕均无遮挡、无误触、页面零横向溢出（注：`320×640` 试放条末端的「清除」支持横向滚动或再次点击激活筹码取消）。
 
-### 16 段本地 Qwen3-TTS VoiceDesign 语音与浮动字幕 `CC` 真机核验（在线 `128kbps` + 离线 `20kbps` 双层兜底）
+### 19 段本地 Qwen3-TTS VoiceDesign 语音与浮动字幕 `CC` 真机核验（在线 `128kbps` + 离线 `20kbps` 双层兜底）
 
 确认在线 HTTP 预览优先加载 `./voices/*.mp3`（`128kbps` HQ、`206 Partial Content`），且断网/单独拷贝 `dist/index.html` 时自动无缝回退至内联 `20kbps` MP3 出声、无爆音/截断，播音期间顶层浮动字幕条 `#voiceCaption` 同步切换且不拦截点击，可在暂停菜单独立开关 `CC`（`portsim-cc-v1`），并满足**单通道互斥播放 + 静音/关窗/`Escape`/切换模式立即停止**：
 
@@ -102,6 +102,8 @@
 - [ ] 第 14 周取证 `day14_keeper`（`10.2 s`）
 - [ ] 第 17 周取证 `day17_apprentice`（`8.2 s`）
 - [ ] 第 18 周取证 `day18_oldzhou`（`10.6 s`）
+- [ ] 第四幕第 21 周旁白 `act4_week21`（`10.4 s`）、老周渡口证词 `act4_crisis_zhou`（`13.4 s`）与成年小满归港独白 `epilogue_xiaoman`（`13.1 s`）
+- [ ] 四变体清晨小景 `#atang=nightshift|shuttered|market|xiaoman` 与只读海湾快照 `#bay=PB1-...`（确认零写回 `localStorage`）及 `1080×1440` 市长海报导出
 
 ### 压测异常记录模板
 

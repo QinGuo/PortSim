@@ -51,6 +51,7 @@ const TIERS = {
     "camera-layout-check.mjs",
     "third-door-check.mjs",
     "tang-film-check.mjs",
+    "x58-all-improvements-check.mjs",
     "lighting.mjs",
   ],
 };

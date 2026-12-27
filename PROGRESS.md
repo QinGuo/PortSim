@@ -1,12 +1,23 @@
 # 《潮汐：临湾港》（PortSim）当前进度
 
 > 最后更新于 `2026-12-27`
-> 当前已完成「阿棠早点」近景审核精修并准备合入 `origin/main`（`dist-web/` 待按需同步至 `gh-pages`）。
+> 当前已完成 `1.8.0-x1.58` 全部 8 项跨层改进（含 Milestones H & I），并准备提交、推送 `origin/main` 与同步 `origin/gh-pages`。
 > 工作主机：X1 Lite（`AMD Ryzen 7 255` / `AMD Radeon 780M` / Fedora 45 / Node `24.22.3` / Blender `5.3.0`）
 
 ---
 
-## 当前 · 阿棠早点审核精修（夜光、水牌避让、散景樱树与清晨声景）
+## 当前 · `1.8.0-x1.58` 全量 8 项改进（四变体清晨小景、四店近景与懒加载、第四幕离线原声 19 段、渐进 HUD 与市长海报/只读海湾快照）
+
+- [x] **四变体「三个早晨 / 小满归港」15 秒小景（`tang-variants.ts` / `tang-shop.ts` / `tang-model.ts` / `tang-actors.ts` / `tang-film.ts`）**：新增 `nightshift / shuttered / market / xiaoman` 四套反应式分镜与 `#atang=*` 直达解析；`shuttered` 含半落卷帘门、撤单红斜条与降亮灯具，`market` 含薄荷绿便签、空折凳与提篮街坊，`xiaoman` 含潮汐时刻牌与成年小满归港（持旧船票铜扣挂坠，阿棠鬓角银丝）；柔化东侧铜管/手轮材质高光以抑制夜间过曝。切断 `tang-film.ts` 对 `TANG_FILM_META` 的运行时导入（改 `import type` + 本地 `ARIA_LABELS`），确保 `dist-web/index.html` 对 `tang-shop` 与 `tang-film` 零 `<link rel="modulepreload">` 预加载。
+- [x] **半分辨率散景、四店 `zoom >= 3` 近景、蒸汽对齐、懒加载与鸟瞰减负（`tang-lens.ts` / `tang-neighbors.ts` / `shop.ts` / `waterfront.ts` / `street.ts` / `optics.ts` / `harbor.ts` / `vite.config.js`）**：`tang-lens.ts` 升级为半分辨率 `bokehRt` 4 邻域 CoC 膨胀 + 20 采样 Vogel 预通道并叠加全分辨率清晰前景与 6 采样深度 AO（`radeonsi` 禁用 MSAA）；新增 `tang-neighbors.ts` 为 `海风粥铺`、`潮音豆浆`、`临湾云吞` 提供高分招牌、釉面滴水檐与黄铜磨砂吊灯；`shop.ts` 改为 `mode === "hd" && qualityLevel >= 1 && zoom >= 2.2` 时按需懒加载 `tang-model`/`tang-neighbors`，`waterfront.ts` 对齐 `j=2` 笼屉蒸汽偏移；`street.ts` 与 `optics.ts` 在鸟瞰远景（`zoom < 0.62`）下节流重建（`~20 Hz`）并拉长反射间隔 `×1.45`；`harbor.ts`（`1,743` 行）懒加载 `tang-film.ts` 并同步调用 `audio.beginMorningFilm()`。
+- [x] **Milestone H · 第四幕离线 `Qwen3-TTS` 原声（`16 → 19`）与四体制声景（`tools/visual/gen_voices.py` / `voices.ts` / `audio.ts` / `act-four.ts` / `apex.ts` / `gov-modals.ts` / `governor.ts`）**：顺序离线合成并一次通过质检（`TRY 1 gate=OK`）：`#110 act4_week21`（`10.4s`，`166,272 B`）、`#111 act4_crisis_zhou`（`13.4s`，`215,040 B`）、`#112 epilogue_xiaoman`（`13.1s`，`210,048 B`，`xiaoman_adult_vd_v1`）；`dist/voices/` 共 `19` 个 MP3（`3,344,256 B`），保留 `ACT_VOICE_CLIPS.length === 2` 与 `registerInlineVoiceLoader` 兜底；`audio.ts` 新增 `act4Regime?: 0 | 1 | 2 | 3` 克制环境音微调与四变体小景音效。
+- [x] **Milestone I · 渐进式 HUD 披露、`1080×1440` 市长海报与 `PB1-` / `#bay=` 只读快照（`bay-share.ts` / `main.ts` / `governor.ts` / `gov-modals.ts` / `style.css`）**：新增 `bay-share.ts` 实现带 16-bit FNV-1a 校验和的 `PB1-` 二进制快照编解码、只读访客漫游（零改动 `localStorage`）、`1080×1440` 市长治港海报导出（含四轴社会罗盘与阿棠回响）及存档导入/导出复用函数；`style.css` 与 `governor.ts`（`1,798` 行）补齐中后期渐进披露与 `<= 520px` 窄屏紧凑 `.build-lens-bar`。
+- [x] **验证结果**：`npm test` **`155/155 PASS`（`839.6 ms`）**；`npm run build && npm run build:web` **PASS**（`tsc --strict` 零错误；`dist/index.html` **`4,732,692 B`** / Vite gzip **`2,120.00 kB`**，SHA-256 `8e985709fb4e9c4db1d37d0293afe750f9dfc25532632cb868f85a647f9a8d86`；`PortSim-1.8.0.zip` **`5,389,041 B`**，SHA-256 `637bb244be589b7a0e393897158ff4077931f6ae25e161bac46aa515f37c6712`；`dist-web/` 入口 `4,918 B`，`index-DFQE0pka.js` `798,492 B` + `vendor-three-DcuZpo8m.js` `661,738 B` = 首屏 JS **`1,460,230 B`**，按需懒加载 `tang-shop-C3PD_Kpd.js` `33,319 B`、`tang-film-R-spfyQM.js` `35,296 B`、`voices-inline-Cn96s4pe.js` `557,976 B`，零多余 `modulepreload`）。
+- [x] **GPU 回归与 SxS（Radeon 780M `DISPLAY=:0`）**：`x58-all-improvements-check.mjs`（并入 `tools/verify-gpu.mjs` `full` 档共 **`34`** 套）**PASS**（`initialJsBytes=1460230`、`tangChunksLoaded=8`、`tangNightFps=55.3`、`posterDims=1080×1440`、`pbCodeLen=68`、`mobileOverflow=0`）；`verify:fast` **`5/5 PASS`（`191.2 s`）**；14 套定向回归 **14/14 PASS**（含 `rc3-release-x55-check`、`shop-check`、`forensic-voice-check`、`coach-act-voice-x34-check`、`act4-x52-check`、`bubbles-check`、`placement-check`、`cohesion-x51-check`、`apex-gameplay-x46-check`、`apex-check`（`Bloom 0.0003% / 0.0076%`，`节能 25.6 / 均衡 51.2 / 高画质 55.6 / 极致 55.6 FPS`）、`tang-film-check`、`third-door-check`、`camera-layout-check`、`CHECK_SHARE=1 smoke.mjs`）；盲测图 `.local/playtest/three-mornings-blind-sheet.png`（`2796×812`）已刷新并读图复核；9 机位 SxS（相对基线）`早餐街 2.33%` / `斑马线 2.35%` / `全景夜晚 0.36%` / `全景蓝调 0.28%` / `全景落日 0.20%` / `全景清晨 0.08%` / `竖屏主界面 0.03%` / `码头·海湾 0.0%`，全部 `size_mismatch: 0.0`、根目录零残留 PNG。
+
+---
+
+## 上一轮 · 阿棠早点审核精修（夜光、水牌避让、散景樱树与清晨声景）
 
 - [x] **俯视近景受光与水牌避让（`tang-shop.ts` / `tang-props.ts` / `tang-model.ts` / `shop.ts`）**：`lite` 档保留后排木层板、灯带与温暖内壁发光板并接入 `detailedLampMat` 昼夜联动与 `hookHarborLighting`（零额外 `PointLight`，`NUM_POINT_LIGHTS` 维持 `1`），将 `activeCounterLight` 外移至柜台前侧（`0.74 / 0.78`, `y = 0.64`）显著缓解两店交界墙面夜间亮斑；`lite` 档平移门口盆栽与「今早现蒸」A 字水牌（`-2.96, 3.42`，缩放 `0.84`）避让排队顾客与货车；`tang-model.ts` 同步在 `geometry` / `material` / `Texture` 上标注 `sharedAsset = true`。
 - [x] **15 秒清晨小景打磨与声景（`tang-lens.ts` / `tang-street.ts` / `audio.ts` / `tang-film.ts` / `harbor.ts` / `main.ts`）**：景深升级为 4 邻域前景扩散 + 32 采样黄金角 Vogel 圆盘收集，柔化竖屏前景高亮灯具与木框散景；街道树木改用 `SphereGeometry(1, 12, 9)` 双层蓬松树冠与贴合花瓣（消除碎片感）；`audio.ts` 新增 `beginMorningFilm()`，统一从首页/观景栏/`#atang` 截停播报旁白并在用户手势后播放零资产晨浪、汽笛、掀笼蒸汽与纸袋拟音，退出无损恢复原场景音频档案（`#atang` 冷启不抢建 `AudioContext`）。

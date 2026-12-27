@@ -24,7 +24,14 @@ import {
   type State,
 } from "./game.ts";
 import { governor, modeMenu } from "./governor";
-import { modes } from "./society.ts";
+import { modes, surface } from "./society.ts";
+import {
+  parseBayHash,
+  renderVisitorRoamChrome,
+  snapshotToReadOnlyCity,
+  visitorTangVariant,
+} from "./bay-share.ts";
+import { parseTangHash, resolveTangFilmVariant } from "./tang-variants.ts";
 import {
   modeHref,
   recordLastMode,
@@ -133,7 +140,10 @@ try {
   saved = false;
 }
 const rival = invitation(location.hash);
-const isHome = !isGovMode && !hasModeParam && !rival;
+const visitorSnap = !hasModeParam && !rival ? parseBayHash(location.hash) : null;
+let visitorArea = 0;
+const visitorCity = visitorSnap ? snapshotToReadOnlyCity(visitorSnap) : null;
+const isHome = !isGovMode && !hasModeParam && !rival && !visitorSnap;
 document.title = isHome
   ? "潮汐：临湾港"
   : isGovMode
@@ -498,6 +508,7 @@ function render() {
       ${rival || previous ? "<p>" + (rival || previous) + "</p>" : ""}
       <p>${techs[s.tech]}　·　民意 ${r.mood}%　·　目标 ${target} 箱 / 3 家</p>
       ${history.length === 6 ? `<div class="tang-choices">${btn("morning", "回看第三扇门", "dark")}${btn("replay", "六周平行回放")} </div>` : ""}
+      <div class="tang-choices">${btn("tangOutcome", "▶ 近看今早阿棠窗口")}</div>
       <a class="home-return primary-return" data-prologue-promote="1" href="${promotionHref()}">进入主线 · 二十周标准局（独立存档） ›</a>
       <div class="tang-choices">${btn("reset", "同图再试一次")}${btn("card", "保存战报")}</div>
       ${renderPrologueEraQuestionCard(s, history, target)}${btn("modes", "选择其他模式")}`;
@@ -614,6 +625,11 @@ document.onclick = (e) => {
       choose(1);
       return selectTile(step.tile);
     }
+    return;
+  }
+  if (id === "tangOutcome") {
+    sound.stopVoice();
+    view?.playMorning(true, resolveTangFilmVariant({ lost: read(s).lost, stores: read(s).stores }));
     return;
   }
   if (id === "replay" || id === "morning") {
@@ -990,7 +1006,7 @@ document.addEventListener("change", (e) => {
       render();
     });
 });
-if (!isGovMode) {
+if (!isGovMode && !visitorSnap) {
   window.addEventListener("keydown", (e) => {
     const active = document.activeElement;
     const isInputFocused =
@@ -1095,12 +1111,52 @@ if (isGovMode) {
       toggleBirdseye: () => view?.toggleBirdseye(),
       focusArea: (a) => view?.focusArea(a),
       focusLocal: (lx, lz, tz) => view?.focusLocal(lx, lz, tz),
+      captureCanvas: () => {
+        view?.capture();
+        return canvas;
+      },
+      playMorning: (fromGesture, variant) => view?.playMorning(fromGesture, variant),
     },
   );
+} else if (visitorSnap && visitorCity) {
+  el("#homeScreen").hidden = true;
+  el("main").classList.add("governor", "visitor-roam");
+  const drawVisitor = () => {
+    const ch = renderVisitorRoamChrome(visitorSnap, visitorArea);
+    el("header").innerHTML = ch.header;
+    el("#goal").textContent = ch.goal;
+    el("#hint").textContent = ch.hint;
+    el("footer").innerHTML = ch.footer;
+    const sv = surface(visitorCity, visitorArea, 0, -1, -1);
+    s = sv;
+    sel = -1;
+    kind = 4;
+    draw();
+  };
+  document.addEventListener("click", (e) => {
+    const targetEl = e.target as HTMLElement;
+    const areaBtn = targetEl.closest<HTMLButtonElement>("[data-visitor-area]");
+    if (areaBtn) {
+      visitorArea = Math.max(0, Math.min(3, Number(areaBtn.dataset.visitorArea)));
+      drawVisitor();
+      view?.focusArea(visitorArea);
+      return;
+    }
+    if (targetEl.closest("[data-visitor-birdseye]")) {
+      view?.toggleBirdseye();
+      return;
+    }
+    if (targetEl.closest("[data-visitor-tang]")) {
+      sound.stopVoice();
+      view?.playMorning(true, visitorTangVariant(visitorSnap));
+    }
+  });
+  drawVisitor();
 } else {
   if (!isHome) recordLastMode(-1);
   auto();
   render();
   if (menu === "intro") autoPlayWelcome();
-  if (isHome && location.hash === "#atang") view?.playMorning(false);
+  const tangInit = isHome ? parseTangHash(location.hash) : null;
+  if (tangInit) view?.playMorning(false, tangInit);
 }

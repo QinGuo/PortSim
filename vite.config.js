@@ -75,6 +75,22 @@ export default {
             manualChunks(id) {
               if (id.includes("node_modules/three")) return "vendor-three";
               if (id === RESOLVED_VOICES_INLINE_ID) return "voices-inline";
+              if (
+                id.includes("/tang-film.") ||
+                id.includes("/tang-actors.") ||
+                id.includes("/tang-street.") ||
+                id.includes("/tang-lens.")
+              ) {
+                return "tang-film";
+              }
+              if (
+                id.includes("/tang-model.") ||
+                id.includes("/tang-shop.") ||
+                id.includes("/tang-props.") ||
+                id.includes("/tang-neighbors.")
+              ) {
+                return "tang-shop";
+              }
             },
           },
         },
@@ -136,9 +152,9 @@ export default {
                   extracted[Number(m[1])] = m[2];
                 }
                 const foundCount = Object.keys(extracted).length;
-                if (foundCount !== 16) {
+                if (foundCount !== 19) {
                   throw new Error(
-                    `portsim-web-media: expected 16 voice dataUris in voices.ts, got ${foundCount}`,
+                    `portsim-web-media: expected 19 voice dataUris in voices.ts, got ${foundCount}`,
                   );
                 }
                 inlineVoicesMap = extracted;
@@ -333,7 +349,12 @@ export default {
               const warmAssets = [];
               for (const f of assetFiles) {
                 const rel = `./assets/${f}`;
-                if (f.startsWith("voices-inline-") || f.startsWith("banner-")) {
+                if (
+                  f.startsWith("voices-inline-") ||
+                  f.startsWith("banner-") ||
+                  f.startsWith("tang-film-") ||
+                  f.startsWith("tang-shop-")
+                ) {
                   warmAssets.push(rel);
                 } else if (
                   f.endsWith(".js") ||

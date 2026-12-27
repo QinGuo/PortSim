@@ -699,7 +699,12 @@ export function optics(
       pixel.value.set(1 / size.x, 1 / size.y);
       dirty = true;
     }
-    if (force || dirty || Math.abs(time.value - last) > settings.interval) {
+    const birdseyeOverview =
+      water.uniforms.area.value === 99 && camera.right - camera.left > 48;
+    const refreshGap = birdseyeOverview
+      ? settings.interval * 1.45
+      : settings.interval;
+    if (force || dirty || Math.abs(time.value - last) > refreshGap) {
       mirror.copy(camera);
       mirror.position.y = 2 * sea.position.y - camera.position.y;
       camera.getWorldDirection(forward);

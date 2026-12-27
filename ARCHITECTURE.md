@@ -318,3 +318,12 @@ tsc --noEmit --strict main.ts  ->  vite build (portsim-inline-glb + vite-plugin-
 | 桌面 `1280×800` · 极致 · 全景清晨 | **54.3** | `18.2 ms` | `36.5 ms` | `3.44M` | `96.99 MB` | `479.0 MB` |
 | 桌面 `1280×800` · 极致 · 早餐街 | **73.0** | `10.4 ms` | `28.5 ms` | `2.90M` | `96.99 MB` | `470.0 MB` |
 | 手机 `390×844` · 均衡 · 竖屏 | **50.5** | `19.5 ms` | `13.6 ms` | `2.86M` | `36.22 MB` | `192.8 MB` |
+
+---
+
+## 12. `1.8.0-x1.58`（Milestones H + I · 四变体清晨小景、懒加载分包、19 段配音与只读海湾快照）
+
+- **模块规模（共 `90` 个 `.ts` 模块）**：`governor.ts` **`1,798`** 行、`harbor.ts` **`1,743`** 行（均保持 `< 1,800` 行上限）。新增 `tang-variants.ts`、`tang-neighbors.ts`、`bay-share.ts` 与 `x58-all-improvements-check.mjs`。
+- **线上分包零预加载（`dist-web/`）**：移除 `tang-film.ts` 对 `TANG_FILM_META` 的运行时导入（改 `import type` + 本地 `ARIA_LABELS`），`dist-web/index.html`（`4,918 B`）仅保留 `index-DFQE0pka.js`（`798,492 B`）与 `vendor-three-DcuZpo8m.js`（`661,738 B`）共 **`1,460,230 B`** 首屏 JS；`tang-shop-C3PD_Kpd.js`（`33,319 B`）、`tang-film-R-spfyQM.js`（`35,296 B`）与 `voices-inline-Cn96s4pe.js`（`557,976 B`）全部改为按需动态加载（零 `modulepreload`）。
+- **离线单文件与音频包**：`dist/index.html` **`4,732,692 B`**（Vite gzip **`2,120.00 kB`**，SHA-256 `8e985709fb4e9c4db1d37d0293afe750f9dfc25532632cb868f85a647f9a8d86`）；`PortSim-1.8.0.zip` **`5,389,041 B`**（SHA-256 `637bb244be589b7a0e393897158ff4077931f6ae25e161bac46aa515f37c6712`）；`dist/voices/*.mp3` 共 **`19`** 个文件（`3,344,256 B`，新增 `#110 act4_week21`、`#111 act4_crisis_zhou`、`#112 epilogue_xiaoman`）。
+- **GPU 与渲染表现（Radeon 780M `DISPLAY=:0`）**：`tang-lens.ts` 半分辨率 `bokehRt`（4 邻域 CoC 膨胀 + 20 采样 Vogel + 6 采样深度 AO，保持 `radeonsi` MSAA 关闭），`x58-all-improvements-check.mjs` 实测 `tangNightFps=55.3`、`posterDims=1080×1440`、`pbCodeLen=68`、`mobileOverflow=0`；`apex-check.mjs` 实测 `Bloom 0.0003% / 0.0076%`、`节能 25.6 / 均衡 51.2 / 高画质 55.6 / 极致 55.6 FPS`；9 机位 SxS `size_mismatch: 0.0`（`早餐街 2.33%` / `斑马线 2.35%` 精准落于三家邻铺檐口招牌与蒸汽）。
