@@ -5499,3 +5499,42 @@ test("六周未建站只能看示例，不能把它算成本局仅变更码头�
   assert.equal(parallel(fifthWeekRoute()).example, false);
   assert.doesNotMatch(renderPrologueEraQuestionCard(s, days, 82), /平行无人线约为/);
 });
+
+import { createAudio } from "./audio.ts";
+
+test("阿棠早点小景声景 ∙ 截停旁白、切入清晨街景档案并在退出后无损恢复", () => {
+  const audio = createAudio();
+  const initialCtx = {
+    zone: "port",
+    zoom: 1.2,
+    stores: 2,
+    automatedDock: true,
+    crowd: "quiet",
+    aiLevel: 4,
+    strike: false,
+    storm: true,
+  };
+  audio.setSceneContext(initialCtx);
+  const before = audio.getSceneProfile();
+  assert.equal(before.zone, "port");
+  assert.equal(before.servoLevel > 0, true);
+  assert.equal(before.surfHz, 520);
+
+  const film = audio.beginMorningFilm(false);
+  const during = audio.getSceneProfile();
+  assert.equal(during.zone, "shops");
+  assert.equal(during.servoLevel, 0);
+  assert.equal(during.surfHz, 340);
+  assert.equal(during.bellSuppressed, false);
+  assert.doesNotThrow(() => {
+    film.step(0, 0.3, true);
+    film.step(3.4, 3.6, true);
+    film.step(6.4, 6.6, true);
+    film.step(8.7, 9.0, false);
+    film.step(12.0, 12.4, true);
+  });
+  film.end();
+  assert.deepEqual(audio.getSceneProfile(), before);
+  film.end(); // idempotent
+  assert.deepEqual(audio.getSceneProfile(), before);
+});

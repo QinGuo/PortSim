@@ -42,21 +42,31 @@ export function tangLens(renderer: T.WebGLRenderer) {
       float hash(vec2 p) {
         return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));
       }
+      float coc(float z){
+        return min(12.5,max(0.,abs(1.-focus/z)-.078)*18.0*aperture);
+      }
       void main(){
         const mat2 turn=mat2(-.73737,.67549,-.67549,-.73737);
         float zz=zmetres(vUv);
         float grain=hash(gl_FragCoord.xy);
         vec2 dir=vec2(cos(grain*6.2832),sin(grain*6.2832));
         vec3 raw=texture2D(col,vUv).rgb;
-        float radius=min(14.,max(0.,abs(1.-focus/zz)-.078)*19.0*aperture) / (900.*px.y);
+        float rad=coc(zz);
+        for(int n=0;n<4;n++){
+          vec2 noff=(n==0?vec2(5.5,0.):n==1?vec2(-5.5,0.):n==2?vec2(0.,5.5):vec2(0.,-5.5))*px;
+          float zn=zmetres(vUv+noff);
+          if(zn<zz) rad=max(rad,coc(zn)*.85);
+        }
+        float radius=rad / (900.*px.y);
         vec3 sum=raw;float norm=1.;
-        if(radius>.48){
-          for(int i=0;i<24;i++){
-            vec2 v=vUv+dir*px*radius*sqrt((float(i)+.5)/24.);
+        if(radius>.45){
+          for(int i=0;i<32;i++){
+            float frac=sqrt((float(i)+.5)/32.);
+            vec2 v=vUv+dir*px*radius*frac;
             float zt=zmetres(v);
-            float k=smoothstep(-.2,.02,(zt-zz)/zz);
+            float k=max(smoothstep(-.2,.02,(zt-zz)/zz),smoothstep(.8,3.2,coc(zt)));
             vec3 c=texture2D(col,v).rgb;
-            k*=1.+.55*min(3.,max(c.r,max(c.g,c.b)));
+            k*=(1.05-.35*frac)*(1.+.28*min(1.8,max(c.r,max(c.g,c.b))));
             sum+=c*k; norm+=k; dir=turn*dir;
           }
         }

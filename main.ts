@@ -551,7 +551,7 @@ document.onclick = (e) => {
   if (homeAct) {
     if (homeAct === "morning") {
       sound.stopVoice();
-      view?.playMorning();
+      view?.playMorning(true);
       return;
     }
     if (homeAct === "storyVoice") {
@@ -873,7 +873,7 @@ function switchTo2DFallback() {
   draw();
 }
 let view = canvas.getContext("webgl2", { antialias: true })
-  ? harbor(canvas, switchTo2DFallback)
+  ? harbor(canvas, switchTo2DFallback, sound)
   : null;
 canvas.parentElement!.classList.toggle("three", !!view);
 canvas.parentElement!.addEventListener("click", (e) => {
@@ -1102,5 +1102,5 @@ if (isGovMode) {
   auto();
   render();
   if (menu === "intro") autoPlayWelcome();
-  if (isHome && location.hash === "#atang") view?.playMorning();
+  if (isHome && location.hash === "#atang") view?.playMorning(false);
 }

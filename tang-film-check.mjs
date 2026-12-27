@@ -88,8 +88,12 @@ try {
   await player.locator("[data-exit]").click();
   await player.waitFor({ state: "detached" });
   await page.getByRole("button", { name: "观景模式", exact: true }).click();
+  await page.evaluate(() => {
+    document.documentElement.dataset.activeVoice = "100";
+  });
   await page.locator(".stops .tang-entry").click();
   assert.equal(await progress(), 0);
+  await page.waitForFunction(() => !document.documentElement.dataset.activeVoice);
   await player.locator("[data-exit]").click();
   await page.locator(".stops .tang-entry").waitFor();
   assert.deepEqual(await saves(), before);

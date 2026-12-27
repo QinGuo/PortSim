@@ -14,6 +14,16 @@ export function tangModel(lite = false) {
   model.traverse((o) => {
     if (o instanceof T.Mesh) {
       o.userData.sharedAsset = lite;
+      if (lite) {
+        o.geometry.userData.sharedAsset = true;
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        for (const mat of mats) {
+          mat.userData.sharedAsset = true;
+          for (const val of Object.values(mat)) {
+            if (val instanceof T.Texture) val.userData.sharedAsset = true;
+          }
+        }
+      }
       o.receiveShadow = true;
       const m = Array.isArray(o.material) ? o.material[0] : o.material;
       o.castShadow = o.castShadow && (!m.transparent || m.alphaTest > 0);

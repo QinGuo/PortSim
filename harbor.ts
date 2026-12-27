@@ -1,6 +1,6 @@
 import { openTangFilm } from "./tang-film";
 import { CAMPAIGN_CHAPTER_META } from "./campaign-voyage.ts";
-import { type SceneAudioContext } from "./audio.ts";
+import { type MorningFilmAudio, type SceneAudioContext } from "./audio.ts";
 import {followControls} from "./follow";
 import { computePinchZoom } from "./gestures.ts";
 import { clockLabel, daylight, quality, studioSky } from "./daylight";
@@ -51,7 +51,11 @@ const labels: Record<number, string> = {
   [power]: "电站",
   [shops]: "早餐街",
 };
-export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
+export function harbor(
+  canvas: HTMLCanvasElement,
+  onFallback2D?: () => void,
+  audio?: { beginMorningFilm: (fromGesture?: boolean) => MorningFilmAudio },
+) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
@@ -309,16 +313,17 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
     if (!contextLost) film.draw(true);
   });
   let morning: ReturnType<typeof openTangFilm> | undefined;
-  function playMorning() {
+  function playMorning(fromGesture = true) {
     if (morning || disposed || contextLost) return;
     panel.stop();
+    const filmAudio = audio?.beginMorningFilm(fromGesture);
     morning = openTangFilm(renderer, scene.environment, () => {
       morning = undefined;
       level = -1;
       lastWallMs = 0;
       film.invalidate();
       if (!disposed && !contextLost && lastState) paint(lastState, lastSel, lastKind, lastTime, 1);
-    });
+    }, filmAudio);
   }
   const onContextLost = (e: Event) => {
     e.preventDefault();
@@ -1011,7 +1016,7 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
   morningButton.className = "tang-entry";
   morningButton.textContent = "阿棠早点";
   morningButton.title = "重温老周夜班取餐的清晨 · 15 秒";
-  morningButton.onclick = playMorning;
+  morningButton.onclick = () => playMorning(true);
   stops.append(morningButton);
   canvas.onwheel = (e) => {
     if(restoreWalk)return

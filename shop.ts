@@ -23,6 +23,7 @@ type ShopHandle = {
   awning: T.Object3D | null;
   propsOpen: T.Object3D | null;
   detailed?: T.Group;
+  detailedLampMat?: T.MeshStandardMaterial | null;
   interiorGlowMat: T.MeshStandardMaterial | null;
   lanternGlowMat: T.MeshStandardMaterial | null;
 };
@@ -343,6 +344,7 @@ export function clearActiveAhTangShop() {
   for (const h of activeHandles) {
     h.interiorGlowMat?.dispose();
     h.lanternGlowMat?.dispose();
+    h.detailedLampMat?.dispose();
   }
   activeHandles = [];
   activeCounterLight = null;
@@ -394,10 +396,29 @@ function applyHandleState(h: ShopHandle) {
 
   // The extra-detail model sits on the same anchor as the GLB. Leave the
   // shutter, low-detail meshes and original unlit closed shop intact.
+  const warmth = Math.min(1, night * 1.18 + gold * 0.42);
   if (h.j === 2) {
     const detailed = h.open && lod === 0 && qualityLevel >= 1 && zoom >= 3;
     if (detailed && !h.detailed) {
       h.detailed = tangModel(true);
+      let lampMat: T.MeshStandardMaterial | null = null;
+      h.detailed.traverse((obj) => {
+        if (obj instanceof T.Mesh && obj.material instanceof T.MeshStandardMaterial) {
+          const m = obj.material;
+          if (m.name === "Warm opaline light") {
+            if (!lampMat) {
+              lampMat = m.clone();
+              lampMat.userData.sharedAsset = false;
+            }
+            obj.material = lampMat;
+          } else if (!m.transparent && !m.userData.harborHooked) {
+            m.userData.harborHooked = true;
+            hookHarborLighting(m, "tang-" + m.name);
+            m.needsUpdate = true;
+          }
+        }
+      });
+      h.detailedLampMat = lampMat;
       h.root.add(h.detailed);
     }
     if (h.detailed) {
@@ -410,10 +431,18 @@ function applyHandleState(h: ShopHandle) {
         for (const n of [h.lod0, h.awning, h.propsOpen, h.shutter]) if (n) n.visible = false;
       }
     }
+    if (h.detailedLampMat) {
+      if (h.open) {
+        h.detailedLampMat.color.setHex(0xffdf9e);
+        h.detailedLampMat.emissive.setHex(0xffb454);
+        h.detailedLampMat.emissiveIntensity = 0.38 + 0.78 * warmth * (0.45 + 0.55 * occupancy);
+      } else {
+        h.detailedLampMat.emissiveIntensity = 0;
+      }
+    }
   }
 
   // Day/night + open/closed lighting (STRICTLY 0 when closed!)
-  const warmth = Math.min(1, night * 1.18 + gold * 0.42);
   if (h.interiorGlowMat) {
     if (h.open) {
       h.interiorGlowMat.color.setHex(0xffd792);
@@ -451,10 +480,10 @@ function applyCounterLightState() {
   }
   let cx = 0, cz = 0;
   for (const h of targets) {
-    cx += h.root.position.x + (h.axis === "east" ? 0.55 : h.axis === "west" ? -0.55 : 0);
-    cz += h.root.position.z + (h.axis === "south" ? 0.56 : 0);
+    cx += h.root.position.x + (h.axis === "east" ? 0.74 : h.axis === "west" ? -0.74 : 0);
+    cz += h.root.position.z + (h.axis === "south" ? 0.78 : 0);
   }
-  activeCounterLight.position.set(cx / targets.length, 0.58, cz / targets.length);
+  activeCounterLight.position.set(cx / targets.length, 0.64, cz / targets.length);
   activeCounterLight.intensity = 0.24 + 0.78 * warmth;
 }
 

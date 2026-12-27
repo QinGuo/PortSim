@@ -46,8 +46,8 @@ export function tangStreet(scene: T.Scene) {
   const blocks = batch(new T.BoxGeometry()),
     round = batch(new T.CylinderGeometry(1, 1, 1, 12)),
     glass = batch(new T.SphereGeometry(1, 16, 10), litGlass, false);
-  const shrub = batch(new T.IcosahedronGeometry(1, 1), flat, false);
-  const twig = batch(new T.SphereGeometry(1, 5, 3), leaves);
+  const shrub = batch(new T.SphereGeometry(1, 12, 9), flat, false);
+  const twig = batch(new T.SphereGeometry(1, 7, 5), leaves);
   const road = batch(new T.BoxGeometry(), flat, false);
   const leafColors = [0x347560, 0x619543, 0x92af45, 0xb2bf53, 0x467147, 0x749441];
   function rod(a: XYZ, b: XYZ, r: number, col: number) {
@@ -88,6 +88,7 @@ export function tangStreet(scene: T.Scene) {
     rod([x, -0.06, z], [x + 0.17, h * 0.76, z - 0.03], 0.11, trunk);
     round.put([x, 0.175, z], [0.43, 0.41, 0.43], 0x8e795e);
     round.put([x, 0.36, z], [0.467, 0.095, 0.467], 0xb9986e);
+    shrub.put([x + 0.14, h * 0.92, z], [1.05, 0.78, 1.02], pink ? 0xd87b7d : leafColors[0], [0, 0.4, 0], 0.78);
     for (let i = 0; i < 12; i++) {
       const angle = i * 2.4,
         rad = 0.23 + rand() * 1.33;
@@ -97,17 +98,24 @@ export function tangStreet(scene: T.Scene) {
       rod([x + 0.09, h * (0.43 + rand() * 0.3), z], [a, y, b], 0.045 + rand() * 0.02, trunk);
       const tint = pink ? 0xd57778 : leafColors[i % 6];
       shrub.put([a, y, b], [0.68, 0.55, 0.65], tint, [0, i, 0.2], 0.74);
-      for (let k = 0; k < 86; k++) {
+      shrub.put(
+        [a + Math.sin(angle + 0.9) * 0.26, y - 0.12, b + Math.cos(angle + 0.9) * 0.24],
+        [0.52, 0.44, 0.5],
+        pink ? 0xe89390 : leafColors[(i + 2) % 6],
+        [0, i + 1, 0.1],
+        0.84,
+      );
+      for (let k = 0; k < 48; k++) {
         const az = rand() * tau,
           d = Math.acos(2 * rand() - 1),
-          r = 0.48 + rand() * 0.46;
+          r = 0.44 + rand() * 0.26;
         const u = Math.sin(az) * Math.sin(d) * r,
           v = Math.cos(d) * r * 0.75,
           w = Math.cos(az) * Math.sin(d) * r;
         const c = pink ? [0xffaf9c, 0xda4d68, 0xfe9472, 0xffdabe][k % 4] : leafColors[Math.floor(rand() * 6)];
         twig.put(
           [a + u, y + v, b + w],
-          [0.039 + rand() * 0.045, 0.023, 0.065 + rand() * 0.065],
+          [0.056 + rand() * 0.036, 0.038, 0.068 + rand() * 0.042],
           c,
           [rand() * 2, rand() * 6, rand() * 2],
           0.79 + v * 0.24 + rand() * 0.36,

@@ -48,6 +48,9 @@ const TIERS = {
     "act4-x52-check.mjs",
     "rc3-release-x55-check.mjs",
     "shop-check.mjs",
+    "camera-layout-check.mjs",
+    "third-door-check.mjs",
+    "tang-film-check.mjs",
     "lighting.mjs",
   ],
 };
@@ -56,6 +59,9 @@ const NON_GPU_LAUNCHERS = new Set([
   "smoke.mjs",
   "standard.mjs",
   "districts.mjs",
+  "camera-layout-check.mjs",
+  "third-door-check.mjs",
+  "tang-film-check.mjs",
   "lighting.mjs",
 ]);
 

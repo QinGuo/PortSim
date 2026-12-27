@@ -640,7 +640,7 @@ export function createTangProps(lite = false): T.Group {
   }
   flowers(2.187, 1, 2.953, 0.6, 0x668573, 13);
   flowers(2.765, 0.012, 3.4, 1.035, 0x4b7973, 17);
-  flowers(-2.83, 0.012, 3.37, 1.05, 0x48817a, 17);
+  flowers(lite ? -3.14 : -2.83, 0.012, lite ? 2.86 : 3.37, lite ? 0.92 : 1.05, 0x48817a, 17);
 
   const chalk = texture(512, 672, (c) => {
     c.fillStyle = "#1c3b36";
@@ -731,29 +731,34 @@ export function createTangProps(lite = false): T.Group {
     }
   });
   const board = surface("ChalkMenu", 0.91, { map: chalk });
-  at([-2.195, 0.009, 3.956], [0, -0.33, 0], () => {
-    contact(0, 0, 0, 0.52, 0.29);
-    for (const side of [-1, 1]) {
-      at([0, 0.556, side * 0.111], [-side * 0.19, 0, 0], () => {
-        for (const sx of [-1, 1]) box(wood, 0xae6535, [sx * 0.348, 0, 0], [0.06, 1.118, 0.055], 0.008);
-        for (const sy of [-1, 1]) box(wood, 0xd08c4f, [0, 0.043 + sy * 0.452, 0], [0.69, 0.058, 0.045], 0.006);
-        box(matte, 0x1f3832, [0, 0.043, 0], [0.647, 0.864, 0.024]);
-        if (side === 1) put(new T.PlaneGeometry(0.635, 0.838), board, 0xffffff, [0, 0.043, 0.013]);
-        if (!lite)
-          for (const sx of [-1, 1])
-            for (const sy of [-1, 1])
-              ball(
-                brass,
-                0xe0ae60,
-                [sx * 0.347, 0.043 + sy * 0.45, side * 0.03],
-                [0.009, 0.009, 0.006],
-                undefined,
-                8,
-              );
-      });
-    }
-    for (const sx of [-1, 1]) box(brass, 0xca9350, [sx * 0.226, 1.108, 0], [0.065, 0.011, 0.088], 0.004);
-  });
+  at(
+    lite ? [-2.96, 0.009, 3.42] : [-2.195, 0.009, 3.956],
+    [0, lite ? -0.24 : -0.33, 0],
+    () => {
+      contact(0, 0, 0, 0.52, 0.29);
+      for (const side of [-1, 1]) {
+        at([0, 0.556, side * 0.111], [-side * 0.19, 0, 0], () => {
+          for (const sx of [-1, 1]) box(wood, 0xae6535, [sx * 0.348, 0, 0], [0.06, 1.118, 0.055], 0.008);
+          for (const sy of [-1, 1]) box(wood, 0xd08c4f, [0, 0.043 + sy * 0.452, 0], [0.69, 0.058, 0.045], 0.006);
+          box(matte, 0x1f3832, [0, 0.043, 0], [0.647, 0.864, 0.024]);
+          if (side === 1) put(new T.PlaneGeometry(0.635, 0.838), board, 0xffffff, [0, 0.043, 0.013]);
+          if (!lite)
+            for (const sx of [-1, 1])
+              for (const sy of [-1, 1])
+                ball(
+                  brass,
+                  0xe0ae60,
+                  [sx * 0.347, 0.043 + sy * 0.45, side * 0.03],
+                  [0.009, 0.009, 0.006],
+                  undefined,
+                  8,
+                );
+        });
+      }
+      for (const sx of [-1, 1]) box(brass, 0xca9350, [sx * 0.226, 1.108, 0], [0.065, 0.011, 0.088], 0.004);
+    },
+    lite ? 0.84 : 1,
+  );
   for (const [mat, shapes] of batches) {
     const geometry = mergeGeometries(shapes, false);
     for (const g of shapes) g.dispose();

@@ -242,6 +242,15 @@ export function createTangShop(lite = false): T.Group {
       ball(metal, gold, [x + 0.235, 0.79, 0.25], [0.033, 0.033, 0.039]);
     }
   for (const x of [-2.37, -0.86, 0.97, 2.37]) box(wood, 0x814422, [x, 2.02, -0.35], [0.083, 2.16, 0.52], 0.014);
+  if (lite) {
+    for (let j = 0; j < 4; j++) {
+      const y = 1.04 + j * 0.59;
+      box(wood, 0xaa6636, [0, y, -0.25], [5.26, 0.084, 0.87], 0.012);
+      if (j > 0) box(lamp, 0xffcf7d, [0, y - 0.06, 0.08], [4.73, 0.075, 0.12]);
+    }
+    box(lamp, 0xffcb74, [0, 1.92, -0.56], [4.68, 1.68, 0.06]);
+    box(lamp, 0xffcf7d, [0, 2.86, 1.45], [4.55, 0.14, 1.35]);
+  }
   if (!lite)
     for (let j = 0; j < 4; j++) {
       const y = 1.04 + j * 0.59;
@@ -450,7 +459,7 @@ export function createTangShop(lite = false): T.Group {
       put(new T.TorusGeometry(0.226, 0.006, 7, 36), metal, gold, [x, 2.818, z], [PI / 2, 0, 0]);
       put(new T.TorusGeometry(0.102, 0.01, 7, 28), metal, gold, [x, 2.947, z], [PI / 2, 0, 0]);
     }
-    ball(lamp, 0xffedaf, [x, 2.755, z], [0.218, 0.045, 0.218]);
+    ball(lamp, 0xffedaf, [x, lite ? 2.71 : 2.755, z], [0.218, lite ? 0.095 : 0.045, 0.218]);
   }
   // Enamel fascia. Paint lettering into the sign only, never into the scene background.
   const sign = canvas(1792, 384);

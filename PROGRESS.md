@@ -1,12 +1,21 @@
 # 《潮汐：临湾港》（PortSim）当前进度
 
 > 最后更新于 `2026-12-27`
-> 当前为 `1.8.0-x1.57` 之后的「阿棠早点」本地修订，尚未发布。
+> 当前已完成「阿棠早点」近景审核精修并准备合入 `origin/main`（`dist-web/` 待按需同步至 `gh-pages`）。
 > 工作主机：X1 Lite（`AMD Ryzen 7 255` / `AMD Radeon 780M` / Fedora 45 / Node `24.22.3` / Blender `5.3.0`）
 
 ---
 
-## 当前 · 阿棠早点的清晨
+## 当前 · 阿棠早点审核精修（夜光、水牌避让、散景樱树与清晨声景）
+
+- [x] **俯视近景受光与水牌避让（`tang-shop.ts` / `tang-props.ts` / `tang-model.ts` / `shop.ts`）**：`lite` 档保留后排木层板、灯带与温暖内壁发光板并接入 `detailedLampMat` 昼夜联动与 `hookHarborLighting`（零额外 `PointLight`，`NUM_POINT_LIGHTS` 维持 `1`），将 `activeCounterLight` 外移至柜台前侧（`0.74 / 0.78`, `y = 0.64`）显著缓解两店交界墙面夜间亮斑；`lite` 档平移门口盆栽与「今早现蒸」A 字水牌（`-2.96, 3.42`，缩放 `0.84`）避让排队顾客与货车；`tang-model.ts` 同步在 `geometry` / `material` / `Texture` 上标注 `sharedAsset = true`。
+- [x] **15 秒清晨小景打磨与声景（`tang-lens.ts` / `tang-street.ts` / `audio.ts` / `tang-film.ts` / `harbor.ts` / `main.ts`）**：景深升级为 4 邻域前景扩散 + 32 采样黄金角 Vogel 圆盘收集，柔化竖屏前景高亮灯具与木框散景；街道树木改用 `SphereGeometry(1, 12, 9)` 双层蓬松树冠与贴合花瓣（消除碎片感）；`audio.ts` 新增 `beginMorningFilm()`，统一从首页/观景栏/`#atang` 截停播报旁白并在用户手势后播放零资产晨浪、汽笛、掀笼蒸汽与纸袋拟音，退出无损恢复原场景音频档案（`#atang` 冷启不抢建 `AudioContext`）。
+- [x] **验证结果**：`npm test` **`153/153 PASS`（`529 ms`）**；`npm run build && npm run build:web` **PASS**（`dist/index.html` **`4,604,706 B`** / Vite gzip **`2,037.50 kB`**，SHA-256 `eca0b571258fee67e21b0dce0bf459587461ef87eb8f91bb4636315bfd65f313`；`PortSim-1.8.0.zip` **`4,727,363 B`**，SHA-256 `575426a5d857899387450d1b512704a04eb0f86c3fb7dca9af419b34018f9479`；`dist-web/` 主脚本 `index-B5umCR7m.js` `839.13 kB` + `vendor-three-BTm5Mt3n.js` `661.74 kB` = 首屏 JS **`1,500.87 kB`** / gzip `500.08 kB`）。
+- [x] **GPU 回归与 SxS（Radeon 780M）**：`verify:fast` **`5/5 PASS`**（`176.8 s`）；`camera-layout-check.mjs`、`third-door-check.mjs`（2D/3D）、`tang-film-check.mjs`（含观景入口清 `activeVoice`）、`shop-check.mjs` 与 `apex-check.mjs`（`Bloom 0.0003% / 0.0076%`，`节能 24.9 / 均衡 49.3 / 高画质 56.2 / 极致 55.0 FPS`）全部 **PASS**；已将三套新脚本并入 `tools/verify-gpu.mjs` `full` 档（共 **`33`** 套）；9 机位 SxS（相对 `e7781be`）`早餐街 1.36%` / `斑马线 1.74%` / `全景夜晚 0.41%` / `码头·海湾 0.0%`，`size_mismatch: 0.0`；15 秒小景实机 `50.8 FPS`（`p50 18.4 ms`，零报错），夜光/水牌/樱树/竖屏散景复核通过。
+
+---
+
+## 上一轮 · 阿棠早点的清晨
 
 - [x] 早餐街的阿棠早点在营业、三维精模、画质档位至少为 1、缩放达到 3 时切换到新版近景。保留关门、节能、远景和加载失败的原有表现。街景和取餐特写共用 `tang-shop.ts` 与 `tang-props.ts`，分档生成。高精度人物、专用街景、景深和阴影缓冲仅在打开小景时创建。
 - [x] 首页、观景机位栏和首页地址 `#atang` 可进入 15 秒小景。老周接过阿棠递来的早点。分镜按秒驱动，可拖动、暂停、重播和退出。减少动态效果时停在首帧。此处重现夜班时的一次取餐，不写入本局经营数据。

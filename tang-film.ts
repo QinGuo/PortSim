@@ -3,10 +3,16 @@ import { tangModel } from "./tang-model";
 import { createTangActors } from "./tang-actors";
 import { tangStreet } from "./tang-street";
 import { tangLens } from "./tang-lens";
+import type { MorningFilmAudio } from "./audio.ts";
 
 // A 15-second memory of the night shift, independent of the governor's save.
 // The same WebGL context and counter models are used for the overhead game.
-export function openTangFilm(renderer: T.WebGLRenderer, environment: T.Texture | null, finish: () => void) {
+export function openTangFilm(
+  renderer: T.WebGLRenderer,
+  environment: T.Texture | null,
+  finish: () => void,
+  filmAudio?: MorningFilmAudio,
+) {
   const canvas = renderer.domElement,
     parent = canvas.parentElement!,
     next = canvas.nextSibling;
@@ -149,7 +155,9 @@ export function openTangFilm(renderer: T.WebGLRenderer, environment: T.Texture |
   }
   function tick(ms: number) {
     if (!running || closed) return;
-    now = Math.max(0, Math.min(15, (ms - start) * 0.001));
+    const nextT = Math.max(0, Math.min(15, (ms - start) * 0.001));
+    filmAudio?.step(now, nextT, true);
+    now = nextT;
     renderAt(now);
     if (now >= 15) pause();
     else pending = requestAnimationFrame(tick);
@@ -190,6 +198,7 @@ export function openTangFilm(renderer: T.WebGLRenderer, environment: T.Texture |
       for (const v of Object.values(m)) if (v instanceof T.Texture && v !== environment) v.dispose();
       m.dispose();
     }
+    filmAudio?.end();
     finish();
   }
   function blur() {
@@ -214,10 +223,20 @@ export function openTangFilm(renderer: T.WebGLRenderer, environment: T.Texture |
     e.stopPropagation();
     if (e.code === "Space" && e.target !== play && e.target !== exit) {
       e.preventDefault();
-      running ? pause() : resume();
+      if (running) pause();
+      else {
+        filmAudio?.gesture();
+        resume();
+      }
     }
   };
-  play.onclick = () => (running ? pause() : resume());
+  play.onclick = () => {
+    if (running) pause();
+    else {
+      filmAudio?.gesture();
+      resume();
+    }
+  };
   exit.onclick = close;
   range.oninput = () => {
     now = +range.value;

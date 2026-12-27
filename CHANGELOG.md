@@ -1,5 +1,11 @@
 # 版本记录（CHANGELOG）
 
+## [1.8.0 · 阿棠早点审核精修] - 2026-12-27
+
+- **俯视近景受光与水牌避让（`tang-shop.ts` / `tang-props.ts` / `tang-model.ts` / `shop.ts`）**：`lite` 档补齐后排木层板、灯带与温暖内壁发光板并接入昼夜 `detailedLampMat` 及 `hookHarborLighting`（保持 `NUM_POINT_LIGHTS === 1`）；外移 `activeCounterLight` 位置以缓解阿棠早点与临湾云吞交界墙面的夜间过曝亮斑；俯视档将左侧盆栽与「今早现蒸」A 字水牌移至人行道外侧避让排队顾客与货车；统一标记 `sharedAsset = true` 至几何体、材质与贴图。
+- **15 秒清晨小景打磨与声景（`tang-lens.ts` / `tang-street.ts` / `audio.ts` / `tang-film.ts` / `harbor.ts` / `main.ts`）**：前景散景改为 4 邻域前景扩散 + 32 采样黄金角 Vogel 收集，减轻竖屏高亮噪点；街景树木改为双层平滑球冠与贴合花瓣，消除碎散感；新增 `beginMorningFilm()` 零资产晨间拟音（远航汽笛、掀笼蒸汽、纸袋摩擦与温暖五度尾音），统一从首页/观景栏/`#atang` 截停播报旁白并在退出时无损恢复原声景（`#atang` 冷启不抢建 `AudioContext`）。
+- **回归与验证**：新增 1 项小景声景单测（`npm test` **`153/153 PASS`**），`tang-film-check.mjs` 增加观景入口清 `activeVoice` 断言，`tools/verify-gpu.mjs` `full` 档纳入 `camera-layout-check.mjs` / `third-door-check.mjs` / `tang-film-check.mjs`（共 **`33`** 套）；`verify:fast` `5/5`、`apex-check.mjs`（`Bloom 0.0003% / 0.0076%`、`极致 55.0 FPS`）及 9 机位 SxS 复核全部通过。
+
 ## [未发布 / 阿棠早点的清晨] - 2026-12-27
 
 - 三维早餐街里，营业中的阿棠早点在近距离换上新的瓦顶、灯具、店招、软篷、绿砖柜台和竹蒸笼。远景、节能档、关门状态和载入失败时沿用原有模型或后备方案。

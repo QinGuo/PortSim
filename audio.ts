@@ -88,6 +88,12 @@ function readCaptionsEnabled(): boolean {
   }
 }
 
+export interface MorningFilmAudio {
+  gesture(): void;
+  step(prevT: number, nextT: number, playing: boolean): void;
+  end(): void;
+}
+
 export function createAudio() {
   let ctx: AudioContext | undefined;
   let master: GainNode | undefined;
@@ -724,6 +730,85 @@ export function createAudio() {
     },
     getSceneProfile(): SceneAudioProfile {
       return sceneProfile;
+    },
+    beginMorningFilm(fromGesture = false): MorningFilmAudio {
+      stopVoice();
+      const prevProfile = sceneProfile;
+      const prevRain = rainTarget;
+      const filmProfile: SceneAudioContext = {
+        zoom: 2.8,
+        zone: "shops",
+        stores: 4,
+        automatedDock: false,
+        crowd: "workers",
+        aiLevel: 0,
+        strike: false,
+        storm: false,
+      };
+      const applyTargets = () => {
+        if (!ctx) return;
+        if (surfFilter) surfFilter.frequency.setTargetAtTime(sceneProfile.surfHz, ctx.currentTime, 0.35);
+        if (shopFilter) shopFilter.frequency.setTargetAtTime(sceneProfile.shopHz, ctx.currentTime, 0.3);
+        if (shopGain) shopGain.gain.setTargetAtTime(sceneProfile.shopLevel * 0.022, ctx.currentTime, 0.3);
+        if (servoGain) servoGain.gain.setTargetAtTime(sceneProfile.servoLevel * 0.014, ctx.currentTime, 0.35);
+      };
+      const applyCalm = () => {
+        rainTarget = 0;
+        if (rainGain && ctx) rainGain.gain.setTargetAtTime(0, ctx.currentTime, 0.25);
+        sceneProfile = computeSceneAudioProfile(filmProfile);
+        applyTargets();
+      };
+      const activate = () => {
+        if (muted) {
+          applyCalm();
+          return;
+        }
+        ensure();
+        if (ctx?.state === "suspended") ctx.resume().catch(() => {});
+        applyCalm();
+      };
+      if (fromGesture) activate();
+      else applyCalm();
+      let ended = false;
+      return {
+        gesture: activate,
+        step(prevT: number, nextT: number, playing: boolean) {
+          if (
+            ended ||
+            !playing ||
+            muted ||
+            !ctx ||
+            ctx.state !== "running" ||
+            (typeof document !== "undefined" && document.hidden) ||
+            nextT <= prevT ||
+            nextT - prevT > 0.6
+          ) {
+            return;
+          }
+          const crossed = (mark: number) => prevT < mark && nextT >= mark;
+          if (crossed(0.25)) horn(0, 0.022);
+          if (crossed(3.55)) {
+            noiseBurst(1150, 0.85, 0.42, 0.025, 0, "bandpass");
+            tone(310, 255, 0.085, 0.014, 0, "triangle");
+          }
+          if (crossed(6.55) || crossed(8.85)) {
+            noiseBurst(2350, 1.4, 0.11, 0.019, 0);
+            noiseBurst(1620, 1.2, 0.09, 0.015, 0.045);
+          }
+          if (crossed(12.25)) {
+            tone(261.63, 261.63, 0.32, 0.012, 0, "sine");
+            tone(392.0, 392.0, 0.38, 0.01, 0.08, "sine");
+          }
+        },
+        end() {
+          if (ended) return;
+          ended = true;
+          rainTarget = prevRain;
+          if (rainGain && ctx) rainGain.gain.setTargetAtTime(rainTarget * 0.075, ctx.currentTime, 0.25);
+          sceneProfile = prevProfile;
+          applyTargets();
+        },
+      };
     },
     unlock() {
       ensure();

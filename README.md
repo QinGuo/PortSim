@@ -2,7 +2,7 @@
 
 **阿棠早点 · 15 秒清晨小景**　用支持 WebGL 2 的浏览器打开 `dist/index.html`，在首页点「▶ 阿棠早点」，或在观景模式的机位栏里点「阿棠早点」。可以拖动进度、暂停和重播，用「返回」或 Esc 回到原画面。开启系统的减少动态效果时，点「播放」开始。也可以从首页地址加 `#atang` 直达。镜头重现老周下夜班买早点的清晨，不推进经营，也不改变当前营业或就业状态。
 
-**2026-12-27 本地修订**　序章新增「第五周的无人码头，第六周的第三扇门」。可在结局对比阿棠的店和老周的夜班。[修订记录](CHANGELOG.md)和[本地构建校验值](PROGRESS.md)适用于当前工作区。下方发行说明和在线试玩仍指向此前版本。
+**2026-12-27 最新修订**　序章新增「第五周的无人码头，第六周的第三扇门」，并完成「阿棠早点」近景夜光/水牌避让、樱树与竖屏散景精修及零资产清晨声景。可在结局对比阿棠的店和老周的夜班。[修订记录](CHANGELOG.md)和[本地构建校验值](PROGRESS.md)对应当前 `main` 分支（`dist-web/` 线上 Pages 待另行 `deploy:pages` 同步）。
 
 **开发交接**　先读 [《潮汐：临湾港》游戏策划与交接书](GDD.md) 和 [工程约定](AGENTS.md)。第 03 节可复现两条路线，第 09 节列出下一阶段任务，第 11–14 节收录海湾四城、算力治理、公投尾声与远期路线。[单文件图文阅读版](docs/PortSim-GDD.html) 内嵌四张概念图。包内采用独立存档空间。
 
@@ -150,12 +150,12 @@ coast.ts 用同一高度场生成地形与近岸水深。finishes.ts 负责材�
 
 - npm ci 安装锁定依赖
 - npm run dev 启动开发服务
-- npm test 检查规则（当前 **142/142** 通过）
+- npm test 检查规则（当前 **153/153** 通过）
 - npm run build 做类型检查、生成离线单文件 `dist/index.html`、`dist/voices/` 及 `PortSim-1.8.0.zip`
-- npm run build:web 生成线上流式 PWA 分包构建 `dist-web/`（入口 `4.92 kB`、首屏 JS `1,421.53 kB` + 22 个哈希 `.webp` + 4 个二进制 `.glb` + 按需懒加载 `voices-inline` + 16 段 `128kbps` MP3 + `manifest.webmanifest` / `sw.js` / 4 枚图标与 OG 卡片 + `.nojekyll`）
+- npm run build:web 生成线上流式 PWA 分包构建 `dist-web/`（入口 `4.92 kB`、首屏 JS `1,500.87 kB` + 22 个哈希 `.webp` + 4 个二进制 `.glb` + 按需懒加载 `voices-inline` + 16 段 `128kbps` MP3 + `manifest.webmanifest` / `sw.js` / 4 枚图标与 OG 卡片 + `.nojekyll`）
 - npm run deploy:pages 通过临时 worktree 将 `dist-web/` 发布至 `origin/gh-pages`（CI 自动部署模板见 `docs/ci.workflow.yml`，需授权 `workflow` scope 后迁入 `.github/workflows/ci.yml`）
 - `npm run verify:fast` 在 X1 Lite / `DISPLAY=:0` 硬件 GPU 上执行快速回归（`smoke.mjs`、`standard.mjs`、`home-check.mjs`、`tutorial-check.mjs`、`ux-guard-x42-check.mjs`）
-- `npm run verify:gpu` 在硬件 GPU 上执行全量 30 套回归套件（`tools/verify-gpu.mjs --tier full`，含 `rc3-release-x55-check.mjs`）
+- `npm run verify:gpu` 在硬件 GPU 上执行全量 33 套回归套件（`tools/verify-gpu.mjs --tier full`，含 `camera-layout-check.mjs`、`third-door-check.mjs`、`tang-film-check.mjs` 与 `rc3-release-x55-check.mjs`）
 - node districts.mjs 用测试存档抓取无界面四港区、经营变化与晨夜客流，写入 .sxs/districts/after。architecture.ts 管理港区造型，life.ts 管理街道节奏。
 - node standard.mjs 在离线 Chrome 走完二十周标准局、回访公投后街区、读档并切入沙盒。
 - node walks.mjs 检查跟随镜头、暂停、移动和历史回看，先将 1.6.0 的 index.html 放在 .sxs/walk/v16.html。
