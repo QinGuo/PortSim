@@ -33,6 +33,7 @@ const MIME = {
   ".png": "image/png",
   ".webp": "image/webp",
   ".svg": "image/svg+xml",
+  ".webmanifest": "application/manifest+json; charset=utf-8",
 };
 
 const reqLog = [];
@@ -41,14 +42,15 @@ const server = http.createServer((req, res) => {
   const rel = rawUrl === "/" ? "/index.html" : rawUrl;
   const full = path.resolve(DIST_WEB, "." + rel);
   if (!full.startsWith(DIST_WEB) || !fs.existsSync(full) || fs.statSync(full).isDirectory()) {
-    reqLog.push({ url: rawUrl, status: 404 });
+    reqLog.push({ url: rawUrl, status: 404, bytes: 0 });
     res.writeHead(404);
     res.end("Not found");
     return;
   }
   const ext = path.extname(full);
+  const bytes = fs.statSync(full).size;
   res.writeHead(200, { "Content-Type": MIME[ext] || "application/octet-stream" });
-  reqLog.push({ url: rawUrl, status: 200 });
+  reqLog.push({ url: rawUrl, status: 200, bytes });
   fs.createReadStream(full).pipe(res);
 });
 
@@ -137,9 +139,26 @@ try {
   });
   assert.equal(voiceStatus, 200, "welcome_harbor.mp3 must stream HTTP 200 from dist-web/");
 
-  // Confirm zero 404s so far
+  // Confirm zero 404s, zero eager voices-inline, cold-start JS < 1.55 MB, and PWA/OG assets 200
   const misses = reqLog.filter((r) => r.status === 404);
   assert.equal(misses.length, 0, `Unexpected 404s: ${JSON.stringify(misses)}`);
+  const eagerInlineVoices = reqLog.filter((r) => r.url.includes("voices-inline"));
+  assert.equal(eagerInlineVoices.length, 0, `voices-inline must NOT load eagerly online: ${JSON.stringify(eagerInlineVoices)}`);
+  const seenJs = new Map();
+  for (const r of reqLog) {
+    if (r.status === 200 && r.url.endsWith(".js")) seenJs.set(r.url, r.bytes);
+  }
+  const initialJsBytes = [...seenJs.values()].reduce((a, b) => a + b, 0);
+  assert.ok(initialJsBytes > 0 && initialJsBytes < 1_550_000, `Expected cold-start JS < 1.55 MB, got ${initialJsBytes}`);
+
+  const htmlText = fs.readFileSync(path.join(DIST_WEB, "index.html"), "utf8");
+  assert.match(htmlText, /rel="manifest"/, "dist-web/index.html missing manifest link");
+  assert.match(htmlText, /property="og:image"/, "dist-web/index.html missing og:image meta");
+  assert.doesNotMatch(htmlText, /modulepreload[^>]+voices-inline/, "dist-web/index.html must not modulepreload voices-inline");
+  for (const pwaPath of ["./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png", "./og-cover.png", "./sw.js"]) {
+    const st = await p.evaluate(async (u) => (await fetch(u)).status, pwaPath);
+    assert.equal(st, 200, `${pwaPath} must return HTTP 200 from dist-web/`);
+  }
 
   // 2) UI transactional build -> claimCombo -> undo rollback + #tileHudCard undo button
   const comboSeed = newCity(0, 42);
@@ -267,9 +286,81 @@ try {
     assert.equal(recovery.contextLost, false);
   }
 
+  // 5) Isolated context: lazy voices-inline fallback on MP3 404 + PWA SW offline boot
+  const swCtx = await browser.newContext({
+    viewport: { width: 1280, height: 800 },
+    reducedMotion: "reduce",
+  });
+  const p2 = await swCtx.newPage();
+  p2.setDefaultTimeout(15000);
+  p2.on("pageerror", (e) => errors.push(`swCtx pageerror: ${e.message}`));
+  p2.on("console", (m) => {
+    const text = m.text();
+    // Ignore expected mocked 404 console noise during fallback check
+    if (m.type() === "error" && !/404|Failed to load resource|ERR_INTERNET_DISCONNECTED/.test(text)) {
+      errors.push(`swCtx console.error: ${text}`);
+    }
+  });
+  const beforeLazy = reqLog.length;
+  await p2.route("**/voices/cast_zhou.mp3", (route) =>
+    route.fulfill({ status: 404, contentType: "text/plain", body: "missing" }),
+  );
+  await p2.goto(BASE + "?mode=prologue", { waitUntil: "domcontentloaded" });
+  await p2.waitForFunction(
+    () => window.__PORTSIM_SHOP_STATS__?.status === "ready",
+    { timeout: 15000 },
+  );
+  await settleFrames(p2, 250);
+  const p2IntroClose = p2.locator('dialog[open] button[data-id="start"], dialog[open] button[data-id="close"]');
+  if (await p2IntroClose.count()) {
+    await p2IntroClose.first().click();
+    await settleFrames(p2, 200);
+  }
+  const guideBtn = p2.locator('button[data-id="worldGuide"]');
+  if (!(await guideBtn.count())) {
+    await p2.locator('button[data-id="pause"]').click();
+    await settleFrames(p2, 180);
+  }
+  await p2.locator('button[data-id="worldGuide"]').first().click();
+  await settleFrames(p2, 250);
+  await p2.locator('[data-id="playCast0"]').scrollIntoViewIfNeeded();
+  await p2.locator('[data-id="playCast0"]').click();
+  await p2.waitForFunction(
+    () => document.documentElement.dataset.activeVoiceTier === "inline",
+    { timeout: 10000 },
+  );
+  const lazyChunkHits = reqLog
+    .slice(beforeLazy)
+    .filter((r) => r.url.includes("voices-inline") && r.status === 200);
+  assert.ok(lazyChunkHits.length >= 1, "Expected lazy voices-inline chunk HTTP 200 on MP3 404");
+
+  await p2.unroute("**/voices/cast_zhou.mp3");
+  await p2.goto(BASE + "?mode=prologue&sw=1", { waitUntil: "domcontentloaded" });
+  await p2.waitForFunction(
+    async () => {
+      if (!("serviceWorker" in navigator)) return false;
+      const reg = await navigator.serviceWorker.ready;
+      if (!reg.active) return false;
+      const keys = await caches.keys();
+      const hit = keys.find((k) => k.startsWith("portsim-pwa-"));
+      if (!hit) return false;
+      const cache = await caches.open(hit);
+      return Boolean(await cache.match("./index.html"));
+    },
+    { timeout: 15000 },
+  );
+  await swCtx.setOffline(true);
+  await p2.reload({ waitUntil: "domcontentloaded" });
+  await p2.waitForFunction(
+    () => window.__PORTSIM_SHOP_STATS__?.status === "ready",
+    { timeout: 15000 },
+  );
+  await swCtx.setOffline(false);
+  await swCtx.close();
+
   assert.equal(errors.length, 0, `Errors encountered:\n${errors.join("\n")}`);
   console.log(
-    `rc3-release-x55-check PASS: glbs=${glbRequests.length} voice200=true undoCash=${afterUndo.cash} gateGating=ok overflow<=1 webglRestore=${recovery.restoreCount}`,
+    `rc3-release-x55-check PASS: glbs=${glbRequests.length} initialJs=${initialJsBytes}B voice200=true lazyInline=ok swOffline=ok undoCash=${afterUndo.cash} gateGating=ok overflow<=1 webglRestore=${recovery.restoreCount}`,
   );
   await ctx.close();
 } finally {

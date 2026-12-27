@@ -1,9 +1,9 @@
-# 《潮汐：临湾港》（PortSim）`1.8.0-x1.55`（`v1.0.0-rc3`）发行说明
+# 《潮汐：临湾港》（PortSim）`1.8.0-x1.56`（Milestone G · 基于 `v1.0.0-rc3`）发行说明
 
-> **构建号**：`1.8.0-x1.55`（`v1.0.0-rc3`：含 Milestones C + D + E —— 事务级 `undo` 回滚、听证会《摇篮》接管锁、旧港 3D 道具分区门控、第四幕全生态补齐、`PS1:` 勋章/战役舰队备份校验、`WeakMap` 状态摘要、`harbor.ts` / `governor.ts` 模块化拆分、双模式 Vite 构建 `dist/` + `dist-web/` 及 `npm run deploy:pages` 发布 `gh-pages`；CI 自动部署模板见 `docs/ci.workflow.yml`）  
+> **构建号**：`1.8.0-x1.56`（Milestone G：线上 `dist-web/` 首屏 JS 瘦身 `-1,292 kB`、WebP 图外置、内联兜底语音懒加载、SVG/PNG 图标、`og-cover.png` 社交卡片、`manifest.webmanifest` 与版本化 `sw.js` 离线启动；代码基线标签 `v1.0.0-rc3` → `e5bc674`）  
 > **发布日期**：`2026-12-26`  
 > **构建主机**：X1 Lite（`AMD Ryzen 7 255` / `AMD Radeon 780M` / Fedora 45 / Node `24.22.3` / Blender `5.3.0`）  
-> **交付性质**：`v1.0.0-rc3` 双构建发布候选（离线单文件包 + GitHub Pages 流式分包版，已推送 `origin/main`）
+> **交付性质**：`v1.0.0-rc3` + Milestone G 双构建发行包（离线单文件包 + GitHub Pages 流式 PWA 版）
 
 ---
 
@@ -11,10 +11,10 @@
 
 | 产物 | 路径 | 字节数 | Gzip 体积 | SHA-256 | 说明 |
 | --- | --- | ---: | ---: | --- | --- |
-| 离线单文件构建 | `dist/index.html` | `4,496,168 B` | `1,995.22 kB`（Vite） | `e25840146724f0fc412b036bd22752b756d433649851f8526f10fb3280940692` | 内联全部 JS/CSS、4 件 GLB（含 `harbor_craft.glb`）、22 张 Retina WebP 与 16 段 `20kbps` 离线 MP3 兜底 |
-| 线上分包流式构建 | `dist-web/`（GitHub Pages） | 入口 `2,624 B` | `1.52 kB`（入口） | CI 自动部署 | 含 `.nojekyll`、4 个 SHA-256 哈希二进制 `.glb`（`109K–461K`）、4 个 JS 分包（`index 738.83 kB` / `vendor-three 656.15 kB` / `media-art 836.75 kB` / `voices-inline 468.31 kB`）与 CSS `96.39 kB` |
-| 高码率外挂语音包 | `dist/voices/*.mp3` / `dist-web/voices/*.mp3`（16 个） | `2,752,896 B`（`2,688.4 KiB`） | — | — | `24 kHz` 单声道 `128kbps` MP3（在线/HTTP 服务优先按 HTTP `200/206` 加载，缺失或离线时自动无缝回退内联兜底） |
-| 独立发行压缩包 | `PortSim-1.8.0.zip`（未入库） | `4,686,265 B` | — | `05f140d349b7342c6a8c1f190058fa555c8d8fec8b5b7f85f618796019995a3c` | 仅含 `index.html` + `voices/`（16 个 MP3），不含本地报告/源码/测试脚本 |
+| 离线单文件构建 | `dist/index.html` | `4,496,973 B` | `1,995.42 kB`（Vite） | `53da475c9659b7c948c9edf3bf5615ba9a9a876a82e02876b65304e715a8c75d` | 内联全部 JS/CSS、4 件 GLB、22 张 Retina WebP、16 段 `20kbps` 离线 MP3 兜底与内联 SVG 灯塔 favicon |
+| 线上分包流式 PWA 构建 | `dist-web/`（GitHub Pages） | 入口 `4.92 kB` | `2.31 kB`（入口） | Pages 自动同步 | 首屏 JS **`1,407.84 kB`**（`index 751.69 kB` + `vendor-three 656.15 kB`，gzip **`461.60 kB`**，较 `rc3` **`-1,292 kB`**）；22 个哈希 `.webp` + 按需懒加载 `voices-inline`（`459.33 kB`）+ 4 个哈希 `.glb` + CSS `96.39 kB` + `manifest.webmanifest` / `sw.js` / 4 枚 PNG |
+| 高码率外挂语音包 | `dist/voices/*.mp3` / `dist-web/voices/*.mp3`（16 个） | `2,752,896 B`（`2,688.4 KiB`） | — | — | `24 kHz` 单声道 `128kbps` MP3（在线/HTTP 服务优先按 HTTP `200/206` 加载，缺失或离线时自动无缝回退懒加载内联兜底） |
+| 独立发行压缩包 | `PortSim-1.8.0.zip`（未入库） | `4,686,910 B` | — | `7eeb4115f49ba88153250bee3d815bd62581a5d7ef13df181ba6c6d9adcfd08c` | 仅含 `index.html` + `voices/`（16 个 MP3），不含本地报告/源码/测试脚本 |
 
 校验命令（Linux / macOS）：
 

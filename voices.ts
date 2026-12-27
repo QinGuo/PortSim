@@ -377,3 +377,16 @@ export function voiceSubtitleAt(
   }
   return { speaker, text: segments[segments.length - 1] };
 }
+
+export type InlineVoiceLoader = (voiceId: number) => Promise<string>;
+let inlineVoiceLoader: InlineVoiceLoader | null = null;
+
+export function registerInlineVoiceLoader(loader: InlineVoiceLoader | null): void {
+  inlineVoiceLoader = loader;
+}
+
+export async function loadVoiceInlineFallback(voiceId: number): Promise<string> {
+  const direct = findVoiceClip(voiceId)?.dataUri ?? "";
+  if (direct) return direct;
+  return inlineVoiceLoader ? inlineVoiceLoader(voiceId) : "";
+}

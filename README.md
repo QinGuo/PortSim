@@ -2,9 +2,9 @@
 
 **开发交接**　先读 [《潮汐：临湾港》游戏策划与交接书](GDD.md) 和 [工程约定](AGENTS.md)。第 03 节可复现两条路线，第 09 节列出下一阶段任务，第 11–14 节收录海湾四城、算力治理、公投尾声与远期路线。[单文件图文阅读版](docs/PortSim-GDD.html) 内嵌四张概念图。包内采用独立存档空间。
 
-**`1.8.0-x1.55`（`v1.0.0-rc3`）试玩构建**　[发布说明与校验值](RELEASE_NOTES.md) · [在线试玩（GitHub Pages）](https://qinguo.github.io/PortSim/) · [一页纸玩家速查卡](docs/QUICK_REFERENCE.md) · [外部试玩与多端验收包](docs/PLAYTEST_KIT.md)
+**`1.8.0-x1.56`（Milestone G · 基于 `v1.0.0-rc3`）试玩构建**　[发布说明与校验值](RELEASE_NOTES.md) · [在线试玩（GitHub Pages · 支持 PWA 离线）](https://qinguo.github.io/PortSim/) · [一页纸玩家速查卡](docs/QUICK_REFERENCE.md) · [外部试玩与多端验收包](docs/PLAYTEST_KIT.md)
 
-> 新增：**Milestone C/D/E（`1.8.0-x1.55` / `v1.0.0-rc3`）** 事务级 `undo` 完整回滚（连携/专精/跨湾链/二阶改造）、听证会《摇篮》接管锁联动、旧港 3D 道具分区门控、第四幕全生态补齐（第 23 周行人/四幕总览/第 25 周台风/请愿/`潮后跨湾补给船` 船期）、勋章墙与四城战役传承纳入 `PS1:` 存档备份、`WeakMap` 结构化摘要（`state-digest.ts`）、`harbor.ts` / `governor.ts` 模块化拆分、`npm run build:web` 极速分包构建（`dist-web/`，入口 HTML **`2.62 kB`** + 4 个独立 `.glb` + 16 段 HQ MP3）、`npm run deploy:pages` 发布 GitHub Pages 及 [CI/Pages 工作流模板](docs/ci.workflow.yml)；全量 **`140/140`** 单测与 **`30`** 套 GPU 验收脚本通过。
+> 新增：**Milestone G（`1.8.0-x1.56`）** 线上流式 `dist-web/` 首屏 JS 瘦身 **`-1,292 kB`（`2,699.89 → 1,407.84 kB` / gzip `461.60 kB`）**、22 张 WebP 独立外置、16 段内联兜底语音按需懒加载、内联 SVG 灯塔图标、`og-cover.png` 社交预览卡与可安装离线 PWA（`manifest.webmanifest` + 版本化 `sw.js`）；单测 **`141/141`** 与 Radeon 780M 验收全通过。此前 **Milestone C/D/E（`v1.0.0-rc3` / `1.8.0-x1.55`）** 已完成事务级 `undo` 回滚、听证会《摇篮》接管锁、旧港 3D 道具分区门控、第四幕全生态补齐、`PS1:` 勋章/战役舰队备份校验、`WeakMap` 结构化摘要及 `harbor.ts` / `governor.ts` 模块化拆分。
 
 在浏览器中打开 dist/index.html 即可离线游玩。也可以解压 PortSim-1.8.0.zip 后打开其中的 index.html。进度使用浏览器本地存储，可通过菜单中的「💾 存档备份与跨端续玩」导出/导入 `PS1:` 存档码或 `.json` 备份文件，实现零后端跨设备与跨浏览器续玩。
 
@@ -138,9 +138,9 @@ coast.ts 用同一高度场生成地形与近岸水深。finishes.ts 负责材�
 
 - npm ci 安装锁定依赖
 - npm run dev 启动开发服务
-- npm test 检查规则（当前 **140/140** 通过）
+- npm test 检查规则（当前 **141/141** 通过）
 - npm run build 做类型检查、生成离线单文件 `dist/index.html`、`dist/voices/` 及 `PortSim-1.8.0.zip`
-- npm run build:web 生成线上分包流式构建 `dist-web/`（入口 `2.62 kB` + 4 个二进制 `.glb` + 4 个 JS 分包 + 16 段 `128kbps` MP3 + `.nojekyll`）
+- npm run build:web 生成线上流式 PWA 分包构建 `dist-web/`（入口 `4.92 kB`、首屏 JS `1,407.84 kB` + 22 个哈希 `.webp` + 4 个二进制 `.glb` + 按需懒加载 `voices-inline` + 16 段 `128kbps` MP3 + `manifest.webmanifest` / `sw.js` / 4 枚图标与 OG 卡片 + `.nojekyll`）
 - npm run deploy:pages 通过临时 worktree 将 `dist-web/` 发布至 `origin/gh-pages`（CI 自动部署模板见 `docs/ci.workflow.yml`，需授权 `workflow` scope 后迁入 `.github/workflows/ci.yml`）
 - `npm run verify:fast` 在 X1 Lite / `DISPLAY=:0` 硬件 GPU 上执行快速回归（`smoke.mjs`、`standard.mjs`、`home-check.mjs`、`tutorial-check.mjs`、`ux-guard-x42-check.mjs`）
 - `npm run verify:gpu` 在硬件 GPU 上执行全量 30 套回归套件（`tools/verify-gpu.mjs --tier full`，含 `rc3-release-x55-check.mjs`）

@@ -78,7 +78,7 @@
 | 里程碑 | 目标版本 | 优先级 / 性质 | 核心目标 | 关键验收门槛 |
 | --- | --- | --- | --- | --- |
 | **Milestone F** | `v1.0.0` GA | 最高 · 发布门禁 | 外部真人验收、真机压测与正式版封板 | 5 人双盲判读 ≥ 80%、新手节奏达标、多端 10 分钟零阻塞缺陷、打标发布 GitHub Release |
-| **Milestone G** | `v1.0.1` | 高 · 工程与分发 | 线上流式首屏瘦身、PWA 离线缓存与 CI/Pages 全自动化 | `.github/workflows/ci.yml` 自动绿灯、`dist-web/` 冷启动 JS 削减 `> 1 MB`、PWA 离线可开 |
+| **Milestone G** | `v1.0.1` (`1.8.0-x1.56`) | 已完成（待 `workflow` scope） | 线上流式首屏瘦身、PWA 离线缓存与 OG 卡片 | 首屏 JS `2,699.89 → 1,407.84 kB`、PWA 离线启动与懒加载语音 `PASS`（CI 模板待 `workflow` scope） |
 | **Milestone H** | `v1.1` | 中 · 叙事视听 | 第四幕《潮汐之后》原声补完与终章视听打磨 | 新增 `16 → 19+` 段离线配音与 `CC` 对齐 cues、四体制声景微调不替玩家表态 |
 | **Milestone I** | `v1.2` | 中 · 社交分享 | 只读海湾快照漫游与二十周市长治港海报（`GDD.md §14`） | `1080×1440` 主线海报导出、`PB1:` / `#bay=` 只读访客模式（零泄露家庭账本/零覆写存档） |
 | **Milestone J** | `v1.3–v2.0` | 远期 · 扩展与发行 | 多语言国际化、后期渲染减负与多平台发行 | `zh-CN` / `zh-Hant` / `en` 文案解耦、48 格满建脏标记合批优化、TapTap/itch.io/桌面壳打包 |
@@ -89,10 +89,10 @@
 - 执行 **Part C**：macOS Safari/Chrome、iOS Safari、Android Chrome 及微信/小红书内置 WebView 的 10 分钟温升/发热压测、低帧率看门狗降档、双指捏合、WebGL 上下文丢失恢复与二维降级、`PS1:` 跨端往返及全部 **16 段离线 MP3** + `CC` 浮动字幕解码验证。
 - 仅合入试玩驱动的文案/节奏微调；验收无阻塞缺陷后打 `v1.0.0` 标签（如需可先行于 `e5bc674` 补打 `v1.0.0-rc3`）并发布 GitHub Release。
 
-### Milestone G · `v1.0.1` 线上流式首屏瘦身、PWA 离线缓存与 CI/Pages 全自动化
-- 为 GitHub OAuth token 补充 `workflow` scope（`gh auth refresh -h github.com -s workflow`），将 [docs/ci.workflow.yml](docs/ci.workflow.yml) 迁入 `.github/workflows/ci.yml`，实现每次 push `main` 自动执行 Node 24 单测、双模式构建与 `gh-pages` 部署。
-- 优化 `PORTSIM_WEB_SPLIT=1`（`vite.config.js` / `audio.ts` / `banners.ts`）：仅在 `./voices/<id>.mp3` 加载失败或离线时懒加载 `voices-inline`（`~468 kB`），并将 WebP 横幅拆分或外置化，目标使 `dist-web/` 冷启动 JS 体积下降 **`> 1 MB`**。
-- 补齐应用图标、OpenGraph 分享元数据（`og:image`）、`manifest.webmanifest` 与可选版本化 Service Worker，支持 `dist-web/` 安装为可离线打开的 PWA（不影响单文件离线 `dist/index.html`）。
+### Milestone G · `v1.0.1` 线上流式首屏瘦身、PWA 离线缓存与 CI/Pages 全自动化（`1.8.0-x1.56` · 主体已完成）
+- [ ] 为 GitHub OAuth token 补充 `workflow` scope（`gh auth refresh -h github.com -s workflow`），将 [docs/ci.workflow.yml](docs/ci.workflow.yml) 迁入 `.github/workflows/ci.yml`，实现每次 push `main` 自动执行 Node 24 单测、双模式构建与 `gh-pages` 部署。
+- [x] 优化 `PORTSIM_WEB_SPLIT=1`（`vite.config.js` / `voices.ts` / `audio.ts`）：16 张横幅与 6 张头像 WebP 外置为 `./assets/{banner,portrait}-<hash8>.webp`（移除 `media-art` 分包），16 段内联 `20kbps` 兜底音频抽离为按需动态导入的 `virtual:portsim-voices-inline`（移除 `modulepreload`），**首屏 JS 由 `2,699.89 kB` 降至 `1,407.84 kB`（`-1,292 kB` / `-47.9%`）**。
+- [x] 补齐内联 SVG 灯塔 favicon、`tools/visual/build_web_icons.py` 生成的 `icon-192.png` / `icon-512.png` / `apple-touch-icon.png` / `og-cover.png`（`1200×630`）、OpenGraph/Twitter 元数据、`manifest.webmanifest` 与版本化 `sw.js`（离线冷启动与 `Range` 透传实测通过，零影响离线单文件 `dist/index.html`）。
 
 ### Milestone H · `v1.1` 第四幕《潮汐之后》原声补完与终章视听打磨
 - 经 `tools/visual/gen_voices.py` 本地离线 `Qwen3-TTS-12Hz-1.7B-VoiceDesign` 补录：**第四幕第 21 周转场旁白（`act4_week21`）**、**第 22/25 周体制危机证词** 与 **成年小满渡口独白（`epilogue_xiaoman`）**，按波形静音谷对齐 `CC` 字幕时间轴（`16 → 19+` 段），延续 `128kbps` 外挂 + `20kbps` 内联双层加载。

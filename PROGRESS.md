@@ -1,12 +1,22 @@
 # 《潮汐：临湾港》（PortSim）当前进度
 
 > 最后更新：`2026-12-26`  
-> 当前版本：**`1.8.0-x1.55`（`v1.0.0-rc3` · Milestones C + D + E：P0/P1 修复与第四幕生态补齐、`WeakMap` 结构化摘要、双模式流式构建 `dist-web/`、`harbor.ts` / `governor.ts` 巨石模块化拆分、`npm run deploy:pages` 发布 `gh-pages` 与 CI 模板归档、盲测图与宣发套件刷新）**（基于 `1.8.0-x1.52` 第四幕《潮汐之后》与 `1.8.0-x1.51` Milestone A）  
+> 当前版本：**`1.8.0-x1.56`（Milestone G：线上流式首屏 JS 瘦身 `-1,292 kB` / `media-art` 外置 `.webp` / `voices-inline` 按需懒加载 / 品牌 SVG·PNG 图标 / `og-cover.png` / PWA `manifest.webmanifest` + 版本化 `sw.js` 离线启动；基于已打标 `v1.0.0-rc3` / `1.8.0-x1.55`）**  
 > 工作主机：X1 Lite（`AMD Ryzen 7 255` / `AMD Radeon 780M` / Fedora 45 / Node `24.22.3` / Blender `5.3.0`）
 
 ---
 
-## 1. 本轮完成状态（`1.8.0-x1.55` / `v1.0.0-rc3`：Milestones C + D + E）
+## 0. 最新完成状态（`1.8.0-x1.56`：Milestone G · 线上流式瘦身、PWA 与社交卡片）
+
+- [x] **补打并推送 `v1.0.0-rc3` 标签**：在代码提交 `e5bc674` 上补打并推送 annotated tag `v1.0.0-rc3` 至 `origin`。
+- [x] **线上流式首屏 JS 瘦身（`vite.config.js` / `voices.ts` / `audio.ts`）**：`PORTSIM_WEB_SPLIT=1` 下将 `banners.ts`（16 张）与 `portraits.ts`（6 张）全部 WebP data URI 外置为 `./assets/{banner,portrait}-<hash8>.webp`（移除 `836.75 kB` `media-art` JS 分包）；将 16 段 `20kbps` 内联 MP3 兜底抽离为按需动态导入的 `virtual:portsim-voices-inline`（移除 `<link rel="modulepreload">`），`audio.ts` 在线优先流式请求 `./voices/*.mp3`，遇 `404` 或离线时自动懒加载 `voices-inline`；**首屏 JS 由 `2,699.89 kB` 降至 `1,407.84 kB`（`1,407,839 B`，gzip `461.60 kB`，`-1,292 kB` / `-47.9%`）**，单文件离线 `dist/index.html` 完整保留零外链运行能力。
+- [x] **品牌图标、OG 社交预览卡与可安装离线 PWA（`tools/visual/build_web_icons.py` / `art/runtime/web/` / `index.html` / `vite.config.js`）**：`index.html` 替换为内联 SVG 红白灯塔 favicon（离线可用）；生成 `icon-512.png`（`512×512`，`184.0 KiB`）、`icon-192.png`（`192×192`，`31.0 KiB`）、`apple-touch-icon.png`（`180×180`，`27.3 KiB`）与 `og-cover.png`（`1200×630`，`270.0 KiB`，基于实机 3D 落日旧港渲染）；`dist-web/` 注入 OpenGraph / Twitter Card / Apple PWA 元数据、输出 `manifest.webmanifest` 与版本化 `sw.js`（HTML 导航 Network-First、静态哈希资源 Cache-First、`Range` 音频透传、`?sw=0` 逃生开关、WebDriver 默认跳过除非 `?sw=1`）。
+- [x] **GitHub Actions `workflow` scope 状态**：本机 `gh` token 当前仍为 `gist / read:org / repo`，故自动部署模板继续保留于 `docs/ci.workflow.yml`（待执行 `gh auth refresh -h github.com -s workflow` 后迁入 `.github/workflows/ci.yml`）。
+- [x] **验证结果**：`npm test` **`141/141 PASS`（`577.7 ms`）**；`npm run build && npm run build:web` **PASS**（`dist/index.html` **`4,496,973 B`** / Vite gzip `1,995.42 kB`，SHA-256 `53da475c9659b7c948c9edf3bf5615ba9a9a876a82e02876b65304e715a8c75d`；`PortSim-1.8.0.zip` **`4,686,910 B`**，SHA-256 `7eeb4115f49ba88153250bee3d815bd62581a5d7ef13df181ba6c6d9adcfd08c`）；`rc3-release-x55-check` **PASS**（`glbs=4 initialJs=1407839B voice200=true lazyInline=ok swOffline=ok undoCash=600 gateGating=ok overflow<=1 webglRestore=1`）；`npm run verify:fast` **`5/5 PASS`（`210.1 s`）**；`CHECK_SHARE=1 smoke.mjs` & `forensic-voice-check.mjs`（Radeon 780M）**PASS**，根目录零残留 PNG。
+
+---
+
+## 1. 上一轮完成状态（`1.8.0-x1.55` / `v1.0.0-rc3`：Milestones C + D + E）
 
 ### Milestone C · P0/P1 修复与第四幕生态补齐
 - [x] **事务级 `undo` 回滚与 `redevelopLot` 协调（`governor.ts` / `evolution.ts` / `apex.ts` / `bay-life.ts`）**：撤销当周新建时同步退回同周二阶改造费用与 `lastRetrofitDay`、调用 `reconcileApexAfterUndo` 撤回无效连携/区专精奖励、调用 `pruneIneligibleSupplyChains` 剪除失效跨湾链；`#tileHudCard` 与完整地块面板对当周新建展示 **`↩ 撤销新建`**；`redevelopLot` 在 `c.used === loc` 时同步清理 `used: -1, paid: 0` 并在 `governor.ts` 回接 `reconcileApexAfterUndo` / `pruneIneligibleSupplyChains` 返回值。
@@ -271,14 +281,14 @@
 
 ---
 
-## 3. 自动化测试与性能基线汇总（`1.8.0-x1.55` / `v1.0.0-rc3`）
+## 3. 自动化测试与性能基线汇总（`1.8.0-x1.56` · 基于 `v1.0.0-rc3`）
 
 | 验证项 | 运行环境 | 结果 | 关键指标 / 产物 |
 | --- | --- | :---: | --- |
-| `npm test` | Node `24.22.3` | **PASS (`140/140`)** | `458.7 ms`（覆盖规则、事务级 `undo`、`save-transfer`、第四幕、`state-digest` 等全链路） |
-| 离线单文件构建 (`npm run build`) | Node `24.22.3` | **PASS** | `dist/index.html` **`4,496,168 B`**（Vite gzip **`1,995.22 kB`**，SHA-256 `e25840146724f0fc412b036bd22752b756d433649851f8526f10fb3280940692`）；`PortSim-1.8.0.zip` **`4,686,265 B`**（SHA-256 `05f140d349b7342c6a8c1f190058fa555c8d8fec8b5b7f85f618796019995a3c`） |
-| 线上流式分包 (`npm run build:web`) | Node `24.22.3` | **PASS** | `dist-web/index.html` **`2,624 B`**（gzip `1.52 kB`）+ 4 个哈希 `.glb` + 4 个 JS 分包 + 16 段 `128kbps` MP3 + `.nojekyll`（GitHub Pages 已上线：[qinguo.github.io/PortSim](https://qinguo.github.io/PortSim/)） |
-| `npm run verify:fast` & 专项 GPU 回归 | Radeon 780M (`DISPLAY=:0`) | **PASS (`5/5` + `12/12`)** | `tools/verify-gpu.mjs` `full` 档共 **`30` 套脚本**；9 机位 SxS `size_mismatch === 0.0` |
+| `npm test` | Node `24.22.3` | **PASS (`141/141`)** | `577.7 ms`（新增 `x1.56` 语音兜底懒加载接口与 4 枚 PWA/OG PNG IHDR 尺寸校验） |
+| 离线单文件构建 (`npm run build`) | Node `24.22.3` | **PASS** | `dist/index.html` **`4,496,973 B`**（Vite gzip **`1,995.42 kB`**，SHA-256 `53da475c9659b7c948c9edf3bf5615ba9a9a876a82e02876b65304e715a8c75d`）；`PortSim-1.8.0.zip` **`4,686,910 B`**（SHA-256 `7eeb4115f49ba88153250bee3d815bd62581a5d7ef13df181ba6c6d9adcfd08c`） |
+| 线上流式分包 (`npm run build:web`) | Node `24.22.3` | **PASS** | `dist-web/index.html` **`4.92 kB`**（gzip `2.31 kB`）、首屏 JS **`1,407.84 kB`**（较 `rc3` `-1,292 kB`）+ 22 个哈希 `.webp` + 按需懒加载 `voices-inline` (`459.33 kB`) + 4 个哈希 `.glb` + 16 段 `128kbps` MP3 + `manifest.webmanifest` / `sw.js` / 4 枚 PNG |
+| `rc3-release-x55-check` / `verify:fast` / 分享与语音 | Radeon 780M (`DISPLAY=:0`) | **PASS** | `lazyInline=ok`、`swOffline=ok`、`verify:fast` **`5/5`（`210.1 s`）**、`CHECK_SHARE=1 smoke` & `forensic-voice-check` 全绿 |
 | 干净 GPU 性能基准 (`.sxs/bench-x55.json`) | Radeon 780M (`DISPLAY=:0`) | **PASS** | 零额外贴图显存（`33.89 / 52.51 / 73.70 / 96.99 / 36.22 MB`）；`wallToInteractiveMs 3,116 ms`、`firstWebglDrawMs 319 ms`、`jsHeapMB 48.07 MB`；`节能 24.8 / 均衡 49.1 / 高画质 62.0 / 极致全景 54.3 / 极致早餐街 73.0 / 手机竖屏 50.5 FPS` |
 
 > 注：旧历史对照脚本 `families.mjs` / `resilience.mjs` / `walks.mjs` 依赖交接包外缺失的 `.sxs/{families,resilience,walk}/v13..v16.html` 基线快照，本机无法直接执行。`320×640` 视口下 `.build-lens-bar` 末端的 `清除` 按钮通过 `overflow-x: auto` 横向滚动容纳（页面零溢出，且再次点击当前激活筹码即可清除）。

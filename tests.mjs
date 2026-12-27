@@ -5141,6 +5141,50 @@ test("x1.55 state-digest WeakMap 缓存命中并敏锐捕捉视觉字段变化",
   assert.notEqual(d0, dWalk);
 });
 
+import {
+  loadVoiceInlineFallback,
+  registerInlineVoiceLoader,
+} from "./voices.ts";
+
+test("x1.56 Milestone G 语音内联兜底懒加载接口与静态 PWA/OG 图标完整有效", async () => {
+  // 1) Direct return for existing clip
+  const direct = await loadVoiceInlineFallback(WELCOME_VOICE_ID);
+  assert.equal(direct, WELCOME_VOICE_CLIP.dataUri);
+
+  // 2) Custom async loader delegation on synthetic voiceId, then reset
+  let calledWith = -1;
+  registerInlineVoiceLoader(async (vid) => {
+    calledWith = vid;
+    return `data:audio/mpeg;base64,MOCK_${vid}`;
+  });
+  try {
+    const delegated = await loadVoiceInlineFallback(9999);
+    assert.equal(calledWith, 9999);
+    assert.equal(delegated, "data:audio/mpeg;base64,MOCK_9999");
+  } finally {
+    registerInlineVoiceLoader(null);
+  }
+  assert.equal(await loadVoiceInlineFallback(9999), "");
+
+  // 3) Generated PNG icons & OG card exist with valid signature + exact IHDR dimensions
+  const expected = [
+    ["icon-512.png", 512, 512, 250 * 1024],
+    ["icon-192.png", 192, 192, 60 * 1024],
+    ["apple-touch-icon.png", 180, 180, 60 * 1024],
+    ["og-cover.png", 1200, 630, 350 * 1024],
+  ];
+  const pngSig = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+  for (const [name, expW, expH, maxBytes] of expected) {
+    const buf = fs.readFileSync(path.join(process.cwd(), "art", "runtime", "web", name));
+    assert.ok(buf.subarray(0, 8).equals(pngSig), `${name} invalid PNG signature`);
+    const width = buf.readUInt32BE(16);
+    const height = buf.readUInt32BE(20);
+    assert.equal(width, expW, `${name} width mismatch`);
+    assert.equal(height, expH, `${name} height mismatch`);
+    assert.ok(buf.length < maxBytes, `${name} too large: ${buf.length} >= ${maxBytes}`);
+  }
+});
+
 
 
 

@@ -1,5 +1,13 @@
 # 版本记录（CHANGELOG）
 
+## [未发布 / 1.8.0-x1.56] - 2026-12-26
+
+### Milestone G · 线上流式首屏瘦身（`-1,292 kB`）、按需兜底音频、PWA 离线缓存与 OG 社交卡片
+- **补打 `v1.0.0-rc3` 标签**：于提交 `e5bc674` 补打 annotated tag `v1.0.0-rc3` 并推送至 `origin`。
+- **Web 分包首屏瘦身（`vite.config.js` / `voices.ts` / `audio.ts`）**：`PORTSIM_WEB_SPLIT=1` 下将 `banners.ts`（16 张）与 `portraits.ts`（6 张）WebP 外置为 `./assets/{banner,portrait}-<hash8>.webp`（移除 `836.75 kB` `media-art` 分包）；新增 `registerInlineVoiceLoader` / `loadVoiceInlineFallback` 与 `virtual:portsim-voices-inline` 动态懒加载（移除 `<link rel="modulepreload">`），**首屏 JS 由 `2,699.89 kB` 降至 `1,407.84 kB`（`1,407,839 B`，gzip `461.60 kB`，`-47.9%`）**。
+- **品牌图标、OG 封面与可安装离线 PWA（`index.html` / `tools/visual/build_web_icons.py` / `art/runtime/web/` / `vite.config.js`）**：替换 `index.html` 空 favicon 为内联 SVG 红白灯塔；生成 `icon-512.png`（`184.0 KiB`）、`icon-192.png`（`31.0 KiB`）、`apple-touch-icon.png`（`27.3 KiB`）与 `og-cover.png`（`1200×630`、`270.0 KiB`）；`dist-web/` 注入 OG/Twitter/Apple PWA 标签，生成 `manifest.webmanifest` 与版本化 `sw.js`（HTML Network-First、静态资源 Cache-First、`Range` 音频透传、`?sw=0` 开关、WebDriver 默认跳过除非 `?sw=1`）。
+- **验证（`tests.mjs` / `rc3-release-x55-check.mjs`）**：`npm test` **`141/141 PASS`（`577.7 ms`）**；`npm run build && npm run build:web` **PASS**（`dist/index.html` **`4,496,973 B`** / SHA-256 `53da475c9659b7c948c9edf3bf5615ba9a9a876a82e02876b65304e715a8c75d`；`PortSim-1.8.0.zip` **`4,686,910 B`** / SHA-256 `7eeb4115f49ba88153250bee3d815bd62581a5d7ef13df181ba6c6d9adcfd08c`）；`rc3-release-x55-check` **PASS**（`lazyInline=ok`、`swOffline=ok`）；`npm run verify:fast` **`5/5 PASS`**、`CHECK_SHARE=1 smoke.mjs` & `forensic-voice-check.mjs` **PASS**。注：`gh` token 当前缺 `workflow` scope，CI 模板保留于 `docs/ci.workflow.yml`。
+
 ## [Unreleased] - 2026-12-26
 
 ### 文档 · Post-RC3 路线图与进度基线收口（零运行时/二进制变更）

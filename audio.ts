@@ -1,5 +1,5 @@
 // Zero-asset synthesized Web Audio soundscape & procedural harbor music for PortSim.
-import { findVoiceClip, voiceSubtitleAt } from "./voices.ts";
+import { findVoiceClip, loadVoiceInlineFallback, voiceSubtitleAt } from "./voices.ts";
 
 export const MUSIC_STORAGE_KEY = "portsim-music-v1";
 export const CAPTION_STORAGE_KEY = "portsim-cc-v1";
@@ -521,16 +521,18 @@ export function createAudio() {
       stopVoice();
       if (muted || typeof Audio === "undefined") return false;
       const clip = findVoiceClip(index);
-      const inlineSrc = src.startsWith("data:") ? src : (clip?.dataUri ?? "");
-      const externalSrc = !src.startsWith("data:") ? src : (clip?.audioUrl ?? "");
-      if (!inlineSrc && !externalSrc) return false;
+      let inlineSrc = src && src.startsWith("data:") ? src : (clip?.dataUri ?? "");
+      const externalSrc = src && !src.startsWith("data:") ? src : (clip?.audioUrl ?? "");
+      const hasLazyInline = Boolean(clip);
+      if (!inlineSrc && !externalSrc && !hasLazyInline) return false;
       const canTryExternal =
         Boolean(externalSrc) &&
         !externalPackUnavailable &&
         (typeof navigator === "undefined" || navigator.onLine !== false);
       let tryingExternal = canTryExternal;
+      let resolvingLazyInline = false;
       let playAttempt = 0;
-      const initialSrc = tryingExternal ? externalSrc : (inlineSrc || externalSrc);
+      const initialSrc = tryingExternal ? externalSrc : (inlineSrc || "");
 
       const finishStopped = () => {
         if (currentVoice === index) {
@@ -580,7 +582,7 @@ export function createAudio() {
           if (myAttempt !== playAttempt || currentVoice !== index) return;
           const errName =
             err && typeof err === "object" ? (err as { name?: string }).name : "";
-          if (isExternalAttempt && inlineSrc && errName !== "NotAllowedError") {
+          if (isExternalAttempt && (inlineSrc || hasLazyInline) && errName !== "NotAllowedError") {
             if (fallbackToInline()) return;
           }
           finishStopped();
@@ -589,20 +591,42 @@ export function createAudio() {
       };
 
       const fallbackToInline = (): boolean => {
-        if (!tryingExternal || !inlineSrc || currentVoice !== index || !voiceEl) {
+        if ((!tryingExternal && inlineSrc) || currentVoice !== index || !voiceEl) {
           return false;
         }
         externalPackUnavailable = true;
-        try {
-          startPlayAttempt(inlineSrc, false, true);
-          return true;
-        } catch {
-          return false;
+        if (inlineSrc) {
+          try {
+            startPlayAttempt(inlineSrc, false, true);
+            return true;
+          } catch {
+            return false;
+          }
         }
+        if (!hasLazyInline) return false;
+        if (resolvingLazyInline) return true;
+        resolvingLazyInline = true;
+        activeVoiceTier = "inline";
+        syncVoiceAttr();
+        loadVoiceInlineFallback(index)
+          .then((uri) => {
+            resolvingLazyInline = false;
+            if (!uri || currentVoice !== index || !voiceEl) {
+              finishStopped();
+              return;
+            }
+            inlineSrc = uri;
+            startPlayAttempt(uri, false, true);
+          })
+          .catch(() => {
+            resolvingLazyInline = false;
+            finishStopped();
+          });
+        return true;
       };
 
       try {
-        voiceEl = new Audio(initialSrc);
+        voiceEl = initialSrc ? new Audio(initialSrc) : new Audio();
         voiceEl.volume = 0.9;
         currentVoice = index;
         currentRatio = 0;
@@ -629,7 +653,12 @@ export function createAudio() {
           if (fallbackToInline()) return;
           finishStopped();
         };
-        startPlayAttempt(initialSrc, tryingExternal, false);
+        if (initialSrc) {
+          startPlayAttempt(initialSrc, tryingExternal, false);
+        } else if (!fallbackToInline()) {
+          finishStopped();
+          return false;
+        }
         return true;
       } catch {
         currentVoice = -1;
