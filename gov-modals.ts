@@ -20,6 +20,14 @@ import {
   type evaluateEpilogues,
 } from "./epilogues.ts";
 import { renderLotEvolutionSection } from "./evolution.ts";
+import {
+  getStandardBlockResourceChips,
+  renderBlockIcon,
+  renderNeighborTag,
+  renderResIcon,
+  renderResourceChip,
+  type ResIconKind,
+} from "./lot-icons.ts";
 import { households, net, type Account } from "./families.ts";
 import { accountPage } from "./family-view.ts";
 import { ROUTE_LABELS, foundryDaySummary, renderFoundryModal } from "./foundry.ts";
@@ -180,15 +188,17 @@ export function renderGovChrome(ctx: GovModalContext) {
       button("pause", `第 ${Math.min(c.day, duration(c))} 周 Ⅱ`),
     ) +
     '<div class="stats">' +
-    [
-      ["资金", c.cash],
-      ["余电", r.watts],
-      ["算力", r.remaining],
-      ["民意", r.mood + "%"],
-    ]
+    (
+      [
+        ["资金", c.cash, "cash"],
+        ["余电", r.watts, "power"],
+        ["算力", r.remaining, "compute"],
+        ["民意", r.mood + "%", "mood"],
+      ] as [string, number | string, ResIconKind][]
+    )
       .map(
-        ([k, v], i) =>
-          `<button type="button" class="stat-cell" data-cmd="stat${i}" aria-label="查看${k}明细"><span>${k}</span><b class="${Number(v) < 0 ? "warn" : ""}">${v}</b></button>`,
+        ([k, v, ico], i) =>
+          `<button type="button" class="stat-cell" data-cmd="stat${i}" aria-label="查看${k}明细"><span>${renderResIcon(ico, "r-ico stat-svg")}${k}</span><b class="${Number(v) < 0 ? "warn" : ""}">${v}</b></button>`,
       )
       .join("") +
     "</div>";
@@ -519,7 +529,16 @@ export function renderGovModalBody(ctx: GovModalContext): { html: string; back: 
           ({ 1: "早餐街", 3: "电站", 8: "住宅", 10: "码头" } as Record<number, string>)[i],
       )
       .filter(Boolean);
-    html = title(name(location)) + `<p>相邻 · ${neighbors.join("、") || "空地"}　资金 ${c.cash}</p>`;
+    html =
+      title(name(location)) +
+      `<div class="lot-status-bar">` +
+      `<div class="lot-res-pills">` +
+      `<span class="lot-res-pill">${renderResIcon("cash")}资金 <b>${c.cash}</b></span>` +
+      `<span class="lot-res-pill${r.watts < 0 ? " is-warn" : ""}">${renderResIcon("power")}余电 <b>${r.watts}</b></span>` +
+      `<span class="lot-res-pill${r.remaining < 0 ? " is-warn" : ""}">${renderResIcon("compute")}算力 <b>${r.remaining}</b></span>` +
+      `</div>` +
+      `<div class="lot-neighbors"><span class="lot-nb-label">相邻 ·</span>${(neighbors.length ? neighbors : ["空地"]).map(renderNeighborTag).join("")}</div>` +
+      `</div>`;
     const zone = site(location);
     if (alert && risk.marks[location]) html += line(warning, risk.marks[location] + " · " + alert.tip);
     if (zone)
@@ -532,7 +551,7 @@ export function renderGovModalBody(ctx: GovModalContext): { html: string; back: 
       );
     if (k >= 0)
       html +=
-        line(blocks[k], descriptions[k]) +
+        `<blockquote class="lot-built-quote"><div class="lbq-head">${renderBlockIcon(k, "b-ico b-ico-inline")}<strong>${blocks[k]}</strong></div><div class="lbc-chips">${getStandardBlockResourceChips(c, location, k).map(renderResourceChip).join("")}</div><span class="lbq-desc">${descriptions[k]}</span></blockquote>` +
         (k === 2 ? `<p>${r.active[location] ? "正在运行" : "待机 · 每座需要 8 工业算力，按港区顺序供给"}</p>` : "") +
         button("toggle", c.off[location] ? "恢复运行" : "暂停运行", "dark") +
         renderLotEvolutionSection(c, location);
@@ -551,18 +570,30 @@ export function renderGovModalBody(ctx: GovModalContext): { html: string; back: 
         html += button("edict2", "🛠 急令：工坊连夜扩建（25 资金 · 本周再建一座）", "primary");
       }
     } else
-      html += options
-        .map((i) => {
-          const optHint = evaluateStandardLotOption(c, location, i).hint;
-          const hintTag = optHint ? `<span class="lot-opt-tag tone-${optHint.tone}">✦ ${optHint.detail}</span>` : "";
-          return button(
-            "preview" + i,
-            blocks[i] + "　● " + buildPrice(c, location, i) + hintTag + "<small>" + descriptions[i] + "</small>",
-            "",
-            buildPrice(c, location, i) > c.cash,
-          );
-        })
-        .join("");
+      html +=
+        `<div class="lot-build-list">` +
+        options
+          .map((i) => {
+            const price = buildPrice(c, location, i);
+            const lack = price > c.cash;
+            const optHint = evaluateStandardLotOption(c, location, i).hint;
+            const hintTag = optHint ? `<span class="lot-opt-tag tone-${optHint.tone}">✦ ${optHint.detail}</span>` : "";
+            const chips = getStandardBlockResourceChips(c, location, i).map(renderResourceChip).join("");
+            return button(
+              "preview" + i,
+              `${renderBlockIcon(i, "b-ico")}` +
+                `<span class="lbc-main">` +
+                `<span class="lbc-head"><strong class="lbc-title">${blocks[i]}</strong><span class="lbc-cost${lack ? " is-lack" : ""}">${renderResIcon("cash")}${price}</span></span>` +
+                `<span class="lbc-chips">${chips}</span>` +
+                hintTag +
+                `<small class="lbc-desc">${descriptions[i]}</small>` +
+                `</span>`,
+              "lot-build-card",
+              lack,
+            );
+          })
+          .join("") +
+        `</div>`;
   }
   if (page === "preview") {
     const next = construct(c, location, preview)!;
@@ -582,7 +613,7 @@ export function renderGovModalBody(ctx: GovModalContext): { html: string; back: 
             .join("")
         : "";
     html =
-      title(blocks[preview] + " · 施工预览") +
+      title(renderBlockIcon(preview, "b-ico b-ico-title") + blocks[preview] + " · 施工预览") +
       line(name(location), descriptions[preview]) +
       (mode === 0 && !isTutorialSkipped("standard")
         ? renderPreviewProsConsCard(analyzeStandardBuildChoice(c, next, preview, location))
@@ -598,23 +629,28 @@ export function renderGovModalBody(ctx: GovModalContext): { html: string; back: 
                     : extra.label || (c.grid[location] === 6 && area === 0 ? "改建免护坡费" : "此设施无地形加成")),
           )
         : "") +
-      [
-        ["资金", c.cash, next.cash],
-        ["余电", r.watts, diff.watts],
-        ["可用算力", r.remaining, diff.remaining],
-        ["装运（港务产值）", `${r.cargo} 箱（${r.output}）`, `${diff.cargo} 箱（${diff.output}）`],
-        ["就业岗位", `${r.jobs} 人`, `${diff.jobs} 人`],
-        ["居民收入", r.income, diff.income],
-        ["街区消费", r.spending, diff.spending],
-        ["民生留灯（早餐铺）", `${r.stores} 家`, `${diff.stores} 家`],
-        ["科研", r.science, diff.science],
-        ["民意", r.mood + "%", diff.mood + "%"],
-      ]
-        .map(([a, b, d]) => row(String(a), `<b>${b}　→　${d}</b>`))
+      (
+        [
+          ["cash", "资金", c.cash, next.cash, next.cash - c.cash],
+          ["power", "余电", r.watts, diff.watts, diff.watts - r.watts],
+          ["compute", "可用算力", r.remaining, diff.remaining, diff.remaining - r.remaining],
+          ["cargo", "装运（港务产值）", `${r.cargo} 箱（${r.output}）`, `${diff.cargo} 箱（${diff.output}）`, diff.output - r.output],
+          ["jobs", "就业岗位", `${r.jobs} 人`, `${diff.jobs} 人`, diff.jobs - r.jobs],
+          ["income", "居民收入", r.income, diff.income, diff.income - r.income],
+          ["spending", "街区消费", r.spending, diff.spending, diff.spending - r.spending],
+          ["stores", "民生留灯（早餐铺）", `${r.stores} 家`, `${diff.stores} 家`, diff.stores - r.stores],
+          ["science", "科研", r.science, diff.science, diff.science - r.science],
+          ["mood", "民意", r.mood + "%", diff.mood + "%", diff.mood - r.mood],
+        ] as [ResIconKind, string, string | number, string | number, number][]
+      )
+        .map(
+          ([ico, label, b, d, delta]) =>
+            `<div class="row preview-res-row"><span class="prr-label">${renderResIcon(ico)}${label}</span><b class="${delta > 0 ? "delta-up" : delta < 0 ? "delta-down" : "delta-same"}">${b}　→　${d}</b></div>`,
+        )
         .join("") +
       impacts +
       (preview === 2 ? "<p>调度工业算力后才运转。首次周结运行永久裁撤本区夜班岗位，冲击街坊收入与早餐街客流。</p>" : "") +
-      button("build", "确认建设 · " + buildPrice(c, location, preview), "primary") +
+      button("build", `${renderResIcon("cash")}确认建设 · ${buildPrice(c, location, preview)}`, "primary") +
       button("lot", "改选建筑");
   }
   if (page === "guide")

@@ -5185,6 +5185,71 @@ test("x1.56 Milestone G 语音内联兜底懒加载接口与静态 PWA/OG 图标
   }
 });
 
+test("x1.57 lot build & resource icons: SVG invariants and rule-accurate chips", async () => {
+  const {
+    getStandardBlockResourceChips,
+    renderBlockIcon,
+    renderNeighborTag,
+    renderResIcon,
+    renderResourceChip,
+  } = await import("./lot-icons.ts");
+
+  // 1) All 14 building icons emit accessible vector-only SVGs with zero <text> elements
+  for (let id = 0; id <= 13; id++) {
+    const svg = renderBlockIcon(id);
+    assert.match(svg, /<svg[^>]*aria-hidden="true"/, `block ${id} missing aria-hidden svg`);
+    assert.doesNotMatch(svg, /<text\b/i, `block ${id} must not emit <text>`);
+    assert.match(svg, new RegExp(`b-ico-${id}\\b`));
+  }
+
+  // 2) All 12 resource mini icons emit accessible vector-only SVGs with zero <text> elements
+  const resKinds = [
+    "cash", "power", "compute", "cargo", "jobs", "income",
+    "spending", "stores", "science", "care", "mood", "slope",
+  ];
+  for (const kind of resKinds) {
+    const svg = renderResIcon(kind);
+    assert.match(svg, /<svg[^>]*aria-hidden="true"/, `res ${kind} missing aria-hidden svg`);
+    assert.doesNotMatch(svg, /<text\b/i, `res ${kind} must not emit <text>`);
+    assert.match(svg, new RegExp(`r-ico-${kind}\\b`));
+  }
+
+  // 3) Neighbor chips include icons for known districts/facilities and clean empty pill
+  assert.match(renderNeighborTag("早餐街"), /b-ico-1/);
+  assert.match(renderNeighborTag("空地"), /is-empty/);
+
+  // 4) Rule-accurate slope & riverbank/tech resource chips
+  const base = newCity(0, 42);
+  const hillsideStation = getStandardBlockResourceChips(base, 0, 0);
+  assert.ok(hillsideStation.some((ch) => ch.icon === "slope" && ch.text === "含护坡 +20"));
+  assert.ok(hillsideStation.some((ch) => ch.icon === "power" && ch.text === "耗 6 电"));
+  assert.match(renderResourceChip(hillsideStation[0]), /res-chip tone-warn/);
+
+  // Park exempt from slope fee
+  const hillsidePark = getStandardBlockResourceChips(base, 0, 7);
+  assert.equal(hillsidePark.some((ch) => ch.icon === "slope"), false);
+
+  // Workshop conversion exempt from slope fee
+  const workshopCity = { ...base, grid: base.grid.slice() };
+  workshopCity.grid[0] = 6;
+  const workshopFactory = getStandardBlockResourceChips(workshopCity, 0, 11);
+  assert.equal(workshopFactory.some((ch) => ch.icon === "slope"), false);
+
+  // Academy Bay riverbank (loc = 12) saves 2 power; 高效芯片 (tech 2) saves another 2
+  const riverStation = getStandardBlockResourceChips(base, 12, 0);
+  assert.ok(riverStation.some((ch) => ch.icon === "power" && ch.text === "耗 4 电"));
+  const chipCity = { ...base, tech: [2] };
+  const riverChipStation = getStandardBlockResourceChips(chipCity, 12, 0);
+  assert.ok(riverChipStation.some((ch) => ch.icon === "power" && ch.text === "耗 2 电"));
+
+  // Independent grid (k = 3) reflects 海上风电 (tech 8)
+  const gridBase = getStandardBlockResourceChips(base, 3, 3);
+  assert.ok(gridBase.some((ch) => ch.icon === "power" && ch.text === "供 14 电"));
+  const windCity = { ...base, tech: [8] };
+  const gridWind = getStandardBlockResourceChips(windCity, 3, 3);
+  assert.ok(gridWind.some((ch) => ch.icon === "power" && ch.text === "供 22 电"));
+});
+
 
 
 

@@ -50,6 +50,7 @@ import {
   spawnBuildToast,
 } from "./fx.ts";
 import { renderPrologueStatModal } from "./inspector.ts";
+import { renderBlockIcon, renderResIcon } from "./lot-icons.ts";
 import { renderPrologueEraQuestionCard } from "./sociology.ts";
 import { replay, quotation } from "./replay";
 import { harbor } from "./harbor";
@@ -317,7 +318,15 @@ function render() {
       ? `<div class="row compact-head"><span class="compact-title">选择要建的设施</span>${btn("manage", bad ? "⚠ 处理超载" : "运行调度 ›", cCls("manage", "link"))}</div>`
       : `<div class="row"><h2>${first ? "港务委托" : used ? "本周建设完成" : sel >= 0 ? names[kind] : "建设计划"}</h2>${btn("manage", bad ? "⚠ 处理超载" : "运行调度 ›", cCls("manage", "link"))}</div><p>${note}</p>`;
   el("footer").innerHTML =
-    `${coach ? renderCoachCard(coach, "id", sound.activeVoiceId(), sound.voiceProgress()) : ""}${footerHead}<div class="cards">${names.map((n, k) => btn("k" + k, n + "<em>" + (s.sites[k] >= 0 ? "已建成" : "● " + cost(k, sel)) + "</em>", cCls("k" + k, kind === k ? "selected" : ""), used || s.sites[k] >= 0)).join("")}</div><div class="actions">${used ? btn("undo", "撤销") : sel >= 0 ? btn("cancel", "取消") : first ? btn("suggest", "试选港边", cCls("suggest")) : btn("log", "周报")}${sel >= 0 && !used ? btn("build", "确认建设 · " + cost(kind, sel), cCls("build", "primary"), !preview) : btn("next", bad ? "调度供给" : "结束本周 · +" + r.cargo + "箱 · 拨款+40", cCls("next", "primary"))}</div>`;
+    `${coach ? renderCoachCard(coach, "id", sound.activeVoiceId(), sound.voiceProgress()) : ""}${footerHead}<div class="cards">${names.map((n, k) => {
+      const pRes = [s.tech === 2 ? "耗8电" : "耗12电", "耗4电", "耗8算", "+12电"][k];
+      return btn(
+        "k" + k,
+        `<span class="p-card-top"><span class="p-card-ico-wrap">${renderBlockIcon(k, "b-ico b-ico-xs")}</span><span>${n}</span></span><em>${s.sites[k] >= 0 ? "已建成" : `${renderResIcon("cash")}${cost(k, sel)}<span class="p-card-res"> · ${pRes}</span>`}</em>`,
+        cCls("k" + k, kind === k ? "selected" : ""),
+        used || s.sites[k] >= 0,
+      );
+    }).join("")}</div><div class="actions">${used ? btn("undo", "撤销") : sel >= 0 ? btn("cancel", "取消") : first ? btn("suggest", "试选港边", cCls("suggest")) : btn("log", "周报")}${sel >= 0 && !used ? btn("build", `${renderResIcon("cash")}确认建设 · ${cost(kind, sel)}`, cCls("build", "primary"), !preview) : btn("next", bad ? "调度供给" : "结束本周 · +" + r.cargo + "箱 · 拨款+40", cCls("next", "primary"))}</div>`;
   if (done && menu !== "modes" && menu !== "card") menu = "result";
   else if (s.day === 3 && s.tech < 0) menu = "tech";
   let html = "";

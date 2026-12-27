@@ -6298,3 +6298,419 @@ main[data-deck-open="1"] .bubble-layer {
     font-size: 11px;
   }
 }
+
+/* 1.8.0-x1.57 · Lot build checklist & resource inline SVG icons */
+.b-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  border: 1px solid #c9d9d5;
+  background: #edf5f3;
+  vertical-align: middle;
+}
+.b-ico svg {
+  width: 24px;
+  height: 24px;
+  display: block;
+}
+.b-ico-sm {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+}
+.b-ico-sm svg {
+  width: 19px;
+  height: 19px;
+}
+.b-ico-inline {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+}
+.b-ico-inline svg {
+  width: 16px;
+  height: 16px;
+}
+.b-ico-title {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  margin-right: 6px;
+  vertical-align: -6px;
+}
+.b-ico-title svg {
+  width: 20px;
+  height: 20px;
+}
+.b-ico-xs {
+  width: 15px;
+  height: 15px;
+  border-radius: 4px;
+  border: 0;
+  background: transparent;
+}
+.b-ico-xs svg {
+  width: 14px;
+  height: 14px;
+}
+.b-ico-0,
+.b-ico-10,
+.b-ico-12 {
+  background: #e5f4f4;
+  border-color: #a9d5d4;
+}
+.b-ico-1,
+.b-ico-6,
+.b-ico-9,
+.b-ico-13 {
+  background: #fcf1df;
+  border-color: #e4c798;
+}
+.b-ico-2,
+.b-ico-5 {
+  background: #fcebe6;
+  border-color: #e3b9ad;
+}
+.b-ico-3,
+.b-ico-11 {
+  background: #e8eef1;
+  border-color: #b7c8d1;
+}
+.b-ico-4,
+.b-ico-8 {
+  background: #f4efe4;
+  border-color: #d6c8ad;
+}
+.b-ico-7 {
+  background: #e5f3ea;
+  border-color: #a8cfb6;
+}
+.b-ico-xs {
+  background: transparent;
+  border-color: transparent;
+}
+
+.r-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+  margin-right: 3px;
+  vertical-align: -2px;
+}
+.r-ico svg {
+  width: 13px;
+  height: 13px;
+  display: block;
+}
+.stats .stat-cell span .stat-svg {
+  display: inline-flex;
+  width: 13px;
+  height: 13px;
+  margin-right: 3px;
+  vertical-align: -2px;
+}
+.stats .stat-cell span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+
+.lot-status-bar {
+  margin: 4px 0 10px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: #f4f0e3;
+  border: 1px solid #dbd1b8;
+}
+.lot-res-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.lot-res-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  color: #2c4a55;
+  background: #fffdf5;
+  border: 1px solid #dcd2bc;
+}
+.lot-res-pill b {
+  margin-left: 4px;
+  color: #133c4b;
+  font-variant-numeric: tabular-nums;
+}
+.lot-res-pill.is-warn {
+  background: #fde8e3;
+  border-color: #df9a8b;
+  color: #8f2d1e;
+}
+.lot-res-pill.is-warn b {
+  color: #9e2716;
+}
+.lot-neighbors {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 7px;
+  font-size: 11.5px;
+  color: #516b73;
+}
+.lot-nb-label {
+  font-weight: 650;
+  margin-right: 2px;
+}
+.lot-nb-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1.5px 6px 1.5px 4px;
+  border-radius: 999px;
+  background: #e9f1ee;
+  border: 1px solid #c7d9d3;
+  color: #1d4a54;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.lot-nb-chip.is-empty {
+  padding-left: 6px;
+  background: #eceae0;
+  border-color: #d4cfbe;
+  color: #637377;
+}
+
+.lot-built-quote .lbq-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 4px;
+}
+.lot-built-quote .lbq-head strong {
+  display: inline;
+  margin: 0;
+  font-size: 14px;
+}
+.lot-built-quote .lbq-desc {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #46616b;
+}
+
+.lot-build-list {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+.governor dialog button.lot-build-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  margin-top: 0;
+  padding: 10px 11px;
+  text-align: left;
+  background: #f6f8f3;
+  border: 1px solid #c9dad4;
+  border-radius: 14px;
+  transition: background 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
+}
+.governor dialog button.lot-build-card:not(:disabled):hover,
+.governor dialog button.lot-build-card:not(:disabled):focus-visible {
+  background: #eef6f3;
+  border-color: #175568;
+}
+.lbc-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: block;
+}
+.lbc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.lbc-title {
+  font-size: 14.5px;
+  font-weight: 750;
+  color: #153c4b;
+  line-height: 1.25;
+}
+.lbc-cost {
+  display: inline-flex;
+  align-items: center;
+  padding: 1.5px 7px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  background: #fff2d6;
+  border: 1px solid #e5b968;
+  color: #6b4409;
+}
+.lbc-cost.is-lack {
+  background: #fde8e4;
+  border-color: #e3a294;
+  color: #9c3221;
+}
+.lbc-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 5px 0 3px;
+}
+.res-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 1.5px 6px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+.res-chip.tone-gain {
+  background: #e2f4f1;
+  color: #0d5f63;
+}
+.res-chip.tone-use {
+  background: #f4ece1;
+  color: #6e4720;
+}
+.res-chip.tone-warm {
+  background: #fdf0dc;
+  color: #8f4b10;
+}
+.res-chip.tone-warn {
+  background: #fbe7e2;
+  color: #93321e;
+}
+.res-chip.tone-neutral {
+  background: #eaeff2;
+  color: #375361;
+}
+.governor dialog button.lot-build-card small.lbc-desc {
+  margin-top: 3px;
+  font-size: 11.5px;
+  line-height: 1.42;
+  color: #49636c;
+  opacity: 0.92;
+}
+
+.preview-res-row .prr-label {
+  display: inline-flex;
+  align-items: center;
+  font-size: 13px;
+  color: #314e59;
+}
+.preview-res-row b.delta-up {
+  color: #0e6b62;
+  font-variant-numeric: tabular-nums;
+}
+.preview-res-row b.delta-down {
+  color: #b34a24;
+  font-variant-numeric: tabular-nums;
+}
+.preview-res-row b.delta-same {
+  color: #46616b;
+  font-variant-numeric: tabular-nums;
+}
+
+.thc-head-main {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.thc-opts button em {
+  display: inline-flex;
+  align-items: center;
+}
+.thc-actions button .r-ico {
+  margin-right: 1px;
+}
+
+.cards button .p-card-top {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+.cards button .p-card-ico-wrap {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+.cards em {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  font-style: normal;
+}
+.cards em .r-ico {
+  width: 11px;
+  height: 11px;
+  margin-right: 1px;
+  vertical-align: 0;
+}
+.cards em .r-ico svg {
+  width: 11px;
+  height: 11px;
+}
+.cards .selected .r-ico-cash svg circle:first-child {
+  stroke: #fff3d1;
+}
+.cards button.selected .p-card-ico-wrap {
+  background: rgba(255, 252, 241, 0.94);
+  border-radius: 5px;
+  padding: 1px;
+}
+
+@media (max-width: 365px), (max-height: 730px) {
+  .cards button .p-card-ico-wrap,
+  .cards em .p-card-res {
+    display: none;
+  }
+}
+@media (max-width: 360px) {
+  .governor dialog button.lot-build-card {
+    padding: 8px 9px;
+    gap: 8px;
+  }
+  .governor dialog button.lot-build-card > .b-ico {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+  }
+  .governor dialog button.lot-build-card > .b-ico svg {
+    width: 20px;
+    height: 20px;
+  }
+  .res-chip {
+    font-size: 10.5px;
+    padding: 1px 5px;
+  }
+  .preview-res-row {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .preview-res-row .prr-label {
+    font-size: 12px;
+  }
+}

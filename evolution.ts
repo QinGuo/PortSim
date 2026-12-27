@@ -1,3 +1,4 @@
+import { renderBlockIcon, renderResIcon } from "./lot-icons.ts";
 import type { City } from "./society.ts";
 
 export type RetrofitId =
@@ -452,7 +453,7 @@ export function renderLotEvolutionSection(c: City, loc: number): string {
       const isCur = activeId === sp.id;
       html +=
         `<button type="button" data-cmd="retrofitLot" data-arg="${loc}:${sp.id}" class="${isCur ? "dark" : "evo-btn"}" ${chk.ok ? "" : "disabled"}>` +
-        `<b>${isCur ? "★ " : ""}${sp.name} <em class="evo-tag">${sp.tag}</em> · ● ${chk.cost}</b>` +
+        `<b>${isCur ? "★ " : ""}${sp.name} <em class="evo-tag">${sp.tag}</em> · ${renderResIcon("cash")}${chk.cost}</b>` +
         `<small>${isCur ? "当前已启用 · " : ""}${sp.brief}${!chk.ok && !isCur ? `（${chk.reason}）` : ""}</small>` +
         `</button>`;
     }
@@ -462,7 +463,7 @@ export function renderLotEvolutionSection(c: City, loc: number): string {
     c.used === loc
       ? `<button type="button" data-cmd="undo" class="primary">↩ 撤销新建（免费全额退回）</button></div>`
       : `<button type="button" data-cmd="redevelopLot" data-arg="${loc}" class="deny evo-demolish-btn" ${redChk.ok ? "" : "disabled"}>` +
-        `🏗 腾退拆改地块（${redChk.cost === 0 ? "沙盒免费" : `● ${redChk.cost} 安置费`}）` +
+        `🏗 腾退拆改地块（${redChk.cost === 0 ? "沙盒免费" : `${renderResIcon("cash")}${redChk.cost} 安置费`}）` +
         `<small>清空当前设施以便重新选址；已撤除的夜班不会因拆除而自动恢复</small>` +
         `</button></div>`;
   return html;
@@ -492,8 +493,8 @@ export function renderTileHudCard(
   return (
     `<div id="tileHudCard" class="tile-hud-card" role="region" aria-label="地块直控卡">` +
     `<div class="thc-head">` +
-    `<div><strong>${activeSpec ? "★ " : ""}${BLOCK_NAMES[block] ?? "设施"}</strong>` +
-    `<small>${AREA_NAMES[area] ?? ""} ${localTile + 1} 号地${paused ? " · 已暂停" : " · 运行中"}${dockTag}</small></div>` +
+    `<div class="thc-head-main">${renderBlockIcon(block, "b-ico b-ico-sm")}<div><strong>${activeSpec ? "★ " : ""}${BLOCK_NAMES[block] ?? "设施"}</strong>` +
+    `<small>${AREA_NAMES[area] ?? ""} ${localTile + 1} 号地${paused ? " · 已暂停" : " · 运行中"}${dockTag}</small></div></div>` +
     `<button type="button" data-cmd="closeTileHud" class="thc-close" aria-label="收起地块卡">×</button>` +
     `</div>` +
     (activeSpec
@@ -507,7 +508,7 @@ export function renderTileHudCard(
             const isCur = activeId === sp.id;
             return (
               `<button type="button" data-cmd="retrofitLot" data-arg="${loc}:${sp.id}" class="${isCur ? "dark" : "primary"}" ${chk.ok ? "" : "disabled"}>` +
-              `<span>${isCur ? "★ " : ""}${sp.name}</span><em>${isCur ? "已装" : `${chk.cost}资`}</em>` +
+              `<span>${isCur ? "★ " : ""}${sp.name}</span><em>${isCur ? "已装" : `${renderResIcon("cash")}${chk.cost}`}</em>` +
               `</button>`
             );
           })
@@ -518,7 +519,7 @@ export function renderTileHudCard(
     `<button type="button" data-cmd="off${loc}" class="${paused ? "primary" : "dark"}">${paused ? "恢复运行" : "暂停"}</button>` +
     (c.used === loc
       ? `<button type="button" data-cmd="undo" class="primary">↩ 撤销新建</button>`
-      : `<button type="button" data-cmd="redevelopLot" data-arg="${loc}" ${redChk.ok ? "" : "disabled"}>拆改 ${redChk.cost ? redChk.cost + "资" : "免费"}</button>`) +
+      : `<button type="button" data-cmd="redevelopLot" data-arg="${loc}" ${redChk.ok ? "" : "disabled"}>拆改 ${redChk.cost ? renderResIcon("cash") + redChk.cost : "免费"}</button>`) +
     `<button type="button" data-cmd="openLotModal">详情</button>` +
     `</div></div>`
   );

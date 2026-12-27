@@ -1,12 +1,23 @@
 # 《潮汐：临湾港》（PortSim）当前进度
 
 > 最后更新：`2026-12-26`  
-> 当前版本：**`1.8.0-x1.56`（Milestone G：线上流式首屏 JS 瘦身 `-1,292 kB` / `media-art` 外置 `.webp` / `voices-inline` 按需懒加载 / 品牌 SVG·PNG 图标 / `og-cover.png` / PWA `manifest.webmanifest` + 版本化 `sw.js` 离线启动；基于已打标 `v1.0.0-rc3` / `1.8.0-x1.55`）**  
+> 当前版本：**`1.8.0-x1.57`（地块建设清单、施工预览、已建浮卡与资源栏全套内联 SVG 可视化图标；基于 `1.8.0-x1.56` Milestone G / `v1.0.0-rc3`）**  
 > 工作主机：X1 Lite（`AMD Ryzen 7 255` / `AMD Radeon 780M` / Fedora 45 / Node `24.22.3` / Blender `5.3.0`）
 
 ---
 
-## 0. 最新完成状态（`1.8.0-x1.56`：Milestone G · 线上流式瘦身、PWA 与社交卡片）
+## 0. 最新完成状态（`1.8.0-x1.57`：地块建设清单与资源图标可视化）
+
+- [x] **新增纯矢量内联 SVG 图标模块（[lot-icons.ts](file:///home/x1-lite/agy/PortSim/lot-icons.ts)）**：零外链、零 WebGL 纹理显存增量、零 `<text>` 节点（全部 `aria-hidden="true"` 保持既有 E2E 文本匹配兼容）；内置 **14 种可建/升级设施图标**（`算力站 / 集市 / 无人港 / 独立电网 / 大学 / 医院 / 工坊 / 公园 / 住宅 / 合作社 / 研究院 / 工厂 / 创意楼 / 供销社`）、**12 种资源/指标迷你图标**（资金、余电、算力、装运箱、就业/夜班、收入、消费、早餐铺、科研、医疗、民意、护坡费）、邻接地块图标胶囊 `renderNeighborTag`，以及实时对齐 `sites.ts` / `c.tech` / `c.laws` 数值规则的 `getStandardBlockResourceChips`。
+- [x] **全面接入建设清单、施工预览、已建浮卡、顶栏与序章底栏（`gov-modals.ts` / `evolution.ts` / `main.ts` / `style.css`）**：
+  - 标准局/战役/沙盒点击地块（`page === "lot"`）：顶部新增带图标的实时 `资金 / 余电 / 算力` 状态条与邻接图标徽章；14 张建设/改建项目卡片改为图文卡片（设施色底图标 + 标题 + 琥珀造价药丸 + 资源供需彩色胶囊 + `✦` 选址标签 + 说明），已建建筑简介同步配图标与资源胶囊。
+  - 施工预览（`page === "preview"`）：标题前缀建筑图标，10 项对比行全部配资源图标及红/绿增减高亮，确认按钮配资金图标。
+  - 同步对齐 `#tileHudCard` / 二阶改造按钮（`evolution.ts`）、标准局顶栏 `.stats`、以及六周序章底栏 4 张 `.cards`（窄屏 `<= 365px` 自动隐藏小图标与次级耗电标签防止 `320×640` 换行，选中态深青卡片自动衬浅米底保持高对比度）。
+- [x] **验证结果**：`npm test` **`142/142 PASS`（`847.4 ms`，新增 `x1.57` SVG 不变量与地形/科技规则胶囊单测）**；`npm run build && npm run build:web` **PASS**（`dist/index.html` **`4,516,552 B`** / Vite gzip `2,000.47 kB`，SHA-256 `d2571350f6a49638f2290328e0a48997691103ea2d9c4fdb77b567526490833f`；`PortSim-1.8.0.zip` **`4,692,028 B`**，SHA-256 `71259a9c4fcdc57ca22cc1b8af0af641b7e6ee6f99c144e25b8401b030abc5a9`；`dist-web/` 首屏 JS `1,421,522 B`）；9 机位 SxS 对比 **全 `0.0%` 像素漂移（`size_mismatch: 0.0`）**；6 格地块图标图板 `.sxs/lot-icons-x57/plate.png` 读图复核通过（`320×640` 零溢出 `320/320`、`dlg 286/286`）；`npm run verify:fast` **`5/5 PASS`（`225.5 s`）**；`placement-check` / `economy-clarity-x35` / `full-upgrade-x50` / `rc3-release-x55` **全部 PASS**；`:18826` 预览确认 `HTTP 200`（gzip `2,000,471 B`）；根目录零残留 PNG。
+
+---
+
+## 1. 上一轮完成状态（`1.8.0-x1.56`：Milestone G · 线上流式瘦身、PWA 与社交卡片）
 
 - [x] **补打并推送 `v1.0.0-rc3` 标签**：在代码提交 `e5bc674` 上补打并推送 annotated tag `v1.0.0-rc3` 至 `origin`。
 - [x] **线上流式首屏 JS 瘦身（`vite.config.js` / `voices.ts` / `audio.ts`）**：`PORTSIM_WEB_SPLIT=1` 下将 `banners.ts`（16 张）与 `portraits.ts`（6 张）全部 WebP data URI 外置为 `./assets/{banner,portrait}-<hash8>.webp`（移除 `836.75 kB` `media-art` JS 分包）；将 16 段 `20kbps` 内联 MP3 兜底抽离为按需动态导入的 `virtual:portsim-voices-inline`（移除 `<link rel="modulepreload">`），`audio.ts` 在线优先流式请求 `./voices/*.mp3`，遇 `404` 或离线时自动懒加载 `voices-inline`；**首屏 JS 由 `2,699.89 kB` 降至 `1,407.84 kB`（`1,407,839 B`，gzip `461.60 kB`，`-1,292 kB` / `-47.9%`）**，单文件离线 `dist/index.html` 完整保留零外链运行能力。

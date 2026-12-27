@@ -1,5 +1,12 @@
 # 版本记录（CHANGELOG）
 
+## [未发布 / 1.8.0-x1.57] - 2026-12-26
+
+### 体验打磨 · 地块建设清单、施工预览、已建浮卡与资源栏内联 SVG 图标可视化
+- **新增 [lot-icons.ts](file:///home/x1-lite/agy/PortSim/lot-icons.ts)**：内置 14 套海港风格设施 SVG 图标、12 套资源/指标迷你 SVG 图标（零外链、零 WebGL VRAM、零 `<text>` 标签）、邻接图标胶囊 `renderNeighborTag`，以及对齐 `sites.ts` / `c.tech` / `c.laws` 规则的 `getStandardBlockResourceChips`（山坡护坡费、河岸省电、`高效芯片`、`海上风电`、`无人化生产`、`四天工作制`、`合成实验` 实时联动）。
+- **接入地块与资源界面（`gov-modals.ts` / `evolution.ts` / `main.ts` / `style.css`）**：重构 `page === "lot"`（顶部实时 `资金 / 余电 / 算力` 状态条 + 邻接图标徽章 + 14 类设施图文卡片 + 彩色供需胶囊）、`page === "preview"`（标题图标 + 10 项对比行资源图标及增减高亮 + 确认按钮资金图标）、`#tileHudCard` / 二阶改造按钮、标准局顶栏 `.stats` 与六周序章底栏 4 张 `.cards`（窄屏 `<= 365px` 自动收起装饰图标保持 `320×640` 零溢出，选中态序章卡片图标衬浅米底保高对比）。
+- **验证（`tests.mjs` / SxS / Radeon 780M）**：`npm test` **`142/142 PASS`（`847.4 ms`）**；`npm run build && npm run build:web` **PASS**（`dist/index.html` **`4,516,552 B`** / Vite gzip `2,000.47 kB` / SHA-256 `d2571350f6a49638f2290328e0a48997691103ea2d9c4fdb77b567526490833f`；`PortSim-1.8.0.zip` **`4,692,028 B`** / SHA-256 `71259a9c4fcdc57ca22cc1b8af0af641b7e6ee6f99c144e25b8401b030abc5a9`；`dist-web/` 首屏 JS `1,421,522 B`）；9 机位 SxS 全 `0.0%` 漂移；`verify:fast` **`5/5 PASS`**、`placement-check` / `economy-clarity-x35` / `full-upgrade-x50` / `rc3-release-x55` 全 **PASS**；`:18826` 预览服确认 `HTTP 200`（gzip `2,000,471 B`）。
+
 ## [未发布 / 1.8.0-x1.56] - 2026-12-26
 
 ### Milestone G · 线上流式首屏瘦身（`-1,292 kB`）、按需兜底音频、PWA 离线缓存与 OG 社交卡片
