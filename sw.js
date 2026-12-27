@@ -1,4 +1,4 @@
-const CACHE_NAME = "portsim-pwa-0c11ba6d7b";
+const CACHE_NAME = "portsim-pwa-cb92c427e4";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
@@ -9,15 +9,15 @@ const SHELL_ASSETS = [
   "./assets/harbor_characters.7ad49f42.glb",
   "./assets/harbor_craft.6c334ec9.glb",
   "./assets/harbor_landmarks.ca4bec83.glb",
-  "./assets/index-BNpB970q.js",
-  "./assets/index-DkhlD8qJ.css",
+  "./assets/index-BF4LowmC.css",
+  "./assets/index-DFQE0pka.js",
   "./assets/portrait-21466fc0.webp",
   "./assets/portrait-55c6df16.webp",
   "./assets/portrait-ac1df680.webp",
   "./assets/portrait-ae1dcbcf.webp",
   "./assets/portrait-d267aae5.webp",
   "./assets/portrait-dfd1d6f7.webp",
-  "./assets/vendor-three-hfclfwdh.js"
+  "./assets/vendor-three-DcuZpo8m.js"
 ];
 const WARM_ASSETS = [
   "./assets/banner-073aef9a.webp",
@@ -36,7 +36,9 @@ const WARM_ASSETS = [
   "./assets/banner-e3138e3b.webp",
   "./assets/banner-ed8fb97c.webp",
   "./assets/banner-ff79157a.webp",
-  "./assets/voices-inline-DHNnlhKn.js"
+  "./assets/tang-film-R-spfyQM.js",
+  "./assets/tang-shop-C3PD_Kpd.js",
+  "./assets/voices-inline-Cn96s4pe.js"
 ];
 
 self.addEventListener("install", (event) => {
