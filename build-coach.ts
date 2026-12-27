@@ -166,7 +166,7 @@ export function analyzePrologueBuildChoice(
       pros.push(`仅耗资 ${paid}，用电仅 ${-dWatts}（低功耗稳老街）`);
       cons.push("不直接增加货运箱数；若热浪缺电，可在「运行调度」临时暂停 1 周");
       mechanism =
-        "街区集市是保护「老街留灯」的柔性开关：热浪缺电时可暂停过关，次周记得手动恢复营业。";
+        "暂停集市能省 4 电，但邻宅加成也会停用。恢复营业后再检查早餐铺数量。";
     } else {
       tone = "caution";
       badge = "⚠️ 远离住户（建议重选）";
@@ -179,11 +179,11 @@ export function analyzePrologueBuildChoice(
   } else if (kind === 2) {
     tone = "tradeoff";
     badge = "⚖️ 高产但有不可逆代价";
-    pros.push(`货运跃升：每周装运 +${dCargo} 箱（轻松突破 ${target} 箱门槛）`);
-    cons.push("裁撤旧港夜班工人 → 早班客流断裂，一旦「结束本周」将永久失去 2 家早餐铺");
-    cons.push(`耗资 ${paid}，且永久占用 8 点空闲算力（剩余算力 ${r1.cpu}）`);
+    pros.push(`运行时每周装运 +${dCargo} 箱，本周末预计累计 ${after.total + r1.cargo}/${target} 箱，营业 ${r1.stores}/3 店`);
+    cons.push("首次运行并完成周结后，旧港将裁撤夜班，永久失去 2 家早餐铺");
+    cons.push(`耗资 ${paid}，运行时占用 8 点算力（剩余算力 ${r1.cpu}）`);
     mechanism =
-      "这是全游戏最重要的价值取舍：确认前可全额撤销反悔；若决定保留，务必在住宅旁补建「街区集市」救回老街灯火。";
+      "周结前可全额撤销。也可以在「运行调度」暂停无人码头，保留夜班，同时放弃这周的额外运量。";
   } else {
     tone = "optimal";
     badge = "🛡️ 抗灾底座";
@@ -410,7 +410,7 @@ export function analyzePrologueTechChoice(
   if (techId === 0) {
     tone = "optimal";
     badge = "🚢 运力提速";
-    pros.push(`每周装运 +${Math.max(2, dCargo)} 箱（${r0.cargo} → ${r1.cargo} 箱），直逼 ${target} 箱目标`);
+    pros.push(`运行时每周装运 +${dCargo} 箱（${r0.cargo} → ${r1.cargo} 箱），本周末预计累计 ${after.total + r1.cargo}/${target} 箱`);
     pros.push("无额外资金消耗，保留现金应对后续建设");
     cons.push(`占用 ${Math.max(4, -dCpu)} 点空闲算力（当前余算力 ${r1.cpu}）`);
     cons.push("第 4 周热浪供电 −12 时若算力站断电，智能排泊需先暂停");
@@ -432,7 +432,7 @@ export function analyzePrologueTechChoice(
     pros.push("零算力占用、零维护费，第 4 周热浪更不易停机");
     cons.push("不直接增加装运箱数或早餐铺数量");
     mechanism =
-      "节能冷却是「稳过第 4 周热浪」的保险丝：如果你还没升级电站，选它能避免全港断电停摆。";
+      "节能冷却使算力站耗电从 12 降到 8。第 4 周热浪期间仍需检查余电，必要时暂停耗电设施。";
   }
 
   if (r1.watts < 0) {

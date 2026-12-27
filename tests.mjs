@@ -5361,3 +5361,27 @@ test("PS-05 渡轮 C 失效、恢复及改选后，卡片状态与实际周结�
   assert.equal(evaluateCrisisDilemma(changed).options[0].selected, true);
   assert.equal(settle(changed).day, 5);
 });
+
+test("PS-01 末周新建无人码头的浮窗显示真实累计值，不承诺过关", () => {
+  let s = start();
+  for (let week = 1; week <= 4; week++) {
+    if (week === 3) s.tech = 2;
+    s = advance(s);
+  }
+  const week6 = advance(build(s, 0, 6));
+  const dock = build(week6, 2, 10);
+  const result = advance(dock);
+  assert.equal(result.total, 71);
+  assert.equal(read(result).stores, 2);
+  for (const target of [82, 72]) {
+    const html = renderBuildAnalysisDialogHtml(analyzePrologueBuildChoice(week6, dock, 2, 10, target));
+    assert.ok(html.includes(`累计 71/${target} 箱，营业 2/3 店`));
+    assert.match(html, /每周装运 \+5 箱/);
+    assert.doesNotMatch(html, /轻松突破|永久占用|补建|承诺过关/);
+    assert.equal(success(result, target), false);
+  }
+  const week3 = advance(advance(build(start(), 0, 6)));
+  const tech = analyzePrologueTechChoice(week3, 0, 82);
+  assert.match(tech.pros.join(" "), /累计 41\/82 箱/);
+  assert.doesNotMatch(analyzePrologueTechChoice(week3, 2).mechanism, /稳过|避免全港/);
+});
