@@ -3,6 +3,7 @@ import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import shopGlbBase64 from "virtual:ah-tang-shop.glb";
+import { tangModel } from "./tang-model";
 import { resolveGlbSource } from "./glb-source.ts";
 import { illumination, weather } from "./finishes";
 
@@ -21,6 +22,7 @@ type ShopHandle = {
   shutter: T.Object3D | null;
   awning: T.Object3D | null;
   propsOpen: T.Object3D | null;
+  detailed?: T.Group;
   interiorGlowMat: T.MeshStandardMaterial | null;
   lanternGlowMat: T.MeshStandardMaterial | null;
 };
@@ -157,8 +159,8 @@ function publishStats() {
     emissiveInterior: h.interiorGlowMat?.emissiveIntensity ?? 0,
     emissiveLantern: h.lanternGlowMat?.emissiveIntensity ?? 0,
     shutterScaleY: h.shutter?.scale.y ?? 0,
-    awningVisible: h.awning?.visible ?? false,
-    propsVisible: h.propsOpen?.visible ?? false,
+    awningVisible: !!h.detailed?.visible || !!h.awning?.visible,
+    propsVisible: !!h.detailed?.visible || !!h.propsOpen?.visible,
   }));
   const hero = activeHandles.find((h) => h.j === 2) ?? activeHandles[0] ?? null;
   if (hero) {
@@ -167,8 +169,8 @@ function publishStats() {
     stats.emissiveInterior = hero.interiorGlowMat?.emissiveIntensity ?? 0;
     stats.emissiveLantern = hero.lanternGlowMat?.emissiveIntensity ?? 0;
     stats.shutterScaleY = hero.shutter?.scale.y ?? 0;
-    stats.awningScaleZ = hero.awning?.visible ? 1 : 0.16;
-    stats.propsVisible = hero.propsOpen?.visible ?? false;
+    stats.awningScaleZ = hero.detailed?.visible || hero.awning?.visible ? 1 : 0.16;
+    stats.propsVisible = !!hero.detailed?.visible || !!hero.propsOpen?.visible;
   } else {
     stats.lod = computeLod(lastSync.zoom, lastSync.qualityLevel);
   }
@@ -388,6 +390,26 @@ function applyHandleState(h: ShopHandle) {
   }
   if (h.propsOpen) {
     h.propsOpen.visible = h.open && lod <= 1;
+  }
+
+  // The extra-detail model sits on the same anchor as the GLB. Leave the
+  // shutter, low-detail meshes and original unlit closed shop intact.
+  if (h.j === 2) {
+    const detailed = h.open && lod === 0 && qualityLevel >= 1 && zoom >= 3;
+    if (detailed && !h.detailed) {
+      h.detailed = tangModel(true);
+      h.root.add(h.detailed);
+    }
+    if (h.detailed) {
+      h.detailed.visible = detailed;
+      for (const name of ["Lantern_L", "Lantern_R"]) {
+        const lamp = h.root.getObjectByName(name);
+        if (lamp) lamp.visible = !detailed;
+      }
+      if (detailed) {
+        for (const n of [h.lod0, h.awning, h.propsOpen, h.shutter]) if (n) n.visible = false;
+      }
+    }
   }
 
   // Day/night + open/closed lighting (STRICTLY 0 when closed!)

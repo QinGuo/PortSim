@@ -6842,3 +6842,32 @@ main[data-deck-open="1"] .bubble-layer {
     font-size: 12px;
   }
 }
+
+/* One optional 3D memory. The original game canvas moves back on exit. */
+main:has(> .three) .home-tools { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+main:not(:has(> .three)) [data-home-act="morning"] { display:none; }
+.home-tools [data-home-act="morning"], .photo .stops .tang-entry {
+  background:#ffe5ae; color:#6e321b; opacity:1; white-space:nowrap;
+}
+.photo .stops:has(.tang-entry) {overflow-x:auto;scrollbar-width:none}
+dialog.tang-screen[open] {
+  position:fixed; inset:0; margin:0; padding:0; width:100vw; height:100dvh;
+  max-width:none; max-height:none; border:none; border-radius:0; background:#0a1719;
+  overflow:hidden; color:#fff7e2; touch-action:manipulation;
+}
+.tang-screen > canvas {width:100%;height:100%;inset:0;cursor:default;pointer-events:none}
+.tang-screen .tang-bar {
+  position:absolute;display:flex;align-items:center;gap:14px;
+  left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);
+  padding:6px 12px; width:min(490px,94%);border-radius:40px;
+  background:#10292ad9;backdrop-filter:blur(10px);transition:opacity .35s;
+}
+.tang-screen .tang-bar button {
+  padding:9px 10px;background:transparent;color:inherit;white-space:nowrap;
+  font-size:14px;line-height:1.5;min-width:52px;border-radius:24px;
+}
+.tang-screen .tang-bar button:first-child {background:#ffcf86;color:#30332b}
+.tang-screen .tang-bar input {min-width:40px;flex:1;accent-color:#ffc576;cursor:pointer}
+.tang-screen .tang-bar output {font:13px monospace;white-space:nowrap}
+.tang-screen[data-quiet] .tang-bar:not(:hover):not(:focus-within){opacity:0;pointer-events:none}
+@media(max-width:450px){.tang-screen .tang-bar{gap:6px;padding:5px 7px}.tang-screen .tang-bar button{font-size:13px}.tang-screen .tang-bar output{font-size:11px}.home-tools button{padding-inline:3px}}

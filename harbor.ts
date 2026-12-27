@@ -1,3 +1,4 @@
+import { openTangFilm } from "./tang-film";
 import { CAMPAIGN_CHAPTER_META } from "./campaign-voyage.ts";
 import { type SceneAudioContext } from "./audio.ts";
 import {followControls} from "./follow";
@@ -307,9 +308,22 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
     if(lastState)updateLife(lastState,lastTime)
     if (!contextLost) film.draw(true);
   });
+  let morning: ReturnType<typeof openTangFilm> | undefined;
+  function playMorning() {
+    if (morning || disposed || contextLost) return;
+    panel.stop();
+    morning = openTangFilm(renderer, scene.environment, () => {
+      morning = undefined;
+      level = -1;
+      lastWallMs = 0;
+      film.invalidate();
+      if (!disposed && !contextLost && lastState) paint(lastState, lastSel, lastKind, lastTime, 1);
+    });
+  }
   const onContextLost = (e: Event) => {
     e.preventDefault();
     contextLost = true;
+    morning?.close();
     webglGuard.contextLost = true;
     webglGuard.lossCount++;
     panel.stop();
@@ -993,6 +1007,12 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
     window.setTimeout(() => (postcard.textContent = "明信片"), 1400);
   };
   stops.append(postcard);
+  const morningButton = document.createElement("button");
+  morningButton.className = "tang-entry";
+  morningButton.textContent = "阿棠早点";
+  morningButton.title = "重温老周夜班取餐的清晨 · 15 秒";
+  morningButton.onclick = playMorning;
+  stops.append(morningButton);
   canvas.onwheel = (e) => {
     if(restoreWalk)return
     panel.stop();
@@ -1005,6 +1025,7 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
   };
   let stateKey = "";
   function paint(s: State, sel: number, kind: number, t: number, rise: number) {
+    if (morning) return;
     resize();
     const dt = lastTime < 0 ? 0 : Math.max(0, Math.min(0.1, t - lastTime));
     lastTime = t;
@@ -1639,6 +1660,7 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
   function dispose() {
     if (disposed) return;
     disposed = true;
+    morning?.close();
     canvas.removeEventListener("webglcontextlost", onContextLost);
     canvas.removeEventListener("webglcontextrestored", onContextRestored);
     panel.stop();
@@ -1681,6 +1703,7 @@ export function harbor(canvas: HTMLCanvasElement, onFallback2D?: () => void) {
     focusArea,
     focusLocal,
     togglePhoto,
+    playMorning,
     cameraState: () => ({
       zoom,
       yaw,

@@ -549,6 +549,11 @@ document.onclick = (e) => {
     "[data-home-act]",
   )?.dataset.homeAct;
   if (homeAct) {
+    if (homeAct === "morning") {
+      sound.stopVoice();
+      view?.playMorning();
+      return;
+    }
     if (homeAct === "storyVoice") {
       playWelcomeNarration();
       return;
@@ -1057,7 +1062,7 @@ let clock = 4,
 function frame(now: number) {
   requestAnimationFrame(frame);
   if (now - lastFrame < (view?.interval() ?? 32)) return;
-  if (!document.hidden && !modal.open && !reduced.matches) {
+  if (!document.hidden && !modal.open && !reduced.matches && !document.querySelector(".tang-screen[open]")) {
     clock += Math.min(0.1, (now - lastFrame) / 1000);
     draw();
   }
@@ -1097,4 +1102,5 @@ if (isGovMode) {
   auto();
   render();
   if (menu === "intro") autoPlayWelcome();
+  if (isHome && location.hash === "#atang") view?.playMorning();
 }

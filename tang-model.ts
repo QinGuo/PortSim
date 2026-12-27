@@ -1,0 +1,25 @@
+import * as T from "three";
+import { createTangShop } from "./tang-shop";
+import { createTangProps } from "./tang-props";
+
+// The street and the close camera instance the same metre-scale meshes.
+// Cache only the street model. Closing the film frees its larger GPU buffers.
+let streetTemplate: T.Group | undefined;
+
+export function tangModel(lite = false) {
+  if (lite && streetTemplate) return streetTemplate.clone(true);
+  const model = new T.Group();
+  model.name = "AhTangMorning";
+  model.add(createTangShop(lite), createTangProps(lite));
+  model.traverse((o) => {
+    if (o instanceof T.Mesh) {
+      o.userData.sharedAsset = lite;
+      o.receiveShadow = true;
+      const m = Array.isArray(o.material) ? o.material[0] : o.material;
+      o.castShadow = o.castShadow && (!m.transparent || m.alphaTest > 0);
+    }
+  });
+  if (!lite) return model;
+  streetTemplate = model;
+  return model.clone(true);
+}

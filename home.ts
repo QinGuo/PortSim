@@ -291,6 +291,7 @@ export function renderHomeScreen(
     `</button>` +
     `</nav>` +
     `<div class="home-tools">` +
+    `<button type="button" data-home-act="morning" title="老周下夜班那天 · 15 秒实机短片">▶ 阿棠早点</button>` +
     `<button type="button" data-home-act="tour">海湾漫游</button>` +
     `<button type="button" data-home-act="light">昼夜与画质</button>` +
     `</div>` +
