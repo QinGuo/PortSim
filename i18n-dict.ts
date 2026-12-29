@@ -950,6 +950,14 @@ const EN_EXACT: Record<string, string> = {
   "双人对质": "Civic Clash",
   "点此预览": "Tap to preview",
   "在战术舱第 3 页签启用": "Enable in Tactical Deck Tab 3",
+  "电网承压 · 提前补独立电网": "Grid under strain · Add a Microgrid early",
+  "电网老化·补独电": "Aging Grid · Microgrid",
+  "紧缩/老化叠加高峰将扣 12–16 电 · 点此预览": "Austerity/aging + peak cuts 12–16W · Tap to preview",
+  "下周热浪 −12 电 · 提前建独电": "Heatwave next wk (−12W) · Build Microgrid",
+  "热浪前补独电": "Pre-Heat Microgrid",
+  "下周用电高峰扣 12 电 · 点此一键预览": "Peak load cuts 12W next wk · Tap to preview",
+  "关键抗压：对冲电网老化/紧缩与热浪（−12 至 −16 电），避免高峰周停摆": "Key buffer: offsets Aging Grid / Austerity & Heatwave (−12 to −16W)",
+  "⚡ 电网预警：当前词缀或下周热浪将骤扣 12–16 电，建议尽快补建独立电网": "⚡ Grid Warning: Mutators or next week's heatwave cut 12–16W — build a Microgrid soon",
 };
 
 const EN_PATTERNS: readonly [RegExp, (m: RegExpMatchArray) => string][] = [

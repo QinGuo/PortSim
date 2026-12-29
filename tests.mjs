@@ -6013,5 +6013,72 @@ test("v1.4.1 极端供电软锁防护：全城耗电设施停机后第四幕恒�
   assert.equal(economy(r3).watts, 0);
 });
 
+test("v1.4.2 高难词缀与热浪前夕电网预警：气泡、建造教练、AI 参谋与双语翻译零残留", () => {
+  // 1. Default day 1 city stays quiet (no premature heatwave warning)
+  const d1 = newCity(0, 42);
+  assert.notEqual(computeAiBubble(d1, 0)?.id, "ai-heat-grid");
+  assert.equal(plan(d1).used, 16);
+
+  // 2. Day 2 with grid_aging + watts <= 10 triggers aging-grid bubble
+  const gAging = newCity(0, 42);
+  gAging.day = 2;
+  gAging.grid[6] = 0;
+  gAging.grid[7] = 0; // 22 - 4 - 12 = 6W
+  gAging.tide = {
+    charter: "balanced",
+    dynamic: false,
+    mutators: ["grid_aging"],
+  };
+  const bAging = computeAiBubble(gAging, 0);
+  assert.equal(bAging?.id, "ai-heat-grid");
+  assert.equal(bAging?.badge, "⚡电网老化·补独电");
+  assert.deepEqual(bAging?.action, { type: "preview", area: 0, tile: 3, block: 3 });
+
+  // 3. Day 3 pre-heatwave with watts = 10 (< 12) triggers bubble & plan() Microgrid
+  const d3 = newCity(0, 42);
+  d3.day = 3;
+  d3.grid[6] = 0;
+  d3.grid[7] = 0; // 22 - 12 = 10W (< 12W heatwave drop next week)
+  const bHeat = computeAiBubble(d3, 0);
+  assert.equal(bHeat?.id, "ai-heat-grid");
+  assert.equal(bHeat?.badge, "🌡热浪前补独电");
+  const pHeat = plan(d3);
+  assert.ok(pHeat && pHeat.used >= 0 && pHeat.grid[pHeat.used] === 3);
+
+  // 4. Build coach pros (Microgrid) & cons (consumer leaving watts < 12 on day 3)
+  const mgAfter = construct(gAging, 3, 3);
+  const coachMg = analyzeStandardBuildChoice(gAging, mgAfter, 3, 3);
+  assert.ok(
+    coachMg.pros.some((p) => p.includes("关键抗压：对冲电网老化/紧缩与热浪")),
+    `Expected Microgrid buffer pro, got ${JSON.stringify(coachMg.pros)}`,
+  );
+  const d3Single = newCity(0, 42);
+  d3Single.day = 3;
+  d3Single.grid[6] = 0; // 16W
+  const d3ConsAfter = construct(d3Single, 7, 0); // 10W (< 12W next week)
+  const coachWarn = analyzeStandardBuildChoice(d3Single, d3ConsAfter, 0, 7);
+  assert.ok(
+    coachWarn.cons.some((x) => x.includes("⚡ 电网预警：")),
+    `Expected grid warning con, got ${JSON.stringify(coachWarn.cons)}`,
+  );
+
+  // 5. All 8 new strings translate to EN with zero leftover CJK and cleanly to zh-Hant
+  const newStrings = [
+    "电网承压 · 提前补独立电网",
+    "电网老化·补独电",
+    "紧缩/老化叠加高峰将扣 12–16 电 · 点此预览",
+    "下周热浪 −12 电 · 提前建独电",
+    "热浪前补独电",
+    "下周用电高峰扣 12 电 · 点此一键预览",
+    "关键抗压：对冲电网老化/紧缩与热浪（−12 至 −16 电），避免高峰周停摆",
+    "⚡ 电网预警：当前词缀或下周热浪将骤扣 12–16 电，建议尽快补建独立电网",
+  ];
+  for (const s of newStrings) {
+    const en = translateText(s, "en");
+    assert.doesNotMatch(en, /[\u4e00-\u9fff]/, `EN leak in "${s}" => "${en}"`);
+    assert.ok(translateText(s, "zh-Hant").length > 0);
+  }
+});
+
 
 

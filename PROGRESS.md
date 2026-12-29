@@ -1,12 +1,20 @@
 # 《潮汐：临湾港》（PortSim）当前进度
 
 > 最后更新于 `2026-12-29`
-> 当前已封板 **`v1.4.1`（`1.8.0-x1.66` · 极端供电软锁根除 + 360 局高压蒙特卡洛 + `ci:enable --auth` 升级）**：新增全城耗电设施停机后的应急民防备用供电兜底（`society.ts`，正常有在运耗电设施及第 3 体制主动外输电时保持零漂移），根除第四幕体制 `0` 叠加台风/热浪/`grid_aging`/`austerity`/职业培训造成的 `watts < 0` 永久软锁；`npm test` **`164/164 PASS`**，`npm run verify:balance` 扩至 **`360` 局 `9,360` 周**（新增 `60` 局零微电网高压线 `adversarial_grid_stress`，`0` 崩溃 / `0` NaN / `0` 软锁 / `360/360` 公投账本不可变）；`verify:fast` **`5/5 PASS`**、`verify:playtest` **`PASS`**；同步升级 `tools/enable-github-ci.mjs` 支持无头 `--auth` 设备码流程。
+> 当前已封板 **`v1.4.2`（`1.8.0-x1.67` · 提前一周电网预警与 AI 参谋 + 实包移动端/商店 `<iframe>` 审计 + 提审手册）**：升级 `plan(c)`、`computeAiBubble` 与 `analyzeStandardBuildChoice` 针对 `grid_aging`/`austerity` 与第 4/13 周热浪提前 1 周引导建独立电网（并补充 `i18n-dict.ts` 8 条精确英文翻译），360 局蒙特卡洛中 **`heuristic_new_player` 20 周胜率从 `15%` 跃升至 `35%`**（平均货运 `268 → 313.6` 箱，`grid_aging` `3.8% → 8.8%`，`beichen_triage` `6.3% → 31.3%`）；新增第 **39** 套 GPU 脚本 `tools/mobile-store-check.mjs`（`npm run verify:mobile`）直接解压实测 TapTap H5 / itch.io ZIP（iOS `393×852@3x`、Android `412×915`/`844×390`、itch.io `<iframe>` `960×640` 全过）；新增 [docs/STORE_SUBMISSION.md](docs/STORE_SUBMISSION.md) 一键上架文案手册。
 > 工作主机：X1 Lite（`AMD Ryzen 7 255` / `AMD Radeon 780M` / Fedora 45 / Node `24.22.3` / Blender `5.3.0`）
 
 ---
 
-## 当前 · `v1.4.1`（`1.8.0-x1.66`）极端供电软锁根除、360 局高压蒙特卡洛与 CI 无头设备码授权升级
+## 当前 · `v1.4.2`（`1.8.0-x1.67`）高难词缀/热浪前夕电网预警、实包移动端/商店审计与提审手册
+
+- [x] **提前一周电网预警与货运追赶参谋（`society.ts` / `bubbles.ts` / `build-coach.ts` / `i18n-dict.ts`）**：`plan(c)` 与 `computeAiBubble` 提前 1 周预判第 4/13 周热浪（`-12W`，叠加 `grid_aging` `-16W`）及 `grid_aging`/`austerity` 低余电风险并指向独立电网预览；`plan(c)` 增加 20 周货运追赶判断；`analyzeStandardBuildChoice` 同步提示微电网抗压收益与耗电设施预警；补齐全部 8 条 `EN_EXACT` 翻译（`0` 汉字残留、`0 B` 首屏成本）。**`360` 局 `9,360` 周**蒙特卡洛 **`0` 崩溃 / `0` NaN / `0` 软锁 / `360/360` 公投账本不可变**，四结局 `129 / 111 / 95 / 25` 更均衡，`heuristic_new_player` **`15% → 35%`**、`beichen_triage` **`6.3% → 31.3%`**、`maker_wave` **`12.5% → 25%`**、`grid_aging` **`3.8% → 8.8%`**、`silver_ferry` **`65.2% → 71.2%`**。
+- [x] **第 39 套硬件 GPU 实包验收脚本 `tools/mobile-store-check.mjs`（`npm run verify:mobile`）与商店提审手册（`docs/STORE_SUBMISSION.md`）**：直接解压 `.local/taptap-h5/PortSim-1.8.0-taptap-h5.zip` 与 `.local/itch/PortSim-1.8.0-itch-html5.zip` 经 HTTP（含 `206` Range）在 Radeon 780M 实测三场景全 **PASS**：① iOS iPhone 15 Pro (`393×852@3x`) 零溢出、触控切三语 `🌐 繁 -> 🌐 EN -> 🌐 简`、MP3 `200/206` 与 Web Audio 可用；② Android TapTap WebView (`412×915` 竖屏 + `844×390` 横屏) 零溢出、拖动/双指缩放稳定、`hasGridWarning: true`；③ itch.io 沙盒 `<iframe>` (`960×640`) 满幅渲染、开局持久化零报错。同步产出 `docs/STORE_SUBMISSION.md`（含双语文案、嵌入参数、隐私声明与图集映射）。
+- [x] **回归与构建产物**：`npm test` **`165/165 PASS`**、`bubbles-check.mjs` **`PASS`**、`coach-act-voice-x34-check.mjs` **`PASS`**、`verify:fast` **`5/5 PASS`**、`verify:playtest` **`PASS`**（`geometries=111 / textures=23` 零泄漏）；`dist/index.html` **`4,837,631 B`**（SHA-256 `b84b1575...`）、`dist-web/` 首屏 JS `1,401.19 kB`（`< 1,480 kB`）、`PortSim-1.8.0.zip` **`5,435,088 B`**、itch.io/TapTap H5 **`5,812,685 B`**（`5.54 MiB`）、便携桌面端 **`5,816,312 B`**（`5.55 MiB`）；GitHub Pages built-in `pages-build-deployment` 已验证 `✓`。
+
+---
+
+## 上一轮 · `v1.4.1`（`1.8.0-x1.66`）极端供电软锁根除、360 局高压蒙特卡洛与 CI 无头设备码授权升级
 
 - [x] **根除极端供电软锁（`society.ts` / `tests.mjs`）**：在 `economy(c)` 中仅当全部 9 类可暂停耗电建筑均已停机（`activePowerSites === 0`）且未启用第四幕体制 `3` 主动向外输电（`gridTransfer !== 1`）时，将负余电兜底钳位至 `0`（市政应急备用电），确保热浪/台风 + 恒温托管 `-10W` + `grid_aging` + `austerity` + 职业培训 `-2W` 等被动项绝不会将已关停全部耗电设施且无钱扩建电网的玩家永久卡死在 `blocker()`；只要仍有任意 1 座耗电建筑运行或正在主动输电，规则与数值保持 **100% 零漂移**。新增单元测试覆盖第 25 周台风+体制 `0`、第 4 周热浪+紧缩+老化、及第 3 体制主动外输电防遮蔽校验（`npm test` **`164/164 PASS`**）。
 - [x] **360 局（`9,360` 周）高压蒙特卡洛平衡性巡检（`tools/monte-carlo-balance.mjs`）**：新增第 6 组对抗性流派 `adversarial_grid_stress`（`60` 局全程禁止建造微电网 + `origin: "austerity"` + 必带 `grid_aging` + 优先研发耗电科技 `4`/`3` + 强制第四幕体制 `0`），并修复 `resolveBlockerSafely` 电力暂停优先级（算力站 `k=0` 优先）；全量 **`360` 局 `9,360` 周**在 `11.1 s` 内 **`0` 崩溃、`0` NaN、`0` 软锁、`360/360` 公投账本不可变**，四结局 `167 / 73 / 95 / 25`，第四幕胜场 `107 / 73 / 95 / 25`。

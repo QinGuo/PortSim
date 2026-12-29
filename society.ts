@@ -1057,8 +1057,24 @@ export function mission(c: City) {
 export function plan(c: City) {
   if (c.used >= 0) return null;
   const r = economy(c);
+  const hasGridAging = Boolean(
+    c.mode === 0 && c.tide?.mutators?.includes("grid_aging"),
+  );
+  const hasAusterity = Boolean(c.mode === 0 && c.tide?.origin === "austerity");
+  const liveGrids = c.grid.filter((k, i) => k === 3 && !c.off[i]).length;
+  const heatDropNext =
+    c.day === 3 || c.day === 12 ? 12 + (hasGridAging ? 4 : 0) : 0;
+  const needPreemptiveGrid =
+    (heatDropNext > 0 && r.watts < heatDropNext) ||
+    ((hasGridAging || hasAusterity) &&
+      liveGrids === 0 &&
+      c.day >= 2 &&
+      r.watts <= 10);
+  const weeksLeft = Math.max(0, 20 - c.day + 1);
+  const cargoBehind =
+    c.mode === 0 && c.day <= 18 && tally(c).cargo + r.cargo * weeksLeft < 325;
   const priority =
-    r.watts < 6
+    r.watts < 6 || needPreemptiveGrid
       ? [3]
       : r.capacity < 12
         ? [0]
@@ -1066,7 +1082,9 @@ export function plan(c: City) {
           ? [2]
           : r.stores < 4
             ? [9, 1]
-            : [10, 4, 6, 7, 0];
+            : cargoBehind
+              ? [6, 0, 4, 10, 7]
+              : [10, 4, 6, 7, 0];
   for (const k of priority)
     for (const i of [
       ...(k === 0 || k === 10

@@ -161,6 +161,52 @@ export function computeAiBubble(
     }
   }
 
+  // 2b. Pre-heatwave / harsh-mutator grid coaching (1 week ahead)
+  if (c.mode === 0 && c.used === -1) {
+    const hasGridAging = Boolean(c.tide?.mutators?.includes("grid_aging"));
+    const hasAusterity = Boolean(c.tide?.origin === "austerity");
+    const liveGrids = c.grid.filter((k, i) => k === 3 && !c.off[i]).length;
+    const heatDropNext =
+      c.day === 3 || c.day === 12 ? 12 + (hasGridAging ? 4 : 0) : 0;
+    if (
+      (heatDropNext > 0 && r.watts < heatDropNext) ||
+      ((hasGridAging || hasAusterity) && liveGrids === 0 && r.watts <= 10)
+    ) {
+      const pLoc = findEmptyPowerLot(c, currentArea);
+      if (pLoc >= 0) {
+        const pArea = Math.floor(pLoc / 12);
+        if (hasGridAging || hasAusterity) {
+          return {
+            id: "ai-heat-grid",
+            kind: "ai",
+            tone: "warn",
+            area: pArea,
+            tile: power,
+            speaker,
+            body: "电网承压 · 提前补独立电网",
+            text: "电网老化·补独电",
+            badge: "⚡电网老化·补独电",
+            sub: "紧缩/老化叠加高峰将扣 12–16 电 · 点此预览",
+            action: { type: "preview", area: pArea, tile: power, block: 3 },
+          };
+        }
+        return {
+          id: "ai-heat-grid",
+          kind: "ai",
+          tone: "warn",
+          area: pArea,
+          tile: power,
+          speaker,
+          body: "下周热浪 −12 电 · 提前建独电",
+          text: "热浪前补独电",
+          badge: "🌡热浪前补独电",
+          sub: "下周用电高峰扣 12 电 · 点此一键预览",
+          action: { type: "preview", area: pArea, tile: power, block: 3 },
+        };
+      }
+    }
+  }
+
   // 3. Imminent disaster mitigation (within 2 days, standard mode, not yet built)
   const alert = upcoming(c);
   if (c.mode === 0 && alert && alert.day - c.day <= 2 && c.used === -1) {

@@ -247,6 +247,14 @@ export function analyzeStandardBuildChoice(
   const dOutput = r1.output - r0.output;
   const dJobs = r1.jobs - r0.jobs;
   const liveGridsAfter = after.grid.filter((k, i) => k === 3 && !after.off[i]).length;
+  const hasGridAging = Boolean(
+    before.mode === 0 && before.tide?.mutators?.includes("grid_aging"),
+  );
+  const hasAusterity = Boolean(
+    before.mode === 0 && before.tide?.origin === "austerity",
+  );
+  const heatDropNext =
+    before.day === 3 || before.day === 12 ? 12 + (hasGridAging ? 4 : 0) : 0;
 
   const pros: string[] = [];
   const cons: string[] = [];
@@ -271,6 +279,11 @@ export function analyzeStandardBuildChoice(
   if (kind === 3 && liveGridsAfter >= 2) {
     pros.push(`已建成 ${liveGridsAfter}/2 座在运独立电网，满足「分区共存」硬件条件`);
   }
+  if (kind === 3 && (hasGridAging || hasAusterity || heatDropNext > 0)) {
+    pros.push(
+      "关键抗压：对冲电网老化/紧缩与热浪（−12 至 −16 电），避免高峰周停摆",
+    );
+  }
   if (kind === 5) {
     const adjStation = tiles[local].neighbors.some(
       (n) => before.grid[area * 12 + n] === 0 && !before.off[area * 12 + n],
@@ -292,6 +305,16 @@ export function analyzeStandardBuildChoice(
     cons.push(`花费资金 ${paid}${slope ? `（含坡地一次性护坡费 +${slope}）` : ""}`);
   }
   if (dWatts < 0) cons.push(`设施常驻耗电 ${-dWatts}（当前余电 ${r1.watts}）`);
+  if (
+    dWatts < 0 &&
+    r1.watts >= 0 &&
+    ((heatDropNext > 0 && r1.watts < heatDropNext) ||
+      ((hasGridAging || hasAusterity) && liveGridsAfter === 0 && r1.watts < 8))
+  ) {
+    cons.push(
+      "⚡ 电网预警：当前词缀或下周热浪将骤扣 12–16 电，建议尽快补建独立电网",
+    );
+  }
   if (dCargo < 0) cons.push(`每周装运 ${dCargo} 箱`);
   if (dJobs < 0)
     cons.push(`就业岗位 ${dJobs} 人（在岗 ${r0.jobs} → ${r1.jobs} 人，留意收入下滑与托管意愿上升）`);

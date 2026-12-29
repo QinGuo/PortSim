@@ -16,6 +16,7 @@
     "verify:gpu": "node tools/verify-gpu.mjs --tier full",
     "verify:playtest": "node --experimental-strip-types tools/playtest-bot.mjs",
     "verify:balance": "node --experimental-strip-types tools/monte-carlo-balance.mjs",
+    "verify:mobile": "node --experimental-strip-types tools/mobile-store-check.mjs",
     "ci:enable": "node tools/enable-github-ci.mjs",
     "sync:github": "node tools/sync-github.mjs"
   },

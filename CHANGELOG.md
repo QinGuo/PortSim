@@ -1,5 +1,12 @@
 # 版本记录（CHANGELOG）
 
+## [1.4.2 / 1.8.0-x1.67] - 2026-12-29
+
+### `v1.4.2` 高难词缀/热浪前夕电网预警、实包移动端/商店审计（第 39 套）与提审手册
+- **提前一周电网预警与 AI 参谋（`society.ts` / `bubbles.ts` / `build-coach.ts` / `i18n-dict.ts`）**：`plan(c)` 与 `computeAiBubble` 提前 1 周识别第 4/13 周热浪（`-12W`/`-16W`）与 `grid_aging`/`austerity` 低余电风险并推荐独立电网，同步增加 20 周货运追赶策略与建造教练提示；补齐 8 条精确英文翻译（零残留汉字）。360 局蒙特卡洛：`heuristic_new_player` **`15% → 35%`**（平均货运 `268 → 313.6`）、`beichen_triage` **`6.3% → 31.3%`**、`maker_wave` **`12.5% → 25%`**、`grid_aging` **`3.8% → 8.8%`**、`silver_ferry` **`65.2% → 71.2%`**，`0` 崩溃 / `0` NaN / `0` 软锁 / `360/360` 公投账本不可变。
+- **实包移动端/商店 `<iframe>` 审计与上架手册（`tools/mobile-store-check.mjs` / `tools/verify-gpu.mjs` / `docs/STORE_SUBMISSION.md`）**：注册为 `verify-gpu` `full` 档第 **39** 套脚本（`npm run verify:mobile`），实测解压后的 TapTap H5 与 itch.io ZIP（iOS `393×852@3x` 触控+音频 `200/206`、Android `412×915`/`844×390` `hasGridWarning: true`、itch.io `<iframe>` `960×640` 满幅零报错）；产出 `docs/STORE_SUBMISSION.md` 双语提审手册。
+- **验证与发行**：`npm test` **`165/165 PASS`**、`bubbles-check.mjs` **`PASS`**、`coach-act-voice-x34-check.mjs` **`PASS`**、`verify:fast` **`5/5 PASS`**、`verify:playtest` **`PASS`**；发布 GitHub Release **`v1.4.2`**（四 ZIP 资产）并同步 `origin/gh-pages`。
+
 ## [1.4.1 / 1.8.0-x1.66] - 2026-12-29
 
 ### `v1.4.1` 极端供电软锁根除、360 局高压蒙特卡洛巡检与 CI 无头设备码授权升级

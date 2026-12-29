@@ -56,6 +56,7 @@ const TIERS = {
     "ga-v100-soak-check.mjs",
     "cull-48lot-x62-check.mjs",
     "tools/playtest-bot.mjs",
+    "tools/mobile-store-check.mjs",
     "lighting.mjs",
   ],
 };
