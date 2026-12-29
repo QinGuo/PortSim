@@ -1,4 +1,4 @@
-const CACHE_NAME = "portsim-pwa-9abf4f6e83";
+const CACHE_NAME = "portsim-pwa-aba9bd4929";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
@@ -6,11 +6,11 @@ const SHELL_ASSETS = [
   "./icon-192.png",
   "./apple-touch-icon.png",
   "./assets/ah_tang_shop.36cff721.glb",
-  "./assets/governor-D3hOY_Cd.js",
+  "./assets/governor-B0WdNKww.js",
   "./assets/harbor_characters.7ad49f42.glb",
   "./assets/harbor_craft.6c334ec9.glb",
   "./assets/harbor_landmarks.ca4bec83.glb",
-  "./assets/index-BpPO9p7q.js",
+  "./assets/index-91OOHnuy.js",
   "./assets/index-BzD19XA4.css",
   "./assets/portrait-21466fc0.webp",
   "./assets/portrait-55c6df16.webp",
