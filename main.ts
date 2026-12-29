@@ -23,7 +23,6 @@ import {
   shops,
   type State,
 } from "./game.ts";
-import { governor, modeMenu } from "./governor";
 import { modes, surface } from "./society.ts";
 import {
   parseBayHash,
@@ -37,6 +36,7 @@ import {
   recordLastMode,
   renderHomeHeader,
   renderHomeScreen,
+  renderModeMenu as modeMenu,
   renderNewGameModal,
 } from "./home.ts";
 import {
@@ -1119,41 +1119,54 @@ function frame(now: number) {
   lastFrame = now;
 }
 requestAnimationFrame(frame);
-let cityPick: ((i: number) => void) | undefined;
+let pendingGovPick: number | null = null;
+let cityPick: ((i: number) => void) | undefined = isGovMode
+  ? (i: number) => {
+      pendingGovPick = i;
+    }
+  : undefined;
 if (isGovMode) {
   el("#homeScreen").hidden = true;
-  cityPick = governor(
-    mode,
-    (next, pick, builtTile) => {
-      if (builtTile !== undefined && builtTile >= 0) {
-        erected = performance.now();
-        erectedTile = builtTile;
-      } else if (builtTile === -2) {
-        sailStart = performance.now();
-      }
-      s = next;
-      sel = pick;
-      kind = 4;
-      draw();
-    },
-    sound,
-    wantFresh,
-    wantPromo,
-    {
-      zoomBy: (f) => view?.zoomBy(f),
-      rotateQuarter: () => view?.rotateQuarter(),
-      resetCamera: () => view?.resetCamera(),
-      togglePhoto: () => view?.togglePhoto(),
-      toggleBirdseye: () => view?.toggleBirdseye(),
-      focusArea: (a) => view?.focusArea(a),
-      focusLocal: (lx, lz, tz) => view?.focusLocal(lx, lz, tz),
-      captureCanvas: () => {
-        view?.capture();
-        return canvas;
+  import("./governor.ts").then(({ governor }) => {
+    const realPick = governor(
+      mode,
+      (next, pick, builtTile) => {
+        if (builtTile !== undefined && builtTile >= 0) {
+          erected = performance.now();
+          erectedTile = builtTile;
+        } else if (builtTile === -2) {
+          sailStart = performance.now();
+        }
+        s = next;
+        sel = pick;
+        kind = 4;
+        draw();
       },
-      playMorning: (fromGesture, variant) => view?.playMorning(fromGesture, variant),
-    },
-  );
+      sound,
+      wantFresh,
+      wantPromo,
+      {
+        zoomBy: (f) => view?.zoomBy(f),
+        rotateQuarter: () => view?.rotateQuarter(),
+        resetCamera: () => view?.resetCamera(),
+        togglePhoto: () => view?.togglePhoto(),
+        toggleBirdseye: () => view?.toggleBirdseye(),
+        focusArea: (a) => view?.focusArea(a),
+        focusLocal: (lx, lz, tz) => view?.focusLocal(lx, lz, tz),
+        captureCanvas: () => {
+          view?.capture();
+          return canvas;
+        },
+        playMorning: (fromGesture, variant) => view?.playMorning(fromGesture, variant),
+      },
+    );
+    cityPick = realPick;
+    if (pendingGovPick !== null) {
+      const queued = pendingGovPick;
+      pendingGovPick = null;
+      realPick(queued);
+    }
+  });
 } else if (visitorSnap && visitorCity) {
   el("#homeScreen").hidden = true;
   el("main").classList.add("governor", "visitor-roam");

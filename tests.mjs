@@ -5669,6 +5669,7 @@ test("x1.58 PB1 只读海湾快照编码紧凑、校验和防篡改且零家庭�
 import { buildPrice } from "./society.ts";
 import {
   MUTATOR_ORDER,
+  MUTATOR_SPECS,
   activeMutators,
   rollRandomMutators,
   toggleMutatorList,
@@ -5767,4 +5768,24 @@ test("x1.59 三层自适应配乐混合与多语言词典翻译", () => {
   assert.equal(translateText("第 3 / 20 周", "en"), "Week 3 / 20");
   assert.equal(translateText("+3箱+1店", "en"), "+3B +1S");
   assert.equal(translateText("旧港", "en"), "Old Port");
+});
+
+test("x1.60 英语二轮润色：变局词缀全量英文、状态前缀保留与全角空格兼容", () => {
+  assert.equal(translateText("✓ 远洋航运寒冬", "en"), "✓ Shipping Winter");
+  assert.equal(translateText("结束本周　›", "en"), "End Week ›");
+  assert.equal(translateText("旧港 7 号地", "en"), "Old Port Lot #7");
+  assert.equal(
+    translateText("🎲 海湾变局词缀（可选 0–2 项 · 已选 2/2）", "en"),
+    "🎲 Bay Mutators (Pick 0–2 · 2/2 active)",
+  );
+  assert.equal(translateText("✓ 已启用", "en"), "✓ Enabled");
+  assert.equal(translateText("○ 未启用", "en"), "○ Disabled");
+  for (const id of MUTATOR_ORDER) {
+    const sp = MUTATOR_SPECS[id];
+    for (const s of [sp.name, sp.short, `挑战：${sp.penalty}`, `红利：${sp.reward}`]) {
+      const en = translateText(s, "en");
+      assert.notEqual(en, s, `Missing EN translation for mutator string: ${s}`);
+      assert.doesNotMatch(en, /[\u4e00-\u9fff]/, `Leftover CJK in EN translation "${en}"`);
+    }
+  }
 });

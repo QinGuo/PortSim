@@ -1,5 +1,13 @@
 # 版本记录（CHANGELOG）
 
+## [1.0.0 / 1.8.0-x1.60] - 2026-12-28
+
+### `v1.0.0` GA 正式版封板：首屏 `governor` 懒加载瘦身、英语二轮润色、5 席盲测审计与多端压测
+- **首屏 JS 瘦身 `-79.2 kB`（`main.ts` / `vite.config.js`）**：按需动态导入 `governor.ts`（含 `pendingGovPick` 早期点击缓冲，且由 `home.ts` 直接导出 `renderModeMenu`），`dist-web/` 首屏 JS 降至 **`1,395,614 B`**（较 `1.48 MB` 门禁留出 **`84,386 B`** 裕量），全部 **7 个懒加载分包**零提前 `modulepreload`（`governor` 保留在 `sw.js` `SHELL_ASSETS` 确保离线可用）。
+- **英语模式二轮润色与单行按钮（`i18n-dict.ts` / `style.css` / `tests.mjs`）**：修复 `.mutator-head button` 换行；补齐状态符号递归保留、全角空格归一化、`#weekSailBanner` 三节点分片翻译、全部 6 枚海湾变局词缀、5 项开局宪章、开场简报、10 项法典与地块编号规则（`i18n-dict` `20.75 kB`，零首屏体积成本）。
+- **5 席零上下文盲测审计 + 多端压测（`ga-v100-soak-check.mjs` / `tools/verify-gpu.mjs` / `docs/PLAYTEST_KIT.md`）**：刷新 `.local/playtest/three-mornings-blind-sheet.png`，5 席零上下文评估代理营业/停业与最热闹/最冷清判定 **`5/5 (100%)`**（`样本甲` 住户黄帽混淆已记入后续优化项）；新增第 36 套 GPU 脚本 `ga-v100-soak-check.mjs`，实测全量 `19/19` 语音 `HTTP 200+206`、英语全流程+`PS1:` 往返、4 组设备/TapTap H5 视口零溢出及首页稳态 `52.4 FPS`。
+- **验证与发布**：`npm test` **`158/158 PASS`**；`dist/index.html` **`4,778,728 B`**（SHA-256 `773bb2ccdc6162eb7a3df1d10226db02ff53f194b0d3201bacfa313b89fb1eae`）；`PortSim-1.8.0.zip` **`5,408,856 B`**（SHA-256 `ee44af4b3ed362fed803ce451997bccdaa1056075703d625ec4c981124c152b8`）；`x59`、`x58`、`rc3`、`verify:fast`（`ux-guard-x42` 重跑全过）与 `:18826` 预览核验全通过；打标 `v1.0.0` 并同步 `origin/main` 与 `origin/gh-pages`。
+
 ## [1.8.0-x1.59] - 2026-12-28
 
 ### 四大冲顶支柱升级：原位 3D 建造抽屉、微缩底座/路沿精修与出港动画、自适应和声配乐与纪实排印、海湾变局词缀与无损三语 `i18n` 及多平台发行包

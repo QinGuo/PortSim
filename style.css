@@ -7046,6 +7046,8 @@ dialog[data-page="dossier"] blockquote{
   padding:4px 9px;
   font-size:11.5px;
   border-radius:999px;
+  white-space:nowrap;
+  flex-shrink:0;
 }
 .mutator-grid{
   display:grid;

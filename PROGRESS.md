@@ -1,12 +1,21 @@
 # 《潮汐：临湾港》（PortSim）当前进度
 
 > 最后更新于 `2026-12-28`
-> 当前已完成 `1.8.0-x1.59` 四大冲顶支柱升级（原位 3D 全息建造抽屉、微缩地台/路沿精修与动态货场/周结出港、三层自适应和声配乐与纪实排印、海湾变局词缀与无损三语 `i18n` 及多平台发行包），仅本地提交（未推送远端）。
+> 当前已封板 **`v1.0.0` GA（`1.8.0-x1.60`）**：完成懒加载 `governor` 首屏瘦身（`-79.2 kB`，留出 `84.4 kB` 裕量）、英语模式二轮润色、5 席零上下文盲测审计与 `ga-v100-soak-check.mjs`（`verify-gpu` `full` 档共 `36` 套），并推送 `origin/main`、`v1.0.0` 与同步 `origin/gh-pages`。
 > 工作主机：X1 Lite（`AMD Ryzen 7 255` / `AMD Radeon 780M` / Fedora 45 / Node `24.22.3` / Blender `5.3.0`）
 
 ---
 
-## 当前 · `1.8.0-x1.59` 四大冲顶支柱升级（原位 3D 建造抽屉、微缩精修与出港、自适应和声配乐与纪实排印、海湾变局词缀与三语 `i18n`）
+## 当前 · `v1.0.0` GA（`1.8.0-x1.60`）首屏 `governor` 懒加载瘦身、英语二轮润色、5 席盲测与多端压测封板
+
+- [x] **首屏 JS 裕量大幅回血（`main.ts` / `vite.config.js`）**：将 `governor`（`governor.ts` / `gov-modals.ts` / `gov-views.ts` / `council-view.ts` / `family-view.ts` / `theatre.ts`）改为进入 `?mode=0..4` 时按需动态 `import()`（保留 `pendingGovPick` 早期点击缓冲，且 `home.ts` 直接提供 `renderModeMenu` 消除静态耦合），并留入 `sw.js` `SHELL_ASSETS` 确保离线 PWA 可用。`dist-web/` 首屏 JS 由 **`1,474,807 B` 降至 `1,395,614 B`（`-79,193 B`，距 `1.48 MB` 门禁留出 `84,386 B` 裕量）**，全部 **7 个懒加载分包**（`adaptive-score` `2.06 kB`、`mayor-poster` `2.75 kB`、`i18n-dict` `20.75 kB`、`tang-shop` `33.32 kB`、`tang-film` `35.30 kB`、`governor` `83.19 kB`、`voices-inline` `557.98 kB`）零提前 `modulepreload`。
+- [x] **英语模式二轮润色与变局按钮不换行（`i18n-dict.ts` / `style.css` / `tests.mjs`）**：为 `.mutator-head button` 增加 `white-space: nowrap; flex-shrink: 0` 确保「随机双变局 / Roll Pair」单行渲染；扩充 `i18n-dict.ts`（零首屏体积代价）新增前导状态符号递归保留、全角空格归一化、`#weekSailBanner` 三节点分片匹配、全部 6 枚海湾变局词缀（名称/短签/挑战/红利全量无残留汉字）、5 项开局宪章、开场简报导语/底线、10 项法典及地块编号规则。
+- [x] **5 席零上下文盲测图审计 + `ga-v100-soak-check.mjs`（第 36 套 GPU 回归）**：基于新构建刷新 `.local/playtest/three-mornings-blind-sheet.png`（`2796×812`）并由 5 名严格零代码上下文评估代理（P1–P5）独立判读：**营业/停业铺数与关门位置 `5/5 (100%)`**、**最热闹/最冷清 `5/5 (100%)`**、`样本丙` 无人 `5/5`、`样本乙` 工人 `5/5`（记录 `样本甲` 住户与黄帽略混杂作为后续 `v1.0.x` 美术可读性优化项）。新增 `ga-v100-soak-check.mjs`（并入 `tools/verify-gpu.mjs` `full` 档共 **`36`** 套）实测通过：`initialJsBytes=1395614`、`headroom=84386`、`voices=19(200+206)`、`enFlow=ok`、`mutators=ok`、`ps1=ok`、`homeFps=52.4`、`devices=4`（含 `1440×900@2x`、`390×844@3x`、`360×800@2.75x`、`320×640@2.75x`、`window.tap = {}` H5 容器）。
+- [x] **构建与回归结果**：`npm test` **`158/158 PASS`（`739.2 ms`）**；`npm run build && npm run build:web && npm run build:itch` **PASS**（`dist/index.html` **`4,778,728 B`** / gzip `2,140.79 kB`，SHA-256 `773bb2ccdc6162eb7a3df1d10226db02ff53f194b0d3201bacfa313b89fb1eae`；`PortSim-1.8.0.zip` **`5,408,856 B`**，SHA-256 `ee44af4b3ed362fed803ce451997bccdaa1056075703d625ec4c981124c152b8`；`.local/itch/PortSim-1.8.0-itch-html5.zip` **`5,786,836 B`** / `5.52 MiB`）；`x59`、`x58`（`tangNightFps=55.7`）、`rc3`、`verify:fast`（`smoke`/`standard`/`home`/`tutorial` 一次全过，`ux-guard-x42` 重跑全过）全部 **PASS**；`:18826` 预览服确认 `HTTP/1.1 200 OK`（`Content-Length: 4778728`），根目录零残留 PNG。
+
+---
+
+## 上一轮 · `1.8.0-x1.59` 四大冲顶支柱升级（原位 3D 建造抽屉、微缩精修与出港、自适应和声配乐与纪实排印、海湾变局词缀与三语 `i18n`）
 
 - [x] **支柱一 · 原位 3D 触感建造与画布降噪（`harbor-ghost.ts` / `harbor.ts` / `governor.ts` / `gov-modals.ts` / `shortcuts.ts` / `style.css`）**：将 `dialog[data-page="lot"|"preview"|"report"]` 改为透明背景靠边抽屉（保留 `modal.showModal()` 兼容全套回归，零模糊遮挡三维海港）；新增 `harbor-ghost.ts`（`326` 行），在建造卡片悬停/预览时实时投射 `0..13` 半透明青色全息幽灵模型、角标 L 型取景框与 `window.__PORTSIM_GHOST_STATS__` 遥测，并实现落地弹簧冲击波与 8 团扬尘粒子；静态建筑名牌升级为克制半透明微胶囊 `.pin.named.pin-calm`；`governor.ts`（`1,773` 行）与 `harbor.ts`（`1,770` 行）均严控 `< 1,790` 行。
 - [x] **支柱二 · 微缩底座/路沿精修、动态货场与 1.5 秒周结出港（`models.ts` / `architecture.ts` / `waterfront.ts` / `fx.ts` / `game.ts` / `state-digest.ts`）**：将序章空地土垄与旧港木板接缝替换为海岸草甸、石灰岩踏步石、木护栏、测绘桩与花岗岩碎石护裙，新增倒角花岗岩街角路缘石、雨水箅与柔和标线；在码头前沿新增最多 8 组由周货运驱动的动态集装箱堆垛（`yardBonusContainers`）；周结算时触发非阻塞 1.5 秒货轮出港尾迹 surge 与顶部 `#weekSailBanner`。

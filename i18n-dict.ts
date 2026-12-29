@@ -266,17 +266,138 @@ const EN_EXACT: Record<string, string> = {
   "8 周专题": "8-Week Scenario",
   "4 章连续委托": "4-Chapter Campaign",
   "不限期自由建造": "Endless Sandbox",
+  // Bay Mutators short tags, penalties & rewards
+  "航运寒冬": "Ship Winter",
+  "夜诊挤兑": "Night Triage",
+  "电网老化": "Aging Grid",
+  "创客返乡": "Maker Wave",
+  "芯片紧缺": "Chip Shortage",
+  "银发慢湾": "Silver Bay",
+  "挑战：基础周装运 −2 箱": "Risk: Base weekly cargo −2",
+  "红利：签有远洋船期时产值 +15，完单额外 +45 资金": "Bonus: +15 output on active charter, +45 cash on clear",
+  "挑战：医疗云合约周费 +6": "Risk: Medical cloud treaty upkeep +6/wk",
+  "红利：邻接算力站的在运医院每座 +8 财政 · +4 自主权": "Bonus: Each hospital adj. to compute node +8 budget · +4 rights",
+  "挑战：基础供电 −4（第 4/13 周再 −4）": "Risk: Base power −4 (−4 more in Wk 4/13)",
+  "红利：独立电网造价 −20，每座在运独立电网民意 +3%": "Bonus: Microgrid −20 cost; +3% mood per active Microgrid",
+  "挑战：第 8 周起未开《公共算力》时青年/技术托管 +6%": "Risk: From Wk 8, without Public Compute, Youth/Tech +6% AI",
+  "红利：在运大学/工坊/创意楼 ≥2 座时产值 +14 · 工资 +8": "Bonus: ≥2 Univ/Workshop/Studio Lofts: +14 output · +8 wages",
+  "挑战：算力站造价 +20": "Risk: Compute Node cost +20",
+  "红利：河岸算力站或三连智算簇额外 +4 算力": "Bonus: Riverbank node or 3-node cluster grants +4 compute",
+  "挑战：每裁撤 1 区夜班：民意 −5% · 老年托管 +5%": "Risk: Each retired night shift: −5% mood · +5% Elder AI",
+  "红利：全城零裁撤夜班时消费 +12 · 财政 +6": "Bonus: Zero retired shifts: +12 spending · +6 budget",
+  // Origin Charters & Dynamic Tide
+  "均衡委任": "Balanced Mandate",
+  "老港工联推举": "Harbor Union Pick",
+  "学园技术官僚": "Academy Technocrat",
+  "跨海航运特派": "Shipping Envoy",
+  "破产港务接盘侠": "Austerity Receiver",
+  "经典史诗": "Classic",
+  "民生流派": "Civic",
+  "科研流派": "Research",
+  "效率冲刺": "Throughput",
+  "高难挑战": "Hard Mode",
+  "原汁原味平衡开局，严格沿用经典基准与固定剧情节奏": "Classic balanced opening with standard story pacing.",
+  "代价：无额外特权与附加限制": "Cost: No extra perks or penalties.",
+  "自带《四天工作制》+ 旧港 #10 合作社，工坊/合作社造价 −15": "Starts with 4-Day Week & Old Port #10 Co-op; −15 Workshop/Co-op cost.",
+  "代价：每裁撤 1 区夜班：周财政 −4，产业工人托管倾向 +4%": "Cost: Each retired shift: −4 budget, +4% Worker AI lean.",
+  "学园湾 #1 预建在运算力站，算力站/研究院造价 −15，科研财政转化加速": "Starts with Academy #1 Compute Node; −15 Node/Lab cost, faster sci tax.",
+  "代价：开局资金 235，基础民意 −4%": "Cost: Start cash 235, −4% base mood.",
+  "开局资金 385 + 星河洲普通合约，运行无人港/工厂时产值 +12": "Start cash 385 + Xinghe treaty; +12 output on Auto Port/Factory.",
+  "代价：基础自主权 −8，终局货运目标升至 380 箱": "Cost: −8 base rights, cargo target 380 boxes.",
+  "完成远洋船期订单现金奖励 +35%": "+35% cash payout on ocean charter contracts.",
+  "代价：资金仅 195，供电 −4，目标升至 360 箱 & 4 家老店": "Cost: Cash 195, −4 power, goal 360 boxes & 4 open shops.",
+  // Intro Story Briefing & Mandates
+  "PORTSIM / 临湾市": "PORTSIM / Linwan City",
+  "潮汐：临湾港 / 序幕 · 风暴前夜的旧港试运行": "Tide: Linwan Harbor / Prologue · Trial Before the Storm",
+  "出任临湾市市长 · 主线简报": "Mayor of Linwan · Campaign Briefing",
+  "出任临湾港市长 · 故事背景": "Mayor of Linwan · Story Briefing",
+  "试用期满 · 正式接管四港区": "Trial Complete · Lead All 4 Districts",
+  "开始第 1 周 ›": "Start Week 1 ›",
+  "出任市长": "Take Office",
+  "二十周后，临湾市将公投表决": "In 20 weeks, Linwan City votes on ",
+  "《摇篮协议》": "the Cradle Pact",
+  "——是否交出全城 98% 能源电网，由超级 AI 永久托管人类生活。清晨五点半，": "—whether to hand 98% of the grid to permanent AI custody. At 5:30 AM, ",
+  "与外城算力已抵达岸线：货运效率将翻倍，但港工": " and outside compute arrive: cargo doubles, yet dockworker ",
+  "上了半辈子的夜班将被撤掉，": "'s lifelong night shift faces closure, and ",
+  "那条亮灯的早餐街也可能随之熄灭。": "'s sunlit breakfast street could go dark.",
+  "你临危出任临湾港市长": "You step in as Mayor of Linwan Harbor",
+  "：既要装满远洋货轮证明这座城养得活自己，也要守住老街灯火证明发展没有把普通人清出街区。": ": fill the ocean freighters to prove the city sustains itself, and keep old street lights burning so progress leaves no neighbor behind.",
+  "六周试运行使命（两大底线）": "6-Week Trial Mandate (2 Goals)",
+  "通往二十周终局大考": "Road to the 20-Week Finale",
+  "市长二十周委托（人类自治答卷）": "20-Week Mayoral Mandate",
+  "海港复兴：装运 ≥ 320 箱（1 箱 = 10 产值，转化税收与工资） ｜ 老街留灯：期末保住 ≥ 3 家早餐铺（反映就业与居民收入）": "Port Revival: Ship ≥ 320 boxes (1 = 10 output) | Street Lights: Keep ≥ 3 shops open.",
+  "三幕推进与《摇篮协议》终局公投": "3-Act Arc & Cradle Referendum",
+  "经历「潮起 · 暗涌 · 终局」三幕危机；备齐 2 座独立电网＋《退出权》法典可解锁「双电网分区共存」": "Face Rising Tide, Undertow & Endgame; 2 Microgrids + Exit Rights unlock Coexistence.",
+  "每周限建 1 座（周结前可全额撤销）；试运行期满将正式接管全城四港区，迎战《摇篮协议》公投": "Build 1 structure/week (full undo before settlement); then lead all 4 districts.",
+  // Core Gameplay HUD, Acts, Pause, Laws & Lot Actions
+  "撤销建设": "Undo Build",
+  "技术突破": "Breakthrough",
+  "本周提案": "Weekly Issue",
+  "结算全城": "Final Tally",
+  "主菜单 / 模式 ﹀": "Menu / Modes ﹀",
+  "返回主菜单": "Main Menu",
+  "市长办公室": "Mayor's Office",
+  "三幕纪事与终局战略": "3-Act Chronicle & Strategy",
+  "玩法与指标指南": "Gameplay & Metrics Guide",
+  "重新开启市长引导": "Restart Mayor Tutorial",
+  "切换模式": "Switch Mode",
+  "重看故事背景": "Replay Story Briefing",
+  "打开声音": "Unmute Audio",
+  "关闭声音": "Mute Audio",
+  "重新开局": "Restart Run",
+  "已启用": "Enabled",
+  "未启用": "Disabled",
+  "第一幕·潮起": "Act I · Tide",
+  "第二幕·暗涌": "Act II · Swell",
+  "第三幕·终局": "Act III · Final",
+  "试选港边": "Try Port Side",
+  "试选集市": "Try Market",
+  "查看周报 ›": "Weekly Log ›",
+  "周报": "Log",
+  "运行调度 ›": "Dispatch ›",
+  "选择要建的设施": "Choose Facility",
+  "相邻": "Adjacent",
+  "返回港区管理": "Back to Harbor",
+  "返回结局": "Back to Ending",
+  "公投次周": "Post-Vote Week",
+  // 10 Civic Laws
+  "全民分红": "Universal Dividend",
+  "自动化税": "Automation Tax",
+  "四天工作制": "4-Day Workweek",
+  "职业培训": "Job Retraining",
+  "居民持股": "Citizen Equity",
+  "公共算力": "Public Compute",
+  "数据授权": "Data Consent",
+  "独立审计": "Independent Audit",
+  "迁移与退出": "Right to Exit",
+  "人工演练": "Manual Drills",
 };
 
 const EN_PATTERNS: readonly [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^第\s*(\d+)\s*\/\s*(\d+)\s*周$/, (m) => `Week ${m[1]} / ${m[2]}`],
+  [/^序幕\s*·\s*第\s*(\d+)\s*\/\s*(\d+)\s*周$/, (m) => `Prologue · Wk ${m[1]}/${m[2]}`],
   [/^第\s*(\d+)\s*周(\s*Ⅱ)?$/, (m) => `Week ${m[1]}${m[2] ?? ""}`],
   [/^第\s*(\d+)\s*周出港\s*·\s*\+(\d+)\s*箱\s*·\s*留灯\s*(\d+)\s*店$/, (m) => `Wk ${m[1]} Sailed · +${m[2]} Box · ${m[3]} Shops`],
+  [/^第\s*(\d+)\s*周出港\s*·$/, (m) => `Wk ${m[1]} Sailed ·`],
+  [/^·\s*留灯\s*(\d+)\s*店$/, (m) => `· ${m[1]} Shops Open`],
+  [/^\+(\d+)\s*箱$/, (m) => `+${m[1]} Box`],
   [/^(.+?)\s*·\s*剩(\d+)周$/, (m) => `${translateEn(m[1])} · ${m[2]}w left`],
   [/^进行中\s*·\s*第\s*(\d+)\s*\/\s*(\d+)\s*周$/, (m) => `In progress · Wk ${m[1]}/${m[2]}`],
   [/^已通关\s*·\s*(\d+)\s*箱$/, (m) => `Cleared · ${m[1]} boxes`],
   [/^收支\s*([+\-−]?\d+)\s*›?$/, (m) => `Budget ${m[1]} ›`],
+  [/^(旧港|学园湾|南岸|东堤)\s*(\d+)\s*号地$/, (m) => `${EN_EXACT[m[1]] ?? m[1]} Lot #${m[2]}`],
   [/^地块\s*(\d+)$/, (m) => `Lot ${m[1]}`],
+  [/^海湾变局词缀（可选\s*0–2\s*项\s*·\s*已选\s*(\d+)\/2）$/, (m) => `Bay Mutators (Pick 0–2 · ${m[1]}/2 active)`],
+  [/^海港复兴：累计装运\s*≥\s*(\d+)\s*箱（每周固定拨款\s*\+40）\s*｜\s*老街留灯：第\s*6\s*周保住\s*≥\s*3\s*家早餐铺（就业与民生晴雨表）$/, (m) => `Port Revival: Ship ≥ ${m[1]} boxes (+40/wk grant) | Street Lights: Keep ≥ 3 shops in Wk 6.`],
+  [/^执政宪章与动态潮汐（可选进阶\s*·\s*当前：(.+)）$/, (m) => `Origin Charter & Dynamic Tide (Current: ${translateEn(m[1])})`],
+  [/^(已启用|未启用)\s*动态潮汐日程（按种子重排灾害与随机船期\s*·\s*种子\s*#(\d+)）$/, (m) => `${m[1] === "已启用" ? "Enabled" : "Off"} Dynamic Tide Schedule (Reshuffles hazards & charters · Seed #${m[2]})`],
+  [/^耗\s*(\d+)\s*电$/, (m) => `−${m[1]} Pwr`],
+  [/^供\s*(\d+)\s*算力$/, (m) => `+${m[1]} CPU`],
+  [/^耗\s*(\d+)\s*算$/, (m) => `−${m[1]} CPU`],
+  [/^\+(\d+)\s*电$/, (m) => `+${m[1]} Pwr`],
+  [/^本周\s*(\d+)\s*箱$/, (m) => `Wk ${m[1]} Box`],
+  [/^留灯\s*(\d+)\s*店$/, (m) => `Open ${m[1]}`],
+  [/^结束本周\s*·\s*\+(\d+)箱\s*·\s*拨款\+(\d+)$/, (m) => `End Wk · +${m[1]}B · +${m[2]}`],
   [/^\+(\d+)箱\+(\d+)店$/, (m) => `+${m[1]}B +${m[2]}S`],
   [/^\+(\d+)箱$/, (m) => `+${m[1]} Box`],
   [/^省(\d+)电$/, (m) => `−${m[1]} Pwr`],
@@ -288,6 +409,8 @@ const EN_PATTERNS: readonly [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^(\d+)\s*\/\s*(\d+)\s*箱$/, (m) => `${m[1]}/${m[2]} Boxes`],
   [/^(\d+)\s*座$/, (m) => `${m[1]} built`],
 ];
+
+const EN_GLYPH_PREFIX = /^((?:✓|○|●|▶|✦|🎲|💡|⚠|📜|🧭|🎓|📖|💾|⌂|🎖|📋|🗺|🗳|🎯|⏳|🏛|🏅|⚓)\s+)(.+)$/;
 
 function translateHant(src: string): string {
   let out = src;
@@ -302,23 +425,26 @@ function translateHant(src: string): string {
   return res;
 }
 
-function translateEn(src: string): string {
-  const m = src.match(/^(\s*)([\s\S]*?)(\s*)$/);
-  if (!m) return src;
-  const [, lead, core, trail] = m;
-  if (!core) return src;
-  const exact = EN_EXACT[core];
-  if (exact !== undefined) return lead + exact + trail;
+function translateEnCore(core: string): string {
+  const norm = core.replaceAll("\u3000", " ").replace(/\s+/g, " ").trim();
+  const exact = EN_EXACT[core] ?? EN_EXACT[norm];
+  if (exact !== undefined) return exact;
   for (const [re, fn] of EN_PATTERNS) {
-    const pm = core.match(re);
-    if (pm) return lead + fn(pm) + trail;
+    const pm = norm.match(re);
+    if (pm) return fn(pm);
+  }
+  const gp = norm.match(EN_GLYPH_PREFIX);
+  if (gp) {
+    const inner = translateEnCore(gp[2]);
+    if (inner !== gp[2]) return gp[1] + inner;
   }
   // Compound key: replace well-known Chinese terms inside UI snippets.
-  if (core.includes("·") || core.includes("：")) {
-    let out = core;
+  if (norm.includes("·") || norm.includes("：") || norm.includes("/")) {
+    let out = norm;
     for (const [k, v] of [
       ["二十周标准局", "20-Wk Standard"],
       ["临湾港的六周", "Six Weeks"],
+      ["旧港", "Old Port"],
       ["老港", "Old Port"],
       ["学园湾", "Academy Bay"],
       ["南岸", "South Shore"],
@@ -337,9 +463,18 @@ function translateEn(src: string): string {
     ] as const) {
       if (out.includes(k)) out = out.replaceAll(k, v);
     }
-    if (out !== core) return lead + out + trail;
+    if (out !== norm) return out;
   }
-  return src;
+  return core;
+}
+
+function translateEn(src: string): string {
+  const m = src.match(/^(\s*)([\s\S]*?)(\s*)$/);
+  if (!m) return src;
+  const [, lead, core, trail] = m;
+  if (!core) return src;
+  const out = translateEnCore(core);
+  return out === core ? src : lead + out + trail;
 }
 
 export function translateText(src: string, lang: "zh-Hant" | "en"): string {
