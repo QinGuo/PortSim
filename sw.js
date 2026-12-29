@@ -1,4 +1,4 @@
-const CACHE_NAME = "portsim-pwa-d565305977";
+const CACHE_NAME = "portsim-pwa-6b039cf220";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
@@ -6,11 +6,11 @@ const SHELL_ASSETS = [
   "./icon-192.png",
   "./apple-touch-icon.png",
   "./assets/ah_tang_shop.36cff721.glb",
-  "./assets/governor-j7BimA4P.js",
+  "./assets/governor-DIwtiYqB.js",
   "./assets/harbor_characters.7ad49f42.glb",
   "./assets/harbor_craft.6c334ec9.glb",
   "./assets/harbor_landmarks.ca4bec83.glb",
-  "./assets/index-BwjN-v7l.js",
+  "./assets/index-BHscjDsS.js",
   "./assets/index-BzD19XA4.css",
   "./assets/portrait-21466fc0.webp",
   "./assets/portrait-55c6df16.webp",
@@ -38,7 +38,7 @@ const WARM_ASSETS = [
   "./assets/banner-e3138e3b.webp",
   "./assets/banner-ed8fb97c.webp",
   "./assets/banner-ff79157a.webp",
-  "./assets/i18n-dict-CkrGOa0j.js",
+  "./assets/i18n-dict-CL-6i3AX.js",
   "./assets/mayor-poster-mJG6SA5l.js",
   "./assets/tang-film-R-spfyQM.js",
   "./assets/tang-shop-C3PD_Kpd.js",
