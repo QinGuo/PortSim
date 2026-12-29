@@ -1,5 +1,13 @@
 # 版本记录（CHANGELOG）
 
+## [1.4.0 / 1.8.0-x1.65] - 2026-12-29
+
+### `v1.4.0` 全量 `38/38` GPU 验收、9 机位 SxS、300 局蒙特卡洛巡检、便携桌面端与 CI/Desktop 自动化工具
+- **CI/Pages 与跨平台桌面构建矩阵（`docs/ci.workflow.yml` / `docs/desktop-release.workflow.yml` / `tools/enable-github-ci.mjs` / `tools/sync-github.mjs`）**：补齐含 `verify:balance` / `build:itch` / `build:taptap` 的 CI/Pages 模板及 macOS/Linux/Windows Tauri v2 矩阵模板，新增 `npm run ci:enable`（自动校验 `workflow` scope 与模板）和 `npm run sync:github`（本地全套门禁 + 推送与 Pages 部署）。
+- **26 周蒙特卡洛平衡性巡检（`tools/monte-carlo-balance.mjs` / `npm run verify:balance` / `tests.mjs`）**：跑满 5 大执政流派 × 60 种子 = **`300` 局 `7,800` 周**（`7.92 s`，`0` 崩溃、`0` NaN、`300/300` 第 20 周公投账本不可变，四结局 `108/72/95/25`，第四幕胜场 `48/72/95/25`）；单测扩至 **`163/163 PASS`**。
+- **零安装跨平台便携桌面端（`tools/package-desktop-kit.mjs`）**：在 Tauri v2 脚手架之外同步产出 `.local/desktop-portable/PortSim-1.8.0-desktop-portable.zip`（`5.55 MiB`，SHA-256 `d7f3de03480af849b142ce992650cd9751844949dc09ed61eb22aa7b09c97322`），内置 macOS `.command`、Linux `.sh`/`.desktop`（通过 `--smoke-test`）与 Windows `.bat` 无边框 `1440×900` 启动器。
+- **全量回归与物料刷新**：`npm run verify:gpu` **`38/38 PASS`（`731.2s`，首页稳态 `57.5 FPS`）**；9 机位 SxS 全 **`size_mismatch: 0.0`**（`luma_diff` `-0.2..+0.5`）；`tools/playtest-bot.mjs` 新增首页三语实时切换与第四幕第 21→22 周实机结算验证；刷新 `.local/taptap-xhs-kit/PortSim-TapTap-XHS-Kit.zip`（`17,264,007 B`）；发布 GitHub Release **`v1.4.0`**（四 ZIP 资产）。
+
 ## [1.3.0 / 1.8.0-x1.64] - 2026-12-29
 
 ### `v1.3.0` Milestone J 全闭环：TapTap H5 合规包、Tauri v2 桌面脚手架与全模式 GPU 自动化试玩机器人

@@ -17,13 +17,24 @@ jobs:
           cache: "npm"
       - run: npm ci
       - run: npm test
+      - run: npm run verify:balance
       - run: npm run build
       - run: npm run build:web
+      - run: npm run build:itch
+      - run: npm run build:taptap
       - uses: actions/upload-artifact@v4
         with:
           name: portsim-dist-web
           path: dist-web
           include-hidden-files: true
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: portsim-release-zips
+          path: |
+            PortSim-1.8.0.zip
+            .local/itch/PortSim-1.8.0-itch-html5.zip
+            .local/taptap-h5/PortSim-1.8.0-taptap-h5.zip
           retention-days: 7
 
   deploy-pages:

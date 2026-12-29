@@ -11,7 +11,7 @@ import http from "node:http";
 import path from "node:path";
 import { chromium } from "playwright-core";
 import { enterActFour } from "../act-four.ts";
-import { decide, issue, newCity, offers, settle } from "../society.ts";
+import { breakthrough, decide, issue, newCity, offers, settle } from "../society.ts";
 
 const ROOT = process.cwd();
 const DIST = path.join(ROOT, "dist-web");
@@ -56,8 +56,10 @@ function makeSeededAct4Save() {
   let c = newCity(0, 7);
   for (let d = 0; d < 20 && c.day <= 20; d++) {
     c.cash = Math.max(c.cash, 400);
-    const list = offers(c);
-    if (list.length) c = { ...c, tech: [...c.tech, list[0]] };
+    if (breakthrough(c)) {
+      const list = offers(c).filter((x) => x !== undefined);
+      if (list.length) c = { ...c, tech: [...c.tech, list[0]] };
+    }
     const ask = issue(c);
     if (ask && c.decisions[ask.e] < 0) c = decide(c, 1);
     c = settle(c);
@@ -129,7 +131,23 @@ try {
     return info;
   };
 
-  // 1. Prologue (-1): Boot fresh, build Week 1 compute adjacent to port, advance a week, verify live coach & HUD.
+  // 1. Home live 3-lang cycle (zh-CN -> zh-Hant -> en -> zh-CN)
+  await page.goto(url, { waitUntil: "domcontentloaded" });
+  await page.waitForSelector("[data-id='cycleLang'], [data-cmd='cycleLang']", { timeout: 15000 });
+  const homeLangBtn = page.locator("[data-id='cycleLang'], [data-cmd='cycleLang']").first();
+  const langLabels = [];
+  for (let i = 0; i < 3; i++) {
+    await homeLangBtn.click();
+    await page.waitForTimeout(320);
+    langLabels.push((await homeLangBtn.textContent())?.trim());
+  }
+  const finalLang = await page.evaluate(() => localStorage.getItem("portsim-lang-v1"));
+  assert.equal(langLabels.length, 3, "Expected 3 live language transitions");
+  assert.equal(finalLang, "zh-CN", `Expected round-trip back to zh-CN, got ${finalLang}`);
+  report.i18nCycle = { labels: langLabels, finalLang };
+  console.log("[Bot] Home i18n cycle OK:", langLabels.join(" -> "));
+
+  // 2. Prologue (-1): Boot fresh, build Week 1 compute adjacent to port, advance a week, verify live coach & HUD.
   await page.goto(`${url}?mode=-1&new=1`, { waitUntil: "domcontentloaded" });
   await page.waitForSelector(".pin[data-tile='6']", { timeout: 15000 });
   await page.waitForTimeout(500);
@@ -169,20 +187,19 @@ try {
   assert.equal(act4Info.act4?.active, true, "Act IV 3D state should be active");
   assert.equal(act4Info.act4?.regime, 3, "Act IV regime should be 3 (Split Coexistence)");
 
-  // Cycle languages live: zh-CN -> zh-Hant -> en -> zh-CN
-  const langBtn = page.locator("[data-id='cycleLang'], [data-cmd='cycleLang']").first();
-  let langLabels = [];
-  if (await langBtn.isVisible().catch(() => false)) {
-    for (let i = 0; i < 3; i++) {
-      await langBtn.click();
-      await page.waitForTimeout(300);
-      langLabels.push((await langBtn.textContent())?.trim());
-    }
+  // Advance live Act IV Week 21 -> 22 via dock lever (unified pass subsidy) & End Week.
+  const passBtn = page.locator("[data-cmd='act4Pass']");
+  if (await passBtn.isVisible().catch(() => false)) {
+    await passBtn.click();
+    await page.waitForTimeout(240);
   }
-  const enDocLang = await page.evaluate(() => localStorage.getItem("portsim-lang-v1"));
-  report.i18nCycle = { labels: langLabels, finalLang: enDocLang };
-  report.modes.standard_act4 = { ok: true, act4: act4Info.act4 };
-  console.log("[Bot] Standard Act IV OK:", JSON.stringify(act4Info.act4), "i18n:", langLabels);
+  const govNext = page.locator("[data-cmd='next']");
+  if (await govNext.isVisible().catch(() => false)) {
+    await govNext.click();
+    await page.waitForTimeout(450);
+  }
+  report.modes.standard_act4 = { ok: true, act4: act4Info.act4, i18nLabels: langLabels };
+  console.log("[Bot] Standard Act IV OK:", JSON.stringify(act4Info.act4));
 
   // 3. Scenarios (1, 2), Four-City Campaign (3), and Sandbox (4).
   for (const [m, name] of [

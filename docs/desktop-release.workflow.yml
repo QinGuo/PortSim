@@ -1,0 +1,49 @@
+name: Desktop Tauri v2 Release
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-tauri:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos-latest
+            args: ""
+          - platform: ubuntu-22.04
+            args: ""
+          - platform: windows-latest
+            args: ""
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install Linux WebKit2GTK dependencies
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+      - run: npm ci
+      - run: npm run build:desktop-kit
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          projectPath: .local/desktop-tauri
+          tagName: ${{ github.ref_name }}
+          releaseName: "Harbor & Hearth ${{ github.ref_name }}"
+          releaseBody: "Native Tauri v2 desktop installers built from dist-web/."
+          releaseDraft: true
+          prerelease: false
+          args: ${{ matrix.args }}

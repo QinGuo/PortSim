@@ -1,12 +1,21 @@
 # 《潮汐：临湾港》（PortSim）当前进度
 
 > 最后更新于 `2026-12-29`
-> 当前已封板 **`v1.3.0`（`1.8.0-x1.64` · Milestone J 全闭环）**：连发 `v1.1.0`（48 格 OBB 裁剪与 `24×24` 空间分块，三角面 **`−33.2% 至 −63.7%`**）、`v1.2.0`（全界面长尾 `en`/`zh-Hant`，`0 B` 首屏成本）与 `v1.3.0`（TapTap H5 合规包 **`5.54 MiB`** + Tauri v2 离线桌面脚手架 + 全模式 GPU 自动化试玩机器人，跨 4 大模式显存零泄漏 **`geometries=111 / textures=23`**），同步发布 GitHub Official Release **`v1.3.0`**（三 ZIP 资产）与 `origin/gh-pages`。
+> 当前已封板 **`v1.4.0`（`1.8.0-x1.65` · 全量 38 套 GPU 验收 + 300 局蒙特卡洛巡检 + 便携桌面端 + CI 自动化工具）**：**`38/38` 套 `verify:gpu`** 一次全过（`731.2s`，首页稳态 **`57.5 FPS`**），9 机位 SxS 全 **`size_mismatch: 0.0`**，`300` 局 `7,800` 周蒙特卡洛巡检零崩溃零 NaN（第 20 周账本 `300/300` 不可变），刷新 TapTap/小红书物料包（`17.26 MB`），新增跨平台便携桌面端 ZIP（`5.55 MiB`）、Tauri v2 构建矩阵模板与 `ci:enable` / `sync:github` 工具，正式发布 **GitHub Release `v1.4.0`（四 ZIP 资产）**。
 > 工作主机：X1 Lite（`AMD Ryzen 7 255` / `AMD Radeon 780M` / Fedora 45 / Node `24.22.3` / Blender `5.3.0`）
 
 ---
 
-## 当前 · `v1.3.0`（`1.8.0-x1.64`）Milestone J 收官：TapTap H5 合规包、Tauri v2 桌面脚手架与全模式 GPU 试玩机器人
+## 当前 · `v1.4.0`（`1.8.0-x1.65`）全量 `38/38` GPU 验收、9 机位 SxS、300 局蒙特卡洛、便携桌面端与 CI 模板
+
+- [x] **CI / Pages 与跨平台 Tauri v2 构建矩阵自动化（`docs/ci.workflow.yml` / `docs/desktop-release.workflow.yml` / `tools/enable-github-ci.mjs` / `tools/sync-github.mjs`）**：补齐含 `verify:balance` / `build:itch` / `build:taptap` 的 CI/Pages 模板及 macOS/Linux/Windows Tauri v2 构建矩阵模板；新增 `npm run ci:enable`（自动校验 YAML 模板与 `gh auth status` `workflow` scope，权限就绪后一键安装并推送）与 `npm run sync:github`（本地全套门禁 + `origin/main` + `gh-pages` 同步）。（注：当前本机 `gh` token scopes 为 `'gist', 'read:org', 'repo'`，未含 `workflow`，待授权后运行 `gh auth refresh -h github.com -s workflow && npm run ci:enable` 即可启用云端 Workflows。）
+- [x] **全量 `38/38` GPU 回归与 9 机位 SxS 复核**：`npm run verify:gpu` **`38/38 PASS`（`731.2s`，零失败）**，`ga-v100-soak-check` 稳态 **`57.5 FPS`**，`x58` **`55 FPS`**，`cull-48lot-x62-check` 四区三角面削减 **`33.2%–63.7%`** 且冻结帧差 **`0%`**，`tools/playtest-bot.mjs` 实测首页三语循环 `🌐 繁 -> 🌐 EN -> 🌐 简` 及全 6 模式 `geometries=111 / textures=23` 零泄漏；9 机位 SxS 全部 **`size_mismatch: 0.0`**（`luma_diff` `-0.2..+0.5`，根目录零残留 PNG）；刷新 `.local/taptap-xhs-kit/PortSim-TapTap-XHS-Kit.zip`（**`17,264,007 B`**，零身份信息泄露）。
+- [x] **300 局（`7,800` 周）26 周蒙特卡洛平衡性巡检（`tools/monte-carlo-balance.mjs` / `npm run verify:balance`）**：**`0` 崩溃、`0` NaN、`300/300` 第 20 周公投账本不可变**，四结局命中 `108 / 72 / 95 / 25`，第四幕四体制胜场 `48 / 72 / 95 / 25`（`industrial_custody` 100% 过委任但 0% 守住第四幕自主底线；`self_rule_foundry` 与 `deferred_negotiator` 双线 100%；`dual_grid_coexistence` 53.3% 委任 / 41.7% 分区解锁 / 100% 第四幕；含变局词缀新手启发式 15% 委任 / 100% 第四幕）。`npm test` **`163/163 PASS`**（含 20 局蒙特卡洛快速冒烟）。
+- [x] **零安装跨平台便携桌面端 ZIP（`tools/package-desktop-kit.mjs` / `npm run build:desktop-kit`）**：在既有 Tauri v2 工程脚手架（`.local/desktop-tauri/`）之外新增 `.local/desktop-portable/PortSim-1.8.0-desktop-portable.zip`（**`5,815,435 B` / `5.55 MiB`**，SHA-256 `d7f3de03480af849b142ce992650cd9751844949dc09ed61eb22aa7b09c97322`），内含 macOS `.command`、Linux `.sh`/`.desktop`（已自动通过 `--smoke-test` `HTTP 200` 冒烟）、Windows `.bat` 无边框 `1440×900` 启动器与独立持久化存档目录；`:18826` 预览服确认 `HTTP/1.1 200 OK`。
+
+---
+
+## 上一轮 · `v1.3.0`（`1.8.0-x1.64`）Milestone J 收官：TapTap H5 合规包、Tauri v2 桌面脚手架与全模式 GPU 试玩机器人
 
 - [x] **TapTap H5 合规构建与自动审计（`tools/package-taptap-h5.mjs` / `npm run build:taptap`）**：输出 `.local/taptap-h5/PortSim-1.8.0-taptap-h5.zip`（**`5,811,808 B` / `5.54 MiB`**，SHA-256 `c8df4e7de4e29c2ccb6f543c3983f0e1434780c2fb7965442ae3c8ff9ab6077d`）与 `taptap-audit.json`，自动校验相对路径、移动端 `viewport-fit=cover`、零外部 CDN、零懒加载提前 `modulepreload`、`19/19` 离线语音与 `< 10 MiB` 体积门禁。
 - [x] **Tauri v2 离线桌面端工程脚手架（`tools/package-desktop-kit.mjs` / `npm run build:desktop-kit`）**：自动生成并校验 `.local/desktop-tauri/`（`src-tauri/tauri.conf.json`、`Cargo.toml`、`build.rs`、`src/main.rs`、`capabilities/default.json` 与同步后的 `frontend/`，含 `36` 项资源、`19` 段语音及离线 `connect-src 'self'` CSP），产出 `desktop-audit.json`。

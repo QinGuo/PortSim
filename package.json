@@ -14,7 +14,10 @@
     "deploy:pages": "node tools/deploy-pages.mjs",
     "verify:fast": "node tools/verify-gpu.mjs --tier fast",
     "verify:gpu": "node tools/verify-gpu.mjs --tier full",
-    "verify:playtest": "node --experimental-strip-types tools/playtest-bot.mjs"
+    "verify:playtest": "node --experimental-strip-types tools/playtest-bot.mjs",
+    "verify:balance": "node --experimental-strip-types tools/monte-carlo-balance.mjs",
+    "ci:enable": "node tools/enable-github-ci.mjs",
+    "sync:github": "node tools/sync-github.mjs"
   },
   "devDependencies": {
     "playwright-core": "^1.56.0",

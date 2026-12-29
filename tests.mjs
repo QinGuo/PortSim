@@ -5932,4 +5932,18 @@ test("v1.2.0 全界面长尾英语化与繁体字覆盖：引导、气泡、教�
   assert.equal(translateText("违约迁移费", "zh-Hant"), "違約遷移費");
 });
 
+import { runMonteCarloAudit } from "./tools/monte-carlo-balance.mjs";
+
+test("v1.4.0 蒙特卡洛 26 周四路线平衡性与公投账本不可变巡检", () => {
+  const s = runMonteCarloAudit({ seedsPerArchetype: 4, quiet: true });
+  assert.equal(s.totalRuns, 20);
+  assert.equal(s.crashes, 0);
+  assert.equal(s.nanCount, 0);
+  assert.equal(s.tallyImmutableChecks, 20);
+  for (let v = 0; v < 4; v++) {
+    assert.ok(s.voteCounts[v] > 0, `Ending ${v} should be reachable in 20-run smoke`);
+  }
+});
+
+
 

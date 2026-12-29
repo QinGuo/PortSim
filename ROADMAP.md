@@ -90,7 +90,7 @@
 - 仅合入试玩驱动的文案/节奏微调；验收无阻塞缺陷后打 `v1.0.0` 标签（如需可先行于 `e5bc674` 补打 `v1.0.0-rc3`）并发布 GitHub Release。
 
 ### Milestone G · `v1.0.1` 线上流式首屏瘦身、PWA 离线缓存与 CI/Pages 全自动化（`1.8.0-x1.56` · 主体已完成）
-- [ ] 为 GitHub OAuth token 补充 `workflow` scope（`gh auth refresh -h github.com -s workflow`），将 [docs/ci.workflow.yml](docs/ci.workflow.yml) 迁入 `.github/workflows/ci.yml`，实现每次 push `main` 自动执行 Node 24 单测、双模式构建与 `gh-pages` 部署。
+- [x] 已备齐 [docs/ci.workflow.yml](docs/ci.workflow.yml)（含 `verify:balance` / `build:itch` / `build:taptap` / Pages）、[docs/desktop-release.workflow.yml](docs/desktop-release.workflow.yml)（三端 Tauri v2 矩阵）及一键启用脚本 `npm run ci:enable`（`tools/enable-github-ci.mjs`）和本地全门禁同步脚本 `npm run sync:github`（待本机 OAuth 执行 `gh auth refresh -h github.com -s workflow && npm run ci:enable` 即可启用云端 Workflows）。
 - [x] 优化 `PORTSIM_WEB_SPLIT=1`（`vite.config.js` / `voices.ts` / `audio.ts`）：16 张横幅与 6 张头像 WebP 外置为 `./assets/{banner,portrait}-<hash8>.webp`（移除 `media-art` 分包），16 段内联 `20kbps` 兜底音频抽离为按需动态导入的 `virtual:portsim-voices-inline`（移除 `modulepreload`），**首屏 JS 由 `2,699.89 kB` 降至 `1,407.84 kB`（`-1,292 kB` / `-47.9%`）**。
 - [x] 补齐内联 SVG 灯塔 favicon、`tools/visual/build_web_icons.py` 生成的 `icon-192.png` / `icon-512.png` / `apple-touch-icon.png` / `og-cover.png`（`1200×630`）、OpenGraph/Twitter 元数据、`manifest.webmanifest` 与版本化 `sw.js`（离线冷启动与 `Range` 透传实测通过，零影响离线单文件 `dist/index.html`）。
 
