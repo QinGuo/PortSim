@@ -5888,3 +5888,48 @@ test("v1.1.0 视锥裁剪：聚焦单区时裁剪远端港区，鸟瞰与强制�
   assert.ok(wards.every((w) => w.group.visible && w.skyline.visible && w.cells.every((c) => c.root.visible)));
 });
 
+import { ACT4_REGIME_META } from "./act-four.ts";
+import { WARD_SPECS, CHARTER_POOL, EDICT_SPECS, CRADLE_PACTS } from "./apex.ts";
+
+test("v1.2.0 全界面长尾英语化与繁体字覆盖：引导、气泡、教练、第四幕与战术舱", () => {
+  const samples = [
+    "新手引导 1/5",
+    "市长引导 3/4",
+    "👉 第一步：点发光的「+3箱」空地（或「试选港边」）",
+    "👉 切上方港区或点「图层」看地形加成，再建 1 座",
+    "河岸省电、沙湾旺店、桥头加运力。",
+    "余电 -4 · 需补独立电网",
+    "首次周结运行将永久撤掉本区夜班 · 点此预览",
+    "🌟 黄金选址",
+    "⚖️ 高产但有不可逆代价",
+    "⚠️ 零邻接空地（建议重选）",
+    "🛡️ 抗灾底座",
+    "撤销重选（退 100）",
+    "本周托管意愿 48% → 52%（+4%）",
+    "点此走访老周",
+    "第四幕 · 恒温穹顶与 2% 余电",
+    "剩 4 周",
+    "已攒封条筹码：2/4（双电网 / 审计 / 退出权 / 自主≥72）",
+    "启用互通月票补贴（+10消费/+5民意/−6资）",
+  ];
+  for (const s of samples) {
+    const en = translateText(s, "en");
+    assert.doesNotMatch(en, /[\u4e00-\u9fff]/, `Leftover CJK in EN "${s}" => "${en}"`);
+  }
+  for (const r of Object.values(ACT4_REGIME_META)) {
+    for (const s of [r.name, r.short, r.sub, r.goal]) {
+      assert.doesNotMatch(translateText(s, "en"), /[\u4e00-\u9fff]/, `Act IV EN leak: ${s}`);
+    }
+  }
+  for (const spec of [...COMBO_SPECS, ...WARD_SPECS, ...CHARTER_POOL, ...EDICT_SPECS, ...CRADLE_PACTS]) {
+    const fields = [spec.name, spec.effectText, spec.requirement, spec.goalText, spec.brief, spec.arteryName, spec.costText].filter(Boolean);
+    for (const s of fields) {
+      assert.doesNotMatch(translateText(s, "en"), /[\u4e00-\u9fff]/, `Apex EN leak: ${s}`);
+    }
+  }
+  assert.equal(translateText("最后一把人工闸刀", "zh-Hant"), "最後一把人工閘刀");
+  assert.equal(translateText("凑齐封条筹码", "zh-Hant"), "湊齊封條籌碼");
+  assert.equal(translateText("违约迁移费", "zh-Hant"), "違約遷移費");
+});
+
+
