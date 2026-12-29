@@ -355,29 +355,12 @@ export function renderVisitorRoamChrome(snap: BaySnapshot, areaIdx: number) {
   return { header, goal, hint, footer };
 }
 
-export function renderMayorPoster(
-  scene: HTMLCanvasElement,
+import type { MayorPosterPayload } from "./mayor-poster.ts";
+
+export function buildMayorPosterPayload(
   c: City,
   t: ReturnType<typeof tally>,
-): string {
-  const card = document.createElement("canvas");
-  card.width = 1080;
-  card.height = 1440;
-  const ctx = card.getContext("2d")!;
-  ctx.fillStyle = "#0e2d39";
-  ctx.fillRect(0, 0, 1080, 1440);
-
-  const scale = Math.max(1080 / Math.max(1, scene.width), 960 / Math.max(1, scene.height));
-  const w = scene.width * scale;
-  const h = scene.height * scale;
-  ctx.drawImage(scene, (1080 - w) / 2, (960 - h) / 2, w, h);
-
-  const topShade = ctx.createLinearGradient(0, 0, 0, 320);
-  topShade.addColorStop(0, "#082936f2");
-  topShade.addColorStop(1, "#08293600");
-  ctx.fillStyle = topShade;
-  ctx.fillRect(0, 0, 1080, 320);
-
+): MayorPosterPayload {
   const act4Out = c.act4?.active ? evaluateActFourOutcome(c) : null;
   const headline = act4Out ? act4Out.title : `${t.path}之城`;
   const sub = c.act4?.active
@@ -387,113 +370,29 @@ export function renderMayorPoster(
   const stores = last?.stores ?? 3;
   const mood = last?.mood ?? 65;
   const rights = last?.rights ?? 60;
-
-  ctx.fillStyle = "#ffe5ae";
-  ctx.font = 'bold 28px "Noto Sans CJK SC", sans-serif';
-  ctx.fillText("潮汐：临湾港  ·  市长治港答卷", 62, 74);
-  ctx.fillStyle = "#ffffff";
-  ctx.font = '900 64px "Noto Serif CJK SC", "Noto Sans CJK SC", serif';
-  ctx.fillText(headline, 62, 152);
-  ctx.fillStyle = "#d9eef0";
-  ctx.font = 'bold 28px "Noto Sans CJK SC", sans-serif';
-  ctx.fillText(sub, 62, 200);
-
-  // Lower ivory dossier card
-  ctx.fillStyle = "#f7f0e1";
-  ctx.fillRect(0, 960, 1080, 480);
-  ctx.fillStyle = "#17453c";
-  ctx.fillRect(0, 960, 1080, 8);
-
-  const kpis = [
-    ["累计装运", `${t.cargo} 箱`],
-    ["老街留灯", `${stores} 家店`],
-    ["市民民意", `${mood}%`],
-    [c.act4?.active ? "终章自主权" : "托管支持率", c.act4?.active ? `${rights}` : `${t.support}%`],
-  ];
-  kpis.forEach(([lbl, val], i) => {
-    const x = 62 + i * 246;
-    ctx.fillStyle = "#fffaf0";
-    ctx.strokeStyle = "#d8c9ab";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.roundRect(x, 998, 224, 114, 14);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = "#5c6d6c";
-    ctx.font = 'bold 22px "Noto Sans CJK SC", sans-serif';
-    ctx.fillText(lbl, x + 22, 1038);
-    ctx.fillStyle = "#143c44";
-    ctx.font = '900 40px "Noto Sans CJK SC", sans-serif';
-    ctx.fillText(val, x + 22, 1088);
-  });
-
-  // 4-axis Social Compass diamond radar
   const compass = evaluateSocialCompass(c);
-  const cx = 216;
-  const cy = 1272;
-  const rad = 88;
-  ctx.strokeStyle = "#cbbba0";
-  ctx.lineWidth = 2;
-  for (const frac of [0.5, 1]) {
-    ctx.beginPath();
-    ctx.moveTo(cx, cy - rad * frac);
-    ctx.lineTo(cx + rad * frac, cy);
-    ctx.lineTo(cx, cy + rad * frac);
-    ctx.lineTo(cx - rad * frac, cy);
-    ctx.closePath();
-    ctx.stroke();
-  }
-  const axes = [
-    Math.min(1, (compass.scores[1] ?? 40) / 100), // 共享
-    Math.min(1, (compass.scores[0] ?? 40) / 100), // 效率
-    Math.min(1, (compass.scores[3] ?? 40) / 100), // 自主
-    Math.min(1, (compass.scores[4] ?? 40) / 100), // 科研
-  ];
-  ctx.fillStyle = "rgba(23, 105, 98, 0.28)";
-  ctx.strokeStyle = "#176962";
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(cx, cy - rad * Math.max(0.18, axes[0]));
-  ctx.lineTo(cx + rad * Math.max(0.18, axes[1]), cy);
-  ctx.lineTo(cx, cy + rad * Math.max(0.18, axes[2]));
-  ctx.lineTo(cx - rad * Math.max(0.18, axes[3]), cy);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.fillStyle = "#365055";
-  ctx.font = 'bold 20px "Noto Sans CJK SC", sans-serif';
-  ctx.textAlign = "center";
-  ctx.fillText("共享", cx, cy - rad - 12);
-  ctx.fillText("自主", cx, cy + rad + 24);
-  ctx.textAlign = "left";
-  ctx.fillText("效率", cx + rad + 10, cy + 7);
-  ctx.textAlign = "right";
-  ctx.fillText("科研", cx - rad - 10, cy + 7);
-  ctx.textAlign = "left";
-
-  // Ah Tang Counter Echo & read-only share code
-  ctx.fillStyle = "#264749";
-  ctx.font = 'bold 26px "Noto Serif CJK SC", "Noto Sans CJK SC", serif';
-  ctx.fillText("阿棠早点 · 取餐单回响", 392, 1188);
   const echo =
     stores >= 3
       ? `清晨白汽照常升起，街口亮着 ${stores} 盏灯，蒸笼里的兔子包仍是温热的。`
       : "卷帘门落下大半，老街只余几盏清晨灯火，留待下一任市长重新接单。";
-  ctx.fillStyle = "#52463a";
-  ctx.font = '24px "Noto Sans CJK SC", sans-serif';
-  ctx.fillText(echo.slice(0, 22), 392, 1236);
-  ctx.fillText(echo.slice(22), 392, 1274);
-
-  const pbCode = encodeBaySnapshot(c);
-  ctx.fillStyle = "#6c7a78";
-  ctx.font = '20px monospace';
-  ctx.fillText(`PB1 · ${pbCode.slice(0, 26)}… (${pbCode.length}B)`, 392, 1344);
-  ctx.fillStyle = "#944329";
-  ctx.font = 'bold 20px "Noto Sans CJK SC", sans-serif';
-  ctx.fillText("只读海湾快照，不含家庭账本，不覆写好友存档", 392, 1380);
-
-  return card.toDataURL("image/png");
+  return {
+    headline,
+    sub,
+    day: c.day,
+    cargo: t.cargo,
+    stores,
+    mood,
+    rightLabel: c.act4?.active ? "终章自主权" : "托管支持率",
+    rightValue: c.act4?.active ? `${rights}` : `${t.support}%`,
+    axes: [
+      Math.min(1, (compass.scores[1] ?? 40) / 100),
+      Math.min(1, (compass.scores[0] ?? 40) / 100),
+      Math.min(1, (compass.scores[3] ?? 40) / 100),
+      Math.min(1, (compass.scores[4] ?? 40) / 100),
+    ],
+    echo,
+    pbCode: encodeBaySnapshot(c),
+  };
 }
 
 export function renderBayCardModal(dataUrl: string, pbCode: string, shareMsg: string): string {

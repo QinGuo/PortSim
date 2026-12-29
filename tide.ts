@@ -1,4 +1,5 @@
 import type { City } from "./society.ts";
+import { renderIntroMutatorSection, type MutatorId } from "./bay-mutators.ts";
 
 export type OriginKind =
   | "standard"
@@ -10,6 +11,7 @@ export type OriginKind =
 export interface TideState {
   origin: OriginKind;
   dynamic: boolean;
+  mutators?: MutatorId[];
 }
 
 export interface OriginSpec {
@@ -197,7 +199,7 @@ export function defaultTide(): TideState {
 
 export function isTideUntouched(t?: TideState): boolean {
   if (!t) return true;
-  return t.origin === "standard" && !t.dynamic;
+  return t.origin === "standard" && !t.dynamic && !(t.mutators && t.mutators.length > 0);
 }
 
 export function mandateGoals(c: City): { cargo: number; stores: number } {
@@ -517,10 +519,11 @@ export function renderIntroOriginSection(c: City): string {
   if (c.mode !== 0 || c.day !== 1 || c.log.length > 0) return "";
   const curOrigin = c.tide?.origin ?? "standard";
   const curDyn = Boolean(c.tide?.dynamic);
-  const isCustom = curOrigin !== "standard" || curDyn;
+  const curMut = c.tide?.mutators?.length ?? 0;
+  const isCustom = curOrigin !== "standard" || curDyn || curMut > 0;
   return (
     `<details class="origin-fold"${isCustom ? " open" : ""}>` +
-    `<summary>🏛 执政宪章与动态潮汐（可选进阶 · 当前：${ORIGIN_SPECS[curOrigin].name}${curDyn ? " + 动态日程" : ""}）</summary>` +
+    `<summary>🏛 执政宪章与动态潮汐（可选进阶 · 当前：${ORIGIN_SPECS[curOrigin].name}${curDyn ? " + 动态日程" : ""}${curMut ? ` + ${curMut} 项变局` : ""}）</summary>` +
     `<div class="origin-grid">` +
     ORIGIN_ORDER.map((id, idx) => {
       const sp = ORIGIN_SPECS[id];
@@ -535,6 +538,7 @@ export function renderIntroOriginSection(c: City): string {
     `<button type="button" data-cmd="toggleDynamic" class="origin-dyn-btn${curDyn ? " dark" : ""}">` +
     `${curDyn ? "✓ 已启用" : "○ 未启用"} 动态潮汐日程（按种子重排灾害与随机船期 · 种子 #${c.seed}）` +
     `</button>` +
+    renderIntroMutatorSection(c) +
     `</details>`
   );
 }

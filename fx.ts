@@ -132,3 +132,24 @@ export function renderWeekSailStrip(
     `</div>`
   );
 }
+
+export function spawnWeekSailBanner(
+  weekSettled: number,
+  cargoGain: number,
+  storesCount: number,
+): void {
+  if (typeof document === "undefined") return;
+  const section = document.querySelector<HTMLElement>("section");
+  if (!section) return;
+  const old = section.querySelector("#weekSailBanner");
+  if (old) old.remove();
+  const el = document.createElement("div");
+  el.id = "weekSailBanner";
+  el.className = "week-sail-banner";
+  el.setAttribute("aria-hidden", "true");
+  el.innerHTML =
+    `<span class="wsb-ship">🚢</span>` +
+    `<span>第 ${weekSettled} 周出港 · <b>+${cargoGain} 箱</b> · 留灯 ${storesCount} 店</span>`;
+  section.appendChild(el);
+  window.setTimeout(() => el.remove(), 1650);
+}

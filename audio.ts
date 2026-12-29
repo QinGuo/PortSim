@@ -2,6 +2,8 @@
 import { findVoiceClip, loadVoiceInlineFallback, voiceSubtitleAt } from "./voices.ts";
 import type { breakfastStreet } from "./game.ts";
 import type { TangFilmVariant } from "./tang-variants.ts";
+import type { AdaptiveScoreMix } from "./adaptive-score.ts";
+export type { AdaptiveScoreMix };
 
 export const MUSIC_STORAGE_KEY = "portsim-music-v1";
 export const CAPTION_STORAGE_KEY = "portsim-cc-v1";
@@ -81,6 +83,37 @@ export function computeSceneAudioProfile(sc: SceneAudioContext): SceneAudioProfi
   };
 }
 
+export function computeAdaptiveScoreMix(
+  profile: SceneAudioProfile,
+  sc: SceneAudioContext,
+): AdaptiveScoreMix {
+  const unit = (v: number) => Number(Math.max(0, Math.min(1, v)).toFixed(3));
+  const warmth = unit(
+    (sc.stores / 5) *
+      (sc.strike ? 0.25 : 1) *
+      (sc.crowd === "quiet" ? 0.45 : 1),
+  );
+  const order = unit(
+    Math.max(
+      sc.automatedDock ? 0.48 : 0,
+      sc.aiLevel / 5,
+      sc.act4Regime === 0 ? 0.85 : sc.act4Regime === 2 ? 0.55 : 0,
+    ),
+  );
+  const tension = unit(
+    (sc.storm ? 0.72 : 0) +
+      (sc.strike ? 0.45 : 0) +
+      (profile.servoLevel > 0.45 ? 0.25 : 0),
+  );
+  const progression: AdaptiveScoreMix["progression"] =
+    tension >= 0.55
+      ? "storm_minor"
+      : order >= 0.55 && warmth < 0.55
+        ? "cradle_glass"
+        : "dawn_major";
+  return { warmth, order, tension, progression };
+}
+
 const PENTATONIC = [
   261.63, // C4
   293.66, // D4
@@ -142,6 +175,14 @@ export function createAudio() {
   let gullTimer: number | undefined;
   let musicTimer: number | undefined;
   let melodyIdx = 2;
+  let scoreStep = 0;
+  let scoreEngine: ((c: AudioContext, d: AudioNode, m: AdaptiveScoreMix, s: number) => void) | null = null;
+  let scoreMix: AdaptiveScoreMix = {
+    warmth: 0.8,
+    order: 0,
+    tension: 0,
+    progression: "dawn_major",
+  };
   let voiceEl: HTMLAudioElement | null = null;
   let currentVoice = -1;
   let currentRatio = 0;
@@ -363,7 +404,12 @@ export function createAudio() {
       };
       scheduleGull();
 
-      // Gentle procedural pentatonic Rhodes/pluck harbor micro-melody.
+      // Lazy-load 3-layer adaptive harmonic progression sequencer.
+      import("./adaptive-score.ts")
+        .then((mod) => {
+          scoreEngine = mod.stepAdaptiveScore;
+        })
+        .catch(() => {});
       const scheduleMusic = () => {
         musicTimer = window.setTimeout(
           () => {
@@ -374,11 +420,15 @@ export function createAudio() {
               currentVoice < 0 &&
               !document.hidden
             ) {
-              playHarborNote();
+              if (scoreEngine && musicGain) {
+                scoreEngine(ctx, musicGain, scoreMix, scoreStep++);
+              } else {
+                playHarborNote();
+              }
             }
             scheduleMusic();
           },
-          2800 + Math.random() * 1600,
+          2750 + Math.random() * 950,
         );
       };
       scheduleMusic();
@@ -716,6 +766,7 @@ export function createAudio() {
     setSceneContext(next: SceneAudioContext) {
       const previous = sceneProfile;
       sceneProfile = computeSceneAudioProfile(next);
+      scoreMix = computeAdaptiveScoreMix(sceneProfile, next);
       const wasOpen = lastCounterOpen;
       lastCounterOpen = next.zone === "shops" && next.crowd !== undefined
         ? next.crowd !== "quiet" && next.stores >= 3
@@ -750,6 +801,9 @@ export function createAudio() {
     },
     getSceneProfile(): SceneAudioProfile {
       return sceneProfile;
+    },
+    getScoreMix(): AdaptiveScoreMix {
+      return scoreMix;
     },
     beginMorningFilm(fromGesture = false, variant: TangFilmVariant = "nightshift"): MorningFilmAudio {
       stopVoice();
@@ -889,12 +943,13 @@ export function createAudio() {
         tone(540, 410, 0.075, 0.03, 0, "triangle");
         tone(1120, 760, 0.025, 0.011, 0, "sine");
       } else if (kind === "build") {
-        // Pile thud + crane latch + rising harbor brass fifth.
-        tone(138, 54, 0.16, 0.066, 0, "sine");
-        noiseBurst(740, 1.8, 0.065, 0.03, 0.01);
-        tone(392, 392, 0.18, 0.048, 0.02, "triangle");
-        tone(587.3, 587.3, 0.24, 0.042, 0.07, "sine");
-        tone(784, 784, 0.34, 0.044, 0.13, "sine");
+        // Warm timber/masonry thud + crane latch + dust brush + harbor brass fifth.
+        tone(96, 48, 0.19, 0.072, 0, "sine");
+        tone(640, 420, 0.045, 0.028, 0.008, "triangle");
+        noiseBurst(760, 1.4, 0.095, 0.032, 0.012);
+        tone(392, 392, 0.2, 0.046, 0.022, "triangle");
+        tone(587.3, 587.3, 0.26, 0.04, 0.072, "sine");
+        tone(784, 784, 0.36, 0.042, 0.13, "sine");
       } else if (kind === "undo") {
         noiseBurst(520, 0.8, 0.08, 0.02, 0, "lowpass");
         tone(370, 247, 0.15, 0.04, 0, "triangle");
@@ -909,10 +964,13 @@ export function createAudio() {
           tone(f, f, 0.28 + i * 0.05, 0.04, i * 0.075, "sine"),
         );
       } else if (kind === "day") {
-        horn(0, 0.044);
-        tone(523.25, 523.25, 0.42, 0.034, 0.14, "sine");
-        tone(659.25, 659.25, 0.46, 0.03, 0.21, "sine");
-        tone(783.99, 783.99, 0.54, 0.026, 0.28, "sine");
+        horn(0, 0.046);
+        horn(0.46, 0.024);
+        tone(880, 880, 0.48, 0.018, 0.18, "sine");
+        tone(1318.5, 1318.5, 0.56, 0.012, 0.24, "sine");
+        tone(523.25, 523.25, 0.44, 0.032, 0.14, "sine");
+        tone(659.25, 659.25, 0.48, 0.028, 0.21, "sine");
+        tone(783.99, 783.99, 0.54, 0.024, 0.28, "sine");
       } else if (kind === "win") {
         horn(0, 0.046);
         [523.25, 659.25, 783.99, 1046.5, 1174.66].forEach((f, i) =>

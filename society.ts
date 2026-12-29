@@ -36,6 +36,10 @@ import {
   type TideState,
 } from "./tide.ts";
 import {
+  evaluateMutatorDelta,
+  mutatorPriceDelta,
+} from "./bay-mutators.ts";
+import {
   activeSupplyCorridors,
   computeWardVitality,
   defaultBayLogistics,
@@ -336,7 +340,7 @@ export function choices(c: City, id: number) {
   return [0, 1, 4, 5, 6, 7, 8, 9, 10];
 }
 export const buildPrice = (c: City, id: number, k: number) =>
-  Math.max(0, prices[k] + slopeCost(id, k, c.grid[id]) + originPriceDiscount(c, k));
+  Math.max(0, prices[k] + slopeCost(id, k, c.grid[id]) + originPriceDiscount(c, k) + mutatorPriceDelta(c, k));
 export function construct(c: City, id: number, k: number) {
   const freeBuild = c.mode === 4 && Boolean(c.sandboxLab?.freeBuild);
   if (
@@ -404,6 +408,18 @@ export function economy(c: City) {
   const act4D = evaluateActFourDelta(c);
   const campCarryD = evaluateCampaignCarryoverDelta(c);
   const campD = evaluateCampaignRuleDelta(c);
+  const riverComputeCount = g.filter(
+    (k, i) => k === 0 && Math.floor(i / 12) === 1 && (i % 12 === 0 || i % 12 === 4),
+  ).length;
+  const mutD = evaluateMutatorDelta(c, {
+    heat,
+    islands,
+    retired: c.lost.filter(Boolean).length,
+    hospAdjCompute: has(5, 0),
+    makerCount: count(4) + count(6) + count(12),
+    riverComputeCount,
+    hasCluster: clusters.size > 0,
+  });
   const capacity =
     stations * 12 -
     hazard.capacity +
@@ -415,7 +431,8 @@ export function economy(c: City) {
     crOpsD.capacity +
     act4D.capacity +
     campCarryD.capacity +
-    campD.capacity;
+    campD.capacity +
+    mutD.capacity;
   const allocation = [...c.levels];
   let remaining = capacity;
   const auto = (i: number, n: number) => {
@@ -499,7 +516,8 @@ export function economy(c: City) {
     act4D.watts +
     campCarryD.watts +
     campD.watts +
-    origWatts;
+    origWatts +
+    mutD.watts;
   const links = areas.filter((_, a) => next(a * 12 + port, 0)).length;
   const creative = g.filter(
     (k, i) => k === 4 && next(i, 7) && next(i, 8),
@@ -546,7 +564,8 @@ export function economy(c: City) {
       fieldD.cargo +
       act4D.cargo +
       campCarryD.cargo +
-      campD.cargo,
+      campD.cargo +
+      mutD.cargo,
   );
   const sciBase = Math.max(
     0,
@@ -585,7 +604,8 @@ export function economy(c: City) {
     act4D.output +
     campCarryD.output +
     campD.output +
-    origD.output;
+    origD.output +
+    mutD.output;
   const wages =
     Math.round(jobs * 0.75) +
     4 * has(0, 8) +
@@ -599,7 +619,8 @@ export function economy(c: City) {
     fieldD.wages +
     act4D.wages +
     campCarryD.wages +
-    campD.wages;
+    campD.wages +
+    mutD.wages;
   const profit = Math.max(0, output - wages - 10);
   const shared = Math.floor(
     profit *
@@ -623,7 +644,8 @@ export function economy(c: City) {
     civD.spending +
     act4D.spending +
     campCarryD.spending +
-    campD.spending;
+    campD.spending +
+    mutD.spending;
   const stores = Math.max(
     1,
     Math.min(7, 4 - retired + Math.floor((spending - 48) / 12)) -
@@ -664,7 +686,8 @@ export function economy(c: City) {
       act4D.rights +
       campCarryD.rights +
       campD.rights +
-      origD.rights,
+      origD.rights +
+      mutD.rights,
   );
   const mood = clamp(
     45 +
@@ -684,7 +707,8 @@ export function economy(c: City) {
       civD.mood +
       fieldD.mood +
       act4D.mood +
-      origD.mood,
+      origD.mood +
+      mutD.mood,
   );
   const fees = sum(
     c.contracts.map((n, i) => (n ? [6, 6, 4][i] + (n === 2 ? 6 : 0) : 0)),
@@ -706,7 +730,8 @@ export function economy(c: City) {
     evoD.budget +
     fieldD.budget +
     act4D.budget +
-    origD.budget;
+    origD.budget +
+    mutD.budget;
   const council = review(c, { absent, trained, stores });
   const cvVotes = civicTrustVotes(c);
   const votes = [
@@ -728,7 +753,15 @@ export function economy(c: City) {
         evoD.voteBias +
         crOpsD.voteBias +
         fieldD.voteBias +
-        (i === 0 ? origD.workerVoteBias : 0),
+        (i === 0
+          ? origD.workerVoteBias
+          : i === 2
+            ? mutD.techVoteBias
+            : i === 3
+              ? mutD.youthVoteBias
+              : i === 4
+                ? mutD.elderVoteBias
+                : 0),
     ),
   );
   const route = [
@@ -1211,6 +1244,7 @@ export function surface(
       Boolean(c.cradleOps?.activeDrift) ||
       c.contracts.filter((x) => x > 0).length >= 2,
     act4Visual: computeActFourVisual(c),
+    weeklyCargo: r.cargo,
   };
   return view;
 }

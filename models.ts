@@ -750,6 +750,16 @@ export function district(
     park ? (theme ? theme.turf : grass) : theme ? theme.lotPad : 0xd8c6ac,
     1,
   );
+  // Subtle chamfered corner curbstones & cast-iron storm drains (zero PRNG touch).
+  const curbCol = theme ? theme.coping : 0xe4dac6;
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      p(sx * 1.56, 0.058, sz * 1.66, 0.34, 0.042, 0.14, curbCol, 1);
+      p(sx * 1.66, 0.058, sz * 1.56, 0.14, 0.042, 0.34, curbCol, 1);
+    }
+  }
+  p(-0.92, 0.046, 1.71, 0.26, 0.018, 0.10, 0x44535d);
+  p(0.92, 0.046, -1.71, 0.26, 0.018, 0.10, 0x44535d);
   if (selected || linked)
     for (const a of [-1, 1]) {
       p(
@@ -900,18 +910,40 @@ export function district(
         if (bloom) p(lx + 0.02, 0.185, lz, 0.085, 0.055, 0.085, lx > 0 ? 0xf6b8c4 : 0xfff3dc, 3);
       }
     } else if (i % 3 === 1) {
-      for (let a = 0; a < 3; a++)
-        for (let b = 0; b < 4; b++) {
-          const bx = -0.46 + 0.59 * a,
-            bz = -0.58 + 0.51 * b;
-          // Raised timber planter box frame around dark soil bed.
-          p(bx, 0.092, bz, 0.56, 0.075, 0.46, 0x8e5d38, 1);
-          p(bx, 0.118, bz, 0.49, 0.04, 0.39, 0x5c4632);
-          // Clustered leafy crop rows.
-          const crop = [0x78b648, 0xff9e54, 0xc3d455][(a + b) % 3];
-          for (const dx of [-0.14, 0, 0.14])
-            p(bx + dx, 0.158, bz + ((a + b) % 2 ? 0.04 : -0.04), 0.13, 0.095, 0.13, crop, 3);
-        }
+      // Miniature coastal meadow, limestone stepping stones & surveyor range poles (preserve PRNG).
+      const savedSeed = m.seed;
+      p(0, 0.068, 0.02, 2.72, 0.036, 2.48, 0x8fb56d, 1);
+      p(-0.42, 0.079, -0.26, 1.54, 0.032, 1.24, 0xa3c47c, 1);
+      p(0.56, 0.078, 0.34, 1.28, 0.03, 1.12, 0x99bd74, 1);
+      for (const [fx, fz, fw, fd, ry] of [
+        [-0.78, 0.66, 0.44, 0.28, 0.18],
+        [-0.28, 0.42, 0.38, 0.24, -0.08],
+        [0.18, 0.16, 0.42, 0.26, 0.12],
+        [0.64, -0.14, 0.36, 0.24, -0.15],
+        [0.98, -0.48, 0.32, 0.22, 0.22],
+      ] as const) {
+        p(fx, 0.09, fz, fw, 0.028, fd, 0xe6dcc8, 1, 0, ry);
+      }
+      // Corner timber rail fences framing the undeveloped harbor plot.
+      for (const sx of [-1, 1]) {
+        p(sx * 1.18, 0.16, -1.04, 0.055, 0.22, 0.055, 0x8f6239, 1);
+        p(sx * 1.18, 0.16, -0.48, 0.055, 0.22, 0.055, 0x8f6239, 1);
+        p(sx * 1.18, 0.21, -0.76, 0.035, 0.04, 0.62, 0xb88656, 1);
+      }
+      // Two red-white miniature surveyor stakes marking buildable bounds.
+      for (const [px, pz] of [
+        [-1.08, 0.96],
+        [1.06, 0.92],
+      ] as const) {
+        p(px, 0.19, pz, 0.048, 0.28, 0.048, cream, 2);
+        p(px, 0.31, pz, 0.052, 0.08, 0.052, coral, 2);
+      }
+      for (let w = 0; w < 9; w++) {
+        const wx = -0.95 + m.rand() * 1.9;
+        const wz = -0.88 + m.rand() * 1.72;
+        p(wx, 0.105, wz, 0.095, 0.075, 0.095, w % 3 === 0 ? 0xffe07d : w % 3 === 1 ? 0xf6b8c4 : 0x74a85d, 3);
+      }
+      m.seed = savedSeed;
     }
 
     for (const a of [-0.7, 0.4]) {
@@ -1357,12 +1389,16 @@ export function city(area = -1, viaductHalfSpan = 25) {
   const extraGroups: T.Group[] = [];
   p(0, -0.49, 0, 16.48, 0.8, 12.48, theme ? theme.seawall : 0x92796c, 1);
   p(0, -0.105, 0, 16.36, 0.14, 12.36, theme ? theme.road : 0x75818b);
+  const dashCol = theme ? theme.mark : 0xe7dfd0;
   for (let i = -8; i <= 8; i += 4)
     for (let j = -5.9; j < 6; j += 0.65)
-      p(i, -0.026, j, 0.037, 0.012, 0.31, theme ? theme.mark : cream);
+      p(i, -0.028, j, 0.032, 0.01, 0.24, dashCol);
   for (let i = -6; i <= 6; i += 4)
     for (let j = -7.9; j < 8; j += 0.65)
-      p(j, -0.025, i, 0.31, 0.012, 0.037, theme ? theme.mark : cream);
+      p(j, -0.027, i, 0.24, 0.01, 0.032, dashCol);
+  // Subtle north/south granite shoulder curbs framing the quay street edge.
+  p(0, -0.032, -6.14, 16.32, 0.036, 0.12, theme ? theme.coping : 0xd8cdb9);
+  p(0, -0.032, 5.99, 16.32, 0.032, 0.1, theme ? theme.coping : 0xd8cdb9);
   if (theme && theme.laneAccent) {
     for (const edge of [-1, 1]) {
       for (const i of [-4, 0, 4])

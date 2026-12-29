@@ -52,6 +52,7 @@ const TIERS = {
     "third-door-check.mjs",
     "tang-film-check.mjs",
     "x58-all-improvements-check.mjs",
+    "x59-apex-four-pillars-check.mjs",
     "lighting.mjs",
   ],
 };

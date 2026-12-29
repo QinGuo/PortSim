@@ -482,6 +482,7 @@ export function skylineBlock(m: Model, area: number, i: number, x: number) {
 export function commons(m: Model, area: number, id: number) {
   const p = m.part.bind(m);
   if (area === 0) {
+    // Dressed granite cobble apron framed by warm brick curbs (replaces harsh brown plank strips).
     for (let n = 0; n < 8; n++)
       p(
         0,
@@ -490,8 +491,10 @@ export function commons(m: Model, area: number, id: number) {
         2.85,
         0.07,
         0.311,
-        n % 2 ? 0xb07950 : 0xc48a5e,
+        n % 2 ? 0xc6beb0 : 0xb7afa1,
       );
+    for (const edge of [-1.42, 1.42]) p(edge, 0.105, 0, 0.12, 0.075, 2.74, brick, 1);
+    for (const cz of [-1.32, 1.32]) p(0, 0.105, cz, 2.94, 0.075, 0.12, brick, 1);
     for (const side of [-1, 1]) {
       const x = side * 0.68;
       for (const z of [-0.77, 0.7])

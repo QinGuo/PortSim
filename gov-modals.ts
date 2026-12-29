@@ -113,6 +113,8 @@ import {
   renderWorldGuideModal,
 } from "./tutorial.ts";
 import { renderTreatyDetailModal, renderTradeModal, treatyYearbookSummary } from "./treaties.ts";
+import { renderMutatorGoalTags } from "./bay-mutators.ts";
+import { renderLangButton } from "./i18n.ts";
 import { renderCradleVoiceButton, renderAct4VoiceButton } from "./voices.ts";
 import { itinerary, type Walk } from "./walks.ts";
 
@@ -217,7 +219,7 @@ export function renderGovChrome(ctx: GovModalContext) {
     } else {
       goalHtml = done
         ? `<span>终局公投 · 货运 <b>${t.cargo}</b>/320 箱 · 留灯 <b>${liveStores}</b>/3 店</span>`
-        : `<button type="button" class="goal-act-chip" data-cmd="actBrief" aria-label="查看三幕纪事与公投倒计时">${act.shortTag} · 剩${act.weeksLeft}周</button><span>货运 <b>${t.cargo}</b>/320 箱 · 留灯 <b>${liveStores}</b>/3 店${chTag ? ` · <b>${chTag}</b>` : ""}</span>`;
+        : `<button type="button" class="goal-act-chip" data-cmd="actBrief" aria-label="查看三幕纪事与公投倒计时">${act.shortTag} · 剩${act.weeksLeft}周</button><span>货运 <b>${t.cargo}</b>/320 箱 · 留灯 <b>${liveStores}</b>/3 店${chTag ? ` · <b>${chTag}</b>` : ""}${renderMutatorGoalTags(c)}</span>`;
     }
   } else {
     goalText = [
@@ -499,6 +501,7 @@ export function renderGovModalBody(ctx: GovModalContext): { html: string; back: 
       (mode === 4 ? button("sandbox", "沙盒设置 · 资金与科技", "primary") : "") +
       button("music", isMusicMuted ? "开启海港配乐" : "关闭海港配乐") +
       button("cc", isCaptionsEnabled ? "关闭语音字幕" : "开启语音字幕") +
+      renderLangButton("data-cmd") +
       button("audio", muted ? "打开声音" : "关闭声音") +
       button("saveTransfer", "💾 存档备份与跨端续玩") +
       button("reset", "重新开局");

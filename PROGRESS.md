@@ -1,12 +1,23 @@
 # 《潮汐：临湾港》（PortSim）当前进度
 
-> 最后更新于 `2026-12-27`
-> 当前已完成 `1.8.0-x1.58` 全部 8 项跨层改进（含 Milestones H & I），并准备提交、推送 `origin/main` 与同步 `origin/gh-pages`。
+> 最后更新于 `2026-12-28`
+> 当前已完成 `1.8.0-x1.59` 四大冲顶支柱升级（原位 3D 全息建造抽屉、微缩地台/路沿精修与动态货场/周结出港、三层自适应和声配乐与纪实排印、海湾变局词缀与无损三语 `i18n` 及多平台发行包），仅本地提交（未推送远端）。
 > 工作主机：X1 Lite（`AMD Ryzen 7 255` / `AMD Radeon 780M` / Fedora 45 / Node `24.22.3` / Blender `5.3.0`）
 
 ---
 
-## 当前 · `1.8.0-x1.58` 全量 8 项改进（四变体清晨小景、四店近景与懒加载、第四幕离线原声 19 段、渐进 HUD 与市长海报/只读海湾快照）
+## 当前 · `1.8.0-x1.59` 四大冲顶支柱升级（原位 3D 建造抽屉、微缩精修与出港、自适应和声配乐与纪实排印、海湾变局词缀与三语 `i18n`）
+
+- [x] **支柱一 · 原位 3D 触感建造与画布降噪（`harbor-ghost.ts` / `harbor.ts` / `governor.ts` / `gov-modals.ts` / `shortcuts.ts` / `style.css`）**：将 `dialog[data-page="lot"|"preview"|"report"]` 改为透明背景靠边抽屉（保留 `modal.showModal()` 兼容全套回归，零模糊遮挡三维海港）；新增 `harbor-ghost.ts`（`326` 行），在建造卡片悬停/预览时实时投射 `0..13` 半透明青色全息幽灵模型、角标 L 型取景框与 `window.__PORTSIM_GHOST_STATS__` 遥测，并实现落地弹簧冲击波与 8 团扬尘粒子；静态建筑名牌升级为克制半透明微胶囊 `.pin.named.pin-calm`；`governor.ts`（`1,773` 行）与 `harbor.ts`（`1,770` 行）均严控 `< 1,790` 行。
+- [x] **支柱二 · 微缩底座/路沿精修、动态货场与 1.5 秒周结出港（`models.ts` / `architecture.ts` / `waterfront.ts` / `fx.ts` / `game.ts` / `state-digest.ts`）**：将序章空地土垄与旧港木板接缝替换为海岸草甸、石灰岩踏步石、木护栏、测绘桩与花岗岩碎石护裙，新增倒角花岗岩街角路缘石、雨水箅与柔和标线；在码头前沿新增最多 8 组由周货运驱动的动态集装箱堆垛（`yardBonusContainers`）；周结算时触发非阻塞 1.5 秒货轮出港尾迹 surge 与顶部 `#weekSailBanner`。
+- [x] **支柱三 · 零资产三层自适应和声配乐与纪实杂志排印（`adaptive-score.ts` / `audio.ts` / `style.css`）**：新增按需懒加载 `adaptive-score.ts`（`2.06 kB` 独立 chunk，零运行期静态依赖），随昼夜与公投态势在 `dawn_major`、`cradle_glass`、`storm_minor` 三套 Web Audio 和声层间平滑过渡并强化 `build`/`day` 物理拟音；叙事与公投档案弹窗接入东亚衬线杂志排版（`--font-editorial`）与档案双线标题。
+- [x] **支柱四 · 海湾变局词缀、无损三语 `i18n` 与多平台打包（`bay-mutators.ts` / `i18n.ts` / `i18n-dict.ts` / `mayor-poster.ts` / `save-transfer.ts` / `home.ts` / `tools/package-itch.mjs` / `docs/DESKTOP_TAURI.md` / `vite.config.js`）**：新增 6 枚可选不对称「海湾变局词缀」（默认空选零漂移，接入第 1 周开局与 `save-transfer.ts` 校验）；新增 `WeakMap` 备份与 `MutationObserver`（`takeRecords()` 防微任务环）驱动的无损 **`🌐 简 / 繁 / EN`** 实时切换（懒加载 `i18n-dict.ts`，`12.18 kB`）；将 `mayor-poster.ts`（`2.75 kB`）从 `bay-share.ts` 拆出确保首屏 JS 裕量充足；新增 `npm run build:itch`（产出 `.local/itch/PortSim-1.8.0-itch-html5.zip` `5,780,707 B` / `5.51 MiB`）及 Tauri 桌面端封装文档 `docs/DESKTOP_TAURI.md`；精修英文首页顶栏布局，确保 `Tide: Linwan Harbor` 与 `🌐 EN` 单行零重叠。
+- [x] **验证结果**：`npm test` **`157/157 PASS`（`554.5 ms`）**；`npm run build && npm run build:web && npm run build:itch` **PASS**（`tsc --strict` 零错误；`dist/index.html` **`4,769,812 B`** / Vite gzip **`2,135.16 kB`**，SHA-256 `98f86bb67f5498e662ac8de215f5dc9c1463ff726e74c197dc6e743bee193b69`；`PortSim-1.8.0.zip` **`5,404,775 B`**，SHA-256 `9e02359d9cf02b568911f0d0773aac9c355796fc5036907cdef87c0795dc7760`；`dist-web/` 首屏 JS `index-DW3Pfx9j.js` `813,069 B` + `vendor-three-DcuZpo8m.js` `661,738 B` = **`1,474,807 B`** `< 1,480,000 B`，6 个懒加载分包 `adaptive-score` `2.06 kB` / `mayor-poster` `2.75 kB` / `i18n-dict` `12.18 kB` / `tang-shop` `33.32 kB` / `tang-film` `35.30 kB` / `voices-inline` `557.98 kB` 全部零提前 `modulepreload`）。
+- [x] **GPU 回归、SxS 与预览核验（Radeon 780M `DISPLAY=:0`）**：新增 `x59-apex-four-pillars-check.mjs`（并入 `tools/verify-gpu.mjs` `full` 档共 **`35`** 套）**PASS**（`initialJsBytes=1474807`、`calmPins=4`、`yardBonus=2`、`ghost=ok`、`sailBanner=ok`、`mutators=ok`、`i18n=ok`，2×3 展示板 `.sxs/apex-x59/x59-four-pillars-plate.png` 复核通过）；`verify:fast` **`5/5 PASS`（`96.9 s`）**；定向回归 `x58-all-improvements-check`（`tangNightFps=56`、`mobileOverflow=0`）、`rc3-release-x55-check`、`placement-check`、`apex-check`（`Bloom 0.0003% / 0.0076%`，`节能 25.0 / 均衡 55.5 / 高画质 54.4 / 极致 51.8 FPS`）全 **PASS**；9 机位 SxS 相对基线 `早餐街 3.92%` / `全景清晨 2.80%` / `全景落日 2.68%` / `全景夜晚 2.47%` / `全景蓝调 2.44%` / `斑马线 2.35%` / `海湾 2.04%` / `码头 1.88%` / `竖屏主界面 1.70%`（全部 `size_mismatch: 0.0`，变化严格集中于草甸地块、路沿石、码头护裙与语言按钮，根目录零残留 PNG）；`:18826` 预览服确认 `HTTP/1.1 200 OK`（`Content-Length: 4769812`）。
+
+---
+
+## 上一轮 · `1.8.0-x1.58` 全量 8 项改进（四变体清晨小景、四店近景与懒加载、第四幕离线原声 19 段、渐进 HUD 与市长海报/只读海湾快照）
 
 - [x] **四变体「三个早晨 / 小满归港」15 秒小景（`tang-variants.ts` / `tang-shop.ts` / `tang-model.ts` / `tang-actors.ts` / `tang-film.ts`）**：新增 `nightshift / shuttered / market / xiaoman` 四套反应式分镜与 `#atang=*` 直达解析；`shuttered` 含半落卷帘门、撤单红斜条与降亮灯具，`market` 含薄荷绿便签、空折凳与提篮街坊，`xiaoman` 含潮汐时刻牌与成年小满归港（持旧船票铜扣挂坠，阿棠鬓角银丝）；柔化东侧铜管/手轮材质高光以抑制夜间过曝。切断 `tang-film.ts` 对 `TANG_FILM_META` 的运行时导入（改 `import type` + 本地 `ARIA_LABELS`），确保 `dist-web/index.html` 对 `tang-shop` 与 `tang-film` 零 `<link rel="modulepreload">` 预加载。
 - [x] **半分辨率散景、四店 `zoom >= 3` 近景、蒸汽对齐、懒加载与鸟瞰减负（`tang-lens.ts` / `tang-neighbors.ts` / `shop.ts` / `waterfront.ts` / `street.ts` / `optics.ts` / `harbor.ts` / `vite.config.js`）**：`tang-lens.ts` 升级为半分辨率 `bokehRt` 4 邻域 CoC 膨胀 + 20 采样 Vogel 预通道并叠加全分辨率清晰前景与 6 采样深度 AO（`radeonsi` 禁用 MSAA）；新增 `tang-neighbors.ts` 为 `海风粥铺`、`潮音豆浆`、`临湾云吞` 提供高分招牌、釉面滴水檐与黄铜磨砂吊灯；`shop.ts` 改为 `mode === "hd" && qualityLevel >= 1 && zoom >= 2.2` 时按需懒加载 `tang-model`/`tang-neighbors`，`waterfront.ts` 对齐 `j=2` 笼屉蒸汽偏移；`street.ts` 与 `optics.ts` 在鸟瞰远景（`zoom < 0.62`）下节流重建（`~20 Hz`）并拉长反射间隔 `×1.45`；`harbor.ts`（`1,743` 行）懒加载 `tang-film.ts` 并同步调用 `audio.beginMorningFilm()`。

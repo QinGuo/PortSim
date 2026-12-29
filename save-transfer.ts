@@ -163,6 +163,25 @@ export function validateSaveSlot(key: string, val: unknown): boolean {
       )
         return false;
     }
+    if (c.tide !== undefined) {
+      if (!isObj(c.tide)) return false;
+      if (c.tide.mutators !== undefined) {
+        const VALID_MUTS = new Set([
+          "shipping_winter",
+          "beichen_triage",
+          "grid_aging",
+          "maker_wave",
+          "silicon_embargo",
+          "silver_ferry",
+        ]);
+        if (
+          !Array.isArray(c.tide.mutators) ||
+          c.tide.mutators.length > 2 ||
+          !c.tide.mutators.every((m) => typeof m === "string" && VALID_MUTS.has(m))
+        )
+          return false;
+      }
+    }
     return true;
   }
 

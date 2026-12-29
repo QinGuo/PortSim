@@ -30,6 +30,7 @@ import { createHarborAmbientRig } from "./harbor-ambient.ts";
 import { createHarborPropsRig } from "./harbor-props.ts";
 import { createHarborCityRig } from "./harbor-city.ts";
 import { createHarborBubbleRig } from "./harbor-bubbles.ts";
+import { createHarborGhostRig } from "./harbor-ghost.ts";
 import { digestBubbles, digestCityView, digestPinHints } from "./state-digest.ts";
 import * as T from "three";
 import {
@@ -112,6 +113,8 @@ export function harbor(
   const propsRig = createHarborPropsRig(activeStage, ink, cream, coral, amber);
   const parent = canvas.parentElement!;
   const stageRig = createHarborStageRig(parent, activeStage, cityStage, ink, cream, amber);
+  const ghostRig = createHarborGhostRig(scene);
+  let lastLandingTile = -1;
   const lots = Array.from({ length: 12 }, (_, i) => {
     const btn = document.createElement("button");
     btn.dataset.tile = String(i);
@@ -1143,6 +1146,8 @@ export function harbor(
       s.hintLinks?.length ?? 0,
       s.hoverLinks ? Object.keys(s.hoverLinks).length : 0,
       digestBubbles(s.bubbles),
+      s.ghostTile ?? -1,
+      s.ghostKind ?? -1,
       getShopAssetMode(),
       isLandmarksReady(),
       isCraftReady(),
@@ -1181,7 +1186,8 @@ export function harbor(
               "pin" +
               (mark || labels[i] || slot >= 0 ? " named" : "") +
               (chosen ? " active" : "") +
-              (mark ? " dataMark layer" + s.city.layer : "");
+              (mark ? " dataMark layer" + s.city.layer : "") +
+              (!chosen && !mark && !(s.city.paused[i]) && !s.city.retrofits?.[s.city.area * 12 + i] && (labels[i] || slot >= 0) ? " pin-calm" : "");
             const rTag = s.city.retrofits?.[s.city.area * 12 + i] ? "★ " : "";
             btn.textContent =
               mark ||
@@ -1201,7 +1207,8 @@ export function harbor(
           btn.className =
             "pin" +
             (labels[i] || slot >= 0 ? " named" : "") +
-            (chosen ? " active" : "");
+            (chosen ? " active" : "") +
+            (!chosen && (labels[i] || slot >= 0) ? " pin-calm" : "");
           btn.textContent =
             (labels[i] ? labels[i] + (hint ? " " + hint.badge : "") : undefined) ??
             (slot === 0 ? "算力站" : slot === 1 ? "集市" : chosen ? "✓" : "+");
@@ -1441,7 +1448,26 @@ export function harbor(
       item.dot.scale.setScalar(0.85 + 0.35 * Math.sin(u * Math.PI));
     }
     const sRise =
-      rise >= 1 ? 1 : 1 + 2.2 * (rise - 1) ** 3 + 1.2 * (rise - 1) ** 2;
+      rise >= 1 ? 1 : 1 - Math.exp(-5.4 * rise) * Math.cos(9.2 * rise) * (1 - rise);
+    const erectedNow = s.erectedTile ?? -1;
+    if (rise < 0.85 && erectedNow >= 0 && erectedNow !== lastLandingTile) {
+      lastLandingTile = erectedNow;
+      ghostRig.triggerLanding(skylineArea, erectedNow, t);
+    } else if (rise >= 1 && erectedNow < 0) {
+      lastLandingTile = -1;
+    }
+    const ghostOn =
+      !parent.closest(".photo") &&
+      !restoreWalk &&
+      (s.ghostTile ?? -1) >= 0 &&
+      (s.ghostKind ?? -1) >= 0;
+    ghostRig.syncGhost(
+      skylineArea,
+      ghostOn ? (s.ghostTile ?? -1) : -1,
+      ghostOn ? (s.ghostKind ?? -1) : -1,
+      t,
+    );
+    ghostRig.update(t);
     for (let i = 0; i < lots.length; i++) {
       const sy =
         rise < 1 &&
@@ -1700,6 +1726,7 @@ export function harbor(
     cityRig.dispose();
     ambientRig.dispose();
     wardPillLayer.remove();
+    ghostRig.dispose();
     stageRig.dispose();
     lots.forEach((l) => l.btn.remove());
     parent

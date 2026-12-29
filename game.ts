@@ -64,6 +64,7 @@ export function start() {
           fieldRemedies?: Partial<Record<import("./field-ops.ts").LongTermEvidenceId, boolean>>;
           hasDriftOrMultiContract?: boolean;
           act4Visual?: import("./harbor-stage.ts").Act4VisualHint;
+          weeklyCargo?: number;
         },
     day: 1,
     cash: 320,
@@ -81,6 +82,9 @@ export type State = ReturnType<typeof start> & {
   hoverLinks?: Record<number, [number, number, number][]>;
   bubbles?: import("./bubbles.ts").HarborBubble[];
   erectedTile?: number;
+  ghostTile?: number;
+  ghostKind?: number;
+  sailSurge?: number;
 };
 export function read(s: State) {
   const on = (k: number) => s.sites[k] >= 0 && !s.off[k];

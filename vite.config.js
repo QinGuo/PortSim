@@ -83,6 +83,9 @@ export default {
               ) {
                 return "tang-film";
               }
+              if (id.includes("/mayor-poster.")) return "mayor-poster";
+              if (id.includes("/adaptive-score.")) return "adaptive-score";
+              if (id.includes("/i18n-dict.")) return "i18n-dict";
               if (
                 id.includes("/tang-model.") ||
                 id.includes("/tang-shop.") ||
@@ -353,7 +356,10 @@ export default {
                   f.startsWith("voices-inline-") ||
                   f.startsWith("banner-") ||
                   f.startsWith("tang-film-") ||
-                  f.startsWith("tang-shop-")
+                  f.startsWith("tang-shop-") ||
+                  f.startsWith("mayor-poster-") ||
+                  f.startsWith("adaptive-score-") ||
+                  f.startsWith("i18n-dict-")
                 ) {
                   warmAssets.push(rel);
                 } else if (

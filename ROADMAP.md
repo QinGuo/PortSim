@@ -81,7 +81,7 @@
 | **Milestone G** | `v1.0.1` (`1.8.0-x1.56–x1.58`) | 已完成（待 `workflow` scope） | 线上流式首屏瘦身、懒加载分包、PWA 与 OG 卡片 | 首屏 JS `1,460.23 kB`，`tang-shop`/`tang-film`/`voices-inline` 零提前 `modulepreload`（CI 模板待 `workflow` scope） |
 | **Milestone H** | `v1.1` (`1.8.0-x1.58`) | **已完成** | 第四幕《潮汐之后》原声补完与四体制声景微调 | 已离线合成 `16 → 19` 段配音（`#110–#112` `TRY 1 gate=OK`）、四体制自适应环境音与四变体清晨小景拟音 |
 | **Milestone I** | `v1.2` (`1.8.0-x1.58`) | **已完成** | 只读海湾快照漫游与二十周市长治港海报（`GDD.md §14`） | `1080×1440` 主线海报导出、`PB1-` / `#bay=` 只读访客模式（16-bit FNV-1a 校验、零写回 `localStorage`） |
-| **Milestone J** | `v1.3–v2.0` | 远期 · 扩展与发行 | 多语言国际化、后期渲染减负与多平台发行 | 鸟瞰远景减负（`street.ts` ~20 Hz / `optics.ts` `×1.45`）已先行落地；`zh-CN`/`zh-Hant`/`en` 与多平台打包待排期 |
+| **Milestone J** | `v1.3–v2.0` (`1.8.0-x1.59`) | 主体已完成 | 多语言国际化、后期渲染减负与多平台发行 | 三语 `zh-CN`/`zh-Hant`/`en` 无损实时切换、鸟瞰远景减负、`build:itch` 打包与 Tauri 指南已落地；48 格满建脏标记合批与 TapTap/商店提审待排期 |
 
 ### Milestone F · `v1.0.0` GA 外部真人验收与正式版封板（最高优先级 · 发布门禁）
 - 执行 [docs/PLAYTEST_KIT.md](docs/PLAYTEST_KIT.md) **Part A**：5 名真人无标签双盲判读 `.local/playtest/three-mornings-blind-sheet.png`（营业/停业铺数与夜班/住户辨识率均 ≥ `80%`）。
@@ -102,7 +102,8 @@
 - [x] 新增 `bay-share.ts`，导出 `1080×1440`（`3:4`）**市长治港海报**（融合实时 WebGL 环湾视角、四轴社会形态罗盘钻石图、公投决议与阿棠回响）。
 - [x] 实装 `PB1-` / `#bay=` **只读海湾快照**（16-bit FNV-1a 校验和、`RetrofitId` / 天气 / 路由完整映射，零改动 `localStorage`），并同步接入四变体「三个早晨 / 小满归港」15 秒小景与 `#atang=*` 路由。
 
-### Milestone J · `v1.3–v2.0` 多语言国际化、后期渲染减负与多平台发行
-- [ ] 抽离界面与叙事文本表（`i18n/`），支持 `zh-CN` / `zh-Hant` / `en` 切换，同时兼容离线单文件 `dist/index.html` 与线上分包 `dist-web/`。
+### Milestone J · `v1.3–v2.0` 多语言国际化、后期渲染减负与多平台发行（`1.8.0-x1.59` · 主体已完成）
+- [x] 新增 `i18n.ts` 与懒加载 `i18n-dict.ts`（`12.18 kB`），支持 `zh-CN` / `zh-Hant` / `en` 无损实时切换，同时兼容离线单文件 `dist/index.html` 与线上分包 `dist-web/`（零提前 `modulepreload`）。
 - [x] 鸟瞰远景减负先行落地（`street.ts` `zoom < 0.62` ~20 Hz 节流与细节裁剪、`optics.ts` `refreshGap ×1.45`）；48 格满建脏标记合批与视锥裁剪待继续推进。
-- [ ] 打包验证多平台发行构建：TapTap H5（基于 `.local/taptap-xhs-kit/`）、itch.io HTML5 内嵌包，以及按需评估轻量 Tauri/Electron 离线桌面端封装。
+- [x] 落地 itch.io HTML5 内嵌打包脚本 `tools/package-itch.mjs`（`npm run build:itch` -> `.local/itch/PortSim-1.8.0-itch-html5.zip` `5.51 MiB`）与 Tauri 桌面端封装指南 [docs/DESKTOP_TAURI.md](docs/DESKTOP_TAURI.md)；TapTap H5 提审与商店上架待排期。
+- [x] 同步完成 `1.8.0-x1.59` 四大冲顶支柱：原位 3D 全息幽灵建造抽屉、草甸地台/路沿石精修与动态货场/周结出港、三层自适应和声配乐与纪实衬线排印、6 枚可选「海湾变局词缀」。

@@ -70,15 +70,17 @@ import {
   WELCOME_VOICE_ID,
 } from "./voices.ts";
 import {
+  buildMayorPosterPayload,
   encodeBaySnapshot,
   handleGovSaveCmd,
   handleGovSaveFileChange,
   renderBayCardModal,
-  renderMayorPoster,
   runBayShareAction,
 } from "./bay-share.ts";
+import { rollRandomMutators, toggleMutatorList, type MutatorId } from "./bay-mutators.ts";
+import { cycleLang, syncDomI18n } from "./i18n.ts";
 import { resolveTangFilmVariant, type TangFilmVariant } from "./tang-variants.ts";
-import { resolveHarborKeyCommand } from "./shortcuts.ts";
+import { attachGovShortcuts } from "./shortcuts.ts";
 import {
   analyzeStandardBuildChoice,
   analyzeStandardLawChoice,
@@ -95,7 +97,7 @@ import {
   isTutorialSkipped,
   setTutorialSkipped,
 } from "./tutorial.ts";
-import { formatStandardBuildToast, spawnBuildToast } from "./fx.ts";
+import { formatStandardBuildToast, spawnBuildToast, spawnWeekSailBanner } from "./fx.ts";
 import {
   evaluateEpilogues,
 } from "./epilogues.ts";
@@ -190,6 +192,7 @@ export function governor(
     selected = -1,
     page = "intro",
     preview = -1,
+    hoverPreview = -1,
     member = 0,
     recordDay = 0,
     epiloguePick = -1,
@@ -560,45 +563,50 @@ export function governor(
         surfaceView.day = [4, 13].includes(trail.day) ? 4 : 1;
       }
     }
-    if (!trail && surfaceView.city) {
-      if (page === "preview" && selected >= 0 && preview >= 0) {
-        const previewLinks = evaluateStandardLotOption(
-          c,
-          area * 12 + selected,
-          preview,
-        ).links;
-        if (previewLinks.length) surfaceView.hintLinks = previewLinks;
-      } else if (
-        buildLens >= 0 &&
-        c.used === -1 &&
-        layer === 0 &&
-        !done &&
-        !visiting
-      ) {
+    const ghostKind =
+      !trail && selected >= 0
+        ? page === "preview" && preview >= 0
+          ? preview
+          : page === "lot" && hoverPreview >= 0
+            ? hoverPreview
+            : -1
+        : -1;
+    if (ghostKind >= 0 && surfaceView.city) {
+      surfaceView.ghostTile = selected;
+      surfaceView.ghostKind = ghostKind;
+      const previewLinks = evaluateStandardLotOption(c, area * 12 + selected, ghostKind).links;
+      if (previewLinks.length) surfaceView.hintLinks = previewLinks;
+    } else if (!trail && surfaceView.city) {
+      if (buildLens >= 0 && c.used === -1 && layer === 0 && !done && !visiting) {
         const overlay = evaluateStandardPlacement(c, area, buildLens);
-        if (Object.keys(overlay.hints).length)
-          surfaceView.pinHints = overlay.hints;
-        if (Object.keys(overlay.hoverLinks).length)
-          surfaceView.hoverLinks = overlay.hoverLinks;
+        if (Object.keys(overlay.hints).length) surfaceView.pinHints = overlay.hints;
+        if (Object.keys(overlay.hoverLinks).length) surfaceView.hoverLinks = overlay.hoverLinks;
       }
-      if (
-        layer === 0 &&
-        buildLens < 0 &&
-        treatyLens < 0 &&
-        !done &&
-        !visiting
-      ) {
-        activeBubbles = computeHarborBubbles(c, area);
-        if (activeBubbles.length) surfaceView.bubbles = activeBubbles;
-      } else {
-        activeBubbles = [];
-      }
+    }
+    if (!trail && surfaceView.city && layer === 0 && buildLens < 0 && treatyLens < 0 && !done && !visiting) {
+      activeBubbles = computeHarborBubbles(c, area);
+      if (activeBubbles.length) surfaceView.bubbles = activeBubbles;
     } else {
       activeBubbles = [];
     }
+    if (page !== "lot") hoverPreview = -1;
+    get("main").dataset.buildFocus = page === "lot" || page === "preview" || buildLens >= 0 ? "1" : "";
+    syncDomI18n();
     const builtTile = pendingBuiltTile;
     pendingBuiltTile = -1;
-    display(surfaceView, trail ? -1 : selected, builtTile >= 0 ? builtTile : undefined);
+    display(surfaceView, trail ? -1 : selected, builtTile !== -1 ? builtTile : undefined);
+  }
+  function pushGhostPreview(nextHover: number) {
+    if (page !== "lot" || selected < 0 || nextHover === hoverPreview) return;
+    hoverPreview = nextHover;
+    const sv = surface(c, area, layer, treatyLens, lookCity);
+    if (sv.city && hoverPreview >= 0) {
+      sv.ghostTile = selected;
+      sv.ghostKind = hoverPreview;
+      const links = evaluateStandardLotOption(c, area * 12 + selected, hoverPreview).links;
+      if (links.length) sv.hintLinks = links;
+    }
+    display(sv, selected);
   }
   function act(key: string, arg = "") {
     const id = Number(key.match(/\d+$/)?.[0] ?? 0),
@@ -734,10 +742,36 @@ export function governor(
     } else if (cmd === "bayCard") {
       const cv = cameraControl?.captureCanvas?.();
       if (cv) {
-        bayCardUrl = renderMayorPoster(cv, c, tally(c));
-        bayCardMsg = "";
-        page = "bayCard";
+        const payload = buildMayorPosterPayload(c, tally(c));
+        import("./mayor-poster.ts").then(({ renderMayorPoster }) => {
+          bayCardUrl = renderMayorPoster(cv, payload);
+          bayCardMsg = "";
+          page = "bayCard";
+          render();
+        });
       }
+      return;
+    } else if (cmd === "cycleLang") {
+      cycleLang().then(() => render());
+      return;
+    } else if (cmd === "toggleMutator" && mode === 0 && c.day === 1 && c.used === -1) {
+      const prevOrigin = c.tide?.origin ?? "standard";
+      const prevDyn = Boolean(c.tide?.dynamic);
+      const nextMuts = toggleMutatorList(c.tide?.mutators, arg as MutatorId);
+      c = applyOrigin(newCity(0, c.seed), prevOrigin, prevDyn);
+      c.tide = { origin: prevOrigin, dynamic: prevDyn, mutators: nextMuts };
+      page = "intro";
+      audio.play("toggle");
+      render();
+      return;
+    } else if (cmd === "rollMutators" && mode === 0 && c.day === 1 && c.used === -1) {
+      const prevOrigin = c.tide?.origin ?? "standard";
+      const prevDyn = Boolean(c.tide?.dynamic);
+      const nextMuts = rollRandomMutators(c.seed + (c.tide?.mutators?.length ?? 0) * 13 + Math.floor(performance.now()));
+      c = applyOrigin(newCity(0, c.seed), prevOrigin, prevDyn);
+      c.tide = { origin: prevOrigin, dynamic: prevDyn, mutators: nextMuts };
+      page = "intro";
+      audio.play("click");
       render();
       return;
     } else if (runBayShareAction(cmd, modal, bayCardUrl, c, (msg) => { bayCardMsg = msg; render(); })) {
@@ -1096,39 +1130,20 @@ export function governor(
       if (!bb) return;
       const a = bb.action;
       if (a.type === "preview") {
-        area = a.area;
-        selected = a.tile;
-        preview = a.block;
-        layer = 0;
-        buildLens = -1;
-        page = "preview";
+        area = a.area; selected = a.tile; preview = a.block; layer = 0; buildLens = -1; page = "preview";
       } else if (a.type === "modal") {
         if (a.page === "dossier" && mode === 0) {
-          if (c.day === 9) {
-            c.dossier ??= defaultDossier();
-            c.dossier.day9Visited = true;
-          }
-          if (c.day >= 15) {
-            c.dossier ??= defaultDossier();
-            c.dossier.day15Visited = true;
-          }
+          if (c.day === 9) { c.dossier ??= defaultDossier(); c.dossier.day9Visited = true; }
+          if (c.day >= 15) { c.dossier ??= defaultDossier(); c.dossier.day15Visited = true; }
         }
         page = a.page;
       } else if (a.type === "resident") {
-        area = a.area;
-        selected = a.tile;
-        layer = 5;
-        page = "resident";
+        area = a.area; selected = a.tile; layer = 5; page = "resident";
       } else if (a.type === "family") {
-        member = a.member;
-        recordDay = 0;
-        epiloguePick = -1;
-        page = "family";
+        member = a.member; recordDay = 0; epiloguePick = -1; page = "family";
       } else if (a.type === "witness" && mode === 0) {
-        buildLens = -1;
-        member = Math.max(0, Math.min(2, a.member));
-        recordDay = c.log.at(-1)?.day ?? 0;
-        walkReturn = "map";
+        buildLens = -1; member = Math.max(0, Math.min(2, a.member));
+        recordDay = c.log.at(-1)?.day ?? 0; walkReturn = "map";
         page = a.relocate ? "relocate" : "walk";
       }
     } else if (cmd === "returnFamily") {
@@ -1608,6 +1623,9 @@ export function governor(
         const proposed = c.ai === 5 ? plan(c) : null;
         if (proposed && !blocker(proposed)) c = proposed;
         c = settle(c);
+        const settledRow = c.log.at(-1);
+        pendingBuiltTile = -2;
+        if (settledRow) spawnWeekSailBanner(settledRow.day, settledRow.cargo, settledRow.stores);
         undo = null;
         buildLens = -1;
         selected = -1;
@@ -1653,6 +1671,19 @@ export function governor(
     e.preventDefault();
     act("close");
   };
+  modal.addEventListener("pointerover", (e) => {
+    if (page !== "lot") return;
+    const btn = (e.target as HTMLElement).closest<HTMLButtonElement>("button.lot-build-card[data-cmd^='preview']");
+    if (btn) pushGhostPreview(Number(btn.dataset.cmd!.slice(7)));
+  });
+  modal.addEventListener("pointerleave", () => {
+    if (page === "lot" && hoverPreview >= 0) pushGhostPreview(-1);
+  });
+  modal.addEventListener("click", (e) => {
+    if (e.target === modal && (page === "lot" || page === "preview" || page === "report")) {
+      act("close");
+    }
+  });
   document.addEventListener("change", (e) => {
     const input = e.target as HTMLInputElement | null;
     if (!input || !input.matches("input[data-save-file]")) return;
@@ -1673,78 +1704,22 @@ export function governor(
       render();
     });
   });
-  window.addEventListener("keydown", (e) => {
-    const active = document.activeElement;
-    const isInputFocused =
-      active instanceof HTMLElement &&
-      (active.tagName === "INPUT" ||
-        active.tagName === "TEXTAREA" ||
-        active.tagName === "SELECT" ||
-        active.isContentEditable);
-    const isInteractiveFocused =
-      active instanceof HTMLElement &&
-      !!active.closest("button, a[href], summary, [role='button']");
-    const mainEl = get("main");
-    const cmd = resolveHarborKeyCommand({
-      key: e.key,
-      code: e.code,
-      ctrlKey: e.ctrlKey,
-      metaKey: e.metaKey,
-      altKey: e.altKey,
-      shiftKey: e.shiftKey,
-      isHome: false,
-      modalOpen: modal.open,
-      isReplaying: mainEl.classList.contains("replaying"),
-      isTracking: mainEl.classList.contains("tracking"),
-      isInputFocused,
-      isInteractiveFocused,
-      isGovernor: true,
-    });
-    if (!cmd) return;
-    if (cmd === "rotate") {
-      e.preventDefault();
-      cameraControl?.rotateQuarter();
-    } else if (cmd === "homeCam") {
-      e.preventDefault();
-      cameraControl?.resetCamera();
-    } else if (cmd === "zoomIn") {
-      e.preventDefault();
-      cameraControl?.zoomBy(1.35);
-    } else if (cmd === "zoomOut") {
-      e.preventDefault();
-      cameraControl?.zoomBy(1 / 1.35);
-    } else if (cmd === "photo") {
-      e.preventDefault();
-      cameraControl?.togglePhoto();
-    } else if (cmd === "birdseye") {
-      e.preventDefault();
-      cameraControl?.toggleBirdseye?.();
-    } else if (cmd === "tacticalDock" && [0, 3, 4].includes(mode)) {
-      e.preventDefault();
-      act("toggleDeck");
-    } else if (cmd === "worldGuide") {
-      e.preventDefault();
-      act("worldGuide");
-    } else if (cmd.startsWith("slot")) {
-      const idx = Number(cmd.slice(4));
-      e.preventDefault();
-      if (page === "visit") {
-        if (lookCity >= 0 && idx <= 2) act("lookCity" + idx);
-        else act("visitArea" + idx);
-      } else {
-        act("area" + idx);
-      }
-    } else if (cmd === "cycleLayer" && page === "") {
-      e.preventDefault();
-      const maxLayer = upcoming(c) ? 7 : 6;
-      act("layer" + ((layer + 1) % (maxLayer + 1)));
-    } else if (cmd === "undo" && undo && c.used >= 0) {
-      e.preventDefault();
-      act("undo");
-    } else if (cmd === "next" && c.day <= duration(c) && page === "") {
-      e.preventDefault();
-      act("next");
-    }
+  attachGovShortcuts({
+    modal,
+    mainEl: get("main"),
+    mode,
+    camera: cameraControl,
+    act,
+    getState: () => ({
+      page,
+      lookCity,
+      layer,
+      hasUndo: !!undo,
+      used: c.used,
+      day: c.day,
+      maxDay: duration(c),
+      maxLayer: upcoming(c) ? 7 : 6,
+    }),
   });
   window.addEventListener("portsim:xiaoman-phase", (ev) => {
     const ph = Number((ev as CustomEvent<number>).detail ?? 0);

@@ -1111,7 +1111,8 @@ export function settleApexWeek(
       }
       if (achieved) {
         const mult = c.tide?.origin === "austerity" ? 1.35 : 1;
-        const reward = Math.round(spec.rewardCash * mult);
+        const mutBonus = c.mode === 0 && c.tide?.mutators?.includes("shipping_winter") ? 45 : 0;
+        const reward = Math.round(spec.rewardCash * mult) + mutBonus;
         cashDelta += reward;
         if (spec.id === "coop_zerocarbon") coopGrantDelta += 1;
         if (spec.id === "precision_hull") capitalDelta += 150;

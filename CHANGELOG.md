@@ -1,5 +1,14 @@
 # 版本记录（CHANGELOG）
 
+## [1.8.0-x1.59] - 2026-12-28
+
+### 四大冲顶支柱升级：原位 3D 建造抽屉、微缩底座/路沿精修与出港动画、自适应和声配乐与纪实排印、海湾变局词缀与无损三语 `i18n` 及多平台发行包
+- **支柱一 · 原位 3D 触感建造与画布降噪（`harbor-ghost.ts` / `harbor.ts` / `governor.ts` / `gov-modals.ts` / `shortcuts.ts` / `style.css`）**：`lot` / `preview` / `report` 弹窗改为透明背景靠边抽屉（保持 `showModal()` 兼容回归，零模糊遮挡三维港口）；悬停建造卡片实时在目标地块投射 `0..13` 半透明全息幽灵与取景角标，建造完成触发弹簧落地冲击波与 8 团扬尘粒子；静态建筑名牌降噪为 `.pin.named.pin-calm` 微胶囊；`harbor.ts`（`1,770` 行）与 `governor.ts`（`1,773` 行）均保持 `< 1,790` 行。
+- **支柱二 · 微缩底座/路沿精修、动态货场与 1.5 秒周结出港（`models.ts` / `architecture.ts` / `waterfront.ts` / `fx.ts` / `game.ts` / `state-digest.ts`）**：序章空地与旧港接缝升级为海岸草甸、石灰岩踏步石、木护栏、测绘桩与花岗岩碎石护裙，街角补齐倒角花岗岩路缘石、雨水箅与柔和标线；码头前沿新增 8 组周货运驱动的动态集装箱堆垛（`yardBonusContainers`）；周结算触发 1.5 秒货轮出港尾迹与 `#weekSailBanner`。
+- **支柱三 · 零资产三层自适应和声配乐与纪实排印（`adaptive-score.ts` / `audio.ts` / `style.css`）**：新增懒加载 `adaptive-score.ts`（`2.06 kB`），随昼夜与态势在 `dawn_major` / `cradle_glass` / `storm_minor` 三套 Web Audio 和声层平滑演进并增强 `build`/`day` 拟音；档案与公投弹窗接入 `--font-editorial` 衬线杂志排版。
+- **支柱四 · 海湾变局词缀、无损三语 `i18n` 与多平台发行包（`bay-mutators.ts` / `i18n.ts` / `i18n-dict.ts` / `mayor-poster.ts` / `save-transfer.ts` / `home.ts` / `tools/package-itch.mjs` / `docs/DESKTOP_TAURI.md`）**：新增 6 枚可选不对称「海湾变局词缀」（默认空选零漂移）；上线基于 `WeakMap` 备份与 `MutationObserver`（`takeRecords()` 防环）的无损 `🌐 简 / 繁 / EN` 实时切换（懒加载 `i18n-dict.ts` `12.18 kB`）；拆出 `mayor-poster.ts`（`2.75 kB`）确保首屏 JS 低于 `1.48 MB`；精修英文首页顶栏保证 `Tide: Linwan Harbor` 单行零重叠；新增 `npm run build:itch`（`5.51 MiB` HTML5 包）与 `docs/DESKTOP_TAURI.md`。
+- **验证**：`npm test` **`157/157 PASS`（`554.5 ms`）**；`npm run build && npm run build:web && npm run build:itch` **PASS**（`dist/index.html` **`4,769,812 B`**，SHA-256 `98f86bb67f5498e662ac8de215f5dc9c1463ff726e74c197dc6e743bee193b69`；`PortSim-1.8.0.zip` **`5,404,775 B`**，SHA-256 `9e02359d9cf02b568911f0d0773aac9c355796fc5036907cdef87c0795dc7760`；首屏 JS **`1,474,807 B`**，6 个懒加载分包零提前 `modulepreload`）；`x59-apex-four-pillars-check.mjs`（并入 `verify-gpu` `full` 档共 **`35`** 套）、`verify:fast` **`5/5`**、`x58`、`rc3`、`placement`、`apex`（`均衡 55.5 / 高画质 54.4 / 极致 51.8 FPS`）全 **PASS**；9 机位 SxS 全 `size_mismatch: 0.0`；`:18826` 预览服确认 `HTTP 200`。
+
 ## [1.8.0-x1.58] - 2026-12-27
 
 ### 全量 8 项改进：四变体清晨小景、四店近景与懒加载、第四幕离线原声（19 段）、渐进 HUD 与市长海报/只读海湾快照（Milestones H + I）

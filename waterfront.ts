@@ -14,6 +14,7 @@ export type PortStats = {
   cranesInstalled: number;
   shipPhase: number;
   shipX: number;
+  yardBonusContainers: number;
   containers: {
     id: string;
     x: number;
@@ -37,6 +38,7 @@ const portStats: PortStats = {
   cranesInstalled: 1,
   shipPhase: 0,
   shipX: 0,
+  yardBonusContainers: 0,
   containers: [],
 };
 if (typeof window !== "undefined") window.__PORTSIM_PORT_STATS__ = portStats;
@@ -454,7 +456,27 @@ export function waterfront(scene: T.Object3D) {
   wake.rotation.x = -Math.PI / 2;
   wake.renderOrder = 2;
   scene.add(ship, wake);
+  // Diegetic cargo-driven bonus container stacks staged on the port apron (clear of crane track & traffic).
+  const bonusColors = [coral, mint, amber, glass, cream, coral, mint, amber];
+  const bonusSlots: [number, number, number][] = [
+    [1.06, 0.42, 3.22],
+    [1.76, 0.42, 3.22],
+    [2.46, 0.42, 3.22],
+    [1.06, 0.42, 3.74],
+    [1.76, 0.42, 3.74],
+    [2.46, 0.42, 3.74],
+    [1.41, 0.77, 3.48],
+    [2.11, 0.77, 3.48],
+  ];
+  const bonusContainers = bonusSlots.map(([bx, by, bz], idx) => {
+    const c = container(bonusColors[idx]);
+    c.position.set(bx, by - 0.35, bz);
+    c.visible = false;
+    scene.add(c);
+    return c;
+  });
   return (t: number, s: State,volume:number) => {
+    const surge = Math.max(0, Math.min(1, s.sailSurge ?? 0));
     const motion = shipMotion(t);
     const hdMode = getShopAssetMode() === "hd";
     const useHdShip = hdMode && isCraftReady();
@@ -467,13 +489,20 @@ export function waterfront(scene: T.Object3D) {
     }
     if (hdShip) hdShip.visible = useHdShip;
     legacyShip.visible = !useHdShip || !hdShip;
-    ship.position.set(motion.x, motion.y, motion.z);
-    if (legacyRadar) legacyRadar.rotation.y = t * 2.6;
-    if (hdRadar) hdRadar.rotation.y = t * 2.6;
-    wake.visible = motion.speed > 0.03;
+    ship.position.set(motion.x, motion.y, motion.z + surge * 0.14 * Math.sin(surge * Math.PI));
+    if (legacyRadar) legacyRadar.rotation.y = t * (2.6 + surge * 3.0);
+    if (hdRadar) hdRadar.rotation.y = t * (2.6 + surge * 3.0);
+    wake.visible = motion.speed > 0.03 || surge > 0.04;
     wakeMat.uniforms.clock.value = t;
-    wakeMat.uniforms.speed.value = Math.min(1, motion.speed);
+    wakeMat.uniforms.speed.value = Math.min(1, motion.speed + surge * 0.58);
     wake.position.set(motion.x - 2.2, -0.616, motion.z);
+    const weeklyCargo = s.city?.weeklyCargo ?? read(s).cargo;
+    const yardBonus = s.city?.workerStrike
+      ? 0
+      : Math.max(0, Math.min(8, Math.floor((weeklyCargo - 11) / 3)));
+    for (let bi = 0; bi < bonusContainers.length; bi++) {
+      bonusContainers[bi].visible = bi < yardBonus;
+    }
     const odd = Math.floor(t / 38) % 2 === 1;
     const automated = read(s).lost;
     const crane2 = s.sites[2] >= 0;
@@ -487,6 +516,7 @@ export function waterfront(scene: T.Object3D) {
     portStats.cranesInstalled = cranesInstalled;
     portStats.shipPhase = Number(motion.phase.toFixed(3));
     portStats.shipX = Number(motion.x.toFixed(3));
+    portStats.yardBonusContainers = yardBonus;
     portStats.containers = [...c0, ...c1];
     birds(t, motion.x);
     puffs(t, read(s).stores,volume);

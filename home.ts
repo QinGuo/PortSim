@@ -1,4 +1,5 @@
 import { freshHref, newGameHref, promotionHref } from "./tutorial.ts";
+import { renderLangButton } from "./i18n.ts";
 
 export interface VoyageInfo {
   mode: number;
@@ -231,6 +232,7 @@ export function renderHomeHeader(muted: boolean, musicMuted = false): string {
     `</svg>` +
     `<div class="homeBrand"><h1>潮汐：临湾港</h1><small>AI 托管前夜 · 近未来海港城市策略</small></div>` +
     `<div class="home-header-actions">` +
+    renderLangButton("data-id") +
     `<button type="button" data-id="music" aria-label="${musicMuted ? "开启配乐" : "关闭配乐"}">${musicMuted ? "配乐关" : "配乐"}</button>` +
     `<button type="button" data-id="sound" aria-label="${muted ? "开启音效" : "关闭音效"}">${muted ? "静音" : "音效"}</button>` +
     `</div>` +

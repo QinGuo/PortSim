@@ -105,8 +105,9 @@ export function digestCityView(city: CityView | undefined): string {
     city.fieldSpots
       ? city.fieldSpots.map((sp) => `${sp.id}:${sp.label}:${sp.sub}:${sp.tone}`).join("|")
       : "",
-    recStr(city.fieldRemedies as Record<string, unknown> | undefined),
+    city.fieldRemedies ? recStr(city.fieldRemedies as Record<string, unknown> | undefined) : "",
     a4 ? `${a4.active ? 1 : 0}:${a4.regime}:${a4.custodyWards.join(",")}:${a4.gateUpgrade ? 1 : 0}` : "",
+    city.weeklyCargo ?? -1,
     walkSig(city.follow),
     city.walkers ? city.walkers.map(walkSig).join("/") : "",
   ];

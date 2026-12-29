@@ -6881,3 +6881,219 @@ aside [data-tactical-dock][data-dock-cue="1"]::after{content:"";position:absolut
   main[data-midgame="1"] .build-lens-bar{padding:2px 6px;gap:4px}
   main[data-midgame="1"] .lens-chip{padding:3px 7px;font-size:11px}
 }
+
+/* === 1.8.0-x1.59 Four-Pillar Apex Upgrade === */
+:root{
+  --font-editorial:"Songti SC","STSong","Noto Serif CJK SC","Source Han Serif SC","PMingLiU",Georgia,serif;
+}
+
+/* Pillar 1: Docked in-situ build/preview/report drawers — zero blur veil over the 3D harbor */
+dialog[data-page="lot"]::backdrop,
+dialog[data-page="preview"]::backdrop,
+dialog[data-page="report"]::backdrop{
+  background:transparent!important;
+  backdrop-filter:none!important;
+}
+dialog[data-page="lot"],
+dialog[data-page="preview"],
+dialog[data-page="report"]{
+  background:rgba(255,252,241,0.95);
+  backdrop-filter:blur(12px);
+  border:1px solid rgba(23,85,104,0.22);
+  box-shadow:0 18px 52px rgba(9,36,48,0.28);
+}
+@media(min-width:980px){
+  dialog[data-page="lot"][open],
+  dialog[data-page="preview"][open],
+  dialog[data-page="report"][open]{
+    margin:auto 54px 16px auto;
+    width:min(388px,calc(100vw - 456px));
+    max-height:min(76dvh,640px);
+    overflow-y:auto;
+  }
+}
+@media(max-width:979px){
+  dialog[data-page="lot"][open],
+  dialog[data-page="preview"][open]{
+    margin:auto auto 0 auto;
+    width:100%;
+    max-width:520px;
+    max-height:56dvh;
+    border-radius:22px 22px 0 0;
+    padding:14px 15px 18px;
+    overflow-y:auto;
+  }
+  dialog[data-page="report"][open]{
+    margin:auto auto 10px auto;
+    width:min(94%,420px);
+    max-height:52dvh;
+    overflow-y:auto;
+  }
+}
+
+/* Pillar 1: Calm static building pin pills (hover, build focus, or Alt restores crispness) */
+.pin.named.pin-calm{
+  opacity:.34;
+  background:rgba(18,49,62,0.58);
+  font-size:9.5px;
+  padding:0 5px;
+  height:16px;
+  line-height:15px;
+  transition:opacity .16s ease,background .16s ease,transform .16s ease;
+}
+.pin.named.pin-calm:hover,
+.pin.named.pin-calm:focus-visible,
+main[data-build-focus="1"] .pin.named.pin-calm,
+main[data-inspect-pins="1"] .pin.named.pin-calm{
+  opacity:.96;
+  background:#173b4ae6;
+}
+
+/* Pillar 2: 1.5s non-blocking Harbor Departure Sail Banner */
+.week-sail-banner{
+  position:absolute;
+  top:54px;
+  left:50%;
+  transform:translateX(-50%);
+  z-index:8;
+  pointer-events:none;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:7px 16px;
+  border-radius:999px;
+  background:rgba(16,56,70,0.92);
+  color:#fff8e6;
+  font-size:12.5px;
+  font-weight:650;
+  white-space:nowrap;
+  box-shadow:0 8px 24px rgba(8,29,39,0.34);
+  border:1px solid rgba(255,214,122,0.45);
+  animation:wsbFloat 1.65s ease forwards;
+}
+.week-sail-banner b{color:#ffda83;font-variant-numeric:tabular-nums}
+.week-sail-banner .wsb-ship{display:inline-block;animation:wsbSail 1.5s ease-out forwards}
+@keyframes wsbFloat{
+  0%{opacity:0;transform:translate(-50%,10px) scale(.94)}
+  16%{opacity:1;transform:translate(-50%,0) scale(1)}
+  78%{opacity:1;transform:translate(-50%,-2px) scale(1)}
+  100%{opacity:0;transform:translate(-50%,-12px) scale(.98)}
+}
+@keyframes wsbSail{
+  0%{transform:translateX(-4px)}
+  100%{transform:translateX(4px)}
+}
+
+/* Pillar 3: Editorial documentary typography & archival dossier surfaces */
+dialog[data-page="intro"],
+dialog[data-page="act"],
+dialog[data-page="issue"],
+dialog[data-page="vote"],
+dialog[data-page="result"],
+dialog[data-page="act4Result"],
+dialog[data-page="epilogue"],
+dialog[data-page="dossier"],
+dialog[data-page="council"]{
+  background:linear-gradient(180deg,#fffdf7 0%,#f6efe0 100%);
+  box-shadow:inset 0 0 0 1px rgba(23,63,80,0.10),0 22px 64px rgba(8,32,44,0.42);
+}
+dialog[data-page="intro"] h1,
+dialog[data-page="intro"] h2,
+dialog[data-page="act"] h2,
+dialog[data-page="issue"] h2,
+dialog[data-page="vote"] h2,
+dialog[data-page="result"] h2,
+dialog[data-page="act4Result"] h2,
+dialog[data-page="epilogue"] h2,
+dialog[data-page="dossier"] h2,
+dialog[data-page="council"] h2{
+  font-family:var(--font-editorial);
+  font-weight:700;
+  letter-spacing:.05em;
+  color:#123240;
+  border-bottom:3px double rgba(23,63,80,0.18);
+  padding-bottom:8px;
+}
+dialog[data-page="issue"] blockquote,
+dialog[data-page="vote"] blockquote,
+dialog[data-page="epilogue"] blockquote,
+dialog[data-page="dossier"] blockquote{
+  border-left:3px solid #c95732;
+  background:rgba(255,252,244,0.78);
+  padding:8px 11px;
+  border-radius:0 10px 10px 0;
+  font-family:var(--font-editorial);
+}
+
+/* Pillar 4: Bay Mutators chips & Language toggle */
+.mutator-section{
+  margin-top:10px;
+  padding-top:9px;
+  border-top:1px dashed rgba(23,85,104,0.22);
+}
+.mutator-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:6px;
+  margin-bottom:7px;
+  font-size:12px;
+  color:#234e59;
+}
+.mutator-head button{
+  width:auto;
+  margin:0;
+  padding:4px 9px;
+  font-size:11.5px;
+  border-radius:999px;
+}
+.mutator-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:6px;
+}
+.mutator-btn{
+  margin:0!important;
+  padding:7px 8px!important;
+  text-align:left;
+  border:1px solid rgba(23,85,104,0.2);
+  border-radius:10px;
+  background:#f4f0e4;
+  display:flex;
+  flex-direction:column;
+  gap:2px;
+}
+.mutator-btn b{font-size:12px}
+.mutator-btn small{font-size:10.5px;line-height:1.35;color:#4a636b}
+.mutator-btn.dark{background:#175568;color:#fff;border-color:#175568}
+.mutator-btn.dark small{color:#d9eff0}
+.lang-toggle-btn{
+  padding:5px 8px;
+  font-size:11.5px;
+  border-radius:10px;
+  background:#e9f1ee;
+  color:#174550;
+  white-space:nowrap;
+}
+.home-header-actions{display:flex;align-items:center;gap:5px}
+.goal-mut-tag{
+  font-size:10.5px;
+  padding:1px 6px;
+  border-radius:999px;
+  background:rgba(255,190,81,0.22);
+  color:#ffe3a3;
+  border:1px solid rgba(255,204,112,0.4);
+  margin-left:4px;
+}
+@media(max-width:350px){
+  .mutator-grid{grid-template-columns:1fr}
+  .week-sail-banner{font-size:11px;padding:6px 11px;top:48px}
+}
+.homeBrand{min-width:0;flex:1;overflow:hidden}
+html[lang="en"] main.home header .row{gap:6px}
+html[lang="en"] main.home header .row > svg{width:30px;height:30px;flex-shrink:0}
+html[lang="en"] main.home .homeBrand h1{font-size:14.2px;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[lang="en"] main.home .homeBrand small{font-size:9.2px;letter-spacing:0;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[lang="en"] .home-header-actions{gap:4px}
+html[lang="en"] .home-header-actions button{padding:5px 6.5px;font-size:10.5px}
+html[lang="en"] .home-tools button{font-size:11px;padding:7px 5px;white-space:nowrap}

@@ -61,7 +61,9 @@ import {
   formatPrologueBuildToast,
   renderWeekSailStrip,
   spawnBuildToast,
+  spawnWeekSailBanner,
 } from "./fx.ts";
+import { cycleLang, initI18nOnBoot, renderLangButton, syncDomI18n } from "./i18n.ts";
 import { renderPrologueStatModal } from "./inspector.ts";
 import { renderBlockIcon, renderResIcon } from "./lot-icons.ts";
 import { renderPrologueEraQuestionCard } from "./sociology.ts";
@@ -152,6 +154,7 @@ document.title = isHome
 let previous = "";
 let erected = -1000;
 let erectedTile = -1;
+let sailStart = -10000;
 let sel = -1,
   kind = 0,
   saveMsg = "",
@@ -439,6 +442,7 @@ function render() {
       btn("modes", "切换其他模式") +
       btn("music", sound.isMusicMuted() ? "开启海港配乐" : "关闭海港配乐") +
       btn("cc", sound.isCaptionsEnabled() ? "关闭语音字幕" : "开启语音字幕") +
+      renderLangButton("data-id") +
       btn("sound", mute ? "开启音效" : "关闭音效") +
       btn("saveTransfer", "💾 存档备份与跨端续玩") +
       btn("restart", "重新开始");
@@ -534,6 +538,8 @@ function render() {
   if (openingModal) sound.syncCaptionLayer();
   if (html || snapshot) closeBuildAnalysisDialog();
   modal.scrollTop = wasOpen ? prevScroll : 0;
+  el("main").dataset.buildFocus = !isHome && sel >= 0 ? "1" : "";
+  syncDomI18n();
   draw();
 }
 function autoPlayWelcome() {
@@ -717,6 +723,10 @@ document.onclick = (e) => {
     render();
     return;
   }
+  if (id === "cycleLang") {
+    cycleLang().then(() => render());
+    return;
+  }
   if (["card", "pause", "manage", "log", "restart", "modes", "worldGuide", "newGame", "intro", "stat0", "stat1", "stat2", "stat3"].includes(id)) {
     sound.stopVoice();
     beep("click");
@@ -838,7 +848,12 @@ document.onclick = (e) => {
       menu = "manage";
     } else {
       history.push(structuredClone(s));
+      const sailedWeek = s.day;
+      const sailedCargo = read(s).cargo;
+      const sailedStores = read(s).stores;
       s = advance(s);
+      sailStart = performance.now();
+      spawnWeekSailBanner(sailedWeek, sailedCargo, sailedStores);
       if (s.day > 6) recordPrologueGraduation(s, target);
       auto();
       menu = s.day === 3 ? "" : "summary";
@@ -923,9 +938,23 @@ function selectTile(i: number) {
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 function draw() {
   const baseActive = attachPrologueHints(snapshot ?? s, kind, isHome, !!snapshot);
-  const rise = reduced.matches ? 1 : Math.min(1, (performance.now() - erected) / 380);
-  const active =
-    rise < 1 && erectedTile >= 0 ? { ...baseActive, erectedTile } : baseActive;
+  const rise = reduced.matches ? 1 : Math.min(1, (performance.now() - erected) / 420);
+  const sailSurge = reduced.matches ? 0 : Math.max(0, 1 - (performance.now() - sailStart) / 1500);
+  const showPrologueGhost =
+    !isGovMode &&
+    !isHome &&
+    !snapshot &&
+    !visitorSnap &&
+    sel >= 0 &&
+    s.action < 0 &&
+    s.sites.indexOf(sel) < 0 &&
+    ![home, port, power, shops].includes(sel);
+  const active = {
+    ...baseActive,
+    ...(rise < 1 && erectedTile >= 0 ? { erectedTile } : {}),
+    ...(showPrologueGhost ? { ghostTile: sel, ghostKind: kind } : {}),
+    ...(sailSurge > 0.01 ? { sailSurge } : {}),
+  };
   if (view) {
     view.paint(active, sel, kind, reduced.matches ? 6 : clock, rise);
     sound.setRain(view.isRaining() ? 1 : 0);
@@ -1078,7 +1107,12 @@ let clock = 4,
 function frame(now: number) {
   requestAnimationFrame(frame);
   if (now - lastFrame < (view?.interval() ?? 32)) return;
-  if (!document.hidden && !modal.open && !reduced.matches && !document.querySelector(".tang-screen[open]")) {
+  const liveDrawer =
+    modal.open &&
+    (modal.dataset.page === "lot" ||
+      modal.dataset.page === "preview" ||
+      modal.dataset.page === "report");
+  if (!document.hidden && (!modal.open || liveDrawer) && !reduced.matches && !document.querySelector(".tang-screen[open]")) {
     clock += Math.min(0.1, (now - lastFrame) / 1000);
     draw();
   }
@@ -1094,6 +1128,8 @@ if (isGovMode) {
       if (builtTile !== undefined && builtTile >= 0) {
         erected = performance.now();
         erectedTile = builtTile;
+      } else if (builtTile === -2) {
+        sailStart = performance.now();
       }
       s = next;
       sel = pick;
@@ -1160,3 +1196,13 @@ if (isGovMode) {
   const tangInit = isHome ? parseTangHash(location.hash) : null;
   if (tangInit) view?.playMorning(false, tangInit);
 }
+window.addEventListener("keydown", (e) => {
+  if (e.key === "Alt") el("main").dataset.inspectPins = "1";
+});
+window.addEventListener("keyup", (e) => {
+  if (e.key === "Alt") delete el("main").dataset.inspectPins;
+});
+window.addEventListener("blur", () => {
+  delete el("main").dataset.inspectPins;
+});
+initI18nOnBoot();

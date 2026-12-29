@@ -5665,3 +5665,106 @@ test("x1.58 PB1 只读海湾快照编码紧凑、校验和防篡改且零家庭�
   const badChar = code[code.length - 1] === "A" ? "B" : "A";
   assert.equal(decodeBaySnapshot(code.slice(0, -1) + badChar), null);
 });
+
+import { buildPrice } from "./society.ts";
+import {
+  MUTATOR_ORDER,
+  activeMutators,
+  rollRandomMutators,
+  toggleMutatorList,
+} from "./bay-mutators.ts";
+import { computeAdaptiveScoreMix } from "./audio.ts";
+import { translateText } from "./i18n-dict.ts";
+
+test("x1.59 海湾变局词缀默认零漂移、6 项非对称规则与存档校验", () => {
+  assert.equal(MUTATOR_ORDER.length, 6);
+  const base = newCity(0, 42);
+  const baseEcon = economy(base);
+  assert.deepEqual(activeMutators(base), []);
+  assert.equal(isTideUntouched(base.tide), true);
+
+  // Toggling up to 2 mutators keeps FIFO cap of 2
+  let list = toggleMutatorList([], "shipping_winter");
+  list = toggleMutatorList(list, "grid_aging");
+  list = toggleMutatorList(list, "silicon_embargo");
+  assert.deepEqual(list, ["grid_aging", "silicon_embargo"]);
+  const rolled = rollRandomMutators(42);
+  assert.equal(rolled.length, 2);
+  assert.notEqual(rolled[0], rolled[1]);
+  assert.deepEqual(rollRandomMutators(42), rolled);
+
+  // grid_aging reduces power by 4, cuts Microgrid price by 20
+  const gridCity = newCity(0, 42);
+  gridCity.tide = { origin: "standard", dynamic: false, mutators: ["grid_aging"] };
+  assert.equal(isTideUntouched(gridCity.tide), false);
+  assert.equal(economy(gridCity).watts, baseEcon.watts - 4);
+  assert.equal(buildPrice(gridCity, 3, 3), buildPrice(base, 3, 3) - 20);
+
+  // shipping_winter reduces cargo by 2
+  const winCity = newCity(0, 42);
+  winCity.tide = { origin: "standard", dynamic: false, mutators: ["shipping_winter"] };
+  assert.equal(economy(winCity).cargo, baseEcon.cargo - 2);
+
+  // silicon_embargo raises Compute price by 20
+  const silCity = newCity(0, 42);
+  silCity.tide = { origin: "standard", dynamic: false, mutators: ["silicon_embargo"] };
+  assert.equal(buildPrice(silCity, 6, 0), buildPrice(base, 6, 0) + 20);
+
+  // silver_ferry rewards 0 retired wards with spending +12 (+1 open shop -> +2 shop budget) and budget +6
+  const slvCity = newCity(0, 42);
+  slvCity.tide = { origin: "standard", dynamic: false, mutators: ["silver_ferry"] };
+  assert.equal(economy(slvCity).spending, baseEcon.spending + 12);
+  assert.equal(economy(slvCity).stores, baseEcon.stores + 1);
+  assert.equal(economy(slvCity).budget, baseEcon.budget + 6 + 2);
+
+  // Save validation accepts <= 2 valid mutators and rejects invalid / >2
+  assert.equal(
+    validateSaveSlot("portsim-city-1-0", { c: gridCity, area: 0, muted: false, undo: null }),
+    true,
+  );
+  const badMut = structuredClone(gridCity);
+  badMut.tide.mutators = ["not_a_mutator"];
+  assert.equal(
+    validateSaveSlot("portsim-city-1-0", { c: badMut, area: 0, muted: false, undo: null }),
+    false,
+  );
+  badMut.tide.mutators = ["shipping_winter", "grid_aging", "silicon_embargo"];
+  assert.equal(
+    validateSaveSlot("portsim-city-1-0", { c: badMut, area: 0, muted: false, undo: null }),
+    false,
+  );
+});
+
+test("x1.59 三层自适应配乐混合与多语言词典翻译", () => {
+  const calmCtx = {
+    zoom: 1.5,
+    zone: "shops",
+    stores: 4,
+    automatedDock: false,
+    crowd: "workers",
+    aiLevel: 0,
+    strike: false,
+    storm: false,
+  };
+  const calmMix = computeAdaptiveScoreMix(computeSceneAudioProfile(calmCtx), calmCtx);
+  assert.equal(calmMix.progression, "dawn_major");
+  assert.ok(calmMix.warmth >= 0.8 && calmMix.tension === 0);
+
+  const cradleCtx = { ...calmCtx, stores: 2, automatedDock: true, aiLevel: 4, crowd: "quiet" };
+  const cradleMix = computeAdaptiveScoreMix(computeSceneAudioProfile(cradleCtx), cradleCtx);
+  assert.equal(cradleMix.progression, "cradle_glass");
+  assert.ok(cradleMix.order >= 0.8);
+
+  const stormCtx = { ...calmCtx, storm: true, strike: true };
+  const stormMix = computeAdaptiveScoreMix(computeSceneAudioProfile(stormCtx), stormCtx);
+  assert.equal(stormMix.progression, "storm_minor");
+  assert.ok(stormMix.tension >= 0.7);
+
+  assert.equal(translateText("潮汐：临湾港", "zh-Hant"), "潮汐：臨灣港");
+  assert.equal(translateText("强台风", "zh-Hant"), "強颱風");
+  assert.equal(translateText("只读存档", "zh-Hant"), "唯讀存檔");
+  assert.equal(translateText("潮汐：临湾港", "en"), "Tide: Linwan Harbor");
+  assert.equal(translateText("第 3 / 20 周", "en"), "Week 3 / 20");
+  assert.equal(translateText("+3箱+1店", "en"), "+3B +1S");
+  assert.equal(translateText("旧港", "en"), "Old Port");
+});
