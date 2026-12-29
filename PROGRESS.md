@@ -1,12 +1,20 @@
 # 《潮汐：临湾港》（PortSim）当前进度
 
 > 最后更新于 `2026-12-29`
-> 当前已封板 **`v1.4.2`（`1.8.0-x1.67` · 提前一周电网预警与 AI 参谋 + 实包移动端/商店 `<iframe>` 审计 + 提审手册）**：升级 `plan(c)`、`computeAiBubble` 与 `analyzeStandardBuildChoice` 针对 `grid_aging`/`austerity` 与第 4/13 周热浪提前 1 周引导建独立电网（并补充 `i18n-dict.ts` 8 条精确英文翻译），360 局蒙特卡洛中 **`heuristic_new_player` 20 周胜率从 `15%` 跃升至 `35%`**（平均货运 `268 → 313.6` 箱，`grid_aging` `3.8% → 8.8%`，`beichen_triage` `6.3% → 31.3%`）；新增第 **39** 套 GPU 脚本 `tools/mobile-store-check.mjs`（`npm run verify:mobile`）直接解压实测 TapTap H5 / itch.io ZIP（iOS `393×852@3x`、Android `412×915`/`844×390`、itch.io `<iframe>` `960×640` 全过）；新增 [docs/STORE_SUBMISSION.md](docs/STORE_SUBMISSION.md) 一键上架文案手册。
+> 当前已封板 **`v1.4.3`（`1.8.0-x1.68` · `silicon_embargo` 河岸算力引导 + 三目录统一商店上架包 + GitHub Release 五件套一键下载）**：补齐 `silicon_embargo`（算力芯片紧缺）河岸站气泡/教练/参谋引导与零微电网高危提醒（及 `i18n-dict.ts` 6 条 `EN_EXACT` 翻译），`360` 局蒙特卡洛 **`silicon_embargo` 20 周胜率从 `0%` 跃升至 `56.3%`**、`heuristic_new_player` **`35% → 91.7%`**、`grid_aging` **`8.8% → 20%`**；新增 `tools/package-store-kit.mjs`（`npm run build:store-kit`）产出 `35.51 MiB` 零隐私泄露三目录统一上架包（含 TapTap H5 最新包、小红书 6 滑图、`03-itch.io上架物料/` `cover-630x500.png`/`cover-1260x1000-2x.png`/`butler-push.sh`）并随 GitHub Release **`v1.4.3`** 一并挂载方便 Mac mini 一键下载。
 > 工作主机：X1 Lite（`AMD Ryzen 7 255` / `AMD Radeon 780M` / Fedora 45 / Node `24.22.3` / Blender `5.3.0`）
 
 ---
 
-## 当前 · `v1.4.2`（`1.8.0-x1.67`）高难词缀/热浪前夕电网预警、实包移动端/商店审计与提审手册
+## 当前 · `v1.4.3`（`1.8.0-x1.68`）`silicon_embargo` / 零微电网引导与三目录统一商店上架包
+
+- [x] **`silicon_embargo` 与零微电网高危引导（`bubbles.ts` / `build-coach.ts` / `society.ts` / `i18n-dict.ts` / `tools/monte-carlo-balance.mjs`）**：新增 `ai-silicon-river` 引导气泡（指向学园湾 `1/5` 号河岸算力站 `+4` 算力并省 `2` 电）、建造教练红利/提醒与第 5 周起零微电网高危警告；`plan(c)` 在芯片紧缺且算力 `>=16` 时优先 `55` 资工坊追赶货运；补齐 6 条 `EN_EXACT` 翻译（零汉字残留、`0 B` 首屏成本）；蒙特卡洛中新手启发式同步响应 `"🤖无人港缺8算"` 引导。**`360` 局 `9,360` 周** **`0` 崩溃 / `0` NaN / `0` 软锁 / `360/360` 账本不可变**：`silicon_embargo` **`0% → 56.3%`**（`299 → 340.6` 箱）、`heuristic_new_player` **`35% → 91.7%`**（`313.6 → 365.2` 箱）、`beichen_triage` **`31.3% → 62.5%`**、`maker_wave` **`25% → 62.5%`**、`grid_aging` **`8.8% → 20%`**、`shipping_winter` **`18.8% → 37.5%`**、`silver_ferry` **`71.2% → 87.9%`**。
+- [x] **统一三目录商店上架包 `tools/package-store-kit.mjs`（`npm run build:store-kit`）**：刷新 `01-TapTap上架物料/` 为最新 `v1.4.3` TapTap H5 ZIP 与校验清单，保留 `02-小红书首发图文包/`，并新建 **`03-itch.io上架物料/`**（含 Pillow 高质量裁切 `cover-630x500.png`、`cover-1260x1000-2x.png`、最新 HTML5 与便携桌面 ZIP、截图、文案及可执行 `butler-push.sh`）；自动通过全部文本/脚本零路径/零 IP/零邮箱泄露审计，产出 `PortSim-TapTap-XHS-Kit.zip`（**`37,237,227 B` / `35.51 MiB`**，`35` 文件，SHA-256 `d7b181a6e8eb...`）。
+- [x] **回归与五件套 Release 交付**：`npm test` **`166/166 PASS`**、`verify:mobile` **`PASS`**（iOS/Android/itch.io `<iframe>` 三场景全过）、`verify:fast` **`5/5 PASS`**、`verify:playtest` **`PASS`**（`geometries=111 / textures=23` 零泄漏）；`dist/index.html` **`4,839,624 B`**（SHA-256 `a9740367...`）、`dist-web/` 首屏 JS `1,401.81 kB`（`< 1,480 kB`）；GitHub Release **`v1.4.3`** 挂载 **5 个 ZIP**（含 `PortSim-TapTap-XHS-Kit.zip` 供 Mac mini 一键拉取）。
+
+---
+
+## 上一轮 · `v1.4.2`（`1.8.0-x1.67`）高难词缀/热浪前夕电网预警、实包移动端/商店审计与提审手册
 
 - [x] **提前一周电网预警与货运追赶参谋（`society.ts` / `bubbles.ts` / `build-coach.ts` / `i18n-dict.ts`）**：`plan(c)` 与 `computeAiBubble` 提前 1 周预判第 4/13 周热浪（`-12W`，叠加 `grid_aging` `-16W`）及 `grid_aging`/`austerity` 低余电风险并指向独立电网预览；`plan(c)` 增加 20 周货运追赶判断；`analyzeStandardBuildChoice` 同步提示微电网抗压收益与耗电设施预警；补齐全部 8 条 `EN_EXACT` 翻译（`0` 汉字残留、`0 B` 首屏成本）。**`360` 局 `9,360` 周**蒙特卡洛 **`0` 崩溃 / `0` NaN / `0` 软锁 / `360/360` 公投账本不可变**，四结局 `129 / 111 / 95 / 25` 更均衡，`heuristic_new_player` **`15% → 35%`**、`beichen_triage` **`6.3% → 31.3%`**、`maker_wave` **`12.5% → 25%`**、`grid_aging` **`3.8% → 8.8%`**、`silver_ferry` **`65.2% → 71.2%`**。
 - [x] **第 39 套硬件 GPU 实包验收脚本 `tools/mobile-store-check.mjs`（`npm run verify:mobile`）与商店提审手册（`docs/STORE_SUBMISSION.md`）**：直接解压 `.local/taptap-h5/PortSim-1.8.0-taptap-h5.zip` 与 `.local/itch/PortSim-1.8.0-itch-html5.zip` 经 HTTP（含 `206` Range）在 Radeon 780M 实测三场景全 **PASS**：① iOS iPhone 15 Pro (`393×852@3x`) 零溢出、触控切三语 `🌐 繁 -> 🌐 EN -> 🌐 简`、MP3 `200/206` 与 Web Audio 可用；② Android TapTap WebView (`412×915` 竖屏 + `844×390` 横屏) 零溢出、拖动/双指缩放稳定、`hasGridWarning: true`；③ itch.io 沙盒 `<iframe>` (`960×640`) 满幅渲染、开局持久化零报错。同步产出 `docs/STORE_SUBMISSION.md`（含双语文案、嵌入参数、隐私声明与图集映射）。

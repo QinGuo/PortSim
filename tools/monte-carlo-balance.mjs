@@ -179,6 +179,22 @@ function applyLawsAndAi(c, arch) {
   } else if (arch.id === "industrial_custody" && c.day >= 12) {
     out.ai = 4;
   }
+  if (arch.id === "heuristic_new_player") {
+    // Mirror a real player clicking the "🤖无人港缺8算" bubble when an unmanned port is starved
+    const ports = out.grid.filter((k, i) => k === 2 && !out.off[i]).length;
+    if (ports > 0 && out.levels[0] < ports * 8) {
+      for (const target of [ports * 8, 8]) {
+        if (target <= out.levels[0]) continue;
+        const levels = [...out.levels];
+        levels[0] = target;
+        const cand = { ...out, levels };
+        if (economy(cand).remaining >= 0) {
+          out = cand;
+          break;
+        }
+      }
+    }
+  }
   if (c.day >= 3 && c.day <= 18) {
     const laws = [...out.laws];
     for (const lid of arch.lawTargets) {

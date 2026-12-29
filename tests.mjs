@@ -6080,5 +6080,66 @@ test("v1.4.2 高难词缀与热浪前夕电网预警：气泡、建造教练、A
   }
 });
 
+test("v1.4.3 芯片紧缺河岸算力引导、零微电网高危提醒与双语零残留", () => {
+  // 1. silicon_embargo triggers ai-silicon-river until Academy Bay riverbank node is built
+  const se = newCity(0, 42);
+  se.tide = {
+    charter: "balanced",
+    dynamic: false,
+    mutators: ["silicon_embargo"],
+  };
+  const bRiver = computeAiBubble(se, 0);
+  assert.equal(bRiver?.id, "ai-silicon-river");
+  assert.equal(bRiver?.badge, "🔬芯片紧缺·河岸站");
+  assert.equal(bRiver?.area, 1);
+  assert.equal(bRiver?.action.type, "preview");
+  assert.equal(bRiver?.action.block, 0);
+
+  const seDone = construct(se, 16, 0);
+  seDone.used = -1;
+  assert.notEqual(computeAiBubble(seDone, 0)?.id, "ai-silicon-river");
+
+  // 2. Build coach rewards Academy Bay Lot #5 (16) and warns on non-river Lot #7 (6)
+  const coachRiver = analyzeStandardBuildChoice(se, construct(se, 16, 0), 0, 16);
+  assert.ok(
+    coachRiver.pros.some((p) => p.includes("芯片紧缺红利：")),
+    `Expected silicon_embargo river bonus, got ${JSON.stringify(coachRiver.pros)}`,
+  );
+  const coachNonRiver = analyzeStandardBuildChoice(se, construct(se, 6, 0), 0, 6);
+  assert.ok(
+    coachNonRiver.cons.some((x) => x.includes("⚡ 芯片紧缺提示：")),
+    `Expected silicon_embargo tip, got ${JSON.stringify(coachNonRiver.cons)}`,
+  );
+
+  // 3. Zero-Microgrid risk warning on day >= 5 under grid_aging
+  const zg = newCity(0, 42);
+  zg.day = 5;
+  zg.tide = {
+    charter: "balanced",
+    dynamic: false,
+    mutators: ["grid_aging"],
+  };
+  const coachZg = analyzeStandardBuildChoice(zg, construct(zg, 6, 0), 0, 6);
+  assert.ok(
+    coachZg.cons.some((x) => x.includes("⚡ 零微电网高危：")),
+    `Expected zero-Microgrid warning, got ${JSON.stringify(coachZg.cons)}`,
+  );
+
+  // 4. All 6 new strings translate cleanly to EN & zh-Hant
+  const newStrings = [
+    "芯片紧缺 · 学园湾河岸站 +4 算力且省 2 电",
+    "芯片紧缺·河岸站",
+    "对冲算力站涨价 +20 · 点此一键预览",
+    "芯片紧缺红利：激活河岸或三连智算簇额外 +4 算力，对冲涨价 +20",
+    "⚡ 芯片紧缺提示：算力站造价 +20；改建在学园湾 1/5 号河岸地可多拿 +4 算力并省 2 电",
+    "⚡ 零微电网高危：紧缩或电网老化下第 6/13/19 周极易全城停机，建议优先补独立电网",
+  ];
+  for (const s of newStrings) {
+    const en = translateText(s, "en");
+    assert.doesNotMatch(en, /[\u4e00-\u9fff]/, `EN leak in "${s}" => "${en}"`);
+    assert.ok(translateText(s, "zh-Hant").length > 0);
+  }
+});
+
 
 

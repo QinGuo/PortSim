@@ -207,6 +207,37 @@ export function computeAiBubble(
     }
   }
 
+  // 2c. Silicon embargo coaching: steer toward Academy Bay riverbank (+4 CPU, -2W)
+  if (
+    c.mode === 0 &&
+    c.used === -1 &&
+    c.tide?.mutators?.includes("silicon_embargo")
+  ) {
+    const riverCompute = [12, 16].filter(
+      (loc) => c.grid[loc] === 0 && !c.off[loc],
+    ).length;
+    if (riverCompute === 0) {
+      const rLoc = [16, 12].find(
+        (loc) => choices(c, loc).includes(0) && buildPrice(c, loc, 0) <= c.cash,
+      );
+      if (rLoc !== undefined) {
+        return {
+          id: "ai-silicon-river",
+          kind: "ai",
+          tone: "ai",
+          area: 1,
+          tile: rLoc % 12,
+          speaker,
+          body: "芯片紧缺 · 学园湾河岸站 +4 算力且省 2 电",
+          text: "芯片紧缺·河岸站",
+          badge: "🔬芯片紧缺·河岸站",
+          sub: "对冲算力站涨价 +20 · 点此一键预览",
+          action: { type: "preview", area: 1, tile: rLoc % 12, block: 0 },
+        };
+      }
+    }
+  }
+
   // 3. Imminent disaster mitigation (within 2 days, standard mode, not yet built)
   const alert = upcoming(c);
   if (c.mode === 0 && alert && alert.day - c.day <= 2 && c.used === -1) {

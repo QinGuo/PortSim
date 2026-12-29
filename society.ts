@@ -1061,6 +1061,9 @@ export function plan(c: City) {
     c.mode === 0 && c.tide?.mutators?.includes("grid_aging"),
   );
   const hasAusterity = Boolean(c.mode === 0 && c.tide?.origin === "austerity");
+  const hasSiliconEmbargo = Boolean(
+    c.mode === 0 && c.tide?.mutators?.includes("silicon_embargo"),
+  );
   const liveGrids = c.grid.filter((k, i) => k === 3 && !c.off[i]).length;
   const heatDropNext =
     c.day === 3 || c.day === 12 ? 12 + (hasGridAging ? 4 : 0) : 0;
@@ -1083,7 +1086,9 @@ export function plan(c: City) {
           : r.stores < 4
             ? [9, 1]
             : cargoBehind
-              ? [6, 0, 4, 10, 7]
+              ? hasSiliconEmbargo && r.capacity >= 16
+                ? [6, 4, 12, 0, 10, 7]
+                : [6, 0, 4, 10, 7]
               : [10, 4, 6, 7, 0];
   for (const k of priority)
     for (const i of [

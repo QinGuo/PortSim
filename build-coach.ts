@@ -16,6 +16,7 @@ import {
   acts,
   areas,
   blocks,
+  choices,
   economy,
   technologies,
   type City,
@@ -253,6 +254,9 @@ export function analyzeStandardBuildChoice(
   const hasAusterity = Boolean(
     before.mode === 0 && before.tide?.origin === "austerity",
   );
+  const hasSiliconEmbargo = Boolean(
+    before.mode === 0 && before.tide?.mutators?.includes("silicon_embargo"),
+  );
   const heatDropNext =
     before.day === 3 || before.day === 12 ? 12 + (hasGridAging ? 4 : 0) : 0;
 
@@ -284,6 +288,16 @@ export function analyzeStandardBuildChoice(
       "关键抗压：对冲电网老化/紧缩与热浪（−12 至 −16 电），避免高峰周停摆",
     );
   }
+  if (hasSiliconEmbargo && kind === 0) {
+    const isRiverLot = area === 1 && (local === 0 || local === 4);
+    if (isRiverLot || dCap >= 16) {
+      pros.push("芯片紧缺红利：激活河岸或三连智算簇额外 +4 算力，对冲涨价 +20");
+    } else if ([16, 12].some((rLoc) => choices(before, rLoc).includes(0))) {
+      cons.push(
+        "⚡ 芯片紧缺提示：算力站造价 +20；改建在学园湾 1/5 号河岸地可多拿 +4 算力并省 2 电",
+      );
+    }
+  }
   if (kind === 5) {
     const adjStation = tiles[local].neighbors.some(
       (n) => before.grid[area * 12 + n] === 0 && !before.off[area * 12 + n],
@@ -313,6 +327,16 @@ export function analyzeStandardBuildChoice(
   ) {
     cons.push(
       "⚡ 电网预警：当前词缀或下周热浪将骤扣 12–16 电，建议尽快补建独立电网",
+    );
+  }
+  if (
+    (hasGridAging || hasAusterity) &&
+    liveGridsAfter === 0 &&
+    before.day >= 5 &&
+    kind !== 3
+  ) {
+    cons.push(
+      "⚡ 零微电网高危：紧缩或电网老化下第 6/13/19 周极易全城停机，建议优先补独立电网",
     );
   }
   if (dCargo < 0) cons.push(`每周装运 ${dCargo} 箱`);

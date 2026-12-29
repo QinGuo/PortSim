@@ -1,5 +1,12 @@
 # 版本记录（CHANGELOG）
 
+## [1.4.3 / 1.8.0-x1.68] - 2026-12-29
+
+### `v1.4.3` `silicon_embargo`/零微电网引导、三目录统一商店上架包与五件套 Release
+- **`silicon_embargo` 河岸算力引导与零微电网高危提醒（`bubbles.ts` / `build-coach.ts` / `society.ts` / `i18n-dict.ts` / `tools/monte-carlo-balance.mjs`）**：新增 `ai-silicon-river` 气泡引导至学园湾 `1/5` 号河岸地（`+4` 算力且省 `2` 电）、建造教练红利/提示与零微电网高危警告、`plan(c)` 成本感知优先级及 6 条 `EN_EXACT` 英文翻译。`360` 局 `9,360` 周蒙特卡洛（新手线同步响应无人港算力引导）：`silicon_embargo` **`0% → 56.3%`**、`heuristic_new_player` **`35% → 91.7%`**、`grid_aging` **`8.8% → 20%`**、`beichen_triage` **`31.3% → 62.5%`**、`maker_wave` **`25% → 62.5%`**、`0` 崩溃 / `0` NaN / `0` 软锁 / `360/360` 账本不可变。
+- **统一三目录商店上架包（`tools/package-store-kit.mjs` / `npm run build:store-kit`）**：更新 `01-TapTap上架物料/` 最新 H5 包，保留 `02-小红书首发图文包/`，新增 `03-itch.io上架物料/`（`cover-630x500.png`、`cover-1260x1000-2x.png`、最新双 ZIP、截图、`butler-push.sh` 与文案），通过零路径/零 IP/零邮箱泄露审计（`35.51 MiB`，`35` 文件）。
+- **验证与发行**：`npm test` **`166/166 PASS`**、`verify:mobile` **`PASS`**、`verify:fast` **`5/5 PASS`**、`verify:playtest` **`PASS`**；发布 GitHub Release **`v1.4.3`**（挂载 5 ZIP 资产含商店物料包）并同步 `origin/gh-pages`。
+
 ## [1.4.2 / 1.8.0-x1.67] - 2026-12-29
 
 ### `v1.4.2` 高难词缀/热浪前夕电网预警、实包移动端/商店审计（第 39 套）与提审手册
