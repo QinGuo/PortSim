@@ -473,7 +473,7 @@ export function shoreline(area = -1) {
   const mask = new T.DataTexture(maskData, strideX, sizeZ + 1, T.RGBAFormat, T.UnsignedByteType);
   mask.magFilter = mask.minFilter = T.LinearFilter;
   mask.needsUpdate = true;
-  land.add(props.finish());
+  land.add(props.finish(isCity ? 24 : 0));
   function dispose() {
     land.traverse((o) => {
       if (o instanceof T.InstancedMesh) o.dispose();

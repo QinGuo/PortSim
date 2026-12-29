@@ -31,6 +31,7 @@ import { createHarborPropsRig } from "./harbor-props.ts";
 import { createHarborCityRig } from "./harbor-city.ts";
 import { createHarborBubbleRig } from "./harbor-bubbles.ts";
 import { createHarborGhostRig } from "./harbor-ghost.ts";
+import { computeWardStateDigest, createHarborWardCuller } from "./harbor-cull.ts";
 import { digestBubbles, digestCityView, digestPinHints } from "./state-digest.ts";
 import * as T from "three";
 import {
@@ -146,6 +147,8 @@ export function harbor(
     ambientRig.rectWaterGeo,
     ambientRig.rectWaterMat,
   );
+  const wardCuller = createHarborWardCuller();
+  let lastDisableCull = false;
   const wardPillLayer = document.createElement("div");
   wardPillLayer.className = "ward-pill-layer";
   wardPillLayer.hidden = true;
@@ -639,6 +642,13 @@ export function harbor(
     film.focusDepth.value = camera.position.distanceTo(focus);
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
+    const disableCull = Boolean((window as Window & { __PORTSIM_DISABLE_CULL__?: boolean }).__PORTSIM_DISABLE_CULL__);
+    wardCuller.syncCulling(
+      camera,
+      cityRig.cityWards,
+      skylineArea,
+      zoom < 0.52 || activeLookCity >= 0 || !cityStage.visible || disableCull,
+    );
     const lotScreenPts: { x: number; y: number }[] = [];
     for (const lot of lots) {
       if (skylineArea >= 0) {
@@ -693,36 +703,9 @@ export function harbor(
       panel.state.level,
     );
     bubbleRig.layout(width, height, camera, lots, toolbar, lastState);
-    (
-      window as Window & {
-        __PORTSIM_CAMERA__?: {
-          zoom: number;
-          yaw: number;
-          focus: [number, number, number];
-        };
-        __PORTSIM_BIGMAP__?: {
-          unified: boolean;
-          activeArea: number;
-          wardX: number[];
-          birdseye: boolean;
-        };
-      }
-    ).__PORTSIM_CAMERA__ = {
-      zoom,
-      yaw,
-      focus: [focus.x, focus.y, focus.z],
-    };
-    (
-      window as Window & {
-        __PORTSIM_BIGMAP__?: {
-          unified: boolean;
-          activeArea: number;
-          wardX: number[];
-          wardPoses: { x: number; z: number; yaw: number }[];
-          birdseye: boolean;
-        };
-      }
-    ).__PORTSIM_BIGMAP__ = {
+    const dbgWin = window as unknown as Record<string, unknown>;
+    dbgWin.__PORTSIM_CAMERA__ = { zoom, yaw, focus: [focus.x, focus.y, focus.z] };
+    dbgWin.__PORTSIM_BIGMAP__ = {
       unified: skylineArea >= 0,
       activeArea: skylineArea,
       wardX: [...WARD_X],
@@ -1054,6 +1037,8 @@ export function harbor(
   let stateKey = "";
   function paint(s: State, sel: number, kind: number, t: number, rise: number) {
     if (morning) return;
+    const frozenT = (window as unknown as { __PORTSIM_FREEZE_TIME__?: number }).__PORTSIM_FREEZE_TIME__;
+    if (typeof frozenT === "number") t = frozenT;
     resize();
     const dt = lastTime < 0 ? 0 : Math.max(0, Math.min(0.1, t - lastTime));
     lastTime = t;
@@ -1254,6 +1239,8 @@ export function harbor(
         const fGrowth = s.city.fullGrowth;
         const fPortAuto = s.city.fullPortAuto;
         const fPowUpg = s.city.fullPowerUpg;
+        if (cityRig.cityWards[0]?.cells[0]?.key === "") wardCuller.invalidateDigests();
+        const assetFlags = `${getShopAssetMode()}:${isLandmarksReady()}:${isCraftReady()}`;
         const buildOrder = [0, 1, 2, 3]
           .filter((w) => w !== skylineArea)
           .concat([skylineArea]);
@@ -1261,6 +1248,24 @@ export function harbor(
           const isFocus = w === skylineArea;
           const wg = fg ? fg.slice(w * 12, w * 12 + 12) : s.city.grid;
           const wp = fp ? fp.slice(w * 12, w * 12 + 12) : s.city.paused;
+          if (isFocus) {
+            for (let i = 0; i < 12; i++) pinLabelFor(i, lots[i].btn);
+          }
+          const wDigest = computeWardStateDigest(
+            w,
+            isFocus,
+            sel,
+            stores,
+            isFocus ? s.city.growth : fGrowth?.[w] ?? 0,
+            isFocus ? Boolean(s.sites[2] >= 0) : Boolean(fPortAuto?.[w]),
+            isFocus ? Boolean(s.sites[3] >= 0) : Boolean(fPowUpg?.[w]),
+            assetFlags,
+            wg,
+            wp,
+            s.city.retrofits,
+            isFocus ? `${read(s).lost}:${s.pinHints ? digestPinHints(s.pinHints) : ""}` : "",
+          );
+          if (!wardCuller.shouldSyncWard(w, wDigest)) continue;
           const wState: State = isFocus
             ? s
             : {
@@ -1301,16 +1306,15 @@ export function harbor(
               slot,
               retId ?? "",
               i === shops || i === home || i === 11
-                ? `${getShopAssetMode()}:${isLandmarksReady()}:${isCraftReady()}`
+                ? assetFlags
                 : i === power
-                  ? `${wState.sites[3] >= 0}:${getShopAssetMode()}:${isLandmarksReady()}:${isCraftReady()}`
+                  ? `${wState.sites[3] >= 0}:${assetFlags}`
                   : i === port
-                    ? `${read(wState).lost}:${wState.sites[2]}:${getShopAssetMode()}:${isCraftReady()}`
+                    ? `${read(wState).lost}:${wState.sites[2]}:${assetFlags}`
                     : k === 0 || k >= 4
-                      ? `${getShopAssetMode()}:${isLandmarksReady()}:${isCraftReady()}`
+                      ? assetFlags
                       : "",
             ].join(":");
-            if (isFocus) pinLabelFor(i, lots[i].btn);
             if (cell.key === key) continue;
             if (isFocus) geometryChanged = true;
             cell.key = key;
@@ -1563,9 +1567,19 @@ export function harbor(
       waterfallStreams: distantCities ? distantCities.stats.waterfallStreams : 2,
       focus: [focus.x, focus.y, focus.z],
     };
-    if (!contextLost) {
-      film.draw(changed || skylineChanged || flyChanged || rise < 1 || (!!shot && !dt));
+    const disableCullNow = Boolean((window as unknown as Record<string, unknown>).__PORTSIM_DISABLE_CULL__);
+    const cullChanged = disableCullNow !== lastDisableCull;
+    if (cullChanged) {
+      lastDisableCull = disableCullNow;
+      wardCuller.syncCulling(camera, cityRig.cityWards, skylineArea, zoom < 0.52 || activeLookCity >= 0 || !cityStage.visible || disableCullNow);
     }
+    if (!contextLost) {
+      film.draw(changed || skylineChanged || flyChanged || rise < 1 || cullChanged || (!!shot && !dt));
+    }
+    (window as Window & { __PORTSIM_CULL_STATS__?: object }).__PORTSIM_CULL_STATS__ = {
+      ...wardCuller.stats,
+      ...film.renderStats,
+    };
     const nowWall = performance.now();
     if (!panel.state.locked && !reducedMotion.matches && nowWall >= guardCooldownUntil) {
       if (forceSlowGuard) {

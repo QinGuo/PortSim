@@ -371,7 +371,7 @@ export function createHarborCityRig(
       rig.ship.visible = isNeighbor;
       rig.hoist.visible = isNeighbor;
       rig.steamMesh.visible = isNeighbor;
-      if (isNeighbor) {
+      if (isNeighbor && wObj.group.visible) {
         neighborShipsVisible++;
         const nsm = shipMotion(t + rig.phaseOffset);
         rig.ship.position.set(nsm.x, nsm.y, nsm.z);

@@ -5823,3 +5823,68 @@ test("v1.0.1 深层叙事英语化：五次危机、三份听证请愿与六篇�
     /[\u4e00-\u9fff]/,
   );
 });
+
+import * as THREE_TEST from "three";
+import { computeWardStateDigest, createHarborWardCuller } from "./harbor-cull.ts";
+
+test("v1.1.0 48格脏标记摘要：未变港区精准跳过，变动字段即时失效", () => {
+  const g0 = Array(12).fill(-1);
+  g0[0] = 0;
+  const p0 = Array(12).fill(false);
+  const d1 = computeWardStateDigest(1, false, -1, 4, 0, false, false, "hd:true:true", g0, p0, undefined, "");
+  const d2 = computeWardStateDigest(1, false, -1, 4, 0, false, false, "hd:true:true", g0, p0, undefined, "");
+  assert.equal(d1, d2);
+
+  const g1 = [...g0];
+  g1[2] = 6;
+  const d3 = computeWardStateDigest(1, false, -1, 4, 0, false, false, "hd:true:true", g1, p0, undefined, "");
+  assert.notEqual(d1, d3);
+
+  const p1 = [...p0];
+  p1[0] = true;
+  const d4 = computeWardStateDigest(1, false, -1, 4, 0, false, false, "hd:true:true", g0, p1, undefined, "");
+  assert.notEqual(d1, d4);
+
+  const d5 = computeWardStateDigest(1, false, -1, 4, 0, false, false, "hd:true:true", g0, p0, { 12: "solar" }, "");
+  assert.notEqual(d1, d5);
+
+  const culler = createHarborWardCuller();
+  assert.equal(culler.shouldSyncWard(1, d1), true);
+  assert.equal(culler.shouldSyncWard(1, d2), false);
+  assert.equal(culler.stats.wardSyncsExecuted, 1);
+  assert.equal(culler.stats.wardSyncsSkipped, 1);
+  culler.invalidateDigests();
+  assert.equal(culler.shouldSyncWard(1, d2), true);
+});
+
+test("v1.1.0 视锥裁剪：聚焦单区时裁剪远端港区，鸟瞰与强制显示保留全部48格", () => {
+  const culler = createHarborWardCuller();
+  const makeWard = (area) => ({
+    area,
+    group: new THREE_TEST.Group(),
+    skyline: new THREE_TEST.Group(),
+    cells: Array.from({ length: 12 }, () => ({ root: new THREE_TEST.Group(), key: "k" })),
+  });
+  const wards = [0, 1, 2, 3].map(makeWard);
+  const cam = new THREE_TEST.OrthographicCamera(-10.8, 10.8, 6.75, -6.75, 0.1, 240);
+  const wp = WARD_POSES[0];
+  cam.position.set(wp.x + 28.3, 31, wp.z + 28.3);
+  cam.lookAt(wp.x, 0.48, wp.z);
+  cam.updateProjectionMatrix();
+  cam.updateMatrixWorld();
+
+  culler.syncCulling(cam, wards, 0, false);
+  assert.equal(wards[0].group.visible, true);
+  assert.equal(wards[0].cells.every((c) => c.root.visible), true);
+  assert.ok(culler.stats.culledWards >= 2, `Expected >=2 culled wards, got ${culler.stats.culledWards}`);
+  assert.ok(culler.stats.culledCells >= 24, `Expected >=24 culled cells, got ${culler.stats.culledCells}`);
+  assert.equal(wards[3].group.visible, false, "Ward 3 (East island) should be culled from Ward 0 close view");
+
+  // Bird's-eye / forceShowAll unhides all 4 wards and 48 cells
+  culler.syncCulling(cam, wards, 0, true);
+  assert.equal(culler.stats.visibleWards, 4);
+  assert.equal(culler.stats.visibleCells, 48);
+  assert.equal(culler.stats.culledWards, 0);
+  assert.ok(wards.every((w) => w.group.visible && w.skyline.visible && w.cells.every((c) => c.root.visible)));
+});
+

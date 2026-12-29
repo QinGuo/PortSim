@@ -54,6 +54,7 @@ const TIERS = {
     "x58-all-improvements-check.mjs",
     "x59-apex-four-pillars-check.mjs",
     "ga-v100-soak-check.mjs",
+    "cull-48lot-x62-check.mjs",
     "lighting.mjs",
   ],
 };
@@ -114,7 +115,7 @@ for (const script of scripts) {
       env,
     });
   } else {
-    res = spawnSync(process.execPath, [script], {
+    res = spawnSync(process.execPath, ["--experimental-strip-types", script], {
       stdio: "inherit",
       env,
     });

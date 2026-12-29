@@ -1,5 +1,12 @@
 # 版本记录（CHANGELOG）
 
+## [1.1.0 / 1.8.0-x1.62] - 2026-12-29
+
+### `v1.1.0` Milestone J 渲染引擎优化：48 格满建脏标记合批、`24×24` 空间分块与双视锥 OBB 裁剪
+- **48 格满建脏标记摘要与双视锥 OBB 裁剪（`harbor-cull.ts` / `harbor.ts` / `harbor-city.ts`）**：新增 `harbor-cull.ts`（`harbor.ts` 保持 `1,784 < 1,800` 行），通过 `computeWardStateDigest` 跳过未变非焦点港区的 `wState` 构造与 12 格键扫描，并以 8 顶点定向包围盒（OBB）同时检测主正交视锥与 `y = -0.63` 水面反射视锥，自动剔除屏外港区/地块及邻区船吊 CPU 动画，鸟瞰（`zoom < 0.52`）无损恢复 `4W/48C` 全显。
+- **全域海岸静态实例 `24×24` 空间分块与真实 3D 渲染遥测（`models.ts` / `coast.ts` / `optics.ts`）**：`Model.finish(chunkSize)` 在保持 PRNG 序列 100% 比特级一致的前提下将四区海岸植被/山石/礁石切分为 `24×24` 紧致包围球 `InstancedMesh`；`optics.ts` 导出后处理前的真实 3D 主通道/镜面通道 Draw Call、三角面与显存资源计数（`window.__PORTSIM_CULL_STATS__`）。
+- **验证与发布**：`npm test` **`161/161 PASS`**；新增第 37 套 GPU 脚本 `cull-48lot-x62-check.mjs`，在 Radeon 780M 上 48 格满建实测三角面削减 **`33.2%–63.7%`**（旧港 `-46.6%`、学园湾 `-33.2%`、南岸 `-52.8%`、东堤 `-63.7%`），四区冻结帧像素差 **`0%`**；`verify:fast` **`5/5 PASS`**；`dist/index.html` **`4,804,755 B`**（SHA-256 `ec2dd2c08fbb22c4f9e3edd401626fcdd6bd37d6927d4c98fc221400bab7dede`），`dist-web/` 首屏 JS **`1,400.28 kB`**（`< 1,480 kB`）。
+
 ## [1.0.1 / 1.8.0-x1.61] - 2026-12-28
 
 ### `v1.0.1` 正式版：盲测人群 `100%` 可读性精修、深层叙事英语全量化与 GitHub Releases 发行

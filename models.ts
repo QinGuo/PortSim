@@ -220,9 +220,9 @@ export class Model {
     if (!this.batches.has(shape)) this.batches.set(shape, []);
     this.batches.get(shape)!.push([temp.matrix.clone(), color]);
   }
-  finish() {
+  finish(chunkSize = 0) {
     const g = new T.Group();
-    for (const [k, list] of this.batches) {
+    const emit = (k: number, list: [T.Matrix4, number][]) => {
       const mesh = new T.InstancedMesh(
         shapes[k % 10],
         [clay, glow, glazing, bronze, foliage, homes][Math.floor(k / 10)],
@@ -233,7 +233,23 @@ export class Model {
         mesh.setColorAt(i, new T.Color(c));
       });
       mesh.receiveShadow = mesh.castShadow = k < 10 || (k >= 20 && k < 50);
+      mesh.computeBoundingSphere();
       g.add(mesh);
+    };
+    for (const [k, list] of this.batches) {
+      if (chunkSize <= 0 || list.length <= 16) {
+        emit(k, list);
+        continue;
+      }
+      const buckets = new Map<string, [T.Matrix4, number][]>();
+      for (const item of list) {
+        const e = item[0].elements;
+        const bk = `${Math.floor(e[12] / chunkSize)}:${Math.floor(e[14] / chunkSize)}`;
+        let b = buckets.get(bk);
+        if (!b) buckets.set(bk, (b = []));
+        b.push(item);
+      }
+      for (const b of buckets.values()) emit(k, b);
     }
     return g;
   }

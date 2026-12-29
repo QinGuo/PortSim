@@ -1,12 +1,20 @@
 # 《潮汐：临湾港》（PortSim）当前进度
 
-> 最后更新于 `2026-12-28`
-> 当前已封板 **`v1.0.1`（`1.8.0-x1.61`）**：修复 `Char_Resident` 亮黄草帽与住户提篮/买菜小拉车对比度（5 席零上下文盲测人群辨识 **`15/15 100%`**），补齐深层叙事全量英语词典（`i18n-dict` `42.09 kB` 懒加载零首屏增量），刷新 TapTap/小红书物料包（`17.25 MB`），并准备推送 `origin/main`、`v1.0.1`、`origin/gh-pages` 及发布 GitHub Official Releases（`v1.0.0` & `v1.0.1`）。
+> 最后更新于 `2026-12-29`
+> 当前已封板 **`v1.1.0`（`1.8.0-x1.62`）**：落地 Milestone J 核心渲染优化——`24×24` 港湾静态植被/山石空间分块合批 + 48 格满建脏标记摘要（`computeWardStateDigest`）+ 主镜头/水面反射双视锥定向包围盒（OBB）裁剪（Radeon 780M 实测四港区三角面削减 **`33.2%–63.7%`**、单帧最高节省超 **`210 万`** 三角面，冻结帧像素差 **`0%`**，首屏 JS **`1,400.28 kB`** `< 1.48 MB`）。
 > 工作主机：X1 Lite（`AMD Ryzen 7 255` / `AMD Radeon 780M` / Fedora 45 / Node `24.22.3` / Blender `5.3.0`）
 
 ---
 
-## 当前 · `v1.0.1`（`1.8.0-x1.61`）盲测人群 `100%` 可读性精修、深层叙事英语化与 GitHub Releases 正式上架
+## 当前 · `v1.1.0`（`1.8.0-x1.62`）Milestone J 48 格满建脏标记合批、空间分块与双视锥 OBB 裁剪
+
+- [x] **48 格满建脏标记摘要与双视锥 OBB 裁剪（`harbor-cull.ts` / `harbor.ts` / `harbor-city.ts`）**：新增 `harbor-cull.ts`（保持 `harbor.ts` `1,784 < 1,800` 行）；通过 `computeWardStateDigest` 对非焦点港区做每区 12 格状态摘要缓存，未变港区直接跳过 `wState` 构造与 12 格字符串键扫描（`wardSyncsSkipped`）；基于 8 顶点定向包围盒（OBB）在主正交镜头与 `y = -0.63` 海面平面反射镜头的双 NDC 视锥下执行港区级与单格级无损裁剪，鸟瞰（`zoom < 0.52`）与远景眺望自动全显 `4W/48C`，并对被裁邻区跳过货轮/吊机/蒸汽每帧 CPU 更新。
+- [x] **全域海岸植被/礁石 `24×24` 空间分块与真实 3D 渲染遥测（`models.ts` / `coast.ts` / `optics.ts`）**：`Model.finish(chunkSize = 0)` 在全部 PRNG 调用结束后按 `24×24` 世界网格无损切分 `InstancedMesh` 并预计算紧致 `boundingSphere`（`models.ts` `1,778 < 1,800` 行，序章单区 `chunkSize = 0` 零变动）；`optics.ts` 在后处理覆盖 `renderer.info` 前精确采样 `film.renderStats` 并暴露至 `window.__PORTSIM_CULL_STATS__`。
+- [x] **构建、单测与 GPU 硬件实测（`cull-48lot-x62-check.mjs`，并入 `verify-gpu` `full` 档第 37 套）**：`npm test` **`161/161 PASS`**；`dist/index.html` **`4,804,755 B`**（SHA-256 `ec2dd2c08fbb22c4f9e3edd401626fcdd6bd37d6927d4c98fc221400bab7dede`）；`PortSim-1.8.0.zip` **`5,421,266 B`**（SHA-256 `445b7d5523cd8bcbbc075446035e4706660fe570cdcad56cb00f7daa77e2bc30`）；`.local/itch/PortSim-1.8.0-itch-html5.zip` **`5,798,984 B`**；`dist-web/` 首屏 JS `661.74 + 738.54 = 1,400.28 kB`（`< 1,480 kB`，7 个懒加载分包零 `modulepreload`）。Radeon 780M 48 格满建实测：**旧港三角面 `-46.6%`（`2.27M → 1.21M`）、学园湾 `-33.2%`、南岸 `-52.8%`、东堤 `-63.7%`（`2.23M → 0.81M`）**，四区冻结帧像素差均为 **`0%`**，鸟瞰 `4W/48C` 全显，`verify:fast` **`5/5 PASS`**。
+
+---
+
+## 上一轮 · `v1.0.1`（`1.8.0-x1.61`）盲测人群 `100%` 可读性精修、深层叙事英语化与 GitHub Releases 正式上架
 
 - [x] **住户集市 `100%` 人群辨识度精修（`characters.ts` / `street.ts`）**：在 `characters.ts` 加载时对 `Char_Resident` 顶点色进行无损着色（零重建 GLB、零显存增量，亮黄草帽→海风薄荷绿遮阳帽，亮橙上衣→梅子粉开衫，保留 `OldZhou_Helmet_*` 安全帽原色）；在 `street.ts` 移除背景行人 `palette[1]` 工程黄与琥珀公文包，为 `basket` 住户去掉所有黄色帽饰（改自然发髻 / 薄荷与珊瑚头巾），放大高饱和竹篮蔬果并新增直立红色格纹「买菜小拉车」，同时将前排队列微移至 `z = -2.29` 受清晨直射光。
 - [x] **5 席零上下文盲测复验结果（`.local/playtest/three-mornings-blind-sheet.png` `2796×812`）**：**门前人群区分度 `15/15 (100%)`**（`样本甲` 普通居民/无安全帽 **`5/5`**，`样本乙` 黄安全帽工人 **`5/5`**，`样本丙` 无人 **`5/5`**），最热闹/最冷清 **`5/5 (100%)`**，营业/停业铺数 **`14/15 (93.3%)`**。

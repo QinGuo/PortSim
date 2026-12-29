@@ -640,11 +640,28 @@ export function optics(
   post.add(new T.Mesh(quadGeo, grade));
   const size = new T.Vector2(),
     forward = new T.Vector3();
+  const renderStats = {
+    mainCalls: 0,
+    mainTriangles: 0,
+    mirrorCalls: 0,
+    mirrorTriangles: 0,
+    geometries: 0,
+    textures: 0,
+  };
   let last = -1,
-    dirty = true;
+    dirty = true,
+    lastNoCull = false;
   renderer.shadowMap.autoUpdate = false;
   let previous = -1;
   function draw(force = false) {
+    const noCull = Boolean((window as unknown as { __PORTSIM_DISABLE_CULL__?: boolean }).__PORTSIM_DISABLE_CULL__);
+    if (noCull !== lastNoCull) {
+      lastNoCull = noCull;
+      dirty = true;
+      coast.land.traverse((o) => {
+        if (o instanceof T.InstancedMesh) o.frustumCulled = !noCull;
+      });
+    }
     const settings = quality[detail.value];
     if (previous !== detail.value) {
       previous = detail.value;
@@ -719,6 +736,8 @@ export function optics(
       renderer.shadowMap.needsUpdate = true;
       renderer.setRenderTarget(reflected);
       renderer.render(scene, mirror);
+      renderStats.mirrorCalls = renderer.info.render.calls;
+      renderStats.mirrorTriangles = renderer.info.render.triangles;
       sea.visible = true;
       last = time.value;
       dirty = false;
@@ -728,6 +747,10 @@ export function optics(
       .invert();
     renderer.setRenderTarget(target);
     renderer.render(scene, camera);
+    renderStats.mainCalls = renderer.info.render.calls;
+    renderStats.mainTriangles = renderer.info.render.triangles;
+    renderStats.geometries = renderer.info.memory.geometries;
+    renderStats.textures = renderer.info.memory.textures;
 
     // Run Half-Resolution Bilateral GTAO + 10-step Contact Shadow pass strictly on Tier 3 (极致).
     if (detail.value >= 3) {
@@ -785,6 +808,9 @@ export function optics(
     );
     sea.scale.setScalar(targetArea === 99 ? 1.8 : 1);
     water.uniforms.area.value = targetArea;
+    next.land.traverse((o) => {
+      if (o instanceof T.InstancedMesh) o.frustumCulled = !lastNoCull;
+    });
     scene.add(next.land);
     dirty = true;
   }
@@ -809,5 +835,6 @@ export function optics(
     shipYaw: water.uniforms.shipYaw,
     trimFormat,
     maxSafeSamples,
+    renderStats,
   };
 }
