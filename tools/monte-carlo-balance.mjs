@@ -97,6 +97,18 @@ const ARCHETYPES = [
     lawTargets: [1, 7],
     buildOrder: [0, 1, 3, 6, 7, 5, 4, 9],
   },
+  {
+    id: "adversarial_grid_stress",
+    label: "极端缺电高压线（零微电网+紧缩+老化）",
+    targetVote: 0,
+    ai: 2,
+    forbidMicrogrid: true,
+    forceOrigin: "austerity",
+    forceMutators: ["grid_aging"],
+    techPref: [4, 3, 0, 6, 2, 10, 5, 9, 11, 7, 1, 8],
+    lawTargets: [7],
+    buildOrder: [0, 1, 6, 7, 5, 4, 9, 12],
+  },
 ];
 
 function assertFiniteEco(r, ctx) {
@@ -130,6 +142,7 @@ function tryPickBuild(c, arch, rng) {
     const area = Math.floor(loc / 12);
     const local = loc % 12;
     for (const k of opts) {
+      if (arch.forbidMicrogrid && k === 3) continue;
       const price = buildPrice(c, loc, k);
       if (price > c.cash) continue;
       // Keep cash reserve on dual_grid_coexistence before Week 20 so split vote (cash >= 80) stays open.
@@ -226,7 +239,15 @@ function resolveBlockerSafely(c) {
     }
     if (reason.includes("电力")) {
       const off = [...cur.off];
-      const pIdx = cur.grid.findIndex((k, i) => k >= 0 && k !== 3 && !off[i]);
+      const powerKinds = [0, 10, 11, 5, 1, 4, 12, 6, 13];
+      let pIdx = -1;
+      for (const pk of powerKinds) {
+        pIdx = cur.grid.findIndex((k, i) => k === pk && !off[i]);
+        if (pIdx >= 0) break;
+      }
+      if (pIdx < 0) {
+        pIdx = cur.grid.findIndex((k, i) => k >= 0 && k !== 3 && !off[i]);
+      }
       if (pIdx >= 0) {
         off[pIdx] = true;
         cur = { ...cur, off };
@@ -263,11 +284,12 @@ function resolveBlockerSafely(c) {
 function simulateRun(arch, seedIdx, mutators) {
   const rng = mulberry32((seedIdx + 1) * 9973 + arch.id.length * 131);
   let c = newCity(0, seedIdx + 1);
-  if (mutators.length) {
+  if (mutators.length || arch.forceOrigin) {
     c = {
       ...c,
       tide: {
         charter: c.tide?.charter ?? "balanced",
+        ...(arch.forceOrigin ? { origin: arch.forceOrigin } : c.tide?.origin ? { origin: c.tide.origin } : {}),
         dynamic: false,
         mutators: [...mutators],
       },
@@ -376,7 +398,10 @@ export function runMonteCarloAudit({ seedsPerArchetype = 60, quiet = false } = {
     const runs = [];
     for (let i = 0; i < seedsPerArchetype; i++) {
       let muts = [];
-      if (arch.id === "heuristic_new_player") {
+      if (arch.forceMutators?.length) {
+        const second = MUTATOR_ORDER.filter((m) => !arch.forceMutators.includes(m))[i % (MUTATOR_ORDER.length - arch.forceMutators.length)];
+        muts = i % 2 === 0 ? [...arch.forceMutators, second] : [...arch.forceMutators];
+      } else if (arch.id === "heuristic_new_player") {
         const m1 = MUTATOR_ORDER[i % MUTATOR_ORDER.length];
         muts = i % 3 === 0 ? [m1, MUTATOR_ORDER[(i + 2) % MUTATOR_ORDER.length]] : [m1];
       } else if (i % 6 === 5) {
@@ -465,10 +490,10 @@ export function runMonteCarloAudit({ seedsPerArchetype = 60, quiet = false } = {
 if (import.meta.url === pathToFileURL(process.argv[1] || "").href) {
   const t0 = Date.now();
   const s = runMonteCarloAudit({ seedsPerArchetype: 60, quiet: false });
-  assert.equal(s.totalRuns, 300);
+  assert.equal(s.totalRuns, ARCHETYPES.length * 60);
   for (let v = 0; v < 4; v++) {
     assert.ok(s.voteCounts[v] > 0, `Referendum ending ${v} unreachable!`);
     assert.ok(s.act4Wins[v] > 0, `Act IV regime ${v} has zero wins!`);
   }
-  console.log(`\nPASS: Monte Carlo 300 runs (7,800 weeks) in ${Date.now() - t0} ms -> ${JSON_REPORT}`);
+  console.log(`\nPASS: Monte Carlo ${s.totalRuns} runs (${s.totalSimulatedWeeks.toLocaleString()} weeks) in ${Date.now() - t0} ms -> ${JSON_REPORT}`);
 }

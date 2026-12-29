@@ -506,7 +506,7 @@ export function economy(c: City) {
   });
   const ld = evaluateLegacyDelta(c, stations);
   const origWatts = c.mode === 0 && c.tide?.origin === "austerity" ? -4 : 0;
-  const watts =
+  const rawWatts =
     baseWatts +
     fd.watts +
     ld.watts +
@@ -518,6 +518,24 @@ export function economy(c: City) {
     campD.watts +
     origWatts +
     mutD.watts;
+  // Emergency civil standby floor: if every pausable power-consuming facility
+  // is already shut down and no voluntary power export is active, unavoidable
+  // weather/regime/tech/mutator modifiers cannot permanently softlock settle().
+  const activePowerSites =
+    stations +
+    count(1) +
+    count(4) +
+    count(5) +
+    count(6) +
+    labs +
+    count(11) +
+    count(12) +
+    count(13);
+  const exportingPower = Boolean(
+    c.act4?.active && c.act4.regime === 3 && c.act4.gridTransfer === 1,
+  );
+  const watts =
+    activePowerSites === 0 && !exportingPower && rawWatts < 0 ? 0 : rawWatts;
   const links = areas.filter((_, a) => next(a * 12 + port, 0)).length;
   const creative = g.filter(
     (k, i) => k === 4 && next(i, 7) && next(i, 8),

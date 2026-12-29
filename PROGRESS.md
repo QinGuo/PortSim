@@ -1,12 +1,20 @@
 # 《潮汐：临湾港》（PortSim）当前进度
 
 > 最后更新于 `2026-12-29`
-> 当前已封板 **`v1.4.0`（`1.8.0-x1.65` · 全量 38 套 GPU 验收 + 300 局蒙特卡洛巡检 + 便携桌面端 + CI 自动化工具）**：**`38/38` 套 `verify:gpu`** 一次全过（`731.2s`，首页稳态 **`57.5 FPS`**），9 机位 SxS 全 **`size_mismatch: 0.0`**，`300` 局 `7,800` 周蒙特卡洛巡检零崩溃零 NaN（第 20 周账本 `300/300` 不可变），刷新 TapTap/小红书物料包（`17.26 MB`），新增跨平台便携桌面端 ZIP（`5.55 MiB`）、Tauri v2 构建矩阵模板与 `ci:enable` / `sync:github` 工具，正式发布 **GitHub Release `v1.4.0`（四 ZIP 资产）**。
+> 当前已封板 **`v1.4.1`（`1.8.0-x1.66` · 极端供电软锁根除 + 360 局高压蒙特卡洛 + `ci:enable --auth` 升级）**：新增全城耗电设施停机后的应急民防备用供电兜底（`society.ts`，正常有在运耗电设施及第 3 体制主动外输电时保持零漂移），根除第四幕体制 `0` 叠加台风/热浪/`grid_aging`/`austerity`/职业培训造成的 `watts < 0` 永久软锁；`npm test` **`164/164 PASS`**，`npm run verify:balance` 扩至 **`360` 局 `9,360` 周**（新增 `60` 局零微电网高压线 `adversarial_grid_stress`，`0` 崩溃 / `0` NaN / `0` 软锁 / `360/360` 公投账本不可变）；`verify:fast` **`5/5 PASS`**、`verify:playtest` **`PASS`**；同步升级 `tools/enable-github-ci.mjs` 支持无头 `--auth` 设备码流程。
 > 工作主机：X1 Lite（`AMD Ryzen 7 255` / `AMD Radeon 780M` / Fedora 45 / Node `24.22.3` / Blender `5.3.0`）
 
 ---
 
-## 当前 · `v1.4.0`（`1.8.0-x1.65`）全量 `38/38` GPU 验收、9 机位 SxS、300 局蒙特卡洛、便携桌面端与 CI 模板
+## 当前 · `v1.4.1`（`1.8.0-x1.66`）极端供电软锁根除、360 局高压蒙特卡洛与 CI 无头设备码授权升级
+
+- [x] **根除极端供电软锁（`society.ts` / `tests.mjs`）**：在 `economy(c)` 中仅当全部 9 类可暂停耗电建筑均已停机（`activePowerSites === 0`）且未启用第四幕体制 `3` 主动向外输电（`gridTransfer !== 1`）时，将负余电兜底钳位至 `0`（市政应急备用电），确保热浪/台风 + 恒温托管 `-10W` + `grid_aging` + `austerity` + 职业培训 `-2W` 等被动项绝不会将已关停全部耗电设施且无钱扩建电网的玩家永久卡死在 `blocker()`；只要仍有任意 1 座耗电建筑运行或正在主动输电，规则与数值保持 **100% 零漂移**。新增单元测试覆盖第 25 周台风+体制 `0`、第 4 周热浪+紧缩+老化、及第 3 体制主动外输电防遮蔽校验（`npm test` **`164/164 PASS`**）。
+- [x] **360 局（`9,360` 周）高压蒙特卡洛平衡性巡检（`tools/monte-carlo-balance.mjs`）**：新增第 6 组对抗性流派 `adversarial_grid_stress`（`60` 局全程禁止建造微电网 + `origin: "austerity"` + 必带 `grid_aging` + 优先研发耗电科技 `4`/`3` + 强制第四幕体制 `0`），并修复 `resolveBlockerSafely` 电力暂停优先级（算力站 `k=0` 优先）；全量 **`360` 局 `9,360` 周**在 `11.1 s` 内 **`0` 崩溃、`0` NaN、`0` 软锁、`360/360` 公投账本不可变**，四结局 `167 / 73 / 95 / 25`，第四幕胜场 `107 / 73 / 95 / 25`。
+- [x] **CI 无头设备码授权升级与多轨交付（`tools/enable-github-ci.mjs`）**：`npm run ci:enable` 新增 `--auth` 参数（使用 `GH_BROWSER=echo BROWSER=echo` 防止 SSH/无桌面环境挂起），`--push` 显式携带仓库本地提交身份并幂等跳过无变动提交。全套重打包：`dist/index.html` **`4,835,121 B`**（SHA-256 `cf923e86...`）、`PortSim-1.8.0.zip` **`5,434,072 B`**、itch.io/TapTap H5 **`5,811,815 B`**（`5.54 MiB`）、便携桌面端 **`5,815,442 B`**（`5.55 MiB`，Linux `--smoke-test` 通过）；Radeon 780M `verify:fast` **`5/5 PASS`（`97.9s`）**、`verify:playtest` **`PASS`**（零泄漏 `geometries=111 / textures=23`）；`:18826` 确认 `HTTP/1.1 200 OK`。
+
+---
+
+## 上一轮 · `v1.4.0`（`1.8.0-x1.65`）全量 `38/38` GPU 验收、9 机位 SxS、300 局蒙特卡洛、便携桌面端与 CI 模板
 
 - [x] **CI / Pages 与跨平台 Tauri v2 构建矩阵自动化（`docs/ci.workflow.yml` / `docs/desktop-release.workflow.yml` / `tools/enable-github-ci.mjs` / `tools/sync-github.mjs`）**：补齐含 `verify:balance` / `build:itch` / `build:taptap` 的 CI/Pages 模板及 macOS/Linux/Windows Tauri v2 构建矩阵模板；新增 `npm run ci:enable`（自动校验 YAML 模板与 `gh auth status` `workflow` scope，权限就绪后一键安装并推送）与 `npm run sync:github`（本地全套门禁 + `origin/main` + `gh-pages` 同步）。（注：当前本机 `gh` token scopes 为 `'gist', 'read:org', 'repo'`，未含 `workflow`，待授权后运行 `gh auth refresh -h github.com -s workflow && npm run ci:enable` 即可启用云端 Workflows。）
 - [x] **全量 `38/38` GPU 回归与 9 机位 SxS 复核**：`npm run verify:gpu` **`38/38 PASS`（`731.2s`，零失败）**，`ga-v100-soak-check` 稳态 **`57.5 FPS`**，`x58` **`55 FPS`**，`cull-48lot-x62-check` 四区三角面削减 **`33.2%–63.7%`** 且冻结帧差 **`0%`**，`tools/playtest-bot.mjs` 实测首页三语循环 `🌐 繁 -> 🌐 EN -> 🌐 简` 及全 6 模式 `geometries=111 / textures=23` 零泄漏；9 机位 SxS 全部 **`size_mismatch: 0.0`**（`luma_diff` `-0.2..+0.5`，根目录零残留 PNG）；刷新 `.local/taptap-xhs-kit/PortSim-TapTap-XHS-Kit.zip`（**`17,264,007 B`**，零身份信息泄露）。

@@ -1,6 +1,6 @@
-# 《潮汐：临湾港》（PortSim）`v1.4.0`（`1.8.0-x1.65` · 2026-12-29 正式版）发行说明
+# 《潮汐：临湾港》（PortSim）`v1.4.1`（`1.8.0-x1.66` · 2026-12-29 正式版）发行说明
 
-> **版本标签**：`v1.4.0`（构建号 `1.8.0-x1.65` · 全量 **`38/38` `verify:gpu`** 回归 + **9 机位 SxS** + **`300` 局 `7,800` 周**蒙特卡洛巡检 + 刷新 TapTap/小红书物料包 + 跨平台便携桌面端 ZIP + CI/Desktop 自动化模板）  
+> **版本标签**：`v1.4.1`（构建号 `1.8.0-x1.66` · **极端供电软锁根除** + **`360` 局 `9,360` 周**高压蒙特卡洛巡检 + `ci:enable --auth` 无头设备码升级 + 全套 Radeon 780M `verify:fast` / `verify:playtest` 复核）  
 > **更新日期**：`2026-12-29`  
 > **构建主机**：X1 Lite（`AMD Ryzen 7 255` / `AMD Radeon 780M` / Fedora 45 / Node `24.22.3` / Blender `5.3.0`）  
 > **交付性质**：六轨全备（离线单文件 / 线上 PWA / itch.io H5 / TapTap H5 / 便携桌面端 / Tauri v2 源码与 GitHub Actions 矩阵模板）
@@ -11,13 +11,13 @@
 
 | 产物 | 路径 | 字节数 | Gzip 体积 | SHA-256 | 说明 |
 | --- | --- | ---: | ---: | --- | --- |
-| 离线单文件构建 | `dist/index.html` | `4,834,980 B` | `2,166.12 kB`（Vite） | `b62b233f3158e76d97b83e2c2a4336b60d9f5b019be050f397cf63006f648a0a` | 内联全部 JS/CSS、4 件 GLB、22 张 Retina WebP、19 段 `20kbps` 离线 MP3 兜底与内联 SVG 灯塔 favicon |
-| 线上分包流式 PWA 构建 | `dist-web/`（GitHub Pages） | 入口 `4,920 B` | `2.31 kB`（入口） | 随 `npm run deploy:pages` 同步 | 首屏 JS **`1,400,275 B`**（距 `1.48 MB` 留出 **`79,725 B`** 裕量）；**7 个纯按需懒加载分包**（零提前 `modulepreload`） |
+| 离线单文件构建 | `dist/index.html` | `4,835,121 B` | `2,166.17 kB`（Vite） | `cf923e86b841c4b531a9519ee35fc9011c09ff3ad1cf28435e82484d72902cf7` | 内联全部 JS/CSS、4 件 GLB、22 张 Retina WebP、19 段 `20kbps` 离线 MP3 兜底与内联 SVG 灯塔 favicon |
+| 线上分包流式 PWA 构建 | `dist-web/`（GitHub Pages） | 入口 `4,920 B` | `2.31 kB`（入口） | 随 `npm run deploy:pages` 同步 | 首屏 JS **`1,400.41 kB`**（距 `1.48 MB` 留出 **`79.6 kB`** 裕量）；**7 个纯按需懒加载分包**（零提前 `modulepreload`） |
 | 高码率外挂语音包 | `dist/voices/*.mp3` / `dist-web/voices/*.mp3`（19 个） | `3,344,256 B` | — | — | `24 kHz` 单声道 `128kbps` MP3（HTTP `200` + `206` Range，离线自动回退懒加载内联兜底） |
-| 独立发行压缩包 | `PortSim-1.8.0.zip`（Release 资产） | `5,434,018 B` | — | `09d88261c8e03ca401eacfafa92a28274c5e366a2f7594fff812787aeb9fb975` | 仅含 `index.html` + `voices/`（19 个 MP3） |
-| itch.io HTML5 内嵌包 | `.local/itch/PortSim-1.8.0-itch-html5.zip`（Release 资产） | `5,811,808 B` | `5.54 MiB` | `ab0af7c5174d028afa686b195e7ae65f477c4c4158058a9b2597a1586461f48d` | 由 `npm run build:itch` 生成 |
-| TapTap H5 合规提审包 | `.local/taptap-h5/PortSim-1.8.0-taptap-h5.zip`（Release 资产） | `5,811,808 B` | `5.54 MiB` | `3155aa70ee0e561cc6e010fc2e244e26bdbb3f1bc9b4a20bd8317dad75dc693a` | 由 `npm run build:taptap` 生成并自动通过 6 项合规审计 |
-| 跨平台便携桌面端 ZIP | `.local/desktop-portable/PortSim-1.8.0-desktop-portable.zip`（Release 资产） | `5,815,435 B` | `5.55 MiB` | `d7f3de03480af849b142ce992650cd9751844949dc09ed61eb22aa7b09c97322` | 内置 macOS `.command`、Linux `.sh`/`.desktop`（通过 `--smoke-test`）与 Windows `.bat` 无边框 `1440×900` 启动器 |
+| 独立发行压缩包 | `PortSim-1.8.0.zip`（Release 资产） | `5,434,072 B` | — | `98be336a0b8f8731c1f1b31287ee306d56eaf04a3538505ed16a49d9023fa12f` | 仅含 `index.html` + `voices/`（19 个 MP3） |
+| itch.io HTML5 内嵌包 | `.local/itch/PortSim-1.8.0-itch-html5.zip`（Release 资产） | `5,811,815 B` | `5.54 MiB` | `beea9b2dd7b91890ce791b4440dd1b01e8123946befcac3526d82883b47c48c4` | 由 `npm run build:itch` 生成 |
+| TapTap H5 合规提审包 | `.local/taptap-h5/PortSim-1.8.0-taptap-h5.zip`（Release 资产） | `5,811,815 B` | `5.54 MiB` | `342f4f8ec2523302d6451628631b463f31548486bf8413a3100eb974ee87930c` | 由 `npm run build:taptap` 生成并自动通过 6 项合规审计 |
+| 跨平台便携桌面端 ZIP | `.local/desktop-portable/PortSim-1.8.0-desktop-portable.zip`（Release 资产） | `5,815,442 B` | `5.55 MiB` | `2eeee23dd3297d8ed39d281814306a8f2a9306845fc7bbed3d20db8588a7945a` | 内置 macOS `.command`、Linux `.sh`/`.desktop`（通过 `--smoke-test`）与 Windows `.bat` 无边框 `1440×900` 启动器 |
 | TapTap/小红书宣发物料包 | `.local/taptap-xhs-kit/PortSim-TapTap-XHS-Kit.zip`（本地） | `17,264,007 B` | — | — | 含 Icon/Banner/5 张竖屏实机图 + 6 张 3:4 竖图（已通过零身份信息泄露审计） |
 
 校验命令（Linux / macOS）：

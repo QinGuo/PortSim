@@ -5936,13 +5936,81 @@ import { runMonteCarloAudit } from "./tools/monte-carlo-balance.mjs";
 
 test("v1.4.0 蒙特卡洛 26 周四路线平衡性与公投账本不可变巡检", () => {
   const s = runMonteCarloAudit({ seedsPerArchetype: 4, quiet: true });
-  assert.equal(s.totalRuns, 20);
+  assert.equal(s.totalRuns, 24);
   assert.equal(s.crashes, 0);
   assert.equal(s.nanCount, 0);
-  assert.equal(s.tallyImmutableChecks, 20);
+  assert.equal(s.tallyImmutableChecks, 24);
   for (let v = 0; v < 4; v++) {
-    assert.ok(s.voteCounts[v] > 0, `Ending ${v} should be reachable in 20-run smoke`);
+    assert.ok(s.voteCounts[v] > 0, `Ending ${v} should be reachable in 24-run smoke`);
   }
+});
+
+test("v1.4.1 极端供电软锁防护：全城耗电设施停机后第四幕恒温托管叠加台风与电网老化零软锁", () => {
+  // 1. Act IV Week 25 Typhoon + Regime 0 (-10W) + 0 Microgrids + Tech 4 (-2W)
+  //    + austerity (-4W) + grid_aging (-4W) with 1 Market (1), 1 Park (7), 1 Berth (0)
+  const base20 = makeWeek20City(0);
+  let c = enterActFour(base20);
+  c.day = 25;
+  c.used = 0;
+  c.cash = 12;
+  c.grid = Array(48).fill(-1);
+  c.off = Array(48).fill(false);
+  c.grid[0] = 7; // Park (0W)
+  c.grid[6] = 2; // Berth / Port Terminal (0W)
+  c.grid[1] = 1; // Market (-2W, pausable consumer)
+  c.tech = [4]; // Retraining (-2W passive)
+  c.tide = {
+    charter: "balanced",
+    origin: "austerity",
+    dynamic: false,
+    mutators: ["grid_aging"],
+  };
+  c = decideActFourX55(c, 1);
+
+  // While the Market is online, negative power MUST still block settlement (no free power)
+  assert.ok(economy(c).watts < 0, `Expected negative watts with active Market, got ${economy(c).watts}`);
+  assert.equal(blocker(c), "电力不足，暂停设施或扩建电网");
+
+  // Pausing ONLY the Market (leaving 0W Park & Berth active) triggers emergency standby floor
+  c.off[1] = true;
+  assert.equal(economy(c).watts, 0);
+  assert.equal(blocker(c), "");
+  assert.equal(settle(c).day, 26);
+
+  // 2. Week 4 Heatwave (-12W) + austerity (-4W) + grid_aging (-8W) = -2W raw with 0 consumers
+  let h = newCity(0, 7);
+  h.day = 4;
+  h.cash = 10;
+  h.used = 0;
+  h.grid = Array(48).fill(-1);
+  h.off = Array(48).fill(false);
+  h.tide = {
+    charter: "balanced",
+    origin: "austerity",
+    dynamic: false,
+    mutators: ["grid_aging"],
+  };
+  h = decide(h, 1);
+  assert.equal(economy(h).watts, 0);
+  assert.equal(blocker(h), "");
+  assert.equal(settle(h).day, 5);
+
+  // 3. Act IV Regime 3 voluntary gridTransfer === 1 (power export) MUST NOT be masked by floor
+  let r3 = enterActFour(makeWeek20City(3));
+  r3.day = 25;
+  r3.grid = Array(48).fill(-1);
+  r3.off = Array(48).fill(false);
+  r3.tech = [4];
+  r3.tide = {
+    charter: "balanced",
+    origin: "austerity",
+    dynamic: false,
+    mutators: ["grid_aging"],
+  };
+  r3.act4.gridTransfer = 1;
+  assert.ok(economy(r3).watts < 0, "Voluntary power export must remain negative until cancelled");
+  r3.act4.gridTransfer = 0;
+  assert.equal(economy(r3).watts, 0);
 });
 
 

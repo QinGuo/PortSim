@@ -11,6 +11,7 @@ import path from "node:path";
 
 const ROOT = process.cwd();
 const checkOnly = process.argv.includes("--check");
+const doAuth = process.argv.includes("--auth");
 const doPush = process.argv.includes("--push");
 
 const TEMPLATES = [
@@ -40,13 +41,30 @@ for (const tpl of TEMPLATES) {
   }
 }
 
-const auth = spawnSync("gh", ["auth", "status"], { encoding: "utf8" });
-const authText = `${auth.stdout || ""}\n${auth.stderr || ""}`;
-const hasWorkflowScope = /Token scopes:.*'workflow'/i.test(authText);
+const readWorkflowScope = () => {
+  const auth = spawnSync("gh", ["auth", "status"], { encoding: "utf8" });
+  const authText = `${auth.stdout || ""}\n${auth.stderr || ""}`;
+  return /Token scopes:.*'workflow'/i.test(authText);
+};
+
+let hasWorkflowScope = readWorkflowScope();
+if (!hasWorkflowScope && doAuth) {
+  console.log("[ci:enable] Launching GitHub OAuth device flow for 'workflow' scope...");
+  const refresh = spawnSync(
+    "gh",
+    ["auth", "refresh", "-h", "github.com", "-s", "workflow"],
+    {
+      stdio: "inherit",
+      env: { ...process.env, GH_BROWSER: "echo", BROWSER: "echo" },
+    },
+  );
+  if (refresh.status !== 0) process.exit(refresh.status ?? 1);
+  hasWorkflowScope = readWorkflowScope();
+}
 
 if (!hasWorkflowScope) {
   console.log(
-    "[ci:enable] Templates validated. Token currently lacks 'workflow' scope; run: gh auth refresh -h github.com -s workflow && npm run ci:enable",
+    "[ci:enable] Templates validated. Token currently lacks 'workflow' scope; run: npm run ci:enable -- --auth --push",
   );
   process.exit(0);
 }
@@ -63,10 +81,29 @@ for (const tpl of TEMPLATES) {
 }
 
 if (doPush) {
-  const add = spawnSync("git", ["add", ".github/workflows/ci.yml", ".github/workflows/desktop-release.yml"], { stdio: "inherit" });
+  const add = spawnSync(
+    "git",
+    ["add", ".github/workflows/ci.yml", ".github/workflows/desktop-release.yml"],
+    { stdio: "inherit" },
+  );
   if (add.status !== 0) process.exit(add.status ?? 1);
-  const commit = spawnSync("git", ["commit", "-m", "ci: enable GitHub Actions CI/Pages & Tauri desktop workflows"], { stdio: "inherit" });
-  if (commit.status !== 0) process.exit(commit.status ?? 1);
+  const diff = spawnSync("git", ["diff", "--cached", "--quiet"]);
+  if (diff.status !== 0) {
+    const commit = spawnSync(
+      "git",
+      [
+        "-c",
+        "user.name=PortSim Studio (X1 Lite)",
+        "-c",
+        "user.email=portsim-dev@x1-lite.local",
+        "commit",
+        "-m",
+        "ci: enable GitHub Actions CI/Pages & Tauri desktop workflows",
+      ],
+      { stdio: "inherit" },
+    );
+    if (commit.status !== 0) process.exit(commit.status ?? 1);
+  }
   const push = spawnSync("git", ["push", "origin", "main"], { stdio: "inherit" });
   if (push.status !== 0) process.exit(push.status ?? 1);
 }
