@@ -2,13 +2,13 @@
 
 **阿棠早点 · 四变体 15 秒清晨小景**　用支持 WebGL 2 的浏览器打开 `dist/index.html`，在首页点「▶ 阿棠早点」、观景机位栏点「阿棠早点」，或在序章/终章结局点击近看按钮。可拖动进度、暂停、重播，按「返回」或 Esc 回到原画面。也支持地址栏 `#atang`、`#atang=nightshift`、`#atang=shuttered`、`#atang=market`、`#atang=xiaoman` 直达四种清晨变体；不会推进经营，也不改写存档。
 
-**2026-12-28 最新正式版（`v1.0.1` / `1.8.0-x1.61`）**　完成 `样本甲` 住户集市人群可读性精修（5 席零上下文盲测 **人群区分度 `15/15 100%`**、开/关 **`14/15 93.3%`**、冷热 **`5/5 100%`**）、深层叙事全量英语词典（懒加载 `i18n-dict` `42.09 kB`，零首屏增量）、刷新 TapTap/小红书物料包，并在 GitHub Releases 发布 **`v1.0.1`**（挂载离线单文件 ZIP 与 itch.io HTML5 ZIP）及同步 `origin/gh-pages`。[修订记录](CHANGELOG.md)和[本地构建校验值](PROGRESS.md)对应当前 `main` 分支。
+**2026-12-29 最新正式版（`v1.3.0` / `1.8.0-x1.64` · Milestone J 全闭环）**　继 `v1.0.1` 盲测 **`15/15 100%`** 后，连发 **`v1.1.0`**（48 格 OBB 双视锥裁剪 + `24×24` 海岸空间分块，三角面 **`−33.2% 至 −63.7%`**、冻结帧差 **`0%`**）、**`v1.2.0`**（全界面长尾 `en`/`zh-Hant` 词典，`72.30 kB` 懒加载 **`0 B` 首屏成本**）与 **`v1.3.0`**（新增 `build:taptap` 合规包、`build:desktop-kit` Tauri v2 桌面脚手架与 `verify:playtest` 全模式 GPU 自动化试玩机器人，跨 4 大模式零显存泄漏），并在 GitHub Releases 发布 **`v1.3.0`**（三 ZIP 资产）及同步 `origin/gh-pages`。[修订记录](CHANGELOG.md)和[本地构建校验值](PROGRESS.md)对应当前 `main` 分支。
 
 **开发交接**　先读 [《潮汐：临湾港》游戏策划与交接书](GDD.md) 和 [工程约定](AGENTS.md)。第 03 节可复现两条路线，第 09 节列出下一阶段任务，第 11–14 节收录海湾四城、算力治理、公投尾声与远期路线。[单文件图文阅读版](docs/PortSim-GDD.html) 内嵌四张概念图。包内采用独立存档空间。
 
-**`v1.0.1`（`1.8.0-x1.61`）正式版试玩与下载**　[GitHub Releases 下载页](https://github.com/QinGuo/PortSim/releases/latest) · [发布说明与校验值](RELEASE_NOTES.md) · [在线试玩（GitHub Pages · 支持 PWA 离线）](https://qinguo.github.io/PortSim/) · [一页纸玩家速查卡](docs/QUICK_REFERENCE.md) · [外部试玩与多端验收包](docs/PLAYTEST_KIT.md) · [桌面端 Tauri 封装指南](docs/DESKTOP_TAURI.md)
+**`v1.3.0`（`1.8.0-x1.64`）正式版试玩与下载**　[GitHub Releases 下载页](https://github.com/QinGuo/PortSim/releases/latest) · [发布说明与校验值](RELEASE_NOTES.md) · [在线试玩（GitHub Pages · 支持 PWA 离线）](https://qinguo.github.io/PortSim/) · [一页纸玩家速查卡](docs/QUICK_REFERENCE.md) · [外部试玩与多端验收包](docs/PLAYTEST_KIT.md) · [桌面端 Tauri 封装指南](docs/DESKTOP_TAURI.md)
 
-> 新增：**`v1.0.1` / `1.8.0-x1.61`** 完成 **`159/159`** 单元测试、`36` 套 GPU 回归脚本、首屏 JS **`1,396,319 B`**（7 个纯懒加载分包）、5 席盲测人群辨识 **`100%`**、深层叙事英文化与 GitHub Release 双包发布。此前 **`v1.0.0`** 完成 `governor` 懒加载瘦身与多端压测封板；**`1.8.0-x1.59`** 完成四大冲顶支柱升级；**`1.8.0-x1.58`** 完成 **`19` 段离线 `Qwen3-TTS` 语音**、四变体清晨小景与 `PB1-` / `#bay=` 只读快照。
+> 新增：**`v1.3.0` / `1.8.0-x1.64`** 完成 **`162/162`** 单元测试、`38` 套 GPU 回归脚本（含 48 格裁剪与全模式自动化试玩机器人）、首屏 JS **`1,400.28 kB`**（7 个纯懒加载分包）、`build:itch` / `build:taptap` / `build:desktop-kit` 多平台打包管线与 GitHub Release 三包发布。此前 **`v1.0.1`** 达成 5 席盲测人群辨识 **`100%`**；**`v1.0.0`** 完成 `governor` 懒加载瘦身；**`1.8.0-x1.59`** 完成四大冲顶支柱；**`1.8.0-x1.58`** 完成 **`19` 段离线 `Qwen3-TTS` 语音**与 `PB1-` / `#bay=` 只读快照。
 
 在浏览器中打开 dist/index.html 即可离线游玩。也可以解压 PortSim-1.8.0.zip 后打开其中的 index.html。进度使用浏览器本地存储，可通过菜单中的「💾 存档备份与跨端续玩」导出/导入 `PS1:` 存档码或 `.json` 备份文件，实现零后端跨设备与跨浏览器续玩。
 

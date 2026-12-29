@@ -55,6 +55,7 @@ const TIERS = {
     "x59-apex-four-pillars-check.mjs",
     "ga-v100-soak-check.mjs",
     "cull-48lot-x62-check.mjs",
+    "tools/playtest-bot.mjs",
     "lighting.mjs",
   ],
 };

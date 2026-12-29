@@ -1,5 +1,13 @@
 # 版本记录（CHANGELOG）
 
+## [1.3.0 / 1.8.0-x1.64] - 2026-12-29
+
+### `v1.3.0` Milestone J 全闭环：TapTap H5 合规包、Tauri v2 桌面脚手架与全模式 GPU 自动化试玩机器人
+- **TapTap H5 提交包与自动合规审计（`tools/package-taptap-h5.mjs` / `npm run build:taptap`）**：打包 `.local/taptap-h5/PortSim-1.8.0-taptap-h5.zip`（`5.54 MiB`，SHA-256 `c8df4e7de4e29c2ccb6f543c3983f0e1434780c2fb7965442ae3c8ff9ab6077d`）并校验相对路径、`viewport-fit=cover`、零外部 CDN、零懒加载提前 `modulepreload` 与 19 段离线语音。
+- **Tauri v2 桌面端工程脚手架（`tools/package-desktop-kit.mjs` / `npm run build:desktop-kit`）**：一键生成并校验 `.local/desktop-tauri/`（离线 CSP `connect-src 'self'`、`1440×900` 窗口配置、同步 `dist-web/` `36` 项资源与 `19` 段语音）。
+- **全模式 GPU 自动化试玩与显存泄漏机器人（`tools/playtest-bot.mjs` / `npm run verify:playtest`）**：注册为 `verify-gpu` `full` 档第 **38** 套脚本，在 Radeon 780M 上遍历序章、标准局第四幕（`regime=3`）、两专题、四城战役与自由沙盒，实测零报错且跨模式 `geometries=111 / textures=23` 恒定零泄漏。
+- **发布**：更新 `ROADMAP.md` 标记 Milestone J 全部完成，同步 `origin/main`、`v1.3.0` 标签、`origin/gh-pages`，并发布 GitHub Release **`v1.3.0`**（挂载离线单文件 ZIP、itch.io HTML5 ZIP 与 TapTap H5 ZIP 三件套）。
+
 ## [1.2.0 / 1.8.0-x1.63] - 2026-12-29
 
 ### `v1.2.0` 全界面长尾 `en` / `zh-Hant` 本地化完备化（`0 B` 首屏成本）

@@ -73,15 +73,15 @@
 
 ## 四、后续里程碑规划（Post-RC3：`v1.0.0` GA → `v2.0` 演进路线）
 
-> **规划边界说明**：Milestone G（主体）、H、I 与部分鸟瞰减负已于 `1.8.0-x1.58` 落地实测通过；Milestone F 外部真人验收与 Milestone J 其余条目仍为**后续计划**（详见 [AGENTS.md](AGENTS.md)）。
+> **规划边界说明**：Milestone G（主体）、H、I 与 **Milestone J（全部条目）** 均已于 `v1.0.0–v1.3.0` 落地实测通过；Milestone F 外部真人验收表仍严格与自动化盲测/机器人验证区分（详见 [docs/PLAYTEST_KIT.md](docs/PLAYTEST_KIT.md) 与 [AGENTS.md](AGENTS.md)）。
 
 | 里程碑 | 目标版本 | 优先级 / 性质 | 核心目标 | 关键验收门槛 |
 | --- | --- | --- | --- | --- |
 | **Milestone F** | `v1.0.0` / `v1.0.1` | 已发布 GitHub Releases | 正式版压测、盲测审计与双包 Release 上架 | `v1.0.1` 5 席零上下文盲测人群区分 **`15/15 (100%)`**、开/关 **`14/15 (93.3%)`**；`159/159` 单测与 `36` 套 GPU 脚本全绿，双 ZIP 已挂 GitHub Release |
-| **Milestone G** | `v1.0.1` (`1.8.0-x1.56–x1.60`) | 已完成（待 `workflow` scope） | 线上流式首屏瘦身、懒加载分包、PWA 与 OG 卡片 | 首屏 JS 进一步降至 **`1,395,614 B`**（`-79.2 kB`，留出 `84.4 kB` 裕量），7 个懒加载分包零提前 `modulepreload`（CI 模板待 `workflow` scope） |
+| **Milestone G** | `v1.0.1` (`1.8.0-x1.56–x1.60`) | 已完成（待 `workflow` scope） | 线上流式首屏瘦身、懒加载分包、PWA 与 OG 卡片 | 首屏 JS 进一步降至 **`1,400.28 kB`**（`< 1.48 MB`），7 个懒加载分包零提前 `modulepreload`（CI 模板待 `workflow` scope） |
 | **Milestone H** | `v1.1` (`1.8.0-x1.58`) | **已完成** | 第四幕《潮汐之后》原声补完与四体制声景微调 | 已离线合成 `16 → 19` 段配音（`#110–#112` `TRY 1 gate=OK`）、四体制自适应环境音与四变体清晨小景拟音 |
 | **Milestone I** | `v1.2` (`1.8.0-x1.58`) | **已完成** | 只读海湾快照漫游与二十周市长治港海报（`GDD.md §14`） | `1080×1440` 主线海报导出、`PB1-` / `#bay=` 只读访客模式（16-bit FNV-1a 校验、零写回 `localStorage`） |
-| **Milestone J** | `v1.3–v2.0` (`1.8.0-x1.59`) | 主体已完成 | 多语言国际化、后期渲染减负与多平台发行 | 三语 `zh-CN`/`zh-Hant`/`en` 无损实时切换、鸟瞰远景减负、`build:itch` 打包与 Tauri 指南已落地；48 格满建脏标记合批与 TapTap/商店提审待排期 |
+| **Milestone J** | `v1.1.0–v1.3.0` (`1.8.0-x1.62–x1.64`) | **已完成** | 48 格裁剪合批、长尾三语、多平台打包与全模式 GPU 试玩机器人 | `v1.1.0` 三角面 **`−33.2% 至 −63.7%`**（冻结帧差 `0%`）；`v1.2.0` 全界面长尾 `en`/`zh-Hant`（`0 B` 首屏成本）；`v1.3.0` `build:taptap`、`build:desktop-kit` 与 `tools/playtest-bot.mjs` 全模式零泄漏 **PASS** |
 
 ### Milestone F · `v1.0.0` GA 外部真人验收与正式版封板（最高优先级 · 发布门禁）
 - 执行 [docs/PLAYTEST_KIT.md](docs/PLAYTEST_KIT.md) **Part A**：5 名真人无标签双盲判读 `.local/playtest/three-mornings-blind-sheet.png`（营业/停业铺数与夜班/住户辨识率均 ≥ `80%`）。
@@ -102,8 +102,8 @@
 - [x] 新增 `bay-share.ts`，导出 `1080×1440`（`3:4`）**市长治港海报**（融合实时 WebGL 环湾视角、四轴社会形态罗盘钻石图、公投决议与阿棠回响）。
 - [x] 实装 `PB1-` / `#bay=` **只读海湾快照**（16-bit FNV-1a 校验和、`RetrofitId` / 天气 / 路由完整映射，零改动 `localStorage`），并同步接入四变体「三个早晨 / 小满归港」15 秒小景与 `#atang=*` 路由。
 
-### Milestone J · `v1.3–v2.0` 多语言国际化、后期渲染减负与多平台发行（`1.8.0-x1.59` · 主体已完成）
-- [x] 新增 `i18n.ts` 与懒加载 `i18n-dict.ts`（`12.18 kB`），支持 `zh-CN` / `zh-Hant` / `en` 无损实时切换，同时兼容离线单文件 `dist/index.html` 与线上分包 `dist-web/`（零提前 `modulepreload`）。
-- [x] 鸟瞰远景减负先行落地（`street.ts` `zoom < 0.62` ~20 Hz 节流与细节裁剪、`optics.ts` `refreshGap ×1.45`）；48 格满建脏标记合批与视锥裁剪待继续推进。
-- [x] 落地 itch.io HTML5 内嵌打包脚本 `tools/package-itch.mjs`（`npm run build:itch` -> `.local/itch/PortSim-1.8.0-itch-html5.zip` `5.51 MiB`）与 Tauri 桌面端封装指南 [docs/DESKTOP_TAURI.md](docs/DESKTOP_TAURI.md)；TapTap H5 提审与商店上架待排期。
+### Milestone J · `v1.1.0–v1.3.0` 多语言国际化、48 格裁剪合批与多平台发行（`1.8.0-x1.59–x1.64` · 已完成）
+- [x] `v1.2.0` (`1.8.0-x1.63`) 扩充懒加载 `i18n-dict.ts`（`72.30 kB`，`0 B` 首屏成本），实现 `zh-CN` / `zh-Hant` / `en` 全界面长尾本地化（引导、气泡、利弊教练、第四幕、战术舱全部零残留汉字），兼容离线单文件 `dist/index.html` 与线上分包 `dist-web/`。
+- [x] `v1.1.0` (`1.8.0-x1.62`) 完成 48 格满建脏标记摘要（`computeWardStateDigest`）、`24×24` 海岸静态 `InstancedMesh` 空间分块与主镜头/水面反射双视锥 OBB 裁剪（Radeon 780M 实测四港区三角面削减 **`33.2%–63.7%`**，冻结帧像素差 **`0%`**，鸟瞰 `4W/48C` 全显）。
+- [x] `v1.3.0` (`1.8.0-x1.64`) 新增 **`npm run build:taptap`**（`tools/package-taptap-h5.mjs` -> `.local/taptap-h5/PortSim-1.8.0-taptap-h5.zip` `5.54 MiB` + 自动化合规审计 `taptap-audit.json`）、**`npm run build:desktop-kit`**（`tools/package-desktop-kit.mjs` -> `.local/desktop-tauri/` Tauri v2 离线桌面端工程脚手架 + `desktop-audit.json`）及全模式 GPU 自动化试玩机器人 **`npm run verify:playtest`**（`tools/playtest-bot.mjs`，`38` 套 GPU 回归全覆盖，跨模式零 WebGL 泄漏），连同 `build:itch` 与 `docs/DESKTOP_TAURI.md` 闭环多平台发行管线。
 - [x] 同步完成 `1.8.0-x1.59` 四大冲顶支柱：原位 3D 全息幽灵建造抽屉、草甸地台/路沿石精修与动态货场/周结出港、三层自适应和声配乐与纪实衬线排印、6 枚可选「海湾变局词缀」。

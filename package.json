@@ -9,9 +9,12 @@
     "build": "tsc --noEmit --target es2022 --moduleResolution bundler --module esnext --strict --skipLibCheck --allowImportingTsExtensions main.ts && vite build && cd dist && rm -f ../PortSim-1.8.0.zip && zip -qr ../PortSim-1.8.0.zip index.html voices",
     "build:web": "PORTSIM_WEB_SPLIT=1 vite build",
     "build:itch": "npm run build:web && node tools/package-itch.mjs",
+    "build:taptap": "npm run build:web && node tools/package-taptap-h5.mjs",
+    "build:desktop-kit": "npm run build:web && node tools/package-desktop-kit.mjs",
     "deploy:pages": "node tools/deploy-pages.mjs",
     "verify:fast": "node tools/verify-gpu.mjs --tier fast",
-    "verify:gpu": "node tools/verify-gpu.mjs --tier full"
+    "verify:gpu": "node tools/verify-gpu.mjs --tier full",
+    "verify:playtest": "node --experimental-strip-types tools/playtest-bot.mjs"
   },
   "devDependencies": {
     "playwright-core": "^1.56.0",

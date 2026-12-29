@@ -1,12 +1,20 @@
 # 《潮汐：临湾港》（PortSim）当前进度
 
 > 最后更新于 `2026-12-29`
-> 当前已封板 **`v1.2.0`（`1.8.0-x1.63`）**：完成全界面长尾 **`en` / `zh-Hant`** 本地化（`i18n-dict.ts` 懒加载 `72.30 kB`，**`0 B` 首屏 JS 成本**），补齐引导卡片、市长参谋、地图气泡、利弊分析弹窗、第四幕四体制/8 次危机/小满归港、6 项连携阵型/4 港区动脉/8 船期/4 法令/3 协定全量无残留汉字英语化与繁体字映射。
+> 当前已封板 **`v1.3.0`（`1.8.0-x1.64` · Milestone J 全闭环）**：连发 `v1.1.0`（48 格 OBB 裁剪与 `24×24` 空间分块，三角面 **`−33.2% 至 −63.7%`**）、`v1.2.0`（全界面长尾 `en`/`zh-Hant`，`0 B` 首屏成本）与 `v1.3.0`（TapTap H5 合规包 **`5.54 MiB`** + Tauri v2 离线桌面脚手架 + 全模式 GPU 自动化试玩机器人，跨 4 大模式显存零泄漏 **`geometries=111 / textures=23`**），同步发布 GitHub Official Release **`v1.3.0`**（三 ZIP 资产）与 `origin/gh-pages`。
 > 工作主机：X1 Lite（`AMD Ryzen 7 255` / `AMD Radeon 780M` / Fedora 45 / Node `24.22.3` / Blender `5.3.0`）
 
 ---
 
-## 当前 · `v1.2.0`（`1.8.0-x1.63`）全界面长尾 `en` / `zh-Hant` 本地化完备化（`0 B` 首屏成本）
+## 当前 · `v1.3.0`（`1.8.0-x1.64`）Milestone J 收官：TapTap H5 合规包、Tauri v2 桌面脚手架与全模式 GPU 试玩机器人
+
+- [x] **TapTap H5 合规构建与自动审计（`tools/package-taptap-h5.mjs` / `npm run build:taptap`）**：输出 `.local/taptap-h5/PortSim-1.8.0-taptap-h5.zip`（**`5,811,808 B` / `5.54 MiB`**，SHA-256 `c8df4e7de4e29c2ccb6f543c3983f0e1434780c2fb7965442ae3c8ff9ab6077d`）与 `taptap-audit.json`，自动校验相对路径、移动端 `viewport-fit=cover`、零外部 CDN、零懒加载提前 `modulepreload`、`19/19` 离线语音与 `< 10 MiB` 体积门禁。
+- [x] **Tauri v2 离线桌面端工程脚手架（`tools/package-desktop-kit.mjs` / `npm run build:desktop-kit`）**：自动生成并校验 `.local/desktop-tauri/`（`src-tauri/tauri.conf.json`、`Cargo.toml`、`build.rs`、`src/main.rs`、`capabilities/default.json` 与同步后的 `frontend/`，含 `36` 项资源、`19` 段语音及离线 `connect-src 'self'` CSP），产出 `desktop-audit.json`。
+- [x] **全模式硬件 GPU 自动化试玩与显存防泄漏机器人（`tools/playtest-bot.mjs` / `npm run verify:playtest`，并入 `verify-gpu` `full` 档第 38 套）**：在 Radeon 780M（`DISPLAY=:0`）实测遍历序章（`mode=-1`，自动选地建设并周结：`货运 13 / 82 箱留灯 4 / 3 家`）、标准局第四幕（`mode=0`，`regime=3`，`gateVisible=true`）、专题挑战（`mode=1,2`）、四城战役（`mode=3`）与自由沙盒（`mode=4`），产出 `.local/playtest/auto-playtest-report.json`：**零 `pageerror`、零 `console.error`、跨四大模式 `geometries=111` 与 `textures=23` 绝对恒定零泄漏**；`:18826` 预览服确认 `HTTP/1.1 200 OK`。
+
+---
+
+## 上一轮 · `v1.2.0`（`1.8.0-x1.63`）全界面长尾 `en` / `zh-Hant` 本地化完备化（`0 B` 首屏成本）
 
 - [x] **懒加载词典全量扩充（`i18n-dict.ts`，`42.09 kB → 72.30 kB`，`0 B` 首屏 JS 成本）**：扩展 `EN_GLYPH_PREFIX` 兼容全部状态图标前缀（`👉`/`🌟`/`⚖️`/`⚠️`/`🛡️`/`🤖`/`⚡` 等），补齐 `S2T_MAP` 繁体字（`闸`/`锚`/`筹`/`签`/`违`/`阈`/`齐`/`抚`/`钥`/`摊` 等）；全量覆盖 `tutorial.ts`（序章 `1/5–5/5`、标准局 `1/4–4/4`、指南五大章节）、`bubbles.ts`（全部 AI 与街头气泡/预警/提示）、`build-coach.ts`（建筑/科技/法典利弊分析卡片与动态托管意愿）、`act-four.ts`（4 种体制、8 次危机 24 选项、杠杆按钮与小满归港）、`apex.ts`（6 项连携、4 港区动脉、8 船期、4 法令与 3 协定）。
 - [x] **构建、单测与 GPU 压测结果**：`npm test` **`162/162 PASS`（`519.0 ms`）**；`dist/index.html` **`4,834,980 B`**（SHA-256 `b62b233f3158e76d97b83e2c2a4336b60d9f5b019be050f397cf63006f648a0a`）；`PortSim-1.8.0.zip` **`5,434,018 B`**（SHA-256 `08a9b8817eee795da99b1ee2d8baf3994b6d617ea7ef0d3e034c9d33d053f15e`）；`.local/itch/PortSim-1.8.0-itch-html5.zip` **`5,811,808 B`**（`5.54 MiB`）；`ga-v100-soak-check.mjs` **`PASS`**（`initialJsBytes=1400275`、`headroom=79725`、`voices=19(200+206)`、`enFlow=ok`、`mutators=ok`、`ps1=ok`、`homeFps=52.6`、`devices=4`）。
