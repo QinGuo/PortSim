@@ -5666,7 +5666,8 @@ test("x1.58 PB1 只读海湾快照编码紧凑、校验和防篡改且零家庭�
   assert.equal(decodeBaySnapshot(code.slice(0, -1) + badChar), null);
 });
 
-import { buildPrice } from "./society.ts";
+import { buildPrice, events } from "./society.ts";
+import { petitions } from "./council.ts";
 import {
   MUTATOR_ORDER,
   MUTATOR_SPECS,
@@ -5788,4 +5789,37 @@ test("x1.60 英语二轮润色：变局词缀全量英文、状态前缀保留�
       assert.doesNotMatch(en, /[\u4e00-\u9fff]/, `Leftover CJK in EN translation "${en}"`);
     }
   }
+});
+
+test("v1.0.1 深层叙事英语化：五次危机、三份听证请愿与六篇街头尾声全量无残留汉字", () => {
+  for (const row of events) {
+    for (const s of row) {
+      const en = translateText(s, "en");
+      assert.notEqual(en, s, `Missing EN translation for crisis string: ${s}`);
+      assert.doesNotMatch(en, /[\u4e00-\u9fff]/, `Leftover CJK in crisis EN "${en}"`);
+    }
+  }
+  for (const p of petitions) {
+    for (const s of [p.title, `“${p.request}”`, p.condition, p.answer, p.other, p.strike]) {
+      const en = translateText(s, "en");
+      assert.notEqual(en, s, `Missing EN translation for petition string: ${s}`);
+      assert.doesNotMatch(en, /[\u4e00-\u9fff]/, `Leftover CJK in petition EN "${en}"`);
+    }
+  }
+  for (const t of ["昂贵的自由", "美丽新动物园", "玻璃全景监狱", "赛博九龙城寨", "玻璃棺里的食莲人", "数字附庸"]) {
+    const en = translateText(`《${t}》`, "en");
+    assert.doesNotMatch(en, /[\u4e00-\u9fff]/, `Leftover CJK in epilogue title "${en}"`);
+  }
+  assert.equal(
+    translateText("第 1 周出港 ·", "en"),
+    "Wk 1 Sailed ·",
+  );
+  assert.equal(
+    translateText("· 留灯 4 店", "en"),
+    "· 4 Shops Open",
+  );
+  assert.doesNotMatch(
+    translateText("二十周实际账目 · 累计装运 320 箱 · 期末营业 4 家 · 自主权 72 · 财政余款 180 · 在运独立电网 2 座", "en"),
+    /[\u4e00-\u9fff]/,
+  );
 });

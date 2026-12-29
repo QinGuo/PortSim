@@ -160,6 +160,23 @@ function ensureLoaded() {
         root.traverse((obj) => {
           if (obj instanceof T.Mesh) {
             obj.geometry.userData.sharedAsset = true;
+            if (obj.name === "Char_Resident") {
+              const col = obj.geometry.getAttribute("color");
+              const pos = obj.geometry.getAttribute("position");
+              if (col && pos) {
+                for (let vi = 0; vi < col.count; vi++) {
+                  const r = col.getX(vi), g = col.getY(vi), b = col.getZ(vi), y = pos.getY(vi);
+                  if (y >= 1.50 && r > 0.5 && g > 0.2 && b < 0.1) {
+                    // Golden-yellow straw hat -> coastal mint-sage sun hat (keeps red ribbon 131,3,1 intact)
+                    col.setXYZ(vi, 0.06, 0.30, 0.22);
+                  } else if (y >= 0.58 && y < 1.50 && r > 0.8 && g > 0.3 && b < 0.25) {
+                    // Bright hi-vis orange shirt -> soft plum-rose civilian cardigan
+                    col.setXYZ(vi, 0.42, 0.12, 0.24);
+                  }
+                }
+                col.needsUpdate = true;
+              }
+            }
             obj.castShadow = true;
             obj.receiveShadow = true;
             obj.frustumCulled = false;

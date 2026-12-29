@@ -1,9 +1,9 @@
-# 《潮汐：临湾港》（PortSim）`v1.0.0` GA（`1.8.0-x1.60` · 2026-12-28 正式版）发行说明
+# 《潮汐：临湾港》（PortSim）`v1.0.1`（`1.8.0-x1.61` · 2026-12-28 正式版）发行说明
 
-> **版本标签**：`v1.0.0`（构建号 `1.8.0-x1.60`；包含四大冲顶支柱、懒加载 `governor` 分包瘦身 `-79.2 kB`、英语模式二轮润色、5 名零上下文独立评估代理盲测与多端/19 语音/持续压测回归）  
+> **版本标签**：`v1.0.1`（构建号 `1.8.0-x1.61`；基于 `v1.0.0` GA 进一步完成盲测 `样本甲` 人群可读性 `100%` 满分精修、深层叙事全量英语化 `i18n-dict` `42.09 kB` 懒加载分包、刷新 TapTap/小红书发行包并发布 GitHub Official Releases）  
 > **更新日期**：`2026-12-28`  
 > **构建主机**：X1 Lite（`AMD Ryzen 7 255` / `AMD Radeon 780M` / Fedora 45 / Node `24.22.3` / Blender `5.3.0`）  
-> **交付性质**：离线单文件包、线上 PWA 分包与 itch.io HTML5 包三构建（同步 `origin/main`、`v1.0.0` 标签与 `origin/gh-pages`）
+> **交付性质**：离线单文件包、线上 PWA 分包与 itch.io HTML5 包三构建（同步 `origin/main`、`v1.0.1` 标签、`origin/gh-pages` 与 GitHub Releases 双资产挂载）
 
 ---
 
@@ -11,11 +11,11 @@
 
 | 产物 | 路径 | 字节数 | Gzip 体积 | SHA-256 | 说明 |
 | --- | --- | ---: | ---: | --- | --- |
-| 离线单文件构建 | `dist/index.html` | `4,778,728 B` | `2,140.79 kB`（Vite） | `773bb2ccdc6162eb7a3df1d10226db02ff53f194b0d3201bacfa313b89fb1eae` | 内联全部 JS/CSS、4 件 GLB、22 张 Retina WebP、19 段 `20kbps` 离线 MP3 兜底与内联 SVG 灯塔 favicon |
-| 线上分包流式 PWA 构建 | `dist-web/`（GitHub Pages） | 入口 `4,920 B` | `2.31 kB`（入口） | 随 `npm run deploy:pages` 同步 | 首屏 JS **`1,395,614 B`**（`index-WHwczBe8.js` `733,876 B` + `vendor-three-DcuZpo8m.js` `661,738 B`，较 `x1.59` 降低 **`79,193 B`**）；**7 个纯按需懒加载分包**（零提前 `modulepreload`）：`adaptive-score` `2,062 B`、`mayor-poster` `2,753 B`、`i18n-dict` `20,750 B`、`tang-shop` `33,319 B`、`tang-film` `35,296 B`、`governor` `83,186 B`（PWA `SHELL_ASSETS` 预缓存保障离线直进）、`voices-inline` `557,976 B`；CSS `117.10 kB` |
+| 离线单文件构建 | `dist/index.html` | `4,800,788 B` | `2,151.70 kB`（Vite） | `e61c109829ee0a71403966338427f5f9db4156f148cc058267e84a4f44a49940` | 内联全部 JS/CSS、4 件 GLB、22 张 Retina WebP、19 段 `20kbps` 离线 MP3 兜底与内联 SVG 灯塔 favicon |
+| 线上分包流式 PWA 构建 | `dist-web/`（GitHub Pages） | 入口 `4,920 B` | `2.32 kB`（入口） | 随 `npm run deploy:pages` 同步 | 首屏 JS **`1,396,319 B`**（`index-BTFvi92Q.js` `734,581 B` + `vendor-three-DcuZpo8m.js` `661,738 B`，较 `1.48 MB` 门禁留出 **`83,681 B`** 裕量）；**7 个纯按需懒加载分包**（零提前 `modulepreload`）：`adaptive-score` `2.06 kB`、`mayor-poster` `2.75 kB`、`tang-shop` `33.32 kB`、`tang-film` `35.30 kB`、`i18n-dict` `42.09 kB`（含深层叙事英文化）、`governor` `83.19 kB`（PWA `SHELL_ASSETS` 预缓存保障离线直进）、`voices-inline` `557.98 kB`；CSS `117.10 kB` |
 | 高码率外挂语音包 | `dist/voices/*.mp3` / `dist-web/voices/*.mp3`（19 个） | `3,344,256 B` | — | — | `24 kHz` 单声道 `128kbps` MP3（全量实测 HTTP `200` + `206 Partial Content` Range，离线无缝回退懒加载内联兜底） |
-| 独立发行压缩包 | `PortSim-1.8.0.zip`（未入库） | `5,408,856 B` | — | `ee44af4b3ed362fed803ce451997bccdaa1056075703d625ec4c981124c152b8` | 仅含 `index.html` + `voices/`（19 个 MP3），不含本地报告/源码/测试脚本 |
-| itch.io HTML5 内嵌包 | `.local/itch/PortSim-1.8.0-itch-html5.zip`（未入库） | `5,786,836 B` | `5.52 MiB` | — | 由 `npm run build:itch`（`tools/package-itch.mjs`）生成，桌面端 Tauri 封装见 `docs/DESKTOP_TAURI.md` |
+| 独立发行压缩包 | `PortSim-1.8.0.zip`（未入库 · Release 资产） | `5,419,504 B` | — | `140702ea7e7944f397cecc78b737c94592525bf550c0253bec5c416db3a5d2e0` | 仅含 `index.html` + `voices/`（19 个 MP3），不含本地报告/源码/测试脚本 |
+| itch.io HTML5 内嵌包 | `.local/itch/PortSim-1.8.0-itch-html5.zip`（未入库 · Release 资产） | `5,797,370 B` | `5.53 MiB` | — | 由 `npm run build:itch`（`tools/package-itch.mjs`）生成，桌面端 Tauri 封装见 `docs/DESKTOP_TAURI.md` |
 
 校验命令（Linux / macOS）：
 

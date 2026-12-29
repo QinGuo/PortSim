@@ -1,12 +1,21 @@
 # 《潮汐：临湾港》（PortSim）当前进度
 
 > 最后更新于 `2026-12-28`
-> 当前已封板 **`v1.0.0` GA（`1.8.0-x1.60`）**：完成懒加载 `governor` 首屏瘦身（`-79.2 kB`，留出 `84.4 kB` 裕量）、英语模式二轮润色、5 席零上下文盲测审计与 `ga-v100-soak-check.mjs`（`verify-gpu` `full` 档共 `36` 套），并推送 `origin/main`、`v1.0.0` 与同步 `origin/gh-pages`。
+> 当前已封板 **`v1.0.1`（`1.8.0-x1.61`）**：修复 `Char_Resident` 亮黄草帽与住户提篮/买菜小拉车对比度（5 席零上下文盲测人群辨识 **`15/15 100%`**），补齐深层叙事全量英语词典（`i18n-dict` `42.09 kB` 懒加载零首屏增量），刷新 TapTap/小红书物料包（`17.25 MB`），并准备推送 `origin/main`、`v1.0.1`、`origin/gh-pages` 及发布 GitHub Official Releases（`v1.0.0` & `v1.0.1`）。
 > 工作主机：X1 Lite（`AMD Ryzen 7 255` / `AMD Radeon 780M` / Fedora 45 / Node `24.22.3` / Blender `5.3.0`）
 
 ---
 
-## 当前 · `v1.0.0` GA（`1.8.0-x1.60`）首屏 `governor` 懒加载瘦身、英语二轮润色、5 席盲测与多端压测封板
+## 当前 · `v1.0.1`（`1.8.0-x1.61`）盲测人群 `100%` 可读性精修、深层叙事英语化与 GitHub Releases 正式上架
+
+- [x] **住户集市 `100%` 人群辨识度精修（`characters.ts` / `street.ts`）**：在 `characters.ts` 加载时对 `Char_Resident` 顶点色进行无损着色（零重建 GLB、零显存增量，亮黄草帽→海风薄荷绿遮阳帽，亮橙上衣→梅子粉开衫，保留 `OldZhou_Helmet_*` 安全帽原色）；在 `street.ts` 移除背景行人 `palette[1]` 工程黄与琥珀公文包，为 `basket` 住户去掉所有黄色帽饰（改自然发髻 / 薄荷与珊瑚头巾），放大高饱和竹篮蔬果并新增直立红色格纹「买菜小拉车」，同时将前排队列微移至 `z = -2.29` 受清晨直射光。
+- [x] **5 席零上下文盲测复验结果（`.local/playtest/three-mornings-blind-sheet.png` `2796×812`）**：**门前人群区分度 `15/15 (100%)`**（`样本甲` 普通居民/无安全帽 **`5/5`**，`样本乙` 黄安全帽工人 **`5/5`**，`样本丙` 无人 **`5/5`**），最热闹/最冷清 **`5/5 (100%)`**，营业/停业铺数 **`14/15 (93.3%)`**。
+- [x] **深层叙事全量英语化（`i18n-dict.ts` / `tests.mjs`，零首屏 JS 成本）**：在懒加载 `i18n-dict.ts`（`42.09 kB` / gzip `21.78 kB`）中补齐 14 项设施描述、12 项科技、10 项法典说明、6 大产业/AI 档位/3 城协定/6 大路径/4 项公投决议、**全部 5 次危机及 15 个选项**、**全部 3 份市民请愿与听证界面**、周报戏剧卡片与三户每日手记、**6 篇街头尾声标题/地点/物件/落幕镜头/动态段落与 4 项公投次周回访卡**，并支持智能引号 `“...”` 与书名号 `《...》` 递归转译。
+- [x] **构建、回归与物料结果**：`npm test` **`159/159 PASS`（`536.6 ms`）**；`npm run build && npm run build:web && npm run build:itch` **PASS**（`dist/index.html` **`4,800,788 B`**，SHA-256 `e61c109829ee0a71403966338427f5f9db4156f148cc058267e84a4f44a49940`；`PortSim-1.8.0.zip` **`5,419,504 B`**，SHA-256 `140702ea7e7944f397cecc78b737c94592525bf550c0253bec5c416db3a5d2e0`；`.local/itch/PortSim-1.8.0-itch-html5.zip` **`5,797,370 B`** / `5.53 MiB`；`dist-web/` 首屏 JS **`1,396,319 B`**，留出 **`83,681 B`** 裕量）；`shop-check`、`ga-v100-soak-check`（`homeFps=55.6`）、`x59`、`verify:fast`（`5/5`）、`third-door-check`（2D/3D）、`taskc-check`（`handGap=0.0326`、`maxHandoverStep=0.0736`）全部 **PASS**；刷新 TapTap + 小红书物料包 `.local/taptap-xhs-kit/PortSim-TapTap-XHS-Kit.zip`（`17,249,279 B`）；`:18826` 预览服确认 `HTTP/1.1 200 OK`（`Content-Length: 4800788`）。
+
+---
+
+## 上一轮 · `v1.0.0` GA（`1.8.0-x1.60`）首屏 `governor` 懒加载瘦身、英语二轮润色、5 席盲测与多端压测封板
 
 - [x] **首屏 JS 裕量大幅回血（`main.ts` / `vite.config.js`）**：将 `governor`（`governor.ts` / `gov-modals.ts` / `gov-views.ts` / `council-view.ts` / `family-view.ts` / `theatre.ts`）改为进入 `?mode=0..4` 时按需动态 `import()`（保留 `pendingGovPick` 早期点击缓冲，且 `home.ts` 直接提供 `renderModeMenu` 消除静态耦合），并留入 `sw.js` `SHELL_ASSETS` 确保离线 PWA 可用。`dist-web/` 首屏 JS 由 **`1,474,807 B` 降至 `1,395,614 B`（`-79,193 B`，距 `1.48 MB` 门禁留出 `84,386 B` 裕量）**，全部 **7 个懒加载分包**（`adaptive-score` `2.06 kB`、`mayor-poster` `2.75 kB`、`i18n-dict` `20.75 kB`、`tang-shop` `33.32 kB`、`tang-film` `35.30 kB`、`governor` `83.19 kB`、`voices-inline` `557.98 kB`）零提前 `modulepreload`。
 - [x] **英语模式二轮润色与变局按钮不换行（`i18n-dict.ts` / `style.css` / `tests.mjs`）**：为 `.mutator-head button` 增加 `white-space: nowrap; flex-shrink: 0` 确保「随机双变局 / Roll Pair」单行渲染；扩充 `i18n-dict.ts`（零首屏体积代价）新增前导状态符号递归保留、全角空格归一化、`#weekSailBanner` 三节点分片匹配、全部 6 枚海湾变局词缀（名称/短签/挑战/红利全量无残留汉字）、5 项开局宪章、开场简报导语/底线、10 项法典及地块编号规则。

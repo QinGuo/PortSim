@@ -34,7 +34,7 @@ const queueStats: QueueStats = {
 if (typeof window !== "undefined") window.__PORTSIM_QUEUE_STATS__ = queueStats;
 
 const palette = [
-  0xf86245, 0xffae24, 0x2a8fa4, 0x164564, 0xf8ecd4, 0xb64f6f, 0x498c64,
+  0xf86245, 0x6b7fd4, 0x2a8fa4, 0x164564, 0xf8ecd4, 0xb64f6f, 0x498c64,
   0xebb983,
 ];
 const skin = [0xf9bb86, 0xcf885e, 0xffd7ac, 0x98553a];
@@ -215,12 +215,12 @@ export function street(scene: T.Object3D) {
     const gait = (dist * 2 * Math.PI) / stride,
       swing = Math.cos(gait) * energy;
     const isDockRole = role === "dock" || role === "dock_lead";
-    const marketPalette = [0x498c64, 0xd96846, 0xf2e4c9, 0x3b7b92, 0xc98a5b];
+    const marketPalette = [0x3d9a7c, 0xde5c4b, 0xf6efe0, 0x4b84ad, 0xb86588];
     const shirt =
       kit >= 0
         ? [0xed7723, 0xd94838, 0x12999a, 0x657894, 0x236aa0, 0xffbb14, 0x82466f, 0x577461][kit]
         : isDockRole
-          ? 0x1e3852
+          ? 0x183049
           : role === "basket" || role === "child"
             ? marketPalette[i % marketPalette.length]
             : role === "group"
@@ -277,30 +277,45 @@ export function street(scene: T.Object3D) {
         part(0, 0.06, head + 0.003, 0, 0.012, 0.012, 0.086, ink);
       }
     } else if (isDockRole) {
-      // Harbor-navy night-shift worker: hi-vis reflective bands + bright yellow safety helmet
-      part(0, 0, hip + 0.048, 0, 0.091, 0.018, 0.12, 0xffe885);
+      // Harbor-navy night-shift worker: hi-vis reflective bands + glossy safety-yellow hard hat
+      part(0, 0, hip + 0.048, 0, 0.091, 0.02, 0.122, 0xfff08a);
       for (const side of [-1, 1])
-        part(0, 0.043, hip + 0.082, side * 0.029, 0.01, 0.079, 0.015, cream);
+        part(0, 0.043, hip + 0.082, side * 0.029, 0.011, 0.081, 0.016, cream);
       if (role === "dock_lead") {
         // Lead worker tucks yellow helmet under arm and carries kraft bunny-bun bag
-        part(1, 0.015, hip + 0.022, -0.084, 0.092, 0.082, 0.092, 0xffb81c);
+        part(1, 0.015, hip + 0.022, -0.084, 0.092, 0.082, 0.092, 0xffc400);
         part(3, 0.064, hip + 0.016, 0.062, 0.068, 0.094, 0.052, 0xc89a64);
         part(0, 0.098, hip + 0.02, 0.062, 0.012, 0.042, 0.026, cream);
       } else {
-        part(1, 0.003, head + 0.049, 0, 0.136, 0.092, 0.138, 0xffb81c);
-        part(2, 0.018, head + 0.029, 0, 0.156, 0.015, 0.15, 0xffb81c);
+        part(1, 0.003, head + 0.049, 0, 0.138, 0.094, 0.14, 0xffc400);
+        part(2, 0.018, head + 0.029, 0, 0.158, 0.015, 0.152, 0xffc400);
         part(0, -0.049, hip + 0.062, 0, 0.032, 0.064, 0.09, ink);
       }
     } else if (role === "basket") {
-      // Market resident: wide-brim woven straw sun hat with coral band + bamboo produce basket
-      part(2, 0.005, head + 0.037, 0, 0.215, 0.014, 0.215, 0xe8c17a);
-      part(1, 0.004, head + 0.056, 0, 0.122, 0.056, 0.122, 0xe8c17a);
-      part(2, 0.004, head + 0.046, 0, 0.126, 0.016, 0.126, coral);
-      // Bamboo market basket held at right side with leafy green & coral produce tops
-      part(3, 0.022, hip - 0.026, 0.098, 0.098, 0.088, 0.078, 0xd4964a);
-      part(0, 0.022, hip + 0.03, 0.098, 0.014, 0.052, 0.078, 0x8f5b3a);
-      part(1, 0.012, hip + 0.022, 0.092, 0.056, 0.046, 0.046, 0x62a854);
-      part(1, 0.044, hip + 0.024, 0.106, 0.044, 0.042, 0.042, coral);
+      // Market resident: ZERO yellow headgear (hair bun or mint/coral cloth headscarf)
+      if (i % 2 === 0) {
+        part(1, -0.036, head + 0.048, 0, 0.072, 0.068, 0.072, hair);
+      } else {
+        const scarf = i % 4 === 1 ? 0x36967c : 0xd9564a;
+        part(1, -0.004, head + 0.042, 0, 0.124, 0.064, 0.122, scarf);
+        part(1, -0.058, head + 0.024, 0, 0.046, 0.042, 0.054, scarf);
+      }
+      // Enlarged walnut/bamboo market basket clearly offset outward with vivid produce
+      part(3, 0.026, hip + 0.005, 0.135, 0.128, 0.102, 0.094, 0xba7838);
+      part(0, 0.026, hip + 0.071, 0.135, 0.016, 0.058, 0.094, 0x63391e);
+      part(1, 0.008, hip + 0.061, 0.127, 0.068, 0.054, 0.052, 0x2eb84a);
+      part(1, 0.054, hip + 0.061, 0.143, 0.052, 0.048, 0.048, 0xe8382e);
+      part(1, 0.024, hip + 0.065, 0.153, 0.042, 0.046, 0.038, 0xfaf4e6);
+      if (i % 2 === 1) {
+        // Upright two-wheeled rolling grocery cart (买菜小拉车)
+        part(3, -0.055, hip - 0.01, -0.135, 0.115, 0.19, 0.105, 0xd94e48);
+        part(0, -0.055, hip + 0.11, -0.135, 0.016, 0.08, 0.085, 0xd8dee4);
+        part(1, -0.055, hip + 0.10, -0.135, 0.075, 0.065, 0.065, 0x28c848);
+      } else {
+        // Secondary mint-cream cloth tote on left hand
+        part(3, 0.02, hip - 0.026, -0.102, 0.082, 0.092, 0.058, 0x72cbb7);
+        part(0, 0.02, hip + 0.034, -0.102, 0.012, 0.036, 0.048, cream);
+      }
     } else if (role === "child") {
       // Accompanied child with twin hair buns and coral schoolbag (03.png panel 3)
       for (const side of [-1, 1])
@@ -314,7 +329,8 @@ export function street(scene: T.Object3D) {
       // General civilian carrying cream canvas tote
       part(3, 0.02, hip - 0.022, 0.092, 0.074, 0.088, 0.054, 0xf4ead5);
     } else if (i % 4 === 0 || worker) {
-      const hat = worker ? 0xffb616 : palette[(i + 3) % 8];
+      const casualCaps = [0x4b84ad, 0x528f72, 0xc86454, 0x7c688c, 0xd8cfc0];
+      const hat = worker ? 0xffc400 : casualCaps[(i + 3) % casualCaps.length];
       part(1, 0.009, head + 0.044, 0, 0.128, 0.058, 0.126, hat);
       part(0, 0.065, head + 0.032, 0, 0.077, 0.012, 0.113, hat);
     } else if (i % 3 === 0)
@@ -408,7 +424,7 @@ export function street(scene: T.Object3D) {
           0.076,
           0.067,
           0.044,
-          amber,
+          0x7a543e,
         );
     }
     if (!worker && rain > 0.15) {
@@ -973,7 +989,7 @@ export function street(scene: T.Object3D) {
           const col = Math.floor(i / 2);
           targetShop = side === 0 ? 2 : 3;
           x = (side === 0 ? -3.14 : -1.69) + col * 0.28 + 0.03 * shuffle;
-          z = -2.38 + 0.016 * Math.cos(i + t);
+          z = -2.29 + 0.016 * Math.cos(i + t);
           heading = -Math.PI * 0.5 + 0.14 * Math.sin(i + t);
         } else {
           const extra = i - 6;
@@ -987,7 +1003,7 @@ export function street(scene: T.Object3D) {
         if (i < 4) {
           targetShop = 2;
           x = -3.16 + i * 0.26 + 0.025 * shuffle;
-          z = -2.38 + 0.015 * Math.cos(i + t);
+          z = -2.29 + 0.015 * Math.cos(i + t);
           heading = -Math.PI * 0.5 + 0.14 * Math.sin(i + t);
         } else {
           const extra = i - 4;
