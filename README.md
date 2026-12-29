@@ -2,13 +2,13 @@
 
 **阿棠早点 · 四变体 15 秒清晨小景**　用支持 WebGL 2 的浏览器打开 `dist/index.html`，在首页点「▶ 阿棠早点」、观景机位栏点「阿棠早点」，或在序章/终章结局点击近看按钮。可拖动进度、暂停、重播，按「返回」或 Esc 回到原画面。也支持地址栏 `#atang`、`#atang=nightshift`、`#atang=shuttered`、`#atang=market`、`#atang=xiaoman` 直达四种清晨变体；不会推进经营，也不改写存档。
 
-**2026-12-29 最新正式版（`v1.4.3` / `1.8.0-x1.68`）**　新增 **`silicon_embargo` 河岸算力引导与零微电网高危提醒**（360 局蒙特卡洛 `silicon_embargo` **`0% → 56.3%`**、新手启发式 **`35% → 91.7%`**、`grid_aging` **`8.8% → 20%`**）与**三目录统一商店上架包** `npm run build:store-kit`（含 `03-itch.io上架物料/` `cover-630x500.png` 与 `butler-push.sh`），并在 GitHub Releases 发布 **`v1.4.3`**（五件套 ZIP，含 `PortSim-TapTap-XHS-Kit.zip` 一键下载）及同步 `origin/gh-pages`。[修订记录](CHANGELOG.md)和[本地构建校验值](PROGRESS.md)对应当前 `main` 分支。
+**2026-12-29 最新正式版（`v1.4.4` / `1.8.0-x1.69`）**　新增第 **9** 枚隐藏挑战勋章 **`🕯 烛火守夜`（「无微电网过台风」）**——含历史日志防拆建作弊、战术舱实时追踪徽标、第四幕终章勋章墙展示与 9 枚勋章全英文翻译（`360` 局蒙特卡洛 `adversarial_grid_stress` **`100%`** 解锁、常规流派 **`0%`** 零误触），并在 GitHub Releases 发布 **`v1.4.4`**（五件套 ZIP，含 `PortSim-TapTap-XHS-Kit.zip` 一键下载）及同步 `origin/gh-pages`。[修订记录](CHANGELOG.md)和[本地构建校验值](PROGRESS.md)对应当前 `main` 分支。
 
 **开发交接**　先读 [《潮汐：临湾港》游戏策划与交接书](GDD.md) 和 [工程约定](AGENTS.md)。第 03 节可复现两条路线，第 09 节列出下一阶段任务，第 11–14 节收录海湾四城、算力治理、公投尾声与远期路线。[单文件图文阅读版](docs/PortSim-GDD.html) 内嵌四张概念图。包内采用独立存档空间。
 
-**`v1.4.3`（`1.8.0-x1.68`）正式版试玩与下载**　[GitHub Releases 下载页](https://github.com/QinGuo/PortSim/releases/latest) · [发布说明与校验值](RELEASE_NOTES.md) · [在线试玩（GitHub Pages · 支持 PWA 离线）](https://qinguo.github.io/PortSim/) · [商店提审手册](docs/STORE_SUBMISSION.md) · [一页纸玩家速查卡](docs/QUICK_REFERENCE.md) · [外部试玩与多端验收包](docs/PLAYTEST_KIT.md) · [桌面端 Tauri 封装指南](docs/DESKTOP_TAURI.md)
+**`v1.4.4`（`1.8.0-x1.69`）正式版试玩与下载**　[GitHub Releases 下载页](https://github.com/QinGuo/PortSim/releases/latest) · [发布说明与校验值](RELEASE_NOTES.md) · [在线试玩（GitHub Pages · 支持 PWA 离线）](https://qinguo.github.io/PortSim/) · [商店提审手册](docs/STORE_SUBMISSION.md) · [一页纸玩家速查卡](docs/QUICK_REFERENCE.md) · [外部试玩与多端验收包](docs/PLAYTEST_KIT.md) · [桌面端 Tauri 封装指南](docs/DESKTOP_TAURI.md)
 
-> 新增：**`v1.4.3` / `1.8.0-x1.68`** 完成 **`166/166`** 单元测试、**`360` 局 `9,360` 周**蒙特卡洛零软锁巡检、Radeon 780M `verify:mobile` / `verify:fast`（`5/5`） / `verify:playtest` 全过及 **5 大 Release ZIP 资产**。
+> 新增：**`v1.4.4` / `1.8.0-x1.69`** 完成 **`167/167`** 单元测试、**`360` 局 `9,360` 周**蒙特卡洛巡检、Radeon 780M `apex-gameplay-x46` / `act4-x52` / `verify:mobile` / `verify:fast`（`5/5`） / `verify:playtest` 全过及 **5 大 Release ZIP 资产**。
 
 在浏览器中打开 dist/index.html 即可离线游玩。也可以解压 PortSim-1.8.0.zip 后打开其中的 index.html。进度使用浏览器本地存储，可通过菜单中的「💾 存档备份与跨端续玩」导出/导入 `PS1:` 存档码或 `.json` 备份文件，实现零后端跨设备与跨浏览器续玩。
 

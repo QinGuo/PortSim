@@ -19,6 +19,7 @@ import {
 } from "../act-four.ts";
 import { MUTATOR_ORDER } from "../bay-mutators.ts";
 import { home, port, power, shops, tiles } from "../game.ts";
+import { evaluateRunMedals } from "../tide.ts";
 import {
   blocker,
   breakthrough,
@@ -383,6 +384,7 @@ function simulateRun(arch, seedIdx, mutators) {
     `Week 20 tally mutated during Act IV (${arch.id}#${seedIdx})`,
   );
   const out4 = evaluateActFourOutcome(c);
+  const medals = evaluateRunMedals(c, t20.score);
   const last20 = c.log[19];
   return {
     archetype: arch.id,
@@ -397,6 +399,7 @@ function simulateRun(arch, seedIdx, mutators) {
     act4Won: out4.passed,
     act4Cargo: out4.act4Cargo,
     relocated: relocations > 0,
+    blackoutSurvivor: medals.includes("blackout_survivor"),
   };
 }
 
@@ -446,6 +449,7 @@ export function runMonteCarloAudit({ seedsPerArchetype = 60, quiet = false } = {
       splitUnlockPct: +((runs.filter((r) => r.splitUnlocked).length / n) * 100).toFixed(1),
       act4WinPct: +((runs.filter((r) => r.act4Won).length / n) * 100).toFixed(1),
       relocationPct: +((runs.filter((r) => r.relocated).length / n) * 100).toFixed(1),
+      blackoutSurvivorPct: +((runs.filter((r) => r.blackoutSurvivor).length / n) * 100).toFixed(1),
     };
   }
 
@@ -485,12 +489,12 @@ export function runMonteCarloAudit({ seedsPerArchetype = 60, quiet = false } = {
       "",
       "## Archetype Matrix",
       "",
-      "| Archetype | Runs | 20-Wk Mandate Win% | Avg Cargo | Avg Shops | Avg Support% | Split Unlock% | Act IV Win% | Relocation% |",
-      "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+      "| Archetype | Runs | 20-Wk Mandate Win% | Avg Cargo | Avg Shops | Avg Support% | Split Unlock% | Act IV Win% | Relocation% | Vigil Medal% |",
+      "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
     ];
     for (const [id, st] of Object.entries(byArch)) {
       lines.push(
-        `| \`${id}\` (${st.label}) | ${st.runs} | ${st.mandateWinPct}% | ${st.avgCargo20} | ${st.avgStores20} | ${st.avgSupportPct}% | ${st.splitUnlockPct}% | ${st.act4WinPct}% | ${st.relocationPct}% |`,
+        `| \`${id}\` (${st.label}) | ${st.runs} | ${st.mandateWinPct}% | ${st.avgCargo20} | ${st.avgStores20} | ${st.avgSupportPct}% | ${st.splitUnlockPct}% | ${st.act4WinPct}% | ${st.relocationPct}% | ${st.blackoutSurvivorPct}% |`,
       );
     }
     lines.push("", "## Bay Mutator Impact", "", "| Mutator | Runs | Mandate Win% | Avg Cargo | Act IV Win% |", "| --- | ---: | ---: | ---: | ---: |");

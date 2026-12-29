@@ -390,7 +390,7 @@ export function governor(
     get("#hint").textContent = chrome.hintText;
     get("footer").innerHTML = chrome.footerHtml;
     get("main").classList.toggle("visiting", visiting);
-    if (page === "result") {
+    if (page === "result" || page === "act4Result") {
       if (mode === 0 && c.final >= 0) saveArchivedLegacy(c);
       recordUnlockedMedals(c, t.score);
     }

@@ -5,6 +5,7 @@ import { renderSandboxWorkshopPanel } from "./campaign-voyage.ts";
 import { renderCradleOpsSection } from "./cradle-ai.ts";
 import { home, port, power, shops, tiles } from "./game.ts";
 import type { City } from "./society.ts";
+import { isZeroMicrogridRun } from "./tide.ts";
 import { renderCradleVoiceButton } from "./voices.ts";
 
 export type ComboId =
@@ -1291,6 +1292,14 @@ export function renderSandboxDock(
       .slice(area * 12, area * 12 + 12)
       .map((k, local) => ({ k, local, loc: area * 12 + local }))
       .filter((x) => x.k >= 0);
+    const zeroGridChallenge =
+      c.mode === 0 &&
+      isZeroMicrogridRun(c) &&
+      (c.day >= 6 ||
+        Boolean(
+          c.tide?.mutators?.includes("grid_aging") ||
+            c.tide?.origin === "austerity",
+        ));
     body =
       renderActFourDockSection(c, activeVoiceId) +
       `<div class="dock-kpi">` +
@@ -1325,6 +1334,9 @@ export function renderSandboxDock(
         .join("") +
       `</div>` +
       (ratchetNotice ? `<p class="dock-note warn">${ratchetNotice}</p>` : "") +
+      (zeroGridChallenge
+        ? `<p class="dock-note" data-zero-grid-badge="1">🕯 隐藏挑战「无微电网过台风」进行中 · 全程零独立电网通关或高难保店可解锁勋章</p>`
+        : "") +
       `<div class="dock-subhead">${areaNames[area]}设施直控（${localBuilt.length}）</div>` +
       (localBuilt.length
         ? `<div class="dock-fac-grid">` +

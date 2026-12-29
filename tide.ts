@@ -36,6 +36,9 @@ export interface MedalSpec {
   icon: string;
   name: string;
   rule: string;
+  hidden?: boolean;
+  teaserName?: string;
+  teaserRule?: string;
 }
 
 export interface CampaignRuleDelta {
@@ -157,6 +160,15 @@ export const MEDAL_SPECS: readonly MedalSpec[] = [
     icon: "🧭",
     name: "四海通航",
     rule: "通关《四城战役》第 4 章晴沙港终局委托",
+  },
+  {
+    id: "blackout_survivor",
+    icon: "🕯",
+    name: "烛火守夜",
+    rule: "全程零独立电网挺过台风周，达成标准局委托、高难词缀保住 ≥3 店或通关第四幕",
+    hidden: true,
+    teaserName: "？？？ · 无微电网过台风",
+    teaserRule: "隐藏挑战：全程零独立电网挺过台风周（达成委托、高难保店或通关第四幕）",
   },
 ];
 
@@ -439,6 +451,37 @@ export function evaluateCampaignRuleDelta(c: City): CampaignRuleDelta {
   };
 }
 
+export function isZeroMicrogridRun(c: City): boolean {
+  return (
+    !c.grid.includes(3) &&
+    !c.log.some((row) => row.action.includes("独立电网"))
+  );
+}
+
+function didPassActFourFinale(c: City): boolean {
+  const a4 = c.act4;
+  if (!a4?.active || !a4.completed) return false;
+  const extra = c.log.slice(20);
+  const act4Cargo = extra.reduce((s, x) => s + x.cargo, 0);
+  const avgMood = extra.length
+    ? Math.round(extra.reduce((s, x) => s + x.mood, 0) / extra.length)
+    : c.log.at(-1)?.mood ?? 60;
+  const lastStores = extra.at(-1)?.stores ?? c.log.at(-1)?.stores ?? 0;
+  const lastRights = extra.at(-1)?.rights ?? c.log.at(-1)?.rights ?? 60;
+  if (a4.regime === 0) return lastRights >= 55 && lastStores >= 3;
+  if (a4.regime === 1) return act4Cargo >= 90 && lastStores >= 3;
+  if (a4.regime === 2) {
+    const islands = c.grid.filter((k, i) => k === 3 && !c.off[i]).length;
+    const chips =
+      (islands >= 2 ? 1 : 0) +
+      (c.laws[7] ? 1 : 0) +
+      (c.laws[8] ? 1 : 0) +
+      (lastRights >= 72 ? 1 : 0);
+    return chips >= 3 && lastStores >= 3;
+  }
+  return lastStores >= 3 && avgMood >= 62;
+}
+
 export function evaluateRunMedals(c: City, won: boolean): string[] {
   const unlocked: string[] = [];
   if (c.mode === 0 && won) {
@@ -457,6 +500,16 @@ export function evaluateRunMedals(c: City, won: boolean): string[] {
     }
     if (c.tide?.origin === "austerity") unlocked.push("austerity_savior");
     if (c.tide?.dynamic) unlocked.push("tide_navigator");
+  }
+  if (c.mode === 0 && c.log.length >= 20 && isZeroMicrogridRun(c)) {
+    const lastStores = c.log.at(-1)?.stores ?? 0;
+    const harshGrid = Boolean(
+      c.tide?.mutators?.includes("grid_aging") ||
+        c.tide?.origin === "austerity",
+    );
+    if (won || didPassActFourFinale(c) || (harshGrid && lastStores >= 3)) {
+      unlocked.push("blackout_survivor");
+    }
   }
   if ((c.apex?.claimedCombos.length ?? 0) >= 3) {
     unlocked.push("combo_architect");
@@ -553,10 +606,12 @@ export function renderMedalWallCard(
     `<div class="mw-grid">` +
     MEDAL_SPECS.map((m) => {
       const has = unlocked.has(m.id);
+      const label = has ? m.name : m.hidden ? (m.teaserName ?? "？？？") : m.name;
+      const desc = has ? m.rule : m.hidden ? (m.teaserRule ?? m.rule) : m.rule;
       return (
-        `<div class="mw-item${has ? " unlocked" : ""}">` +
+        `<div class="mw-item${has ? " unlocked" : m.hidden ? " hidden-medal" : ""}">` +
         `<span class="mw-icon">${has ? m.icon : "○"}</span>` +
-        `<div><b>${m.name}</b><small>${m.rule}</small></div>` +
+        `<div><b>${label}</b><small>${desc}</small></div>` +
         `</div>`
       );
     }).join("") +

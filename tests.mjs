@@ -4165,8 +4165,8 @@ test("x1.46 五大出身宪章、动态潮汐灾害日历与四城战役专属�
   assert.ok(labels.every((l) => l.length > 4));
 });
 
-test("x1.46 八枚市长勋章墙解锁、持久化且不改变存档迁移槽位数与 T 快捷键", () => {
-  assert.equal(MEDAL_SPECS.length, 8);
+test("x1.46 九枚市长勋章墙解锁、持久化且不改变存档迁移槽位数与 T 快捷键", () => {
+  assert.equal(MEDAL_SPECS.length, 9);
   const win = applyOrigin(newCity(0, 42), "austerity", true);
   win.final = 3;
   win.apex.claimedCombos = ["compute_triad", "smart_shipyard", "lifeline_grid"];
@@ -6137,6 +6137,105 @@ test("v1.4.3 芯片紧缺河岸算力引导、零微电网高危提醒与双语�
   for (const s of newStrings) {
     const en = translateText(s, "en");
     assert.doesNotMatch(en, /[\u4e00-\u9fff]/, `EN leak in "${s}" => "${en}"`);
+    assert.ok(translateText(s, "zh-Hant").length > 0);
+  }
+});
+
+import { isZeroMicrogridRun, renderMedalWallCard } from "./tide.ts";
+
+test("v1.4.4 隐藏挑战勋章「烛火守夜」（无微电网过台风）：防拆建作弊、战术舱实时追踪、第四幕解锁与三语零残留", () => {
+  // 1. Locked Medal Wall hides name behind teaser; unlocked reveals 烛火守夜
+  const emptyMem = makeMemoryStorage();
+  const lockedHtml = renderMedalWallCard(emptyMem);
+  assert.match(lockedHtml, /？？？ · 无微电网过台风/);
+  assert.doesNotMatch(lockedHtml, /烛火守夜/);
+  assert.match(lockedHtml, /0 \/ 9/);
+
+  const unlockedMem = makeMemoryStorage({
+    "portsim-medals-v1": JSON.stringify(["blackout_survivor"]),
+  });
+  const unlockedHtml = renderMedalWallCard(unlockedMem);
+  assert.match(unlockedHtml, /烛火守夜/);
+  assert.match(unlockedHtml, /1 \/ 9/);
+
+  // 2. Helper builds a 20-week log fixture
+  const makeLog20 = (stores = 4, rights = 68, actionOverride = "未建设") =>
+    Array.from({ length: 20 }, (_, i) => ({
+      day: i + 1,
+      cargo: 15,
+      income: 75,
+      output: 120,
+      stores,
+      rights,
+      mood: 70,
+      science: 8,
+      votes: [45, 45, 45, 45, 45, 45],
+      route: [10, 15, 10, 10, 10, 10],
+      story: "",
+      decision: "",
+      action: i === 2 ? actionOverride : "未建设",
+    }));
+
+  // 3. Default balanced 20-week loss does NOT unlock blackout_survivor
+  const afkLoss = newCity(0, 42);
+  afkLoss.log = makeLog20(4, 65);
+  assert.equal(isZeroMicrogridRun(afkLoss), true);
+  assert.equal(evaluateRunMedals(afkLoss, false).includes("blackout_survivor"), false);
+
+  // 4. Anti-exploit: built a Microgrid in Week 3 then replaced it from grid => rejected!
+  const cheated = newCity(0, 42);
+  cheated.log = makeLog20(4, 70, "旧港 · 独立电网");
+  cheated.tide = { origin: "austerity", dynamic: false, mutators: ["grid_aging"] };
+  assert.equal(isZeroMicrogridRun(cheated), false);
+  assert.equal(evaluateRunMedals(cheated, true).includes("blackout_survivor"), false);
+
+  // 5. Harsh grid (grid_aging / austerity) + >=3 shops at Week 20 unlocks blackout_survivor
+  const harsh = newCity(0, 42);
+  harsh.log = makeLog20(3, 60);
+  harsh.tide = { origin: "austerity", dynamic: false, mutators: ["grid_aging"] };
+  assert.equal(evaluateRunMedals(harsh, false).includes("blackout_survivor"), true);
+
+  // 6. Passing Act IV Regime 0 at Week 26 with 0 Microgrids unlocks blackout_survivor
+  const act4Win = enterActFour(makeWeek20City(0));
+  act4Win.grid = Array(48).fill(-1);
+  act4Win.log = [...makeLog20(4, 70), ...Array.from({ length: 6 }, (_, i) => ({
+    day: 21 + i,
+    cargo: 18,
+    income: 78,
+    output: 130,
+    stores: 4,
+    rights: 65,
+    mood: 72,
+    science: 8,
+    votes: [45, 45, 45, 45, 45, 45],
+    route: [10, 15, 10, 10, 10, 10],
+    story: "",
+    decision: "",
+    action: "未建设",
+  }))];
+  act4Win.act4.completed = true;
+  assert.equal(evaluateRunMedals(act4Win, false).includes("blackout_survivor"), true);
+
+  // 7. Tactical Deck live badge shows on Week 6 / grid_aging zero-Microgrid and hides once Microgrid built
+  const dockCity = newCity(0, 42);
+  dockCity.day = 6;
+  const dockHtml = renderSandboxDock(dockCity, 0, 0, economy(dockCity));
+  assert.match(dockHtml, /data-zero-grid-badge="1"/);
+  assert.match(dockHtml, /无微电网过台风/);
+  dockCity.grid[3] = 3;
+  const dockAfterGrid = renderSandboxDock(dockCity, 0, 0, economy(dockCity));
+  assert.doesNotMatch(dockAfterGrid, /data-zero-grid-badge="1"/);
+
+  // 8. EN & zh-Hant coverage for all 9 medals, teasers & live dock badge (zero CJK in EN)
+  const checks = ["临湾市长勋章墙", "🕯 隐藏挑战「无微电网过台风」进行中 · 全程零独立电网通关或高难保店可解锁勋章"];
+  for (const m of MEDAL_SPECS) {
+    checks.push(m.name, m.rule);
+    if (m.teaserName) checks.push(m.teaserName);
+    if (m.teaserRule) checks.push(m.teaserRule);
+  }
+  for (const s of checks) {
+    const en = translateText(s, "en");
+    assert.doesNotMatch(en, /[\u4e00-\u9fff]/, `Medal EN leak in "${s}" => "${en}"`);
     assert.ok(translateText(s, "zh-Hant").length > 0);
   }
 });

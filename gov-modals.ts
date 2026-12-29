@@ -937,7 +937,7 @@ export function renderGovModalBody(ctx: GovModalContext): { html: string; back: 
   }
   if (page === "act4Result" && mode === 0 && c.act4?.active) {
     back = false;
-    html = renderActFourFinaleModal(c, activeVoiceId);
+    html = renderActFourFinaleModal(c, activeVoiceId) + renderMedalWallCard();
   }
   if (html && back) html += button("close", done ? "返回结局" : "返回港区", "dark");
   return { html, back };

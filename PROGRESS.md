@@ -1,12 +1,19 @@
 # 《潮汐：临湾港》（PortSim）当前进度
 
 > 最后更新于 `2026-12-29`
-> 当前已封板 **`v1.4.3`（`1.8.0-x1.68` · `silicon_embargo` 河岸算力引导 + 三目录统一商店上架包 + GitHub Release 五件套一键下载）**：补齐 `silicon_embargo`（算力芯片紧缺）河岸站气泡/教练/参谋引导与零微电网高危提醒（及 `i18n-dict.ts` 6 条 `EN_EXACT` 翻译），`360` 局蒙特卡洛 **`silicon_embargo` 20 周胜率从 `0%` 跃升至 `56.3%`**、`heuristic_new_player` **`35% → 91.7%`**、`grid_aging` **`8.8% → 20%`**；新增 `tools/package-store-kit.mjs`（`npm run build:store-kit`）产出 `35.51 MiB` 零隐私泄露三目录统一上架包（含 TapTap H5 最新包、小红书 6 滑图、`03-itch.io上架物料/` `cover-630x500.png`/`cover-1260x1000-2x.png`/`butler-push.sh`）并随 GitHub Release **`v1.4.3`** 一并挂载方便 Mac mini 一键下载。
+> 当前已封板 **`v1.4.4`（`1.8.0-x1.69` · 隐藏挑战勋章 `🕯 烛火守夜` / 「无微电网过台风」+ 战术舱实时追踪 + 第四幕勋章墙展示）**：新增第 9 枚市长勋章 `blackout_survivor`（未解锁以 `？？？ · 无微电网过台风` 隐秘呈现，含历史 `log` 防拆建作弊校验）；在战术舱第 1 页签展示实时挑战徽标；在第四幕终章页持久化并展示勋章墙；补齐全部 9 枚勋章、预告与徽标的 `EN_EXACT` 英文翻译（零残留汉字）；`360` 局蒙特卡洛证实 `adversarial_grid_stress` **`100%`（`60/60`）解锁**、常规四流派 `0%` 零误触；`npm test` **`167/167 PASS`**，全套 GPU 回归全绿，发布 GitHub Release **`v1.4.4`**（五件套 ZIP）。
 > 工作主机：X1 Lite（`AMD Ryzen 7 255` / `AMD Radeon 780M` / Fedora 45 / Node `24.22.3` / Blender `5.3.0`）
 
 ---
 
-## 当前 · `v1.4.3`（`1.8.0-x1.68`）`silicon_embargo` / 零微电网引导与三目录统一商店上架包
+## 当前 · `v1.4.4`（`1.8.0-x1.69`）隐藏挑战勋章 `🕯 烛火守夜`（「无微电网过台风」）与第四幕勋章墙
+
+- [x] **第 9 枚隐藏挑战勋章 `blackout_survivor`（`tide.ts` / `apex.ts` / `governor.ts` / `gov-modals.ts` / `i18n-dict.ts`）**：扩展 `MedalSpec` 支持 `hidden` / `teaserName` / `teaserRule`，未解锁时展示 `？？？ · 无微电网过台风`；新增无环纯函数 `isZeroMicrogridRun(c)`（同时校验当前 48 格与全历史 `log.action` 防拆建作弊）与 `didPassActFourFinale(c)`（与 `act-four.ts` 四体制 100% 同源）；在战术舱（`apex.ts` Tab 0）展示实时 `data-zero-grid-badge="1"` 追踪提示；`governor.ts` 与 `gov-modals.ts` 在 `act4Result` 同步持久化并渲染勋章墙；补齐全部 9 枚勋章、预告与徽标的 `EN_EXACT` 英文翻译（零残留汉字、`0 B` 首屏成本）。
+- [x] **验证、蒙特卡洛与五件套 Release 交付**：`npm test` **`167/167 PASS`**；`npm run verify:balance` **`360` 局 `9,360` 周**新增 `Vigil Medal%` 指标（`adversarial_grid_stress` **`100%`**、四常规流派 **`0%`**、`heuristic_new_player` **`1.7%`**，`0` 崩溃 / `0` NaN / `0` 软锁 / `360/360` 账本不可变）；Radeon 780M `apex-gameplay-x46-check` **`PASS`**、`act4-x52-check` **`PASS`**、`verify:mobile` **`PASS`**、`verify:fast` **`5/5 PASS`**、`verify:playtest` **`PASS`**；刷新 `dist/index.html`（`4,843,180 B`）及全部 5 个 Release ZIP（含 `35.51 MiB` 零隐私泄露统一商店包）。
+
+---
+
+## 上一轮 · `v1.4.3`（`1.8.0-x1.68`）`silicon_embargo` / 零微电网引导与三目录统一商店上架包
 
 - [x] **`silicon_embargo` 与零微电网高危引导（`bubbles.ts` / `build-coach.ts` / `society.ts` / `i18n-dict.ts` / `tools/monte-carlo-balance.mjs`）**：新增 `ai-silicon-river` 引导气泡（指向学园湾 `1/5` 号河岸算力站 `+4` 算力并省 `2` 电）、建造教练红利/提醒与第 5 周起零微电网高危警告；`plan(c)` 在芯片紧缺且算力 `>=16` 时优先 `55` 资工坊追赶货运；补齐 6 条 `EN_EXACT` 翻译（零汉字残留、`0 B` 首屏成本）；蒙特卡洛中新手启发式同步响应 `"🤖无人港缺8算"` 引导。**`360` 局 `9,360` 周** **`0` 崩溃 / `0` NaN / `0` 软锁 / `360/360` 账本不可变**：`silicon_embargo` **`0% → 56.3%`**（`299 → 340.6` 箱）、`heuristic_new_player` **`35% → 91.7%`**（`313.6 → 365.2` 箱）、`beichen_triage` **`31.3% → 62.5%`**、`maker_wave` **`25% → 62.5%`**、`grid_aging` **`8.8% → 20%`**、`shipping_winter` **`18.8% → 37.5%`**、`silver_ferry` **`71.2% → 87.9%`**。
 - [x] **统一三目录商店上架包 `tools/package-store-kit.mjs`（`npm run build:store-kit`）**：刷新 `01-TapTap上架物料/` 为最新 `v1.4.3` TapTap H5 ZIP 与校验清单，保留 `02-小红书首发图文包/`，并新建 **`03-itch.io上架物料/`**（含 Pillow 高质量裁切 `cover-630x500.png`、`cover-1260x1000-2x.png`、最新 HTML5 与便携桌面 ZIP、截图、文案及可执行 `butler-push.sh`）；自动通过全部文本/脚本零路径/零 IP/零邮箱泄露审计，产出 `PortSim-TapTap-XHS-Kit.zip`（**`37,237,227 B` / `35.51 MiB`**，`35` 文件，SHA-256 `d7b181a6e8eb...`）。

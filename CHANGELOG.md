@@ -1,5 +1,11 @@
 # 版本记录（CHANGELOG）
 
+## [1.4.4 / 1.8.0-x1.69] - 2026-12-29
+
+### `v1.4.4` 隐藏挑战勋章 `🕯 烛火守夜`（「无微电网过台风」）、战术舱实时追踪与第四幕勋章墙
+- **隐藏挑战勋章 `blackout_survivor`（`tide.ts` / `apex.ts` / `governor.ts` / `gov-modals.ts` / `i18n-dict.ts`）**：勋章墙扩展至 **9 枚**，`blackout_survivor` 未解锁时以 `？？？ · 无微电网过台风` 隐藏呈现；新增 `isZeroMicrogridRun`（检查当前 48 格与全历史 `log.action` 防拆建作弊）与 `didPassActFourFinale`（同源无环校验）；在战术舱第 1 页签显示实时 `data-zero-grid-badge="1"` 徽标；在第四幕终章页持久化并展示勋章墙；补齐全部 9 枚勋章、预告与徽标的 `EN_EXACT` 英文翻译（零残留汉字）。
+- **验证与发行**：`npm test` **`167/167 PASS`**；`360` 局蒙特卡洛证实 `adversarial_grid_stress` **`100%`（`60/60`）解锁**、常规四流派 `0%` 零误触发；Radeon 780M `apex-gameplay-x46-check`、`act4-x52-check`、`verify:mobile`、`verify:fast`（`5/5`）、`verify:playtest` 全 **PASS**；发布 GitHub Release **`v1.4.4`**（五件套 ZIP）。
+
 ## [1.4.3 / 1.8.0-x1.68] - 2026-12-29
 
 ### `v1.4.3` `silicon_embargo`/零微电网引导、三目录统一商店上架包与五件套 Release

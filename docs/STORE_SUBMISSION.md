@@ -1,6 +1,6 @@
 # 《潮汐：临湾港》（PortSim）商店提审与多端上架手册
 
-> 对应版本：`v1.4.3`（`1.8.0-x1.68`）· 全平台零后端、零追踪 SDK、纯离线可玩  
+> 对应版本：`v1.4.4`（`1.8.0-x1.69`）· 全平台零后端、零追踪 SDK、纯离线可玩  
 > 本文档提供 **itch.io HTML5 / 桌面便携版** 与 **TapTap H5 / PC 试玩版** 的一键复制文案、参数、合规声明与物料映射。  
 > **Mac mini 一键下载**：直接下载 GitHub Release 最新版附加的 `PortSim-TapTap-XHS-Kit.zip`（内含 `01-TapTap上架物料/`、`02-小红书首发图文包/` 与 `03-itch.io上架物料/` 三目录、`cover-630x500.png`、`cover-1260x1000-2x.png` 与 `butler-push.sh`，由 `npm run build:store-kit` 自动打包并通过零隐私泄露审计）。
 
