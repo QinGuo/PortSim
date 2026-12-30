@@ -35,10 +35,12 @@ fs.mkdirSync(SRC_DIR, { recursive: true });
 fs.mkdirSync(CAP_DIR, { recursive: true });
 fs.cpSync(WEB_DIR, FRONTEND_DIR, { recursive: true });
 
+const DESKTOP_VERSION = "2.0.0-alpha.1";
+
 const tauriConf = {
   $schema: "https://schema.tauri.app/config/2",
   productName: "Harbor & Hearth",
-  version: "1.4.0",
+  version: DESKTOP_VERSION,
   identifier: "studio.portsim.harbor",
   build: {
     frontendDist: "../frontend",
@@ -76,7 +78,7 @@ const capabilities = {
 
 const cargoToml = `[package]
 name = "harbor-and-hearth"
-version = "1.4.0"
+version = "${DESKTOP_VERSION}"
 edition = "2021"
 description = "Tide: Linwan Harbor (PortSim) offline desktop wrapper"
 
@@ -171,6 +173,7 @@ done
 if [[ "\${1:-}" == "--smoke-test" ]]; then
   curl -fsSI "\${URL}index.html" | grep -q "200"
   curl -fsSI "\${URL}voices/welcome_harbor.mp3" | grep -q "200"
+  curl -fsSI "\${URL}audio/stem_harbor_warm.mp3" | grep -q "200"
   echo "Portable desktop Linux launcher smoke-test PASSED on $URL"
   exit 0
 fi
@@ -260,20 +263,39 @@ const voicesDir = path.join(FRONTEND_DIR, "voices");
 const voicesCount = fs.existsSync(voicesDir)
   ? fs.readdirSync(voicesDir).filter((f) => f.endsWith(".mp3") || f.endsWith(".wav") || f.endsWith(".ogg")).length
   : 0;
+const enVoicesDir = path.join(voicesDir, "en");
+const enVoicesCount = fs.existsSync(enVoicesDir)
+  ? fs.readdirSync(enVoicesDir).filter((f) => f.endsWith(".mp3")).length
+  : 0;
+const jaVoicesDir = path.join(voicesDir, "ja");
+const jaVoicesCount = fs.existsSync(jaVoicesDir)
+  ? fs.readdirSync(jaVoicesDir).filter((f) => f.endsWith(".mp3")).length
+  : 0;
+const audioDir = path.join(FRONTEND_DIR, "audio");
+const audioStemsCount = fs.existsSync(audioDir)
+  ? fs.readdirSync(audioDir).filter((f) => f.endsWith(".mp3")).length
+  : 0;
 const assetsCount = fs.existsSync(path.join(FRONTEND_DIR, "assets"))
   ? fs.readdirSync(path.join(FRONTEND_DIR, "assets")).length
   : 0;
+const hasCargo = spawnSync("bash", ["-lc", "command -v cargo && command -v rustc"], { encoding: "utf8" }).status === 0;
 
 const checks = {
-  confValid: parsedConf.identifier === "studio.portsim.harbor" && parsedConf.version === "1.4.0",
+  confValid: parsedConf.identifier === "studio.portsim.harbor" && parsedConf.version === DESKTOP_VERSION,
   capValid: parsedCap.identifier === "default",
   frontendIndexExists: fs.existsSync(path.join(FRONTEND_DIR, "index.html")),
   cargoExists: fs.existsSync(path.join(TAURI_DIR, "Cargo.toml")),
   mainRsExists: fs.existsSync(path.join(SRC_DIR, "main.rs")),
   voicesCount,
+  enVoicesCount,
+  jaVoicesCount,
   voicesComplete: voicesCount >= 19,
+  audioStemsCount,
+  audioStemsComplete: audioStemsCount >= 4,
   assetsCount,
   offlineCsp: String(parsedConf.app?.security?.csp || "").includes("connect-src 'self'"),
+  rustToolchainReady: hasCargo,
+  ciWorkflowTemplate: "docs/desktop-release.workflow.yml",
   portableSmokePassed,
   portableZipSizeBytes: portableBuf.length,
   portableZipSha256: portableSha,
@@ -286,11 +308,13 @@ const passed =
   checks.cargoExists &&
   checks.mainRsExists &&
   checks.voicesComplete &&
+  checks.audioStemsComplete &&
   checks.offlineCsp &&
   checks.portableSmokePassed;
 
 const audit = {
   target: "tauri-v2-desktop-kit+portable",
+  version: DESKTOP_VERSION,
   scaffoldDir: path.relative(ROOT, OUT_DIR),
   portableZip: path.relative(ROOT, PORTABLE_ZIP),
   createdAt: new Date().toISOString(),
@@ -300,7 +324,7 @@ const audit = {
 
 fs.writeFileSync(AUDIT_PATH, JSON.stringify(audit, null, 2) + "\n");
 console.log(
-  `Desktop kit ${passed ? "PASSED" : "FAILED"}: Tauri scaffold + portable ZIP (${(portableBuf.length / 1024 / 1024).toFixed(2)} MiB, sha256=${portableSha.slice(0, 12)}..., voices=${voicesCount})`,
+  `Desktop kit ${passed ? "PASSED" : "FAILED"}: Tauri v2 (${DESKTOP_VERSION}, rustLocal=${hasCargo}) + portable ZIP (${(portableBuf.length / 1024 / 1024).toFixed(2)} MiB, sha256=${portableSha.slice(0, 12)}..., voices=${voicesCount}+en:${enVoicesCount}+ja:${jaVoicesCount}, stems=${audioStemsCount})`,
 );
 if (!passed) {
   console.error(JSON.stringify(audit, null, 2));

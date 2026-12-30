@@ -1,5 +1,10 @@
 import { freshHref, newGameHref, promotionHref } from "./tutorial.ts";
 import { renderLangButton } from "./i18n.ts";
+import {
+  isDemoEdition,
+  renderDemoHomeBanner,
+  renderDemoLockedModesCard,
+} from "./demo.ts";
 
 export interface VoyageInfo {
   mode: number;
@@ -224,13 +229,14 @@ export function inspectVoyages(
 }
 
 export function renderHomeHeader(muted: boolean, musicMuted = false): string {
+  const demo = isDemoEdition();
   return (
     `<div class="row">` +
     `<svg width="38" height="37" viewBox="0 0 46 44" aria-hidden="true">` +
     `<circle cx="23" cy="20" r="17" fill="#ffb447"/>` +
     `<path d="M2 25h42M6 32h34M13 39h20" stroke="#19647a" stroke-width="4" stroke-linecap="round"/>` +
     `</svg>` +
-    `<div class="homeBrand"><h1>潮汐：临湾港</h1><small>AI 托管前夜 · 近未来海港城市策略</small></div>` +
+    `<div class="homeBrand"><h1>潮汐：临湾港${demo ? ' <span class="demo-pill">DEMO</span>' : ""}</h1><small>${demo ? "免费试玩序章 · 临湾旧港六周切片" : "AI 托管前夜 · 近未来海港城市策略"}</small></div>` +
     `<div class="home-header-actions">` +
     renderLangButton("data-id") +
     `<button type="button" data-id="music" aria-label="${musicMuted ? "开启配乐" : "关闭配乐"}">${musicMuted ? "配乐关" : "配乐"}</button>` +
@@ -246,37 +252,47 @@ export function renderHomeScreen(
   _activeVoiceId = -1,
   _voiceProgress = 0,
 ): string {
+  const demo = isDemoEdition();
   const { items, continueVoyage, promotionReady } = inspectVoyages(storage);
-  const hasAnySave = items.some((v) => v.hasSave);
+  const prologue = items.find((v) => v.mode === -1);
+  const hasAnySave = demo ? Boolean(prologue?.hasSave) : items.some((v) => v.hasSave);
 
   const showPromoCta =
-    promotionReady && (!continueVoyage || (continueVoyage.mode === -1 && !continueVoyage.active));
+    !demo &&
+    promotionReady &&
+    (!continueVoyage || (continueVoyage.mode === -1 && !continueVoyage.active));
+  const activeContinue = demo ? (prologue?.hasSave ? prologue : null) : continueVoyage;
   const continueHtml = showPromoCta
     ? `<a class="home-menu-btn primary" data-home-continue data-home-promote="1" href="${promotionHref()}">` +
       `<span class="home-menu-main"><b>▶ 进入二十周主线</b><small>承接序章成绩 · 正式接管全城四港区</small></span>` +
       `<em class="home-menu-arrow">›</em>` +
       `</a>`
-    : continueVoyage
-      ? `<a class="home-menu-btn primary" data-home-continue href="${modeHref(continueVoyage.mode)}">` +
-        `<span class="home-menu-main"><b>▶ 继续旅程</b><small>${continueVoyage.name} · ${continueVoyage.badge}</small></span>` +
+    : activeContinue
+      ? `<a class="home-menu-btn primary" data-home-continue href="${modeHref(activeContinue.mode)}">` +
+        `<span class="home-menu-main"><b>${demo ? "▶ 继续序章试玩" : "▶ 继续旅程"}</b><small>${activeContinue.name} · ${activeContinue.badge}</small></span>` +
         `<em class="home-menu-arrow">›</em>` +
         `</a>`
       : "";
 
   const newGameHtml = !hasAnySave
     ? `<a class="home-menu-btn primary" data-home-new data-home-tutorial="1" href="${newGameHref(-1)}">` +
-      `<span class="home-menu-main"><b>▶ 新游戏</b><small>故事背景与 5 分钟序章引导</small></span>` +
+      `<span class="home-menu-main"><b>${demo ? "▶ 开始免费六周序章" : "▶ 新游戏"}</b><small>故事背景与 5 分钟序章引导</small></span>` +
       `<em class="home-menu-arrow">›</em>` +
       `</a>`
-    : `<button type="button" class="home-menu-btn${!continueHtml ? " primary" : ""}" data-id="newGame" data-home-new data-home-tutorial="1">` +
-      `<span class="home-menu-main"><b>${!continueHtml ? "▶ 新游戏" : "✦ 新游戏"}</b><small>故事背景 · 重新开始序章或主线</small></span>` +
-      `<em class="home-menu-arrow">›</em>` +
-      `</button>`;
+    : demo
+      ? `<a class="home-menu-btn${!continueHtml ? " primary" : ""}" data-home-new data-home-tutorial="1" href="${freshHref(-1)}">` +
+        `<span class="home-menu-main"><b>✦ 重开六周序章</b><small>重置序章进度 · 重新挑战 72 箱与 3 家老店</small></span>` +
+        `<em class="home-menu-arrow">›</em>` +
+        `</a>`
+      : `<button type="button" class="home-menu-btn${!continueHtml ? " primary" : ""}" data-id="newGame" data-home-new data-home-tutorial="1">` +
+        `<span class="home-menu-main"><b>${!continueHtml ? "▶ 新游戏" : "✦ 新游戏"}</b><small>故事背景 · 重新开始序章或主线</small></span>` +
+        `<em class="home-menu-arrow">›</em>` +
+        `</button>`;
 
   return (
     `<div class="home-hub">` +
     `<div class="home-hero">` +
-    `<small class="home-kicker">《摇篮协议》公投前夜 · 临湾市市长委任</small>` +
+    `<small class="home-kicker">${demo ? "免费试玩序章 · 临湾市旧港试运行" : "《摇篮协议》公投前夜 · 临湾市市长委任"}</small>` +
     `<h2>超级 AI 接管前夜，掌舵最后一座人类海港</h2>` +
     `<p>复兴远洋海港，守住老街灯火——在终局公投前交出人类自治的答卷。</p>` +
     `</div>` +
@@ -284,7 +300,7 @@ export function renderHomeScreen(
     continueHtml +
     newGameHtml +
     `<button type="button" class="home-menu-btn" data-id="modes">` +
-    `<span class="home-menu-main"><b>🧭 选择模式</b><small>标准局 · 序章 · 四城战役 · 专题 · 沙盒</small></span>` +
+    `<span class="home-menu-main"><b>${demo ? "🧭 完整版模式一览" : "🧭 选择模式"}</b><small>${demo ? "序章免费可玩 · 预览二十周主线 / 四城战役 / 沙盒" : "标准局 · 序章 · 四城战役 · 专题 · 沙盒"}</small></span>` +
     `<em class="home-menu-arrow">›</em>` +
     `</button>` +
     `<button type="button" class="home-menu-btn" data-home-act="guide">` +
@@ -292,6 +308,7 @@ export function renderHomeScreen(
     `<em class="home-menu-arrow">›</em>` +
     `</button>` +
     `</nav>` +
+    (demo ? renderDemoHomeBanner() : "") +
     `<div class="home-tools">` +
     `<button type="button" data-home-act="morning" title="老周下夜班那天 · 15 秒实机短片">▶ 阿棠早点</button>` +
     `<button type="button" data-home-act="tour">海湾漫游</button>` +
@@ -305,6 +322,14 @@ export function renderNewGameModal(
   search: string = typeof location !== "undefined" ? location.search : "",
   pathname: string = typeof location !== "undefined" ? location.pathname : "",
 ): string {
+  if (isDemoEdition(search)) {
+    return (
+      `<small>潮汐：临湾港　/　免费试玩序章</small><h2>开始六周序章</h2>` +
+      `<p>试玩版包含完整旧港六周序幕、实机短片与海湾漫游。</p>` +
+      `<a class="sail" data-new-mode="-1" href="${freshHref(-1, search, pathname)}">🎓 开始临湾港的六周（免费试玩）<small>旧港六周试运行 · 12 格手把手引导</small></a>` +
+      renderDemoLockedModesCard()
+    );
+  }
   return (
     `<small>潮汐：临湾港　/　新游戏</small><h2>开始新游戏</h2>` +
     `<p>选择起点开启全新第 1 周（仅重置所选模式进度，其他模式存档不受影响）。</p>` +
@@ -317,7 +342,22 @@ export function renderModeMenu(
   storage: Storage | null | undefined =
     typeof localStorage !== "undefined" ? localStorage : null,
 ): string {
+  const demo = isDemoEdition();
   const { items } = inspectVoyages(storage);
+  if (demo) {
+    return (
+      `<small>PORTSIM　/　免费试玩序章 DEMO</small><h2>模式一览</h2><p>当前为免费试玩序章，可完整游玩《临湾港的六周》；其余模式在完整版中解锁。</p>` +
+      items
+        .map((v) =>
+          v.mode === -1
+            ? `<a class="sail" href="${modeHref(v.mode)}">▶ ${v.name}<small>${v.tag} · ${v.scale} · ${v.badge}</small></a>`
+            : `<div class="sail sail-locked" data-demo-locked="1">🔒 ${v.name}<span>完整版</span><small>${v.tag} · ${v.scale} · ${v.summary}</small></div>`,
+        )
+        .join("") +
+      renderDemoLockedModesCard() +
+      `<a class="home-return" data-home-return href="${modeHref(null)}">⌂ 返回主菜单</a>`
+    );
+  }
   // Keep exact 6 <a class="sail"> elements in order [-1, 0, 1, 2, 3, 4] for E2E compatibility.
   return (
     `<small>PORTSIM　/　临湾市</small><h2>选择模式</h2><p>各模式独立存档，点击即可出发或续玩。</p>` +

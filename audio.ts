@@ -1,5 +1,11 @@
 // Zero-asset synthesized Web Audio soundscape & procedural harbor music for PortSim.
-import { findVoiceClip, loadVoiceInlineFallback, voiceSubtitleAt } from "./voices.ts";
+import {
+  findVoiceClip,
+  loadVoiceInlineFallback,
+  resolveVoiceUrls,
+  voiceSubtitleAt,
+} from "./voices.ts";
+import { syncDomI18n } from "./i18n.ts";
 import type { breakfastStreet } from "./game.ts";
 import type { TangFilmVariant } from "./tang-variants.ts";
 import type { AdaptiveScoreMix, StudioStemRig } from "./adaptive-score.ts";
@@ -236,11 +242,14 @@ export function createAudio() {
       fillEl = el.querySelector<HTMLElement>(".vc-fill");
     }
     const nextSpeaker = sub.speaker + "：";
+    let changed = false;
     if (spkEl && spkEl.textContent !== nextSpeaker) {
       spkEl.textContent = nextSpeaker;
+      changed = true;
     }
     if (txtEl && txtEl.textContent !== sub.text) {
       txtEl.textContent = sub.text;
+      changed = true;
     }
     if (fillEl) {
       fillEl.style.width =
@@ -248,10 +257,12 @@ export function createAudio() {
     }
     if (el.hidden) {
       el.hidden = false;
+      changed = true;
       try {
         el.showPopover?.();
       } catch {}
     }
+    if (changed) syncDomI18n();
   }
 
   function syncCaptionLayer() {
@@ -623,17 +634,19 @@ export function createAudio() {
       if (muted || typeof Audio === "undefined") return false;
       const clip = findVoiceClip(index);
       let inlineSrc = src && src.startsWith("data:") ? src : (clip?.dataUri ?? "");
-      const externalSrc = src && !src.startsWith("data:") ? src : (clip?.audioUrl ?? "");
+      const externalCandidates =
+        src && !src.startsWith("data:") ? [src] : resolveVoiceUrls(index);
       const hasLazyInline = Boolean(clip);
-      if (!inlineSrc && !externalSrc && !hasLazyInline) return false;
+      if (!inlineSrc && !externalCandidates.length && !hasLazyInline) return false;
       const canTryExternal =
-        Boolean(externalSrc) &&
+        externalCandidates.length > 0 &&
         !externalPackUnavailable &&
         (typeof navigator === "undefined" || navigator.onLine !== false);
+      let extIdx = 0;
       let tryingExternal = canTryExternal;
       let resolvingLazyInline = false;
       let playAttempt = 0;
-      const initialSrc = tryingExternal ? externalSrc : (inlineSrc || "");
+      const initialSrc = tryingExternal ? externalCandidates[0] : (inlineSrc || "");
 
       const finishStopped = () => {
         if (currentVoice === index) {
@@ -692,6 +705,15 @@ export function createAudio() {
       };
 
       const fallbackToInline = (): boolean => {
+        if (tryingExternal && extIdx + 1 < externalCandidates.length && currentVoice === index && voiceEl) {
+          extIdx++;
+          try {
+            startPlayAttempt(externalCandidates[extIdx], true, true);
+            return true;
+          } catch {
+            // Continue into inline fallback below.
+          }
+        }
         if ((!tryingExternal && inlineSrc) || currentVoice !== index || !voiceEl) {
           return false;
         }

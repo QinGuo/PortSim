@@ -253,6 +253,25 @@ try {
   await p.screenshot({ path: path.join(OUT, "6-campaign-chapter-decree.png") });
   console.log("[Panel 6 Campaign Chapter Decree] PASS");
 
+  // 7. Verify ?demo=1 Free Web Prologue Demo track & Wishlist CTA gating
+  await p.goto(`${base}?demo=1`);
+  await p.locator('[data-demo-banner="1"]').waitFor({ state: "visible" });
+  await p.locator('button[data-id="modes"]').click();
+  await p.locator('dialog [data-demo-wishlist="1"]').waitFor({ state: "visible" });
+  assert.equal(await p.locator('dialog [data-demo-locked="1"]').count(), 5);
+  await p.goto(`${base}?demo=1&mode=0`);
+  await p.locator('dialog [data-demo-wishlist="1"]').waitFor({ state: "visible" });
+  console.log("[Panel 7 Demo Track + Wishlist CTA Gating] PASS");
+
+  // 8. Verify localized EN/JA voice packs when present in dist-web/voices/{en,ja}/
+  for (const loc of ["en", "ja"]) {
+    const locFile = path.join(WEB_DIR, "voices", loc, "welcome_harbor.mp3");
+    if (fs.existsSync(locFile)) {
+      const vr = await fetch(`${base}voices/${loc}/welcome_harbor.mp3`);
+      assert.equal(vr.status, 200, `voices/${loc}/welcome_harbor.mp3 HTTP 200`);
+    }
+  }
+
   // Compose 2x3 visual proof plate
   execFileSync(
     "python3",

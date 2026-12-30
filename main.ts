@@ -39,6 +39,7 @@ import {
   renderModeMenu as modeMenu,
   renderNewGameModal,
 } from "./home.ts";
+import { isDemoEdition, renderDemoResultWishlistCard } from "./demo.ts";
 import {
   computePrologueCoachStep,
   isTutorialSkipped,
@@ -89,9 +90,11 @@ let canvas = document.querySelector("canvas")!;
 const modal = document.querySelector("dialog")!;
 const el = (q: string) => document.querySelector<HTMLElement>(q)!;
 const params = new URLSearchParams(location.search);
+const demoEdition = isDemoEdition(location.search);
 const hasModeParam = params.has("mode");
 const mode = hasModeParam ? Number(params.get("mode")) : -1;
-const isGovMode = Number.isInteger(mode) && mode >= 0 && mode <= 4;
+const requestedGovMode = Number.isInteger(mode) && mode >= 0 && mode <= 4;
+const isGovMode = requestedGovMode && !demoEdition;
 const wantGuide = params.get("guide") === "1";
 const wantFresh = params.get("fresh") === "1";
 const wantIntro = params.get("intro") === "1";
@@ -145,9 +148,13 @@ const rival = invitation(location.hash);
 const visitorSnap = !hasModeParam && !rival ? parseBayHash(location.hash) : null;
 let visitorArea = 0;
 const visitorCity = visitorSnap ? snapshotToReadOnlyCity(visitorSnap) : null;
-const isHome = !isGovMode && !hasModeParam && !rival && !visitorSnap;
+const isHome =
+  (!isGovMode && !hasModeParam && !rival && !visitorSnap) ||
+  (demoEdition && requestedGovMode);
 document.title = isHome
-  ? "潮汐：临湾港"
+  ? demoEdition
+    ? "潮汐：临湾港 · 免费试玩序章 Demo"
+    : "潮汐：临湾港"
   : isGovMode
     ? "潮汐：临湾港 · " + modes[mode]
     : "潮汐：临湾港 · 临湾港的六周";
@@ -160,7 +167,11 @@ let sel = -1,
   saveMsg = "",
   saveErr = false,
   menu =
-    !isHome && !isGovMode && !rival && (wantIntro || wantFresh) ? "intro" : "";
+    demoEdition && requestedGovMode
+      ? "modes"
+      : !isHome && !isGovMode && !rival && (wantIntro || wantFresh)
+        ? "intro"
+        : "";
 const sound = createAudio();
 sound.setMuted(mute);
 function beep(
@@ -513,7 +524,7 @@ function render() {
       <p>${techs[s.tech]}　·　民意 ${r.mood}%　·　目标 ${target} 箱 / 3 家</p>
       ${history.length === 6 ? `<div class="tang-choices">${btn("morning", "回看第三扇门", "dark")}${btn("replay", "六周平行回放")} </div>` : ""}
       <div class="tang-choices">${btn("tangOutcome", "▶ 近看今早阿棠窗口")}</div>
-      <a class="home-return primary-return" data-prologue-promote="1" href="${promotionHref()}">进入主线 · 二十周标准局（独立存档） ›</a>
+      ${demoEdition ? renderDemoResultWishlistCard(s.total, r.stores, win) : `<a class="home-return primary-return" data-prologue-promote="1" href="${promotionHref()}">进入主线 · 二十周标准局（独立存档） ›</a>`}
       <div class="tang-choices">${btn("reset", "同图再试一次")}${btn("card", "保存战报")}</div>
       ${renderPrologueEraQuestionCard(s, history, target)}${btn("modes", "选择其他模式")}`;
   }

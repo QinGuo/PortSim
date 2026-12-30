@@ -541,11 +541,28 @@ def build_university(mats):
     body.box((3.2, 0.3, 4.35), (3.7, 7.5, 0.28), IVORY, bevel=0.03)
     body.gable_prism((3.2, 0.3, 4.48), 7.6, 3.9, 1.25, COPPER, axis="Y")
 
-    # Warm parallax window bands
+    # Warm parallax window bands + crisp architectural mullions
     for wz in (2.1, 3.7):
         win.win_strip((-1.6, -1.12, wz), (5.2, 0.08, 0.92), WIN_WARM)
         win.win_strip((4.92, 0.3, min(wz, 3.3)), (0.08, 5.4, 0.86), WIN_WARM)
         win.win_strip((3.2, -3.32, min(wz, 3.2)), (2.2, 0.08, 0.82), WIN_WARM)
+    for mx in (-3.6, -1.6, 0.4):
+        det.box((mx, -1.15, 2.95), (0.16, 0.14, 3.65), CREAM_DK)
+    for my in (-1.5, 0.3, 2.1):
+        det.box((4.95, my, 2.55), (0.14, 0.16, 3.15), IVORY)
+    # East wing dormer vents & brass ceremonial stair handrails
+    for dy in (-1.4, 2.0):
+        det.box((3.95, dy, 4.95), (0.65, 0.92, 0.56), IVORY)
+        det.box((4.28, dy, 4.95), (0.08, 0.62, 0.36), SLATE)
+    for hx in (-2.45, 2.45):
+        det.box((hx, -5.05, 0.72), (0.08, 1.35, 0.08), BRASS, rot=(0.32, 0, 0))
+    # Campus noticeboard kiosk & limestone bench in south courtyard
+    det.box((2.85, -4.65, 1.22), (1.35, 0.14, 0.86), TIMBER)
+    det.box((2.85, -4.74, 1.22), (1.08, 0.06, 0.62), IVORY)
+    det.box((2.85, -4.65, 1.72), (1.56, 0.42, 0.12), COPPER)
+    for lx in (2.25, 3.45):
+        det.box((lx, -4.65, 0.90), (0.10, 0.10, 1.25), SLATE)
+    det.box((1.05, -4.95, 0.74), (1.35, 0.46, 0.14), TIMBER_LT)
 
     # 6-column classical portico + beveled triangular pediment facing south
     for i in range(6):
@@ -666,14 +683,29 @@ def build_workshop(mats):
     # Ward-tintable cornice trim fascia
     acc.box((-0.6, -2.35, 3.88), (9.2, 0.24, 0.28), COPPER, bevel=0.02)
 
-    # Open hoist bay with I-beam monorail & warm forge interior
+    # Open hoist bay with I-beam monorail, truss brackets & warm forge interior
     glow.win_strip((-2.2, -2.26, 1.65), (2.4, 0.10, 2.05), AMBER)
     det.box((-2.2, -3.2, 2.95), (0.22, 2.4, 0.28), AMBER)
     det.box((-2.2, -4.15, 2.95), (0.36, 0.36, 0.42), SLATE)
     det.cyl((-2.2, -4.15, 2.2), 0.05, 0.05, 1.3, STEEL, segs=6)
-    # Side warm windows
+    for bx in (-3.25, -1.15):
+        det.box((bx, -2.36, 2.25), (0.22, 0.22, 3.1), BRICK_DK)
+    det.box((-2.2, -2.85, 3.28), (0.14, 1.15, 0.14), SLATE, rot=(0.55, 0, 0))
+    # Side warm windows with industrial brick pilasters & steel sash mullions
     win.win_strip((1.9, -2.32, 2.25), (3.4, 0.08, 1.15), WIN_WARM)
     win.win_strip((3.92, 0.8, 2.25), (0.08, 4.4, 1.15), WIN_WARM)
+    for mx in (0.7, 1.9, 3.1):
+        det.box((mx, -2.35, 2.25), (0.14, 0.12, 1.25), SLATE)
+    for my in (-0.8, 0.8, 2.4):
+        det.box((3.96, my, 2.25), (0.14, 0.18, 3.2), BRICK_DK)
+    # External galvanized dust-collector cyclone & exhaust duct on east-north wall
+    det.cyl((4.45, 2.85, 2.15), 0.48, 0.44, 1.85, STEEL_LT, segs=8)
+    det.cyl((4.45, 2.85, 0.92), 0.18, 0.48, 0.72, STEEL, segs=8)
+    det.cyl((4.20, 2.85, 3.18), 0.16, 0.16, 1.05, STEEL_LT, segs=6, rot=(0, 1.35, 0))
+    # Yard tool-chest & coiled hawser rope beside brass propeller
+    det.box((-4.15, -3.55, 0.92), (1.15, 0.72, 0.92), CORAL_DK)
+    det.box((-4.15, -3.55, 1.42), (1.22, 0.78, 0.10), STEEL_LT)
+    det.cyl((-0.65, -4.15, 0.56), 0.42, 0.42, 0.24, STONE, segs=8)
 
     # Brick chimney flue
     body.box((-4.1, 2.9, 3.8), (1.05, 1.05, 6.7), BRICK, bevel=0.04)
@@ -714,14 +746,25 @@ def build_factory(mats):
         # Ward-tintable hall fascia strip
         acc.box((hx, -3.18, 3.80), (3.68, 0.22, 0.22), COPPER)
 
-    # Twin vertical cylindrical raw-material silos + overhead catwalk + cyclone separator
+    # Twin vertical cylindrical raw-material silos + overhead catwalk + pipe bridge & cyclone
     for sy in (-1.3, 1.65):
         body.cyl((4.35, sy, 3.15), 1.08, 1.08, 5.3, STEEL_LT, segs=10)
         body.cyl((4.35, sy, 5.2), 1.12, 1.12, 0.36, CORAL, segs=10)
         body.cyl((4.35, sy, 5.95), 1.12, 0.18, 0.46, STEEL, segs=10)
+        # Feed conveyor pipe from each silo into east production hall
+        det.cyl((3.55, sy, 3.65), 0.18, 0.18, 1.65, STEEL, segs=6, rot=(0, math.pi * 0.5, 0))
     det.box((4.35, 0.18, 6.18), (0.85, 3.2, 0.16), SLATE)
+    for rx in (3.96, 4.74):
+        det.box((rx, 0.18, 6.56), (0.06, 3.15, 0.06), AMBER)
     det.cyl((4.35, 3.7, 3.8), 0.58, 0.22, 1.5, STEEL, segs=8)
     det.cyl((4.35, 3.7, 4.75), 0.58, 0.58, 0.62, STEEL_LT, segs=8)
+    # South wall structural steel ribs, intake baffles & shipping container pallet on apron
+    for hx in (-2.6, 1.25):
+        for sx in (-1.62, 1.62):
+            det.box((hx + sx, -3.20, 2.15), (0.18, 0.20, 3.25), SLATE_DK)
+        det.box((hx, -3.22, 3.55), (2.5, 0.14, 0.22), SLATE)
+    det.box((-0.65, -4.35, 0.88), (2.15, 0.96, 0.78), PINE)
+    det.box((-0.65, -4.35, 1.32), (2.22, 1.02, 0.08), SLATE)
 
     # Twin tall coral-banded exhaust stacks
     for sy in (2.8, 0.9):
@@ -748,19 +791,28 @@ def build_creative(mats):
     acc.box((-1.8, 0.2, 8.15), (5.38, 4.58, 0.22), COPPER)
     win.win_strip((-1.8, -2.02, 6.95), (3.8, 0.08, 1.32), WIN_WARM)
 
-    # Diagonal corten-steel exo-braces supporting cantilevered volume
+    # Diagonal corten-steel exo-braces + loft window mullions + studio awning
     for bx in (2.8, 3.9):
         det.box((bx, -1.85, 2.25), (0.20, 0.20, 3.6), BRICK_DK, rot=(0, 0.42, 0))
-    # Double-height angled north studio skylight
+    for mx in (-3.2, -1.5, 0.2):
+        det.box((mx, -1.86, 2.0), (0.14, 0.12, 1.92), SLATE)
+    for mx in (-0.8, 0.9, 2.6):
+        det.box((mx, -2.16, 4.5), (0.14, 0.12, 1.42), SLATE)
+    det.box((-1.5, -2.32, 3.12), (5.2, 0.96, 0.12), PINE, rot=(0.24, 0, 0))
+    # Double-height angled north studio skylight + compact roof HVAC inverter box
     glass.box((-1.8, 0.5, 8.65), (4.6, 3.6, 1.2), GLASS_TINT, rot=(0.24, 0, 0))
     det.box((-1.8, 0.5, 8.2), (4.85, 3.85, 0.18), SLATE)
+    det.box((-3.8, -1.35, 8.52), (0.95, 0.68, 0.56), STEEL_LT)
 
-    # Rooftop timber pergola + planters + bistro table on lower roof terrace
+    # Rooftop timber pergola + terrace balustrade + warm festoon globes + planters
     for px in (1.4, 3.8):
         for py in (-1.4, 1.4):
             det.box((px, py, 6.55), (0.14, 0.14, 1.55), TIMBER)
     for k in range(5):
         det.box((1.3 + k * 0.65, 0.0, 7.36), (0.16, 3.1, 0.14), TIMBER_LT)
+    det.box((2.6, -1.96, 6.18), (2.75, 0.08, 0.62), SLATE)
+    for gx in (1.85, 2.60, 3.35):
+        glow.sphere((gx, -1.15, 7.12), (0.12, 0.12, 0.12), GOLD, segs=5, rings=3)
     add_foliage_cluster(det, 2.6, 1.2, 6.2, 0.72, LEAF_LT)
     det.cyl((2.6, -0.8, 6.08), 0.42, 0.42, 0.10, TIMBER_LT, segs=8)
     det.cyl((2.6, -0.8, 5.90), 0.08, 0.08, 0.34, SLATE, segs=6)
@@ -794,27 +846,37 @@ def build_institute(mats):
     det.cyl((-2.4, -0.55, 6.45), 0.44, 0.40, 2.45, SLATE, segs=10, rot=(0.82, 0, 0))
     glow.cyl((-2.4, -1.45, 7.22), 0.34, 0.34, 0.14, CYAN, segs=8, rot=(0.82, 0, 0))
 
-    # 4-story cleanroom laboratory wing on east side
+    # 4-story cleanroom laboratory wing on east side with ceramic sun-louvers & floor eyebrows
     body.box((2.9, 0.5, 3.4), (3.9, 7.4, 5.8), IVORY, bevel=0.07)
     for fl in range(4):
         z = 1.4 + fl * 1.32
+        body.box((2.9, 0.5, z + 0.52), (4.16, 7.66, 0.14), CREAM_DK)
         win.win_strip((2.9, -3.22, z), (3.1, 0.08, 0.72), WIN_WARM)
         win.win_strip((4.88, 0.5, z), (0.08, 6.2, 0.72), WIN_WARM)
+    for ly in (-2.0, -0.35, 1.35, 3.0):
+        det.box((4.96, ly, 3.45), (0.20, 0.12, 5.45), PINE)
+    for lx in (1.75, 2.9, 4.05):
+        det.box((lx, -3.28, 3.45), (0.14, 0.20, 5.45), PINE)
     body.box((2.9, 0.5, 6.45), (4.15, 7.65, 0.28), SLATE, bevel=0.03)
     acc.box((2.9, 0.5, 6.62), (4.22, 7.72, 0.18), COPPER)
 
-    # Glazed skybridge connecting dome & cleanroom lab
+    # Glazed skybridge connecting dome & cleanroom lab + structural mullions
     glass.box((0.35, 0.65, 2.85), (2.4, 2.0, 1.55), GLASS_TINT)
     body.box((0.35, 0.65, 2.02), (2.5, 2.2, 0.22), SLATE)
     body.box((0.35, 0.65, 3.68), (2.5, 2.2, 0.22), IVORY)
+    for bx in (-0.25, 0.35, 0.95):
+        det.box((bx, -0.38, 2.85), (0.10, 0.10, 1.52), SLATE)
 
-    # External LN2 cryo tanks + stainless pipe bridge + rooftop telemetry dish
+    # External LN2 cryo tanks on concrete pad + stainless pipe bridge + rooftop dish & solar panel
+    det.box((-3.15, -3.6, 0.58), (2.55, 1.45, 0.16), STONE_DK)
     for cx in (-3.8, -2.5):
         det.cyl((cx, -3.6, 1.85), 0.46, 0.46, 2.45, STEEL_LT, segs=8)
         det.sphere((cx, -3.6, 3.08), (0.46, 0.46, 0.36), STEEL_LT, segs=6, rings=3)
     det.cyl((-2.4, -2.4, 2.25), 0.14, 0.14, 2.8, MINT, segs=6, rot=(math.pi * 0.5, 0, 0))
     det.cyl((3.0, 2.4, 7.3), 0.16, 0.16, 1.4, SLATE, segs=6)
     det.cyl((3.0, 2.4, 8.15), 1.15, 0.22, 0.52, IVORY, segs=10, rot=(0.65, 0, -0.35))
+    det.box((2.85, -1.25, 7.05), (2.15, 1.45, 0.10), SOLAR, rot=(0.35, 0, 0))
+    det.cyl((2.15, 0.45, 6.95), 0.22, 0.22, 0.72, STEEL_LT, segs=6)
     return finalize_bundle(b, mats)
 
 
@@ -831,18 +893,34 @@ def build_apartment(mats):
         z = 1.45 + fl * 1.42
         win.win_strip((-2.2, -3.22, z), (3.8, 0.08, 0.72), WIN_WARM)
         win.win_strip((-4.62, 0.6, z), (0.08, 6.2, 0.72), WIN_WARM)
-        # Beveled concrete balcony slabs + planter foliage
+        # Beveled concrete balcony slabs + railings + coastal AC units & laundry lines
         body.box((-2.2, -3.55, z - 0.36), (4.2, 0.78, 0.18), CREAM_DK, bevel=0.03)
         det.box((-2.2, -3.88, z - 0.10), (4.0, 0.16, 0.42), SLATE)
+        # Compact balcony AC outdoor unit tucked at east end
+        det.box((-0.45, -3.48, z - 0.08), (0.48, 0.28, 0.36), CREAM_DK)
         if fl % 2 == 1:
             add_foliage_cluster(det, -3.1 + fl * 0.45, -3.72, z + 0.08, 0.42, LEAF)
+        elif fl > 0:
+            # Sun-warmed laundry drying line on even upper balconies
+            det.box((-2.65, -3.72, z + 0.22), (1.75, 0.04, 0.04), STEEL_LT)
+            for li, lcol in enumerate((IVORY, CORAL, MINT)):
+                det.box((-3.25 + li * 0.52, -3.72, z + 0.04), (0.32, 0.06, 0.30), lcol)
     for fl in range(4):
         z = 1.45 + fl * 1.42
         win.win_strip((2.6, -1.22, z), (3.3, 0.08, 0.72), WIN_WARM)
         win.win_strip((4.72, 1.6, z), (0.08, 4.4, 0.72), WIN_WARM)
         body.box((2.6, -1.55, z - 0.36), (3.7, 0.72, 0.18), CREAM_DK, bevel=0.03)
+        det.box((2.6, -1.86, z - 0.10), (3.5, 0.14, 0.40), SLATE)
+        det.box((4.15, -1.48, z - 0.08), (0.46, 0.26, 0.34), CREAM_DK)
         if fl % 2 == 0:
             add_foliage_cluster(det, 1.9 + fl * 0.5, -1.7, z + 0.08, 0.40, SAKURA)
+    # Vertical architectural mullions + east-block rooftop solar water heaters
+    det.box((-2.2, -3.24, 4.30), (0.16, 0.12, 6.85), CREAM_DK)
+    det.box((2.6, -1.24, 3.60), (0.16, 0.12, 5.20), CREAM_DK)
+    det.box((2.6, 1.6, 6.32), (4.35, 5.75, 0.18), CREAM_DK)
+    for sx in (1.75, 3.45):
+        det.box((sx, 1.75, 6.72), (1.15, 1.45, 0.10), SOLAR, rot=(0.40, 0, 0))
+        det.cyl((sx, 2.38, 7.05), 0.22, 0.22, 1.05, IVORY, segs=6, rot=(0, math.pi * 0.5, 0))
 
     # Warm timber entry canopy & courtyard seating
     body.box((0.4, -2.5, 1.35), (3.2, 1.8, 0.22), TIMBER, bevel=0.03)
@@ -879,15 +957,23 @@ def build_coop(mats):
     body.box((0, 0.4, 5.86), (2.25, 6.2, 0.16), SLATE, bevel=0.03)
     glow.box((0, 0.4, 5.42), (0.85, 5.0, 0.42), GOLD)
 
-    # Warm storefront windows & wrap-around striped awnings
+    # Warm storefront windows, timber mullions & wrap-around striped awnings
     win.win_strip((0, -2.72, 1.68), (7.6, 0.08, 1.35), WIN_WARM)
     win.win_strip((4.62, 0.4, 1.68), (0.08, 4.6, 1.25), WIN_WARM)
+    for mx in (-2.55, 0.0, 2.55):
+        det.box((mx, -2.76, 1.68), (0.14, 0.14, 1.55), TIMBER)
     for i in range(6):
         col = IVORY if i % 2 else CORAL
         body.box((-3.75 + i * 1.5, -3.55, 2.42), (1.46, 1.72, 0.18), col, rot=(0.28, 0, 0))
-    # Gable clock-bell above south entrance
+    for bx in (-4.1, -1.4, 1.4, 4.1):
+        det.box((bx, -3.18, 2.02), (0.10, 0.92, 0.10), TIMBER, rot=(-0.55, 0, 0))
+    # Gable clock-bell above south entrance + community menu chalkboard & stacked crates
     det.cyl((0, -2.92, 4.35), 0.62, 0.62, 0.22, BRASS, segs=10, rot=(math.pi * 0.5, 0, 0))
     det.cyl((0, -3.05, 4.35), 0.48, 0.48, 0.16, IVORY, segs=10, rot=(math.pi * 0.5, 0, 0))
+    det.box((-4.45, -3.95, 1.02), (0.68, 0.12, 0.95), SLATE, rot=(0.18, 0, 0.25))
+    det.box((-4.45, -3.95, 1.02), (0.78, 0.08, 1.05), TIMBER, rot=(0.18, 0, 0.25))
+    det.box((4.45, -3.85, 0.72), (0.72, 0.72, 0.52), TIMBER_LT)
+    det.box((4.45, -3.85, 1.20), (0.60, 0.60, 0.44), TIMBER)
 
     # Outdoor wooden produce display tables & crate stacks
     for tx in (-2.8, 0.0, 2.8):
@@ -919,15 +1005,26 @@ def build_supply_coop(mats):
             # Veranda beam & decorative hanging lantern
             body.box((px + 1.125, -3.55, 3.02), (2.25, 0.48, 0.42), IVORY, bevel=0.03)
             glow.sphere((px + 1.125, -3.45, 2.42), (0.22, 0.22, 0.28), GOLD, segs=6, rings=3)
-    # Second floor overhanging balcony floor above veranda
+    # Second floor overhanging balcony floor above veranda + Qilou louvers & shutters
     body.box((0, -2.75, 3.25), (9.95, 2.1, 0.28), CREAM_DK, bevel=0.03)
     body.box((0, -2.75, 4.35), (9.8, 2.0, 1.92), IVORY, bevel=0.05)
-    # Pine-green glazed tile pitched roof + decorative parapet gable
+    # 2nd-floor timber shutter bays & balustrade rail along south Qilou facade
+    for sx in (-3.35, -1.12, 1.12, 3.35):
+        win.win_strip((sx, -3.77, 4.38), (1.08, 0.08, 1.12), WIN_WARM)
+        for side in (-0.68, 0.68):
+            det.box((sx + side, -3.78, 4.38), (0.24, 0.10, 1.18), PINE_DK)
+    det.box((0, -3.82, 3.62), (9.4, 0.12, 0.34), CREAM_DK)
+    # Pine-green glazed tile pitched roof + terracotta ridge beam + decorative parapet gable
     body.gable_prism((0, 0.3, 5.45), 10.2, 6.8, 1.65, PINE, axis="X")
+    det.box((0, 0.3, 7.12), (10.35, 0.24, 0.20), AMBER)
     body.box((0, -3.72, 5.75), (3.8, 0.32, 1.15), IVORY, bevel=0.04)
     acc.box((0, -3.72, 6.38), (4.1, 0.40, 0.22), PINE_DK, bevel=0.02)
-    # Hanging signboard + wooden handcart & stacked grain sacks
+    # Hanging signboard + rice barrels + wooden handcart & stacked grain sacks
     glow.win_strip((3.2, -4.15, 3.15), (0.14, 0.95, 1.45), AMBER)
+    det.box((3.2, -3.95, 3.92), (0.12, 0.62, 0.10), SLATE)
+    for bx in (1.55, 2.35):
+        det.cyl((bx, -4.35, 0.84), 0.34, 0.38, 0.78, TIMBER, segs=8)
+        det.cyl((bx, -4.35, 1.24), 0.32, 0.32, 0.06, IVORY, segs=8)
     det.box((-2.8, -4.45, 0.72), (1.75, 0.95, 0.16), TIMBER, bevel=0.02)
     for wy in (-4.98, -3.92):
         det.cyl((-2.8, wy, 0.72), 0.32, 0.32, 0.12, SLATE, segs=8, rot=(math.pi * 0.5, 0, 0))

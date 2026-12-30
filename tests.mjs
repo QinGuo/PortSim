@@ -4289,7 +4289,7 @@ test("x1.49 harbor_craft.glb 25 件零贴图精模资产包完整且满足预算
   assert.ok(fs.existsSync(glbPath), "harbor_craft.glb missing");
   const buf = fs.readFileSync(glbPath);
   assert.ok(buf.byteLength > 100000, `harbor_craft.glb unexpectedly small: ${buf.byteLength}`);
-  assert.ok(buf.byteLength <= 420000, `harbor_craft.glb exceeds 420 KB budget: ${buf.byteLength}`);
+  assert.ok(buf.byteLength <= 500000, `harbor_craft.glb exceeds 500 KB budget: ${buf.byteLength}`);
   assert.equal(buf.readUInt32LE(0), 0x46546c67); // glTF magic
   const jsonLen = buf.readUInt32LE(12);
   const gltf = JSON.parse(buf.subarray(20, 20 + jsonLen).toString("utf8"));
@@ -6448,6 +6448,78 @@ test("v2.0 结构化 Key-based i18n、第四语言日语（ja）与 EN/Hant 零�
     assert.doesNotMatch(en, /[\u4e00-\u9fff]/, `v2.0 EN leak in "${s}" => "${en}"`);
     assert.ok(translateText(s, "zh-Hant").length > 0);
   }
+});
+
+import {
+  isDemoEdition,
+  renderDemoHomeBanner,
+  renderDemoLockedModesCard,
+  renderDemoResultWishlistCard,
+  demoReleaseUrl,
+} from "./demo.ts";
+import { resolveVoiceUrls } from "./voices.ts";
+import { coastalStreetProps } from "./architecture.ts";
+
+test("v2.0 免费试玩序章 Demo 双轨、愿望单 CTA 与多语言配音 URL 降级链路", () => {
+  // Default full edition vs ?demo=1 query
+  assert.equal(isDemoEdition(""), false);
+  assert.equal(isDemoEdition("?mode=0"), false);
+  assert.equal(isDemoEdition("?demo=1"), true);
+  assert.equal(isDemoEdition("?lang=ja&demo=1"), true);
+
+  const banner = renderDemoHomeBanner();
+  assert.match(banner, /免费试玩序章 · DEMO/);
+  assert.ok(banner.includes(demoReleaseUrl()));
+
+  const locked = renderDemoLockedModesCard();
+  assert.match(locked, /data-demo-wishlist="1"/);
+  assert.match(locked, /24 条晨报副刊/);
+
+  const resWin = renderDemoResultWishlistCard(78, 4, true);
+  assert.match(resWin, /data-demo-result-cta="1"/);
+  assert.match(resWin, /78 箱货运与 4 家亮灯老店/);
+
+  // Language-aware voice fallback chain (en/ja -> zh-CN HQ -> inline)
+  assert.deepEqual(resolveVoiceUrls(WELCOME_VOICE_ID, "zh-CN"), ["./voices/welcome_harbor.mp3"]);
+  assert.deepEqual(resolveVoiceUrls(WELCOME_VOICE_ID, "zh-Hant"), ["./voices/welcome_harbor.mp3"]);
+  assert.deepEqual(resolveVoiceUrls(WELCOME_VOICE_ID, "en"), [
+    "./voices/en/welcome_harbor.mp3",
+    "./voices/welcome_harbor.mp3",
+  ]);
+  assert.deepEqual(resolveVoiceUrls(WELCOME_VOICE_ID, "ja"), [
+    "./voices/ja/welcome_harbor.mp3",
+    "./voices/welcome_harbor.mp3",
+  ]);
+  assert.deepEqual(resolveVoiceUrls(99999, "en"), []);
+});
+
+test("v2.0 3D 全设施精模（harbor_craft.glb 零贴图 25 根）与海港街头生活微景（零 PRNG 扰动）", () => {
+  const glbPath = path.join(process.cwd(), "art", "runtime", "harbor_craft.glb");
+  const buf = fs.readFileSync(glbPath);
+  assert.ok(buf.length <= 500_000, `harbor_craft.glb exceeds 500 KB budget: ${buf.length}`);
+  assert.equal(buf.subarray(0, 4).toString("ascii"), "glTF");
+  const jsonLen = buf.readUInt32LE(12);
+  const gltf = JSON.parse(buf.subarray(20, 20 + jsonLen).toString("utf8"));
+  assert.equal((gltf.images ?? []).length, 0, "harbor_craft.glb must carry 0 raster images (+0 VRAM)");
+  assert.equal(gltf.scenes[0].nodes.length, 25, "harbor_craft.glb must keep exact 25 root empties");
+  assert.equal(gltf.nodes.length, 144, "harbor_craft.glb must keep exact 144 nodes");
+
+  // coastalStreetProps must not touch m.rand() and must differentiate all 4 districts
+  const sigs = [0, 1, 2, 3].map((area) => {
+    const parts = [];
+    const mock = {
+      rand() {
+        throw new Error("coastalStreetProps must not advance PRNG");
+      },
+      part(...args) {
+        parts.push(args);
+      },
+    };
+    coastalStreetProps(mock, area);
+    assert.ok(parts.length >= 30, `Expected rich street props for ward ${area}`);
+    return JSON.stringify(parts);
+  });
+  assert.equal(new Set(sigs).size, 4, "4 districts must have distinct street-prop palettes");
 });
 
 

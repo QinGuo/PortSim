@@ -16,8 +16,9 @@ const RUNTIME_DIR = path.join(ROOT_DIR, "art", "runtime");
 const RUNTIME_VOICES_DIR = path.join(RUNTIME_DIR, "voices");
 const RUNTIME_AUDIO_DIR = path.join(RUNTIME_DIR, "audio");
 const RUNTIME_WEB_DIR = path.join(RUNTIME_DIR, "web");
-const isWebSplit = process.env.PORTSIM_WEB_SPLIT === "1";
-const outDirName = isWebSplit ? "dist-web" : "dist";
+const isDemoBuild = process.env.PORTSIM_DEMO === "1";
+const isWebSplit = process.env.PORTSIM_WEB_SPLIT === "1" || isDemoBuild;
+const outDirName = isDemoBuild ? "dist-demo" : isWebSplit ? "dist-web" : "dist";
 const OUT_DIR = path.join(ROOT_DIR, outDirName);
 const OUT_VOICES_DIR = path.join(OUT_DIR, "voices");
 const OUT_AUDIO_DIR = path.join(OUT_DIR, "audio");
@@ -66,6 +67,20 @@ const ID_TO_RESOLVED = new Map(GLB_ENTRIES.map((e) => [e.id, "\0" + e.id]));
 
 export default {
   base: isWebSplit ? "./" : "/",
+  define: {
+    __PORTSIM_DEMO__: JSON.stringify(isDemoBuild),
+    __PORTSIM_RELEASE_URL__: JSON.stringify(
+      isDemoBuild
+        ? process.env.PORTSIM_RELEASE_URL ||
+            "https://github.com/QinGuo/PortSim/releases/latest"
+        : "./",
+    ),
+    __PORTSIM_FULL_URL__: JSON.stringify(
+      isDemoBuild
+        ? process.env.PORTSIM_FULL_URL || "https://qinguo.github.io/PortSim/"
+        : "./",
+    ),
+  },
   build: isWebSplit
     ? {
         outDir: outDirName,
@@ -207,19 +222,17 @@ export default {
       configureServer(server) {
         server.middlewares.use((req, res, next) => {
           const reqPath = (req.url || "").split("?")[0];
-          const isVoice = reqPath.startsWith("/voices/") && reqPath.endsWith(".mp3");
-          const isAudio = reqPath.startsWith("/audio/") && reqPath.endsWith(".mp3");
-          if (!isVoice && !isAudio) {
+          const voiceMatch = reqPath.match(/^\/voices\/(?:(en|ja)\/)?([a-z0-9_]+\.mp3)$/i);
+          const audioMatch = reqPath.match(/^\/audio\/([a-z0-9_]+\.mp3)$/i);
+          if (!voiceMatch && !audioMatch) {
             next();
             return;
           }
-          const name = path.basename(reqPath);
-          if (!/^[a-z0-9_]+\.mp3$/i.test(name)) {
-            res.statusCode = 403;
-            res.end("Forbidden");
-            return;
-          }
-          const target = path.join(isVoice ? RUNTIME_VOICES_DIR : RUNTIME_AUDIO_DIR, name);
+          const target = voiceMatch
+            ? voiceMatch[1]
+              ? path.join(RUNTIME_VOICES_DIR, voiceMatch[1].toLowerCase(), voiceMatch[2])
+              : path.join(RUNTIME_VOICES_DIR, voiceMatch[2])
+            : path.join(RUNTIME_AUDIO_DIR, audioMatch[1]);
           if (!existsSync(target)) {
             res.statusCode = 404;
             res.end("Not Found");
@@ -241,6 +254,18 @@ export default {
                 path.join(RUNTIME_VOICES_DIR, f),
                 path.join(OUT_VOICES_DIR, f),
               );
+            }
+          }
+          for (const loc of ["en", "ja"]) {
+            const locSrc = path.join(RUNTIME_VOICES_DIR, loc);
+            if (existsSync(locSrc)) {
+              const locDst = path.join(OUT_VOICES_DIR, loc);
+              mkdirSync(locDst, { recursive: true });
+              for (const f of readdirSync(locSrc)) {
+                if (f.endsWith(".mp3")) {
+                  copyFileSync(path.join(locSrc, f), path.join(locDst, f));
+                }
+              }
             }
           }
         }
@@ -277,8 +302,8 @@ export default {
                   '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />',
                   '<meta property="og:type" content="website" />',
                   '<meta property="og:site_name" content="潮汐：临湾港" />',
-                  '<meta property="og:title" content="潮汐：临湾港 · PortSim" />',
-                  '<meta property="og:description" content="收藏级近未来海港城市建设、策略经营与社会模拟。体验二十周标准局、五分钟六周序章、四城战役与自由沙盒。" />',
+                  `<meta property="og:title" content="${isDemoBuild ? "潮汐：临湾港 · 免费试玩序章 Demo" : "潮汐：临湾港 · PortSim"}" />`,
+                  `<meta property="og:description" content="${isDemoBuild ? "免费体验六周海港序章、实机清晨短片与海湾漫游。完整版解锁二十周四港区主线、第四幕与四城战役。" : "收藏级近未来海港城市建设、策略经营与社会模拟。体验二十周标准局、五分钟六周序章、四城战役与自由沙盒。"}" />`,
                   '<meta property="og:url" content="https://qinguo.github.io/PortSim/" />',
                   '<meta property="og:image" content="https://qinguo.github.io/PortSim/og-cover.png" />',
                   '<meta property="og:image:width" content="1200" />',

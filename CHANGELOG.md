@@ -1,14 +1,16 @@
 # 版本记录（CHANGELOG）
 
-## [2.0.0-alpha.1 / 1.8.0-x1.70] - 2026-12-29
+## [2.0.0-alpha.1 / 1.8.0-x1.71] - 2026-12-29
 
-### `v2.0.0-alpha.1` 行业顶尖六大跃迁（杂志排印/沉浸决策、周结昼夜流逝、四轨实录 OST、3D 精度拉齐、24 项涌现微事件、四城法令与日语 `ja`）
+### `v2.0.0-alpha.1` 全量发布（全 9 设施精模与海港微景、Web 序章 Demo 双轨、英/日配音管线、Tauri v2 校验与 `40/40` GPU 全量通过）
+- **全 9 设施 3D 精模与海港街头生活微景（`art/source/build_craft.py` / `architecture.ts` / `models.ts` / `craft-x49-check.mjs`）**：全面升级剩余 8 座高频可建造设施（大学、工坊、工厂、文创、研究院、公寓、合作社、供销社骑楼），补足建筑窗肋、遮阳百叶、屋顶光伏/太阳能、阳台晾衣绳与空调外机、集尘管、骑楼木百叶与米桶等细节，`harbor_craft.glb` 仅 `465,360 B <= 500 KB`（`images: 0`, `rootCount: 25`, `nodeCount: 144`，`+0.00 MB` 贴图显存）；在 `architecture.ts` 新增零 `rand()` 扰动的 `coastalStreetProps()`（交叉口海港路名牌、木栈道海景长椅与花箱）。
+- **免费 Web 序章 Demo 双轨与愿望单 CTA（`demo.ts` / `home.ts` / `main.ts` / `vite.config.js` / `tools/package-demo.mjs` / `style.css`）**：新增 `npm run build:demo`（`PORTSIM_DEMO=1` -> `dist-demo/` + `.local/demo/PortSim-Prologue-Demo.zip` `6.33 MiB`）与 `?demo=1` 预览参数，聚焦开放六周序章与实机短片，在模式一览与序章终局展示完整版愿望单与下载 CTA 卡（自动适配 `window.tap` 宿主，源码零个人身份信息残留）。
+- **英/日多语言配音管线与 Tauri v2 桌面端校验（`tools/visual/gen_voices.py` / `voices.ts` / `audio.ts` / `vite.config.js` / `tools/package-desktop-kit.mjs`）**：`gen_voices.py` 支持 `--lang zh|en|ja` 与 6 段旗舰英/日角色台词（`bf16` 优化）；`voices.ts` / `audio.ts` 实现 `./voices/<lang>/<id>.mp3 -> ./voices/<id>.mp3 -> 懒加载 20kbps 内联` 三级无感降级与字幕自动同步翻译；`package-desktop-kit.mjs` 升至 `2.0.0-alpha.1`，便携版 Linux `--smoke-test` 同步校验 `audio/stem_harbor_warm.mp3` `HTTP 200` 与 4 轨母带完整性。
 - **杂志排印与「沉浸决策模式」（`immersion.ts` / `lot-icons.ts` / `gov-modals.ts` / `theatre.ts` / `style.css`）**：统一自定义温润墨色细滚动条，上线《临湾晨报》报头、`市议会急件 · 现场卷宗` 红色公文头、`临湾市公投选票` 印章横幅与 8 枚零 `<text>` 矢量 UI 图腾；新增可切换「沉浸推演模式」（`portsim-immersion-v1`）隐藏精确公式剧透与一键处方，并在颁布《独立审计》后解锁「审计初判」定性风向。
 - **1.5 秒周结昼夜流逝演出与矢量快捷蓝图托盘（`harbor.ts` / `placement.ts` / `governor.ts`）**：周结算触发非阻塞 1.5 秒 24 小时昼夜光影扫掠（遵循 `reducedMotion`）；试放条升级建筑 SVG 图标并支持悬停合规空地实时投射 3D 全息幽灵模型。
 - **四轨实录质感交互式 OST 与 3D 缩放声景（`tools/audio/build_stems.py` / `adaptive-score.ts` / `audio.ts` / `vite.config.js`）**：生成并接入 4 首无缝循环立体声 MP3（`stem_harbor_warm` / `stem_cradle_glass` / `stem_storm_tension` / `foley_harbor_bed`，总计 `789.3 KiB`），在线/桌面版按局势实时相位锁定混音与缩放距离低通衰减，单文件离线无外挂目录时无缝回退 Web Audio 合成器（首屏 JS `+0 B`）。
-- **全城 3D 美术精度拉齐（`art/source/build_landmarks.py` / `art/source/build_craft.py` / `models.ts` / `tang-actors.ts`）**：重铸 `Landmark_Compute`（象牙陶瓷外立面 + 铜质液冷管 + 克制青光缝，`290,428 B`）与 `Craft_Hospital`（松绿竖肋 + 屋顶木花架疗愈花园，`417,780 B <= 420 KB`），`softPine()` 升级为 7 簇有机海岸松冠，`tang-actors.ts` 调优近景泥塑哑光质感（`+0.00 MB` 贴图显存）。
 - **24 项条件涌现《临湾晨报》微事件、四城战役专属法令与结构化 `t()` + 日语 `ja`（`storylets.ts` / `campaign-voyage.ts` / `society.ts` / `apex.ts` / `save-transfer.ts` / `i18n.ts` / `i18n-dict.ts`）**：标准局非危机周在晨报副刊动态涌现状态响应街坊微抉择（零默认漂移，已纳入 `PS1:` 校验）；四城战役 4 章各增专属互动章节法令；新增 Key-based `t(key, vars)` 接口与第四语言 **日本語（`ja`）**（`?lang=ja` 与暂停菜单切换，兼容既有 3 语循环测试）。
-- **验证**：`npm test` **`172/172 PASS`**、`360` 局蒙特卡洛 **`0` 崩溃 / `0` 软锁 / `360/360` 账本不可变**，Radeon 780M 新增第 **40** 套 GPU 脚本 `v2-apex-leap-check.mjs` 及 13 套核心/专项回归全绿（`ga-v100-soak` `58.1 FPS`，`verify:playtest` 零显存泄漏），9 机位 SxS 全部 `size_mismatch: 0.0`。
+- **全量验证与发行**：`npm test` **`174/174 PASS`**、`360` 局蒙特卡洛 **`0` 崩溃 / `0` 软锁 / `360/360` 账本不可变**，Radeon 780M **`npm run verify:gpu` 全量 `40/40 PASS`（`992.8s`）**（`ga-v100-soak` `52.3 FPS` / `initialJsBytes=1,434,921`，`x58` `55.8 FPS`，`verify:playtest` `geometries=111 / textures=23` 零显存泄漏），9 机位 SxS 全部 `size_mismatch: 0.0`；同步推送 `origin/main`、`origin/gh-pages` 并发布 GitHub Release **`v2.0.0-alpha.1`**（六件套 ZIP 含 `PortSim-Prologue-Demo.zip`）。
 
 ## [1.4.4 / 1.8.0-x1.69] - 2026-12-29
 

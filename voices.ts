@@ -1,3 +1,5 @@
+import { getLang, type PortSimLang } from "./i18n.ts";
+
 export interface VoiceClip {
   index: number;
   id: string;
@@ -401,6 +403,18 @@ export const ALL_VOICE_CLIPS: readonly VoiceClip[] = [
 
 export function findVoiceClip(voiceId: number): VoiceClip | undefined {
   return ALL_VOICE_CLIPS.find((c) => c.index === voiceId);
+}
+
+export function resolveVoiceUrls(
+  voiceId: number,
+  lang: PortSimLang = getLang(),
+): string[] {
+  const clip = findVoiceClip(voiceId);
+  if (!clip?.audioUrl) return [];
+  if (lang === "en" || lang === "ja") {
+    return [`./voices/${lang}/${clip.id}.mp3`, clip.audioUrl];
+  }
+  return [clip.audioUrl];
 }
 
 export function voiceSubtitleAt(

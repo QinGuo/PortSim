@@ -10,6 +10,7 @@ import {
   districtShopsApron,
   districtHeadlandBeacon,
   districtBackdrop,
+  coastalStreetProps,
 } from "./architecture";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -1489,6 +1490,7 @@ export function city(area = -1, viaductHalfSpan = 25) {
       p(8.26, -0.22, a, 0.11, 0.30, 0.30, 0x1e232e, 2, 0, 0, Math.PI / 2);
     }
   }
+  coastalStreetProps(m, area);
   if (area >= 0) {
     districtBackdrop(m, area);
   } else {

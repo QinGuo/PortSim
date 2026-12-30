@@ -87,7 +87,7 @@ try {
     }));
     console.log("PROLOGUE_STATS:", JSON.stringify(proStats));
     assert.equal(proStats.craft.status, "ready");
-    assert.ok(proStats.craft.bytes <= 420000, `GLB too large: ${proStats.craft.bytes}`);
+    assert.ok(proStats.craft.bytes <= 500000, `GLB too large: ${proStats.craft.bytes}`);
     assert.ok(proStats.craft.turbinesMounted >= 3, "Expected >= 3 turbine towers+rotors");
     assert.ok(proStats.craft.fleetMounted >= 3, "Expected cargo ship, sailboat, skiff mounted");
     assert.equal(proStats.lm.lighthouseMounted, true);

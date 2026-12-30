@@ -7408,3 +7408,119 @@ dialog[data-page="vote"] button[data-cmd^="end"]:active{
   padding:4px 9px!important;
   font-size:11px!important;
 }
+/* v2.0.0-alpha.1: Free Web Prologue Demo & Editorial Wishlist CTA */
+.demo-pill{
+  display:inline-flex;
+  align-items:center;
+  padding:2px 7px;
+  border-radius:999px;
+  background:#9c4a12;
+  color:#fff8ec;
+  font-size:10px;
+  font-weight:700;
+  letter-spacing:.08em;
+  vertical-align:middle;
+}
+.demo-banner{
+  margin:8px 0 6px;
+  padding:10px 12px;
+  border-radius:14px;
+  background:linear-gradient(155deg,#fff8e8,#f5ead0);
+  border:1px solid rgba(156,74,18,0.34);
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+}
+.demo-banner-head{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap;
+}
+.demo-banner-head small{
+  font-size:11px;
+  color:#5b4d38;
+}
+.demo-banner p{
+  margin:0;
+  font-size:12px;
+  line-height:1.45;
+  color:#2b4752;
+}
+.demo-banner-links,.demo-cta-actions{
+  display:flex;
+  gap:7px;
+  flex-wrap:wrap;
+  margin-top:2px;
+}
+.demo-cta-link{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  padding:7px 11px;
+  border-radius:10px;
+  font-size:12px;
+  font-weight:650;
+  text-decoration:none;
+  border:1px solid rgba(23,85,104,0.28);
+  background:#fffaf0;
+  color:#143b49;
+}
+.demo-cta-link.primary{
+  background:#175568;
+  color:#fffaf0;
+  border-color:#175568;
+}
+.demo-cta-card{
+  margin:10px 0;
+  padding:11px 12px;
+  border-radius:14px;
+  background:linear-gradient(180deg,#fffaf0,#f3e8d2);
+  border:1.5px solid rgba(156,74,18,0.38);
+  text-align:left;
+}
+.demo-cta-eyebrow{
+  font-size:10px;
+  font-weight:700;
+  letter-spacing:.12em;
+  color:#9c4a12;
+  margin-bottom:3px;
+}
+.demo-cta-card h3{
+  margin:0 0 6px;
+  font-size:14.5px;
+  color:#143744;
+}
+.demo-cta-card p{
+  margin:0 0 7px;
+  font-size:12px;
+  line-height:1.48;
+  color:#314d58;
+}
+.demo-cta-list{
+  margin:0 0 9px;
+  padding-left:16px;
+  font-size:11.5px;
+  line-height:1.5;
+  color:#27444f;
+}
+.demo-tap-note{
+  margin:0;
+  font-size:11px;
+  color:#6c5b43;
+}
+.sail-locked{
+  opacity:.78;
+  cursor:default;
+  border-style:dashed!important;
+  position:relative;
+}
+.sail-locked span{
+  float:right;
+  font-size:10.5px;
+  font-weight:700;
+  color:#9c4a12;
+  background:rgba(156,74,18,0.12);
+  padding:1px 6px;
+  border-radius:999px;
+}

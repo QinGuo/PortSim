@@ -470,6 +470,134 @@ ACT4_CLIPS = [
 
 ALL_CLIPS = [*CLIPS, WELCOME_CLIP, *CAST_CLIPS, *VOTE_CLIPS, *ACT_CLIPS, *CRADLE_CLIPS, *ACT4_CLIPS]
 
+# Localized EN / JA voice design scripts for flagship international packs (art/runtime/voices/{en,ja}/).
+LOCALIZED_CLIPS: dict[str, list[dict]] = {
+    "en": [
+        {
+            "id": "welcome_harbor",
+            "voice": "linlan_en_v1",
+            "instruct": "Thirty-two-year-old female harbor electrical chief engineer, calm and grounded mid-low natural voice, crisp and steady late-night control-room composure, never overly sweet.",
+            "seed": 41,
+            "min_mp3_dur": 12.0,
+            "max_mp3_dur": 34.0,
+            "max_tries": 3,
+            "text": "This is Linwan Harbor at five-thirty in the morning. In twenty weeks, the Cradle Protocol goes to a city-wide vote—deciding whether machines take permanent custody of our grid. Keep the cargo moving, and keep at least three breakfast shops lit—prove humanity can still hold the helm.",
+        },
+        {
+            "id": "cast_zhou",
+            "voice": "oldzhou_en_v1",
+            "instruct": "Fifty-four-year-old veteran dock crane foreman, warm gravelly baritone with weathered sea-air depth, unhurried, honest craftsmanship.",
+            "seed": 19,
+            "min_mp3_dur": 4.5,
+            "max_mp3_dur": 15.0,
+            "max_tries": 3,
+            "text": "I am Old Zhou. Thirty years on the night crane shift—bringing my daughter a warm bun after dawn makes every hour worth it.",
+        },
+        {
+            "id": "cast_tang",
+            "voice": "ahtang_en_v1",
+            "instruct": "Twenty-nine-year-old coastal breakfast shop owner, warm, brisk, down-to-earth alto voice with early morning neighborhood warmth.",
+            "seed": 67,
+            "min_mp3_dur": 4.5,
+            "max_mp3_dur": 15.0,
+            "max_tries": 3,
+            "text": "I'm Ah-Tang at the South Shore steamer stall. First basket opens at five-thirty—as long as folks catch the early shift, my lights stay on.",
+        },
+        {
+            "id": "cast_lin",
+            "voice": "linlan_en_v1",
+            "instruct": "Thirty-two-year-old female harbor electrical chief engineer, clear, composed mid-low voice, steady and dependable.",
+            "seed": 31,
+            "min_mp3_dur": 4.5,
+            "max_mp3_dur": 15.0,
+            "max_tries": 3,
+            "text": "I am Lin Lan, grid engineer on East Pier. Hospitals, compute hubs, and Old Street share one wire—every heatwave, I watch the load sheet for you.",
+        },
+        {
+            "id": "vote_oldzhou",
+            "voice": "oldzhou_en_v1",
+            "instruct": "Fifty-four-year-old tired veteran dock foreman, low gravelly voice, restrained dignity and quiet weight.",
+            "seed": 29,
+            "min_mp3_dur": 2.5,
+            "max_mp3_dur": 11.0,
+            "max_tries": 3,
+            "text": "I worked the night shift for this harbor for thirty years. Now I want to rest—why won't you let me?",
+        },
+        {
+            "id": "vote_passenger",
+            "voice": "passenger_en_v1",
+            "instruct": "Thirty-six-year-old female morning ferry commuter, plain, slightly tired natural alto voice with quiet concern.",
+            "seed": 83,
+            "min_mp3_dur": 2.2,
+            "max_mp3_dur": 10.0,
+            "max_tries": 3,
+            "text": "I voted no. Tomorrow morning... will the early ferry still run?",
+        },
+    ],
+    "ja": [
+        {
+            "id": "welcome_harbor",
+            "voice": "linlan_ja_v1",
+            "instruct": "三十二歳の港湾電力チーフエンジニア女性。落ち着いた自然な中低音で、深夜当直室のような冷静さと芯の強さがあり、甘すぎず明瞭に語る。",
+            "seed": 41,
+            "min_mp3_dur": 12.0,
+            "max_mp3_dur": 34.0,
+            "max_tries": 3,
+            "text": "こちらは臨湾港、午前五時半。二十週後、超知能ゆりかご協定の住民投票が行われます。遠洋貨物船を満たし、少なくとも三軒の朝食堂の灯りを守ってください。人間がまだ舵を取れると示すために。",
+        },
+        {
+            "id": "cast_zhou",
+            "voice": "oldzhou_ja_v1",
+            "instruct": "五十四歳のベテラン港湾クレーン作業長。潮風に鍛えられた低く渋いバリトン、穏やかで実直な語り口。",
+            "seed": 19,
+            "min_mp3_dur": 4.5,
+            "max_mp3_dur": 15.0,
+            "max_tries": 3,
+            "text": "俺は老周だ。旧港で三十年夜勤クレーンを動かしてきた。明け方に娘へ温かい肉まんを買って帰れば、一晩の苦労も報われる。",
+        },
+        {
+            "id": "cast_tang",
+            "voice": "ahtang_ja_v1",
+            "instruct": "二十九歳の海辺の朝食堂の女店主。気さくで温かく、早朝の湯気が似合う自然な中音域の女性声。",
+            "seed": 67,
+            "min_mp3_dur": 4.5,
+            "max_mp3_dur": 15.0,
+            "max_tries": 3,
+            "text": "南岸で朝食堂をやっている阿棠よ。五時半に最初の蒸籠が開くの。早番の人がいる限り、この店の灯りは消さないわ。",
+        },
+        {
+            "id": "cast_lin",
+            "voice": "linlan_ja_v1",
+            "instruct": "三十二歳の港湾電力エンジニア女性。明瞭で落ち着いた中低音、責任感のあるプロフェッショナルな口調。",
+            "seed": 31,
+            "min_mp3_dur": 4.5,
+            "max_mp3_dur": 15.0,
+            "max_tries": 3,
+            "text": "電力エンジニアの林嵐です。病院も算力拠点も旧市街も一本の送電網で繋がっています。熱波の夜も、負荷表は私が監視します。",
+        },
+        {
+            "id": "vote_oldzhou",
+            "voice": "oldzhou_ja_v1",
+            "instruct": "五十四歳の疲れた港湾ベテラン工頭。低くかすれた声で静かに問いかける。",
+            "seed": 29,
+            "min_mp3_dur": 2.5,
+            "max_mp3_dur": 11.0,
+            "max_tries": 3,
+            "text": "三十年、この港の夜勤を支えてきた。そろそろ休みたいんだ。どうして許してくれない？",
+        },
+        {
+            "id": "vote_passenger",
+            "voice": "passenger_ja_v1",
+            "instruct": "三十六歳の早朝フェリー通勤女性。控えめで少し疲れた自然な中音、切実な問いかけ。",
+            "seed": 83,
+            "min_mp3_dur": 2.2,
+            "max_mp3_dur": 10.0,
+            "max_tries": 3,
+            "text": "反対票を入れました。明日の朝も、始発の連絡船は出ますよね？",
+        },
+    ],
+}
+
 
 def find_qwen_snapshot() -> str:
     env_snap = os.environ.get("QWEN_TTS_SNAPSHOT", "").strip()
@@ -670,6 +798,8 @@ def build_voices_ts(entries: dict[str, dict], r1: float, r2: float) -> str:
         ]
 
     lines = [
+        'import { getLang, type PortSimLang } from "./i18n.ts";',
+        "",
         "export interface VoiceClip {",
         "  index: number;",
         "  id: string;",
@@ -899,6 +1029,18 @@ def build_voices_ts(entries: dict[str, dict], r1: float, r2: float) -> str:
             "  return ALL_VOICE_CLIPS.find((c) => c.index === voiceId);",
             "}",
             "",
+            "export function resolveVoiceUrls(",
+            "  voiceId: number,",
+            "  lang: PortSimLang = getLang(),",
+            "): string[] {",
+            "  const clip = findVoiceClip(voiceId);",
+            "  if (!clip?.audioUrl) return [];",
+            '  if (lang === "en" || lang === "ja") {',
+            "    return [`./voices/${lang}/${clip.id}.mp3`, clip.audioUrl];",
+            "  }",
+            "  return [clip.audioUrl];",
+            "}",
+            "",
             "export function voiceSubtitleAt(",
             "  voiceId: number,",
             "  ratio = 0,",
@@ -948,14 +1090,109 @@ def build_voices_ts(entries: dict[str, dict], r1: float, r2: float) -> str:
     return "\n".join(lines)
 
 
+def run_localized_pack(lang: str, only_set: set[str], force: bool, pack_only: bool) -> None:
+    import numpy as np
+    import soundfile as sf
+
+    lang_name = "English" if lang == "en" else "Japanese"
+    raw_dir = RAW_DIR / lang
+    out_dir = RUNTIME_VOICES_DIR / lang
+    raw_dir.mkdir(parents=True, exist_ok=True)
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    clips = LOCALIZED_CLIPS[lang]
+    selected = [c for c in clips if (not only_set) or (c["id"] in only_set)]
+    to_synth: list[dict] = []
+    for clip in selected:
+        wav_path = raw_dir / f"{clip['id']}.wav"
+        key_path = raw_dir / f"{clip['id']}.txt"
+        key_val = json.dumps(
+            {"lang": lang, "id": clip["id"], "voice": clip["voice"], "text": clip["text"], "instruct": clip["instruct"]},
+            ensure_ascii=False,
+            sort_keys=True,
+        )
+        hit = (
+            wav_path.is_file()
+            and wav_path.stat().st_size > 8000
+            and key_path.is_file()
+            and key_path.read_text(encoding="utf-8").strip() == key_val
+        )
+        if hit and not force:
+            print(f"[CACHE {lang.upper()}] {clip['id']}", flush=True)
+            continue
+        if pack_only:
+            raise FileNotFoundError(f"Missing WAV in --pack-only mode: {wav_path}")
+        to_synth.append({**clip, "_key": key_val})
+
+    if to_synth:
+        import torch
+        from qwen_tts import Qwen3TTSModel
+
+        snap = find_qwen_snapshot()
+        torch.set_num_threads(6)
+        t_load = time.perf_counter()
+        tts = Qwen3TTSModel.from_pretrained(snap, dtype=torch.bfloat16)
+        print(
+            f"[QWEN3 {lang.upper()}] Loaded VoiceDesign (bf16) in {time.perf_counter() - t_load:.2f}s | jobs={len(to_synth)}",
+            flush=True,
+        )
+        for clip in to_synth:
+            cid = clip["id"]
+            wav_path = raw_dir / f"{cid}.wav"
+            key_path = raw_dir / f"{cid}.txt"
+            t0 = time.perf_counter()
+            best_arr = None
+            best_sr = 24000
+            for attempt in range(clip["max_tries"]):
+                seed = clip["seed"] + attempt * 13
+                torch.manual_seed(seed)
+                np.random.seed(seed)
+                wavs, sr = tts.generate_voice_design(
+                    text=clip["text"],
+                    instruct=clip["instruct"],
+                    language=lang_name,
+                )
+                arr = normalize_rms(np.asarray(wavs[0], dtype=np.float32).squeeze())
+                sr_i = int(sr)
+                dur = float(arr.size) / float(sr_i)
+                ok = clip["min_mp3_dur"] <= dur <= clip["max_mp3_dur"]
+                print(
+                    f"  [{lang.upper()} TRY {attempt+1}/{clip['max_tries']}] {cid:16s} dur={dur:5.2f}s {'PASS' if ok else 'RETRY'}",
+                    flush=True,
+                )
+                best_arr, best_sr = arr, sr_i
+                if ok:
+                    break
+            assert best_arr is not None
+            sf.write(str(wav_path), best_arr, best_sr, subtype="PCM_16")
+            key_path.write_text(clip["_key"], encoding="utf-8")
+            print(f"[SYNTH {lang.upper()} OK] {cid:16s} ({time.perf_counter() - t0:.1f}s)", flush=True)
+
+    rows = []
+    for clip in selected:
+        cid = clip["id"]
+        wav_path = raw_dir / f"{cid}.wav"
+        mp3_path = out_dir / f"{cid}.mp3"
+        dur, max_db, peak, nbytes = encode_mp3(wav_path, mp3_path, "96k")
+        if dur < clip["min_mp3_dur"] - 0.5 or max_db <= -16.0 or peak <= 0.18:
+            raise RuntimeError(f"{lang.upper()} QA failed for {cid}: dur={dur:.2f}s db={max_db:.1f} peak={peak:.3f}")
+        rows.append({"id": cid, "dur": round(dur, 2), "bytes": nbytes, "db": round(max_db, 1)})
+        print(f"[PACK {lang.upper()}] {cid:16s} dur={dur:5.2f}s 96k={nbytes/1024:5.1f}KB db={max_db:5.1f}", flush=True)
+    print(json.dumps({"lang": lang, "clips": rows, "totalKB": round(sum(r["bytes"] for r in rows) / 1024, 1)}, indent=2))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
+    parser.add_argument("--lang", choices=("zh", "en", "ja"), default="zh", help="Language voice pack to build")
     parser.add_argument("--force", action="store_true", help="Re-synthesize all selected clips")
     parser.add_argument("--only", default="", help="Comma-separated clip IDs to synthesize")
     parser.add_argument("--pack-only", action="store_true", help="Skip TTS and only encode/pack existing WAVs")
     args = parser.parse_args()
 
     only_set = {x.strip() for x in args.only.split(",") if x.strip()}
+    if args.lang in ("en", "ja"):
+        run_localized_pack(args.lang, only_set, args.force, args.pack_only)
+        return
     RAW_DIR.mkdir(parents=True, exist_ok=True)
     RUNTIME_VOICES_DIR.mkdir(parents=True, exist_ok=True)
 

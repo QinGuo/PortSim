@@ -2,15 +2,13 @@
 
 **阿棠早点 · 四变体 15 秒清晨小景**　用支持 WebGL 2 的浏览器打开 `dist/index.html`，在首页点「▶ 阿棠早点」、观景机位栏点「阿棠早点」，或在序章/终章结局点击近看按钮。可拖动进度、暂停、重播，按「返回」或 Esc 回到原画面。也支持地址栏 `#atang`、`#atang=nightshift`、`#atang=shuttered`、`#atang=market`、`#atang=xiaoman` 直达四种清晨变体；不会推进经营，也不改写存档。
 
-**2026-12-29 本地最新开发版（`v2.0.0-alpha.1` / `1.8.0-x1.70`）**　完成行业顶尖六大品质跃迁：① 杂志报刊/市议会急件/海港选票排印、自定义细滚动条与可切换「沉浸决策模式」（隐藏精确公式剧透，颁布《独立审计》后解锁定性风向）；② 1.5 秒周结 24 小时昼夜流逝演出与带矢量建筑图标/悬停 3D 全息幽灵的蓝图快捷托盘；③ 四轨实录质感立体声交互式 OST 与 3D 缩放海港声景（`art/runtime/audio/` `789 KiB`，相位锁定混音）；④ 重铸 3D 象牙陶瓷算力站、松绿竖肋疗愈花园医院、7 簇有机海岸松冠与近景泥塑人物质感；⑤ 24 项条件涌现《临湾晨报》微事件与四城战役 4 章专属互动法令；⑥ 结构化 `t(key, vars)` 底座与第四语言 **日本語（`ja`）**（`?lang=ja` / 暂停菜单切换）。`npm test` **`172/172`**、`360` 局蒙特卡洛与 Radeon 780M 第 40 套 `v2-apex-leap-check` + 13 套核心回归全绿。[修订记录](CHANGELOG.md)和[本地构建校验值](PROGRESS.md)对应当前 `main` 分支。
-
-**最近一次公开正式版（`v1.4.4` / `1.8.0-x1.69`）**　新增第 **9** 枚隐藏挑战勋章 **`🕯 烛火守夜`（「无微电网过台风」）**——含历史日志防拆建作弊、战术舱实时追踪徽标、第四幕终章勋章墙展示与 9 枚勋章全英文翻译（`360` 局蒙特卡洛 `adversarial_grid_stress` **`100%`** 解锁、常规流派 **`0%`** 零误触），并在 GitHub Releases 发布 **`v1.4.4`**（五件套 ZIP，含 `PortSim-TapTap-XHS-Kit.zip` 一键下载）及同步 `origin/gh-pages`。
+**2026-12-29 最新公开发行版（`v2.0.0-alpha.1` / `1.8.0-x1.71`）**　完成行业顶尖全面品质跃迁与全量发布：① 杂志报刊/市议会急件/海港选票排印、自定义细滚动条与可切换「沉浸决策模式」（隐藏精确公式剧透，颁布《独立审计》后解锁定性风向）；② 1.5 秒周结 24 小时昼夜流逝演出与带矢量建筑图标/悬停 3D 全息幽灵的蓝图快捷托盘；③ 四轨实录质感立体声交互式 OST 与 3D 缩放海港声景（`art/runtime/audio/` `789 KiB`，相位锁定混音）；④ **全 9 座可建造设施 3D 精模精度拉齐**（`harbor_craft.glb` `465 KB` / `images: 0`）、重铸象牙陶瓷算力站、7 簇有机海岸松冠、近景泥塑人物质感与海港街头生活微景（`+0.00 MB` 贴图显存）；⑤ 24 项条件涌现《临湾晨报》微事件、四城战役 4 章专属互动法令与结构化 `t(key, vars)` + 第四语言 **日本語（`ja`）**；⑥ 独立免费 Web 序章 Demo 双轨（`npm run build:demo` / `?demo=1`）与英/日多语言配音三级降级链路。`npm test` **`174/174`**、`360` 局蒙特卡洛与 Radeon 780M **全量 `40/40` GPU 回归（`992.8s`）** 及 9 机位 SxS 全绿，已同步发布 [GitHub Release `v2.0.0-alpha.1`](https://github.com/QinGuo/PortSim/releases/latest)（六件套 ZIP）与 [GitHub Pages](https://qinguo.github.io/PortSim/)。[修订记录](CHANGELOG.md)和[构建校验值](RELEASE_NOTES.md)对应当前 `main` 分支。
 
 **开发交接**　先读 [《潮汐：临湾港》游戏策划与交接书](GDD.md) 和 [工程约定](AGENTS.md)。第 03 节可复现两条路线，第 09 节列出下一阶段任务，第 11–14 节收录海湾四城、算力治理、公投尾声与远期路线。[单文件图文阅读版](docs/PortSim-GDD.html) 内嵌四张概念图。包内采用独立存档空间。
 
-**`v1.4.4`（`1.8.0-x1.69`）正式版试玩与下载**　[GitHub Releases 下载页](https://github.com/QinGuo/PortSim/releases/latest) · [发布说明与校验值](RELEASE_NOTES.md) · [在线试玩（GitHub Pages · 支持 PWA 离线）](https://qinguo.github.io/PortSim/) · [商店提审手册](docs/STORE_SUBMISSION.md) · [一页纸玩家速查卡](docs/QUICK_REFERENCE.md) · [外部试玩与多端验收包](docs/PLAYTEST_KIT.md) · [桌面端 Tauri 封装指南](docs/DESKTOP_TAURI.md)
+**`v2.0.0-alpha.1`（`1.8.0-x1.71`）试玩与下载**　[GitHub Releases 下载页](https://github.com/QinGuo/PortSim/releases/latest) · [发布说明与校验值](RELEASE_NOTES.md) · [在线试玩（GitHub Pages · 支持 PWA 离线）](https://qinguo.github.io/PortSim/) · [商店提审手册](docs/STORE_SUBMISSION.md) · [一页纸玩家速查卡](docs/QUICK_REFERENCE.md) · [外部试玩与多端验收包](docs/PLAYTEST_KIT.md) · [桌面端 Tauri 封装指南](docs/DESKTOP_TAURI.md)
 
-> 新增：**`v1.4.4` / `1.8.0-x1.69`** 完成 **`167/167`** 单元测试、**`360` 局 `9,360` 周**蒙特卡洛巡检、Radeon 780M `apex-gameplay-x46` / `act4-x52` / `verify:mobile` / `verify:fast`（`5/5`） / `verify:playtest` 全过及 **5 大 Release ZIP 资产**。
+> 新增：**`v2.0.0-alpha.1` / `1.8.0-x1.71`** 完成 **`174/174`** 单元测试、**`360` 局 `9,360` 周**蒙特卡洛巡检、Radeon 780M **全量 `40/40` GPU 回归**、9 机位 SxS 全绿及 **6 大 Release ZIP 资产**（含独立 `PortSim-Prologue-Demo.zip`）。
 
 在浏览器中打开 dist/index.html 即可离线游玩。也可以解压 PortSim-1.8.0.zip 后打开其中的 index.html。进度使用浏览器本地存储，可通过菜单中的「💾 存档备份与跨端续玩」导出/导入 `PS1:` 存档码或 `.json` 备份文件，实现零后端跨设备与跨浏览器续玩。
 

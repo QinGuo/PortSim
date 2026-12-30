@@ -288,6 +288,9 @@ function warehouse(m: Model, x: number, z: number, floors: number) {
   p(x, h + 0.32, z, 0.12, 0.1, 2.06, honey, 1);
   p(x - 0.44, h + 0.28, z - 0.51, 0.22, 0.72, 0.27, brick);
   p(x - 0.44, h + 0.65, z - 0.51, 0.28, 0.08, 0.32, ivory);
+  // Coastal warehouse galvanized downspout & side AC condenser unit
+  p(x + 0.73, h * 0.52, z + 0.84, 0.036, h * 0.92, 0.036, 0x859aa0, 2);
+  p(x + 0.76, 0.68, z - 0.68, 0.10, 0.13, 0.18, 0xd9cfc0, 1);
 }
 function clockTower(m: Model, x: number, z: number, h: number) {
   const p = m.part.bind(m);
@@ -412,6 +415,13 @@ function terraces(m: Model, x: number, z: number, n: number) {
       );
     }
     p(dx + w * 0.54, y + 0.37, dz + 0.14, 0.19, 0.21, 1.36, leaves, 1);
+    if (j > 0 && j % 2 === 1) {
+      // Sun-warmed coastal balcony laundry line & compact AC condenser
+      p(dx - w * 0.24, y + 0.41, dz + 0.94, 0.44, 0.015, 0.015, 0x859aa0);
+      p(dx - w * 0.36, y + 0.36, dz + 0.94, 0.09, 0.09, 0.02, ivory);
+      p(dx - w * 0.22, y + 0.36, dz + 0.94, 0.09, 0.085, 0.02, 0xe88767);
+      p(dx + w * 0.46, y + 0.31, dz + 0.88, 0.14, 0.12, 0.09, 0xd9cfc0, 1);
+    }
   }
   const roof = n * 0.49 + 0.13;
   p(x, roof, z - 0.1 * n, 1.12, 0.11, 1.43, leaves, 1);
@@ -1111,6 +1121,10 @@ export function districtShopsApron(m: Model, area: number) {
     }
     p(-1.42, 0.20, -0.42, 0.18, 0.24, 0.18, 0x8d6342, 2);
     p(-1.42, 0.20, -0.18, 0.16, 0.22, 0.16, 0x9c6e49, 2);
+    // Old Port iron street-name signpost & terracotta herb box at NE corner
+    p(1.42, 0.36, -1.26, 0.045, 0.56, 0.045, slate, 2);
+    p(1.30, 0.54, -1.26, 0.26, 0.08, 0.03, ivory, 1);
+    p(1.30, 0.45, -1.26, 0.22, 0.07, 0.03, brick, 1);
     return;
   }
   if (area === 1) {
@@ -1146,6 +1160,37 @@ export function districtShopsApron(m: Model, area: number) {
     p(sx, 0.32, -1.44, 0.06, 0.52, 0.06, slate);
   p(1.42, 0.36, -0.58, 0.14, 0.58, 0.22, slate, 1);
   p(1.42, 0.44, -0.46, 0.10, 0.26, 0.02, 0x74ceca, 10);
+}
+
+// Coastal street-life micro-details (signposts, harbor benches & planter boxes; zero PRNG calls, +0 VRAM).
+export function coastalStreetProps(m: Model, area: number) {
+  const p = m.part.bind(m);
+  const signAccent =
+    area === 1 ? copper : area === 2 ? 0xe88767 : area === 3 ? 0x74ceca : brick;
+  // Intersection lamppost plinth collars & cantilevered harbor street-name signposts
+  for (let a = -1; a <= 1; a++) {
+    for (const b of [-2, 2]) {
+      const lx = a * 4 - 0.32;
+      const lz = b - 0.31;
+      p(lx, 0.04, lz, 0.095, 0.09, 0.095, slate, 2);
+      p(lx - 0.10, 0.49, lz, 0.20, 0.058, 0.026, ivory, 1);
+      p(lx + 0.09, 0.44, lz - 0.06, 0.026, 0.052, 0.17, signAccent, 1);
+    }
+  }
+  // Sea-facing boardwalk timber benches & coastal planter boxes (clear of dock bay x ∈ [0, 4])
+  const planterCol = area === 3 ? slate : area === 1 ? ivory : 0xc66b49;
+  const benchWood = area === 3 ? 0x8ea0aa : 0xb37444;
+  for (const bx of [-6.15, -3.55, 5.85]) {
+    p(bx, 0.115, 6.26, 0.56, 0.045, 0.16, benchWood, 1);
+    p(bx, 0.205, 6.19, 0.56, 0.075, 0.036, benchWood, 1);
+    for (const dx of [-0.22, 0.22]) {
+      p(bx + dx, 0.06, 6.26, 0.038, 0.12, 0.14, slate);
+    }
+    // Companion coastal planter box with clipped evergreen shrub beside bench
+    const px = bx + 0.52;
+    p(px, 0.10, 6.28, 0.24, 0.16, 0.22, planterCol, 1);
+    p(px, 0.22, 6.28, 0.26, 0.18, 0.24, area === 2 ? 0xf2a8b8 : leaves, 3);
+  }
 }
 
 // Per-district headland beacon at (-2.6, z=10.65); lantern sits at y=2.57 to match haloSpecs[0].
