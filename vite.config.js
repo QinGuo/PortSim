@@ -102,7 +102,6 @@ export default {
               }
               if (id.includes("/mayor-poster.")) return "mayor-poster";
               if (id.includes("/adaptive-score.")) return "adaptive-score";
-              if (id.includes("/i18n-dict.")) return "i18n-dict";
               if (
                 id.includes("/tang-model.") ||
                 id.includes("/tang-shop.") ||
@@ -172,9 +171,9 @@ export default {
                   extracted[Number(m[1])] = m[2];
                 }
                 const foundCount = Object.keys(extracted).length;
-                if (foundCount !== 19) {
+                if (foundCount !== 58) {
                   throw new Error(
-                    `portsim-web-media: expected 19 voice dataUris in voices.ts, got ${foundCount}`,
+                    `portsim-web-media: expected 58 voice dataUris in voices.ts, got ${foundCount}`,
                   );
                 }
                 inlineVoicesMap = extracted;
@@ -222,16 +221,14 @@ export default {
       configureServer(server) {
         server.middlewares.use((req, res, next) => {
           const reqPath = (req.url || "").split("?")[0];
-          const voiceMatch = reqPath.match(/^\/voices\/(?:(en|ja)\/)?([a-z0-9_]+\.mp3)$/i);
+          const voiceMatch = reqPath.match(/^\/voices\/([a-z0-9_]+\.mp3)$/i);
           const audioMatch = reqPath.match(/^\/audio\/([a-z0-9_]+\.mp3)$/i);
           if (!voiceMatch && !audioMatch) {
             next();
             return;
           }
           const target = voiceMatch
-            ? voiceMatch[1]
-              ? path.join(RUNTIME_VOICES_DIR, voiceMatch[1].toLowerCase(), voiceMatch[2])
-              : path.join(RUNTIME_VOICES_DIR, voiceMatch[2])
+            ? path.join(RUNTIME_VOICES_DIR, voiceMatch[1])
             : path.join(RUNTIME_AUDIO_DIR, audioMatch[1]);
           if (!existsSync(target)) {
             res.statusCode = 404;
@@ -254,18 +251,6 @@ export default {
                 path.join(RUNTIME_VOICES_DIR, f),
                 path.join(OUT_VOICES_DIR, f),
               );
-            }
-          }
-          for (const loc of ["en", "ja"]) {
-            const locSrc = path.join(RUNTIME_VOICES_DIR, loc);
-            if (existsSync(locSrc)) {
-              const locDst = path.join(OUT_VOICES_DIR, loc);
-              mkdirSync(locDst, { recursive: true });
-              for (const f of readdirSync(locSrc)) {
-                if (f.endsWith(".mp3")) {
-                  copyFileSync(path.join(locSrc, f), path.join(locDst, f));
-                }
-              }
             }
           }
         }
@@ -398,8 +383,7 @@ export default {
                   f.startsWith("tang-film-") ||
                   f.startsWith("tang-shop-") ||
                   f.startsWith("mayor-poster-") ||
-                  f.startsWith("adaptive-score-") ||
-                  f.startsWith("i18n-dict-")
+                  f.startsWith("adaptive-score-")
                 ) {
                   warmAssets.push(rel);
                 } else if (

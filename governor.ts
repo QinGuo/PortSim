@@ -29,7 +29,7 @@ import {
   vetoCradleDrift,
   type CradleOfferId,
 } from "./cradle-ai.ts";
-import { resolveClash } from "./civic-clash.ts";
+import { clashVoiceIds, resolveClash } from "./civic-clash.ts";
 import {
   applySandboxPreset,
   defaultSandboxLab,
@@ -66,6 +66,7 @@ import {
   ACT4_VOICE_CLIPS,
   CAST_VOICE_CLIPS,
   CRADLE_VOICE_CLIPS,
+  PETITION_VOICE_BASE_ID,
   VOICE_CLIPS,
   VOTE_VOICE_CLIPS,
   WELCOME_VOICE_CLIP,
@@ -80,7 +81,6 @@ import {
   runBayShareAction,
 } from "./bay-share.ts";
 import { rollRandomMutators, toggleMutatorList, type MutatorId } from "./bay-mutators.ts";
-import { cycleLang, getLang, setLang, syncDomI18n } from "./i18n.ts";
 import { toggleImmersionMode } from "./immersion.ts";
 import { resolveTangFilmVariant, type TangFilmVariant } from "./tang-variants.ts";
 import { attachGovShortcuts } from "./shortcuts.ts";
@@ -102,6 +102,7 @@ import {
 } from "./tutorial.ts";
 import { formatStandardBuildToast, spawnBuildToast, spawnWeekSailBanner } from "./fx.ts";
 import {
+  epilogueVoiceId,
   evaluateEpilogues,
 } from "./epilogues.ts";
 import {
@@ -237,9 +238,46 @@ export function governor(
   }
   audio.setMuted(muted);
   function autoPlayWelcome() {
-    if (mode !== 0 || muted || audio.activeVoiceId() === WELCOME_VOICE_ID)
+    if (
+      mode !== 0 ||
+      muted ||
+      !audio.isAutoVoiceEnabled() ||
+      audio.activeVoiceId() === WELCOME_VOICE_ID
+    )
       return;
     audio.playVoice(WELCOME_VOICE_ID, WELCOME_VOICE_CLIP.dataUri);
+  }
+  function autoPlayClip(voiceId: number) {
+    if (muted || !audio.isAutoVoiceEnabled() || voiceId < 0) return;
+    if (audio.activeVoiceId() === voiceId) return;
+    audio.playVoiceById(voiceId, () => render());
+  }
+  function autoPlayCrisisVoice(q: ReturnType<typeof issue>) {
+    if (!q) return;
+    if (q.e >= 100) {
+      autoPlayClip(c.act4?.regime === 0 ? 242 : 111);
+      return;
+    }
+    const vid = [240, 0, 2, 3, 4][q.e] ?? -1;
+    if (vid >= 0) autoPlayClip(vid);
+  }
+  function autoPlayCouncilVoice() {
+    if (mode !== 0 || c.day > duration(c)) return;
+    const clashVids = clashVoiceIds(c.civic?.activeClash);
+    if (clashVids) {
+      autoPlayClip(clashVids[0]);
+      return;
+    }
+    const dueIdx = voices(c)
+      .slice(0, 3)
+      .findIndex((v) => v.due || v.strike);
+    if (dueIdx >= 0) autoPlayClip(PETITION_VOICE_BASE_ID + dueIdx);
+  }
+  function autoPlayActiveEpilogue() {
+    if (mode !== 0 || c.final < 0) return;
+    const ev = evaluateEpilogues(c, member, epiloguePick);
+    const vid = epilogueVoiceId(ev.active?.id);
+    if (vid >= 0) autoPlayClip(vid);
   }
   function isIssuePending(
     city: City,
@@ -383,6 +421,7 @@ export function governor(
       voiceProgress: audio.voiceProgress(),
       isMusicMuted: audio.isMusicMuted(),
       isCaptionsEnabled: audio.isCaptionsEnabled(),
+      isAutoVoiceEnabled: audio.isAutoVoiceEnabled(),
     };
     const chrome = renderGovChrome(modalCtx);
     get("header").innerHTML = chrome.headerHtml;
@@ -595,7 +634,6 @@ export function governor(
     }
     if (page !== "lot") hoverPreview = -1;
     get("main").dataset.buildFocus = page === "lot" || page === "preview" || buildLens >= 0 ? "1" : "";
-    syncDomI18n();
     const builtTile = pendingBuiltTile;
     pendingBuiltTile = -1;
     display(surfaceView, trail ? -1 : selected, builtTile !== -1 ? builtTile : undefined);
@@ -637,6 +675,10 @@ export function governor(
         deckOpen = false;
         page = "";
         if (sp) cameraControl?.focusLocal?.(sp.localX, sp.localZ, 1.55);
+        if (arg === "clash") {
+          const clashVids = clashVoiceIds(c.civic?.activeClash);
+          if (clashVids) autoPlayClip(clashVids[0]);
+        }
       }
       audio.play("click");
       render();
@@ -754,9 +796,6 @@ export function governor(
           render();
         });
       }
-      return;
-    } else if (cmd === "cycleLang") {
-      cycleLang().then(() => render());
       return;
     } else if (cmd === "toggleMutator" && mode === 0 && c.day === 1 && c.used === -1) {
       const prevOrigin = c.tide?.origin ?? "standard";
@@ -1047,6 +1086,7 @@ export function governor(
     }
     if (
       cmd !== "playVoice" &&
+      cmd !== "playClip" &&
       cmd !== "playCast" &&
       cmd !== "playVote" &&
       cmd !== "playAct" &&
@@ -1114,6 +1154,8 @@ export function governor(
     } else if (cmd === "playVoice") {
       const clip = VOICE_CLIPS[id];
       if (clip) audio.playVoice(id, clip.dataUri, () => render());
+    } else if (cmd === "playClip") {
+      audio.playVoiceById(id, () => render());
     } else if ((cmd === "walk" || cmd === "relocate") && mode === 0) {
       buildLens = -1;
       walkReturn = "family";
@@ -1141,8 +1183,11 @@ export function governor(
           if (c.day >= 15) { c.dossier ??= defaultDossier(); c.dossier.day15Visited = true; }
         }
         page = a.page;
+        if (page === "council") autoPlayCouncilVoice();
       } else if (a.type === "resident") {
         area = a.area; selected = a.tile; layer = 5; page = "resident";
+        const rWho = [10, 1, 3].indexOf(a.tile);
+        if (rWho >= 0 && CAST_VOICE_CLIPS[rWho]) autoPlayClip(CAST_VOICE_CLIPS[rWho].index);
       } else if (a.type === "family") {
         member = a.member; recordDay = 0; epiloguePick = -1; page = "family";
       } else if (a.type === "witness" && mode === 0) {
@@ -1221,15 +1266,13 @@ export function governor(
       audio.setMuted(muted);
     } else if (cmd === "music") {
       audio.setMusicMuted(!audio.isMusicMuted());
+    } else if (cmd === "autovoice") {
+      audio.setAutoVoiceEnabled(!audio.isAutoVoiceEnabled());
     } else if (cmd === "cc") {
       audio.setCaptionsEnabled(!audio.isCaptionsEnabled());
     } else if (cmd === "toggleImmersion") {
       toggleImmersionMode();
       audio.play("toggle");
-    } else if (cmd === "toggleJa") {
-      setLang(getLang() === "ja" ? "zh-CN" : "ja").then(() => render());
-      audio.play("toggle");
-      return;
     } else if (cmd === "storylet" && mode === 0 && arg) {
       c = resolveStorylet(c, arg, id === 1 ? 1 : 0).city;
       audio.play("stamp");
@@ -1612,9 +1655,11 @@ export function governor(
       audio.play("stamp");
     } else if (cmd === "epilogue" && mode === 0) {
       page = "epilogue";
+      autoPlayActiveEpilogue();
     } else if ((cmd === "pickEpilogue" || cmd === "openEpilogue") && mode === 0) {
       epiloguePick = id;
       page = "epilogue";
+      autoPlayActiveEpilogue();
     } else if (cmd === "visitObject" && mode === 0) {
       const target = evaluateEpilogues(c, member, epiloguePick).active;
       if (target) {
@@ -1628,13 +1673,15 @@ export function governor(
       epiloguePick = -1;
       page = "result";
       audio.play("win");
+      autoPlayActiveEpilogue();
     } else if (cmd === "next") {
       closeBuildAnalysisDialog();
       const q = issue(c);
       if (breakthrough(c)) page = "tech";
-      else if (isIssuePending(c, q))
+      else if (isIssuePending(c, q)) {
         page = "issue";
-      else if (blocker(c))
+        autoPlayCrisisVoice(q);
+      } else if (blocker(c))
         page = c.cash + economy(c).budget < 0 ? "laws" : "dispatch";
       else {
         const proposed = c.ai === 5 ? plan(c) : null;
@@ -1653,11 +1700,12 @@ export function governor(
               ? "act4Result"
               : "vote"
             : "report";
-        if (mode === 0 && (c.day === 7 || c.day === 14)) {
-          const actClip = ACT_VOICE_CLIPS[c.day === 7 ? 0 : 1];
-          if (actClip && !muted) {
-            audio.playVoice(actClip.index, actClip.dataUri, () => render());
-          }
+        if (page === "vote") {
+          autoPlayClip(241);
+        } else if (page === "act4Result") {
+          autoPlayClip(112);
+        } else if (mode === 0 && (c.day === 7 || c.day === 14)) {
+          autoPlayClip(c.day === 7 ? 106 : 107);
         }
       }
     } else if (cmd === "skipTutorial") {
@@ -1675,6 +1723,7 @@ export function governor(
     } else {
       page = cmd;
       if (page === "intro") autoPlayWelcome();
+      if (page === "council") autoPlayCouncilVoice();
     }
     render();
   }
@@ -1775,6 +1824,8 @@ export function governor(
       page = "preview";
     } else if (layer === 5 && [10, 1, 3].includes(i)) {
       page = "resident";
+      const rWho = [10, 1, 3].indexOf(i);
+      if (rWho >= 0 && CAST_VOICE_CLIPS[rWho]) autoPlayClip(CAST_VOICE_CLIPS[rWho].index);
     } else if (
       layer === 0 &&
       c.grid[loc] >= 0 &&

@@ -263,14 +263,6 @@ const voicesDir = path.join(FRONTEND_DIR, "voices");
 const voicesCount = fs.existsSync(voicesDir)
   ? fs.readdirSync(voicesDir).filter((f) => f.endsWith(".mp3") || f.endsWith(".wav") || f.endsWith(".ogg")).length
   : 0;
-const enVoicesDir = path.join(voicesDir, "en");
-const enVoicesCount = fs.existsSync(enVoicesDir)
-  ? fs.readdirSync(enVoicesDir).filter((f) => f.endsWith(".mp3")).length
-  : 0;
-const jaVoicesDir = path.join(voicesDir, "ja");
-const jaVoicesCount = fs.existsSync(jaVoicesDir)
-  ? fs.readdirSync(jaVoicesDir).filter((f) => f.endsWith(".mp3")).length
-  : 0;
 const audioDir = path.join(FRONTEND_DIR, "audio");
 const audioStemsCount = fs.existsSync(audioDir)
   ? fs.readdirSync(audioDir).filter((f) => f.endsWith(".mp3")).length
@@ -287,9 +279,7 @@ const checks = {
   cargoExists: fs.existsSync(path.join(TAURI_DIR, "Cargo.toml")),
   mainRsExists: fs.existsSync(path.join(SRC_DIR, "main.rs")),
   voicesCount,
-  enVoicesCount,
-  jaVoicesCount,
-  voicesComplete: voicesCount >= 19,
+  voicesComplete: voicesCount >= 58,
   audioStemsCount,
   audioStemsComplete: audioStemsCount >= 4,
   assetsCount,
@@ -324,7 +314,7 @@ const audit = {
 
 fs.writeFileSync(AUDIT_PATH, JSON.stringify(audit, null, 2) + "\n");
 console.log(
-  `Desktop kit ${passed ? "PASSED" : "FAILED"}: Tauri v2 (${DESKTOP_VERSION}, rustLocal=${hasCargo}) + portable ZIP (${(portableBuf.length / 1024 / 1024).toFixed(2)} MiB, sha256=${portableSha.slice(0, 12)}..., voices=${voicesCount}+en:${enVoicesCount}+ja:${jaVoicesCount}, stems=${audioStemsCount})`,
+  `Desktop kit ${passed ? "PASSED" : "FAILED"}: Tauri v2 (${DESKTOP_VERSION}, rustLocal=${hasCargo}) + portable ZIP (${(portableBuf.length / 1024 / 1024).toFixed(2)} MiB, sha256=${portableSha.slice(0, 12)}..., voices=${voicesCount}, stems=${audioStemsCount})`,
 );
 if (!passed) {
   console.error(JSON.stringify(audit, null, 2));

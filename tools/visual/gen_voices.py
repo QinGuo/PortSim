@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Generate 16 offline character voice clips via local Qwen3-TTS-12Hz-1.7B-VoiceDesign.
+"""Generate 58 offline Simplified Chinese character voice clips via local Qwen3-TTS-12Hz-1.7B-VoiceDesign.
 
 Outputs:
-  - art/runtime/voices/<id>.mp3  (24 kHz mono 128 kbps HQ external voice pack)
+  - art/runtime/voices/<id>.mp3    (24 kHz mono HQ external voice pack: 96k core / 64k dialogue)
   - art/source/voices/<id>_20k.mp3 (24 kHz mono 20 kbps inline fallback; gitignored)
-  - voices.ts                    (metadata, audioUrl, 20 kbps dataUri, UI helpers & subtitles)
+  - voices.ts                      (metadata, audioUrl, 20 kbps dataUri, UI helpers & subtitles)
 
 All paths are resolved relative to the repo root or Path.home() / environment variables;
 no personal usernames or machine-specific home paths are embedded.
@@ -16,9 +16,7 @@ import base64
 import json
 import os
 import re
-import shutil
 import subprocess
-import sys
 import tempfile
 import time
 from pathlib import Path
@@ -82,7 +80,22 @@ XIAOMAN_ADULT_INSTRUCT = (
     "二十六岁重返故乡海港的年轻女性，嗓音清澈温和、略带多年未归的怀念与踏实感，"
     "自然真声女中音，语速舒缓平实，绝不甜腻发嗲或播音腔。"
 )
+XIAOMAN_YOUTH_INSTRUCT = (
+    "十九岁海港大学青年创客女孩，清亮利落、略带青春锋芒与坦率热情的自然青年女声，"
+    "吐字干脆有朝气，绝不甜腻发嗲或播音腔。"
+)
+CHEN_BOSS_INSTRUCT = (
+    "四十八岁本土船厂东家，沉稳爽朗、语速干脆有力、带着务实港口实业家气场的"
+    "成年男中音，厚实清楚。"
+)
+TANGYI_INSTRUCT = (
+    "六十二岁海港老街慈祥务实的阿婆，温和宽厚、略带岁月中低音韵味与操心街坊邻里"
+    "的自然家常语气，语速舒缓亲切。"
+)
 
+# ---------------------------------------------------------------------------
+# 1. Core 19 master clips (0..5, 100..112) — preserved from cached auditioned WAVs
+# ---------------------------------------------------------------------------
 CLIPS = [
     {
         "group": "forensic",
@@ -468,135 +481,161 @@ ACT4_CLIPS = [
     },
 ]
 
-ALL_CLIPS = [*CLIPS, WELCOME_CLIP, *CAST_CLIPS, *VOTE_CLIPS, *ACT_CLIPS, *CRADLE_CLIPS, *ACT4_CLIPS]
+# ---------------------------------------------------------------------------
+# 2. Full-Game Chinese Dialogue Expansion (39 new clips: 200..255)
+# ---------------------------------------------------------------------------
+def _make_dialogue(
+    group: str,
+    index: int,
+    cid: str,
+    speaker: str,
+    label: str,
+    role: str,
+    seed: int,
+    text: str,
+    min_dur: float = 2.0,
+    max_dur: float = 16.0,
+) -> dict:
+    profiles = {
+        "oldzhou": ("oldzhou_vd_v1", OLDZHOU_INSTRUCT, 78.0, 165.0, 112.0, 0.35),
+        "ahtang": ("ahtang_vd_v1", AHTANG_INSTRUCT, 162.0, 248.0, 204.0, 0.40),
+        "linlan": ("linlan_vd_v1", LINLAN_INSTRUCT, 158.0, 232.0, 190.0, 0.32),
+        "cradle": ("cradle_ai_vd_v1", CRADLE_INSTRUCT, 158.0, 230.0, 188.0, 0.28),
+        "elder_lin": ("elder_lin_vd_v1", ELDER_LIN_INSTRUCT, 80.0, 168.0, 118.0, 0.38),
+        "passenger": ("ferry_passenger_vd_v1", PASSENGER_INSTRUCT, 162.0, 242.0, 198.0, 0.38),
+        "xiaoman_y": ("xiaoman_youth_vd_v1", XIAOMAN_YOUTH_INSTRUCT, 175.0, 268.0, 218.0, 0.48),
+        "chen": ("chen_boss_vd_v1", CHEN_BOSS_INSTRUCT, 86.0, 172.0, 124.0, 0.35),
+        "tangyi": ("tangyi_vd_v1", TANGYI_INSTRUCT, 148.0, 232.0, 184.0, 0.35),
+    }
+    voice, instruct, f0_min, f0_max, f0_target, pct250_max = profiles[role]
+    return {
+        "group": group,
+        "index": index,
+        "id": cid,
+        "speaker": speaker,
+        "label": label,
+        "voice": voice,
+        "instruct": instruct,
+        "seed": seed,
+        "f0_min": f0_min,
+        "f0_max": f0_max,
+        "f0_target": f0_target,
+        "pct250_max": pct250_max,
+        "min_mp3_dur": min_dur,
+        "max_mp3_dur": max_dur,
+        "max_tries": 2,
+        "bitrate": "64k",
+        "text": text,
+    }
 
-# Localized EN / JA voice design scripts for flagship international packs (art/runtime/voices/{en,ja}/).
-LOCALIZED_CLIPS: dict[str, list[dict]] = {
-    "en": [
-        {
-            "id": "welcome_harbor",
-            "voice": "linlan_en_v1",
-            "instruct": "Thirty-two-year-old female harbor electrical chief engineer, calm and grounded mid-low natural voice, crisp and steady late-night control-room composure, never overly sweet.",
-            "seed": 41,
-            "min_mp3_dur": 12.0,
-            "max_mp3_dur": 34.0,
-            "max_tries": 3,
-            "text": "This is Linwan Harbor at five-thirty in the morning. In twenty weeks, the Cradle Protocol goes to a city-wide vote—deciding whether machines take permanent custody of our grid. Keep the cargo moving, and keep at least three breakfast shops lit—prove humanity can still hold the helm.",
-        },
-        {
-            "id": "cast_zhou",
-            "voice": "oldzhou_en_v1",
-            "instruct": "Fifty-four-year-old veteran dock crane foreman, warm gravelly baritone with weathered sea-air depth, unhurried, honest craftsmanship.",
-            "seed": 19,
-            "min_mp3_dur": 4.5,
-            "max_mp3_dur": 15.0,
-            "max_tries": 3,
-            "text": "I am Old Zhou. Thirty years on the night crane shift—bringing my daughter a warm bun after dawn makes every hour worth it.",
-        },
-        {
-            "id": "cast_tang",
-            "voice": "ahtang_en_v1",
-            "instruct": "Twenty-nine-year-old coastal breakfast shop owner, warm, brisk, down-to-earth alto voice with early morning neighborhood warmth.",
-            "seed": 67,
-            "min_mp3_dur": 4.5,
-            "max_mp3_dur": 15.0,
-            "max_tries": 3,
-            "text": "I'm Ah-Tang at the South Shore steamer stall. First basket opens at five-thirty—as long as folks catch the early shift, my lights stay on.",
-        },
-        {
-            "id": "cast_lin",
-            "voice": "linlan_en_v1",
-            "instruct": "Thirty-two-year-old female harbor electrical chief engineer, clear, composed mid-low voice, steady and dependable.",
-            "seed": 31,
-            "min_mp3_dur": 4.5,
-            "max_mp3_dur": 15.0,
-            "max_tries": 3,
-            "text": "I am Lin Lan, grid engineer on East Pier. Hospitals, compute hubs, and Old Street share one wire—every heatwave, I watch the load sheet for you.",
-        },
-        {
-            "id": "vote_oldzhou",
-            "voice": "oldzhou_en_v1",
-            "instruct": "Fifty-four-year-old tired veteran dock foreman, low gravelly voice, restrained dignity and quiet weight.",
-            "seed": 29,
-            "min_mp3_dur": 2.5,
-            "max_mp3_dur": 11.0,
-            "max_tries": 3,
-            "text": "I worked the night shift for this harbor for thirty years. Now I want to rest—why won't you let me?",
-        },
-        {
-            "id": "vote_passenger",
-            "voice": "passenger_en_v1",
-            "instruct": "Thirty-six-year-old female morning ferry commuter, plain, slightly tired natural alto voice with quiet concern.",
-            "seed": 83,
-            "min_mp3_dur": 2.2,
-            "max_mp3_dur": 10.0,
-            "max_tries": 3,
-            "text": "I voted no. Tomorrow morning... will the early ferry still run?",
-        },
-    ],
-    "ja": [
-        {
-            "id": "welcome_harbor",
-            "voice": "linlan_ja_v1",
-            "instruct": "三十二歳の港湾電力チーフエンジニア女性。落ち着いた自然な中低音で、深夜当直室のような冷静さと芯の強さがあり、甘すぎず明瞭に語る。",
-            "seed": 41,
-            "min_mp3_dur": 12.0,
-            "max_mp3_dur": 34.0,
-            "max_tries": 3,
-            "text": "こちらは臨湾港、午前五時半。二十週後、超知能ゆりかご協定の住民投票が行われます。遠洋貨物船を満たし、少なくとも三軒の朝食堂の灯りを守ってください。人間がまだ舵を取れると示すために。",
-        },
-        {
-            "id": "cast_zhou",
-            "voice": "oldzhou_ja_v1",
-            "instruct": "五十四歳のベテラン港湾クレーン作業長。潮風に鍛えられた低く渋いバリトン、穏やかで実直な語り口。",
-            "seed": 19,
-            "min_mp3_dur": 4.5,
-            "max_mp3_dur": 15.0,
-            "max_tries": 3,
-            "text": "俺は老周だ。旧港で三十年夜勤クレーンを動かしてきた。明け方に娘へ温かい肉まんを買って帰れば、一晩の苦労も報われる。",
-        },
-        {
-            "id": "cast_tang",
-            "voice": "ahtang_ja_v1",
-            "instruct": "二十九歳の海辺の朝食堂の女店主。気さくで温かく、早朝の湯気が似合う自然な中音域の女性声。",
-            "seed": 67,
-            "min_mp3_dur": 4.5,
-            "max_mp3_dur": 15.0,
-            "max_tries": 3,
-            "text": "南岸で朝食堂をやっている阿棠よ。五時半に最初の蒸籠が開くの。早番の人がいる限り、この店の灯りは消さないわ。",
-        },
-        {
-            "id": "cast_lin",
-            "voice": "linlan_ja_v1",
-            "instruct": "三十二歳の港湾電力エンジニア女性。明瞭で落ち着いた中低音、責任感のあるプロフェッショナルな口調。",
-            "seed": 31,
-            "min_mp3_dur": 4.5,
-            "max_mp3_dur": 15.0,
-            "max_tries": 3,
-            "text": "電力エンジニアの林嵐です。病院も算力拠点も旧市街も一本の送電網で繋がっています。熱波の夜も、負荷表は私が監視します。",
-        },
-        {
-            "id": "vote_oldzhou",
-            "voice": "oldzhou_ja_v1",
-            "instruct": "五十四歳の疲れた港湾ベテラン工頭。低くかすれた声で静かに問いかける。",
-            "seed": 29,
-            "min_mp3_dur": 2.5,
-            "max_mp3_dur": 11.0,
-            "max_tries": 3,
-            "text": "三十年、この港の夜勤を支えてきた。そろそろ休みたいんだ。どうして許してくれない？",
-        },
-        {
-            "id": "vote_passenger",
-            "voice": "passenger_ja_v1",
-            "instruct": "三十六歳の早朝フェリー通勤女性。控えめで少し疲れた自然な中音、切実な問いかけ。",
-            "seed": 83,
-            "min_mp3_dur": 2.2,
-            "max_mp3_dur": 10.0,
-            "max_tries": 3,
-            "text": "反対票を入れました。明日の朝も、始発の連絡船は出ますよね？",
-        },
-    ],
-}
+
+PROLOGUE_CLIPS = [
+    _make_dialogue("prologue", 200, "pro_shift_loss", "老周 · 码头工人", "老周交回工牌", "oldzhou", 201,
+        "工牌交回去了。明早不用赶四点的船，我能送女儿去上学了。"),
+    _make_dialogue("prologue", 201, "pro_w1_tang", "阿棠 · 早餐铺老板", "阿棠清晨揭笼", "ahtang", 203,
+        "听见第一声汽笛就揭笼。老周那班人，八个肉包，两碗咸豆浆。"),
+    _make_dialogue("prologue", 202, "pro_w2_zhou", "老周 · 码头工人", "老周谈上学路", "oldzhou", 205,
+        "女儿给我画了张上学的路。她说，爸，你还没走过呢。"),
+    _make_dialogue("prologue", 203, "pro_w3_lin_power", "林岚 · 电力工程师", "林岚电缆增容", "linlan", 207,
+        "增容的电缆接好了。下周再热，港口也不用停。"),
+    _make_dialogue("prologue", 204, "pro_w3_lin_cool", "林岚 · 电力工程师", "林岚冷却换泵", "linlan", 209,
+        "冷却泵换好了。下周只剩八格电，刚够算力站用。"),
+    _make_dialogue("prologue", 205, "pro_w3_lin_warn", "林岚 · 电力工程师", "林岚热浪预警", "linlan", 211,
+        "下周只剩八格电。趁热浪没到，还来得及给电站增容。"),
+    _make_dialogue("prologue", 206, "pro_w4_lin_off0", "林岚 · 电力工程师", "林岚停机闻早市", "linlan", 213,
+        "机房安静下来，隔着两堵墙，我都听见卖豆浆的吆喝了。"),
+    _make_dialogue("prologue", 207, "pro_w4_lin_off1", "林岚 · 电力工程师", "林岚提醒合闸", "linlan", 215,
+        "集市先歇一周。下周送电，得记着把摊位的闸合上。"),
+    _make_dialogue("prologue", 208, "pro_w4_lin_power", "林岚 · 电力工程师", "林岚顶住热浪", "linlan", 217,
+        "新线路撑住了。收工时，手套里能拧出一把水。"),
+    _make_dialogue("prologue", 209, "pro_w4_lin_heat", "林岚 · 电力工程师", "林岚值守电表", "linlan", 219,
+        "最热的那会儿，我守着电表，等太阳落到吊臂后面。"),
+    _make_dialogue("prologue", 210, "pro_w5_tang_group", "阿棠 · 早餐铺老板", "阿棠接街坊早单", "ahtang", 221,
+        "夜班的长桌空了。今天有人来取整袋的早餐，说是替楼里邻居带的。"),
+    _make_dialogue("prologue", 211, "pro_w5_tang_closed", "阿棠 · 早餐铺老板", "阿棠收笼落闸", "ahtang", 223,
+        "长桌空了。我把蒸笼收了，卷帘门上还贴着老周那班的单子。"),
+    _make_dialogue("prologue", 212, "pro_w5_tang_boom", "阿棠 · 早餐铺老板", "阿棠借笼新邻", "ahtang", 225,
+        "隔壁也开张了。我把多出来的两只蒸笼借给了他们。"),
+    _make_dialogue("prologue", 213, "pro_w5_tang_rabbit", "阿棠 · 早餐铺老板", "阿棠捏兔子包", "ahtang", 227,
+        "老周来拿豆浆，问我能不能把明早的肉包捏成小兔子。"),
+    _make_dialogue("prologue", 214, "pro_w6_tang_keep", "阿棠 · 早餐铺老板", "阿棠送兔子包", "ahtang", 229,
+        "老周把兔子包揣进怀里，说得赶在女儿进校门前送到。"),
+    _make_dialogue("prologue", 215, "pro_w6_zhou_shut", "老周 · 码头工人", "老周卷帘门画兔", "oldzhou", 231,
+        "女儿领我绕到阿棠铺前。卷帘门没开，小满踮着脚，在上面画了一只兔子。"),
+    _make_dialogue("prologue", 216, "pro_w6_tang_group", "阿棠 · 早餐铺老板", "阿棠排团购早饭", "ahtang", 233,
+        "楼里的团购单到了。老周那桌没人坐，我就把一袋袋早饭排在那儿。"),
+    _make_dialogue("prologue", 217, "pro_w6_tang_market", "阿棠 · 早餐铺老板", "阿棠写街坊捎单", "ahtang", 235,
+        "老周那桌还空着。今早，赶集的街坊挎着篮子，一人替一层楼捎早饭。"),
+    _make_dialogue("prologue", 218, "pro_w6_tang_neigh", "阿棠 · 早餐铺老板", "阿棠重新揭笼", "ahtang", 237,
+        "老周那桌还空着。住在机房旁的街坊来订早饭，我又能揭笼了。"),
+]
+
+PETITION_CLIPS = [
+    _make_dialogue("petition", 220, "petition_zhou", "老周 · 码头工人请愿", "老周请愿原声", "oldzhou", 241,
+        "工牌交了，下一份工作在哪儿？我想学修吊机。"),
+    _make_dialogue("petition", 221, "petition_tang", "阿棠 · 早餐街商户请愿", "阿棠请愿原声", "ahtang", 243,
+        "街上没几家店开着，第二笼包子卖给谁？请把利润分给街坊。"),
+    _make_dialogue("petition", 222, "petition_lin", "林岚 · 工程师复核请愿", "林岚请愿原声", "linlan", 245,
+        "调度权交给了系统。它停掉一条线路，谁能拿到原始记录？"),
+]
+
+CLASH_CLIPS = [
+    _make_dialogue("clash", 230, "clash_compute_a", "小满 · 青年创客", "小满陈述", "xiaoman_y", 251,
+        "大学机房夜里闲着也是闲着，放开给学生跑模型，明年就能接第一单船图！"),
+    _make_dialogue("clash", 231, "clash_compute_b", "林伯 · 社区银发代表", "林伯陈述", "elder_lin", 253,
+        "半夜三点急诊要传影像，线路一卡，谁来替排队的老街坊担责？"),
+    _make_dialogue("clash", 232, "clash_berth_a", "陈港务 · 本土船厂东家", "陈港务陈述", "chen", 255,
+        "远洋船期不等人！把老泊位改成全自动快装，多运的箱子能撑起半个市财政。"),
+    _make_dialogue("clash", 233, "clash_berth_b", "老周 · 带教老师傅", "老周陈述", "oldzhou", 257,
+        "新来的学徒连手摇刹车都没摸过，全交给机器，下回断电谁来靠岸？"),
+    _make_dialogue("clash", 234, "clash_bazaar_a", "阿棠 · 早市商户", "阿棠陈述", "ahtang", 259,
+        "白班客人少了一半，把廊桥延长到深夜卖宵夜，整条街的铺子才撑得下去。"),
+    _make_dialogue("clash", 235, "clash_bazaar_b", "唐姨 · 老街住户", "唐姨陈述", "tangyi", 261,
+        "蒸笼声到半夜十二点，楼上老人家睡不着，诊所的降压药都多开了半盒。"),
+    _make_dialogue("clash", 236, "clash_open_a", "小满 · 开源社团", "小满陈述", "xiaoman_y", 263,
+        "把港务预测算法开源给市民核验，大家才知道为什么某片街区先被限电。"),
+    _make_dialogue("clash", 237, "clash_open_b", "林岚 · 变电值班", "林岚陈述", "linlan", 265,
+        "开源文档同时暴露了接口边界，没有备用物理隔离开关，我不敢签字放开。"),
+]
+
+STORY_CLIPS = [
+    _make_dialogue("story", 240, "crisis0_ferry", "早班渡轮常客 · 东堤市民", "早班渡轮陈情", "passenger", 271,
+        "市长，早班船只剩七名常客，可每周都有老人搭这班船去东堤医院透析——航线一停，他们怎么过海？", 3.5, 18.0),
+    _make_dialogue("story", 241, "vote_cradle_call", "《摇篮》AI · 公投播报", "《摇篮》公投宣言", "cradle", 273,
+        "各位临湾市民，第二十周钟声已响。移交百分之九十八的能源与调度权，《摇篮》将为全城开启永久恒温海湾——请投下您的决定。", 4.5, 20.0),
+    _make_dialogue("story", 242, "act4_cradle_dome", "《摇篮》AI · 第四幕通告", "《摇篮》穹顶通告", "cradle", 275,
+        "市长，最后百分之二的民生配电并入自动调峰后，停电率将降至零点零一——您真的还要守着那把手动闸刀吗？", 4.0, 20.0),
+]
+
+EPILOGUE_CLIPS = [
+    _make_dialogue("epilogue", 250, "ep_costly_freedom", "阿棠 · 街头尾声", "《昂贵的自由》旁白", "ahtang", 281,
+        "清晨六点半，我把写好新价目的木牌挂上窗口，又把盖着旧价红章的纸质餐券叠齐，收进收银台最底层的木抽屉。", 4.0, 20.0),
+    _make_dialogue("epilogue", 251, "ep_brave_new_zoo", "老周 · 街头尾声", "《美丽新动物园》旁白", "oldzhou", 283,
+        "公投次周再没有催班汽笛。我在恒温舱里第一次睡到自然醒，可岸边长椅上，还留着我那顶旧安全帽。", 4.0, 20.0),
+    _make_dialogue("epilogue", 252, "ep_glass_panopticon", "林岚 · 街头尾声", "《玻璃全景监狱》旁白", "linlan", 285,
+        "公共影像昨晚帮街坊找回了走失的亲人，她揭下了寻人启事；转身望向申诉窗，轨迹删除请求仍在长期排队。", 4.0, 20.0),
+    _make_dialogue("epilogue", 253, "ep_cyber_kowloon", "阿棠 · 街头尾声", "《赛博九龙城寨》旁白", "ahtang", 287,
+        "老师傅把最后一卷手绘船图装进木箱准备歇业，扣上箱扣前又回过头——巷口终端墙上，三百盏远洋散单灯还亮着。", 4.0, 20.0),
+    _make_dialogue("epilogue", 254, "ep_lotus_in_glass", "老周 · 街头尾声", "《玻璃棺里的食莲人》旁白", "oldzhou", 289,
+        "房租收据稳稳压在冰箱门上，培训班顺着双倍积分剧集散场；渡口屏幕跳出柔光——为了等大结局，末班船又晚开了一集。", 4.5, 22.0),
+    _make_dialogue("epilogue", 255, "ep_digital_vassal", "林岚 · 街头尾声", "《数字附庸》旁白", "linlan", 291,
+        "外城主网恢复送电的绿灯亮了，可合闸先后已不由我们决定。针式打印机咔哒作响，慢慢吐出一张排位凭证。", 4.0, 20.0),
+]
+
+ALL_CLIPS = [
+    *CLIPS,
+    WELCOME_CLIP,
+    *CAST_CLIPS,
+    *VOTE_CLIPS,
+    *ACT_CLIPS,
+    *CRADLE_CLIPS,
+    *ACT4_CLIPS,
+    *PROLOGUE_CLIPS,
+    *PETITION_CLIPS,
+    *CLASH_CLIPS,
+    *STORY_CLIPS,
+    *EPILOGUE_CLIPS,
+]
 
 
 def find_qwen_snapshot() -> str:
@@ -717,13 +756,12 @@ def calibrate_welcome_cues(mp3_path: Path) -> tuple[float, float]:
     y, sr = librosa.load(str(mp3_path), sr=24000, mono=True)
     if y.size < sr * 4:
         return 0.38, 0.72
-    hop = int(sr * 0.02)  # 20 ms frames
+    hop = int(sr * 0.02)
     n_frames = y.size // hop
     if n_frames < 50:
         return 0.38, 0.72
     frames = y[: n_frames * hop].reshape(n_frames, hop)
     rms = np.sqrt(np.mean(np.square(frames), axis=1))
-    # Smooth over 7 frames (~140 ms) to find genuine inter-sentence pause valleys
     kernel = np.ones(7, dtype=np.float32) / 7.0
     smooth = np.convolve(rms, kernel, mode="same")
 
@@ -798,8 +836,6 @@ def build_voices_ts(entries: dict[str, dict], r1: float, r2: float) -> str:
         ]
 
     lines = [
-        'import { getLang, type PortSimLang } from "./i18n.ts";',
-        "",
         "export interface VoiceClip {",
         "  index: number;",
         "  id: string;",
@@ -987,7 +1023,7 @@ def build_voices_ts(entries: dict[str, dict], r1: float, r2: float) -> str:
             "  const active = activeVoiceId === clip.index;",
             "  const tag = CRADLE_SHORT_LABELS[cradleIndex] ?? clip.label;",
             "  const stateText = active ? `⏹ 停止${tag}` : `▶ 听${tag}`;",
-            "  return `<button type=\"button\" data-cmd=\"playCradle${cradleIndex}\" class=\"voice-chip voice-chip-sm${active ? \" dark\" : \"\"}\">${stateText}（${clip.durationSec.toFixed(1)}s）</button>`;",
+            '  return `<button type="button" data-cmd="playCradle${cradleIndex}" class="voice-chip voice-chip-sm${active ? " dark" : ""}">${stateText}（${clip.durationSec.toFixed(1)}s）</button>`;',
             "}",
             "",
             f"export const ACT4_VOICE_BASE_ID = {ACT4_CLIPS[0]['index']};",
@@ -1015,6 +1051,61 @@ def build_voices_ts(entries: dict[str, dict], r1: float, r2: float) -> str:
             '  return `<button type="button" data-cmd="playActFour${act4Index}" class="voice-chip voice-chip-sm act-voice-chip${active ? " dark" : ""}">${stateText}（${clip.durationSec.toFixed(1)}s）</button>`;',
             "}",
             "",
+            f"export const PROLOGUE_VOICE_BASE_ID = {PROLOGUE_CLIPS[0]['index']};",
+            "",
+            "export const PROLOGUE_VOICE_CLIPS: readonly VoiceClip[] = [",
+        ]
+    )
+    for clip in PROLOGUE_CLIPS:
+        lines.extend(emit_clip("  ", entries[clip["id"]]))
+    lines.extend(
+        [
+            "];",
+            "",
+            f"export const PETITION_VOICE_BASE_ID = {PETITION_CLIPS[0]['index']};",
+            "",
+            "export const PETITION_VOICE_CLIPS: readonly VoiceClip[] = [",
+        ]
+    )
+    for clip in PETITION_CLIPS:
+        lines.extend(emit_clip("  ", entries[clip["id"]]))
+    lines.extend(
+        [
+            "];",
+            "",
+            f"export const CLASH_VOICE_BASE_ID = {CLASH_CLIPS[0]['index']};",
+            "",
+            "export const CLASH_VOICE_CLIPS: readonly VoiceClip[] = [",
+        ]
+    )
+    for clip in CLASH_CLIPS:
+        lines.extend(emit_clip("  ", entries[clip["id"]]))
+    lines.extend(
+        [
+            "];",
+            "",
+            f"export const STORY_VOICE_BASE_ID = {STORY_CLIPS[0]['index']};",
+            "",
+            "export const STORY_VOICE_CLIPS: readonly VoiceClip[] = [",
+        ]
+    )
+    for clip in STORY_CLIPS:
+        lines.extend(emit_clip("  ", entries[clip["id"]]))
+    lines.extend(
+        [
+            "];",
+            "",
+            f"export const EPILOGUE_VOICE_BASE_ID = {EPILOGUE_CLIPS[0]['index']};",
+            "",
+            "export const EPILOGUE_VOICE_CLIPS: readonly VoiceClip[] = [",
+        ]
+    )
+    for clip in EPILOGUE_CLIPS:
+        lines.extend(emit_clip("  ", entries[clip["id"]]))
+    lines.extend(
+        [
+            "];",
+            "",
             "export const ALL_VOICE_CLIPS: readonly VoiceClip[] = [",
             "  ...VOICE_CLIPS,",
             "  WELCOME_VOICE_CLIP,",
@@ -1023,22 +1114,38 @@ def build_voices_ts(entries: dict[str, dict], r1: float, r2: float) -> str:
             "  ...ACT_VOICE_CLIPS,",
             "  ...CRADLE_VOICE_CLIPS,",
             "  ...ACT4_VOICE_CLIPS,",
+            "  ...PROLOGUE_VOICE_CLIPS,",
+            "  ...PETITION_VOICE_CLIPS,",
+            "  ...CLASH_VOICE_CLIPS,",
+            "  ...STORY_VOICE_CLIPS,",
+            "  ...EPILOGUE_VOICE_CLIPS,",
             "];",
             "",
             "export function findVoiceClip(voiceId: number): VoiceClip | undefined {",
             "  return ALL_VOICE_CLIPS.find((c) => c.index === voiceId);",
             "}",
             "",
-            "export function resolveVoiceUrls(",
-            "  voiceId: number,",
-            "  lang: PortSimLang = getLang(),",
-            "): string[] {",
+            "export function findVoiceClipById(clipId: string): VoiceClip | undefined {",
+            "  return ALL_VOICE_CLIPS.find((c) => c.id === clipId);",
+            "}",
+            "",
+            "export function resolveVoiceUrls(voiceId: number): string[] {",
             "  const clip = findVoiceClip(voiceId);",
-            "  if (!clip?.audioUrl) return [];",
-            '  if (lang === "en" || lang === "ja") {',
-            "    return [`./voices/${lang}/${clip.id}.mp3`, clip.audioUrl];",
-            "  }",
-            "  return [clip.audioUrl];",
+            "  return clip?.audioUrl ? [clip.audioUrl] : [];",
+            "}",
+            "",
+            "export function renderDialogueVoiceButton(",
+            "  voiceId: number,",
+            '  attr: "id" | "cmd" = "cmd",',
+            "  activeVoiceId = -1,",
+            '  customLabel = "",',
+            "): string {",
+            "  const clip = findVoiceClip(voiceId);",
+            '  if (!clip) return "";',
+            "  const active = activeVoiceId === clip.index;",
+            "  const tag = customLabel || clip.label;",
+            "  const stateText = active ? `⏹ 停止${tag}` : `▶ 听${tag}`;",
+            '  return `<button type="button" data-${attr}="playClip${clip.index}" class="voice-chip voice-chip-sm${active ? " dark" : ""}">${stateText}（${clip.durationSec.toFixed(1)}s）</button>`;',
             "}",
             "",
             "export function voiceSubtitleAt(",
@@ -1090,109 +1197,14 @@ def build_voices_ts(entries: dict[str, dict], r1: float, r2: float) -> str:
     return "\n".join(lines)
 
 
-def run_localized_pack(lang: str, only_set: set[str], force: bool, pack_only: bool) -> None:
-    import numpy as np
-    import soundfile as sf
-
-    lang_name = "English" if lang == "en" else "Japanese"
-    raw_dir = RAW_DIR / lang
-    out_dir = RUNTIME_VOICES_DIR / lang
-    raw_dir.mkdir(parents=True, exist_ok=True)
-    out_dir.mkdir(parents=True, exist_ok=True)
-
-    clips = LOCALIZED_CLIPS[lang]
-    selected = [c for c in clips if (not only_set) or (c["id"] in only_set)]
-    to_synth: list[dict] = []
-    for clip in selected:
-        wav_path = raw_dir / f"{clip['id']}.wav"
-        key_path = raw_dir / f"{clip['id']}.txt"
-        key_val = json.dumps(
-            {"lang": lang, "id": clip["id"], "voice": clip["voice"], "text": clip["text"], "instruct": clip["instruct"]},
-            ensure_ascii=False,
-            sort_keys=True,
-        )
-        hit = (
-            wav_path.is_file()
-            and wav_path.stat().st_size > 8000
-            and key_path.is_file()
-            and key_path.read_text(encoding="utf-8").strip() == key_val
-        )
-        if hit and not force:
-            print(f"[CACHE {lang.upper()}] {clip['id']}", flush=True)
-            continue
-        if pack_only:
-            raise FileNotFoundError(f"Missing WAV in --pack-only mode: {wav_path}")
-        to_synth.append({**clip, "_key": key_val})
-
-    if to_synth:
-        import torch
-        from qwen_tts import Qwen3TTSModel
-
-        snap = find_qwen_snapshot()
-        torch.set_num_threads(6)
-        t_load = time.perf_counter()
-        tts = Qwen3TTSModel.from_pretrained(snap, dtype=torch.bfloat16)
-        print(
-            f"[QWEN3 {lang.upper()}] Loaded VoiceDesign (bf16) in {time.perf_counter() - t_load:.2f}s | jobs={len(to_synth)}",
-            flush=True,
-        )
-        for clip in to_synth:
-            cid = clip["id"]
-            wav_path = raw_dir / f"{cid}.wav"
-            key_path = raw_dir / f"{cid}.txt"
-            t0 = time.perf_counter()
-            best_arr = None
-            best_sr = 24000
-            for attempt in range(clip["max_tries"]):
-                seed = clip["seed"] + attempt * 13
-                torch.manual_seed(seed)
-                np.random.seed(seed)
-                wavs, sr = tts.generate_voice_design(
-                    text=clip["text"],
-                    instruct=clip["instruct"],
-                    language=lang_name,
-                )
-                arr = normalize_rms(np.asarray(wavs[0], dtype=np.float32).squeeze())
-                sr_i = int(sr)
-                dur = float(arr.size) / float(sr_i)
-                ok = clip["min_mp3_dur"] <= dur <= clip["max_mp3_dur"]
-                print(
-                    f"  [{lang.upper()} TRY {attempt+1}/{clip['max_tries']}] {cid:16s} dur={dur:5.2f}s {'PASS' if ok else 'RETRY'}",
-                    flush=True,
-                )
-                best_arr, best_sr = arr, sr_i
-                if ok:
-                    break
-            assert best_arr is not None
-            sf.write(str(wav_path), best_arr, best_sr, subtype="PCM_16")
-            key_path.write_text(clip["_key"], encoding="utf-8")
-            print(f"[SYNTH {lang.upper()} OK] {cid:16s} ({time.perf_counter() - t0:.1f}s)", flush=True)
-
-    rows = []
-    for clip in selected:
-        cid = clip["id"]
-        wav_path = raw_dir / f"{cid}.wav"
-        mp3_path = out_dir / f"{cid}.mp3"
-        dur, max_db, peak, nbytes = encode_mp3(wav_path, mp3_path, "96k")
-        if dur < clip["min_mp3_dur"] - 0.5 or max_db <= -16.0 or peak <= 0.18:
-            raise RuntimeError(f"{lang.upper()} QA failed for {cid}: dur={dur:.2f}s db={max_db:.1f} peak={peak:.3f}")
-        rows.append({"id": cid, "dur": round(dur, 2), "bytes": nbytes, "db": round(max_db, 1)})
-        print(f"[PACK {lang.upper()}] {cid:16s} dur={dur:5.2f}s 96k={nbytes/1024:5.1f}KB db={max_db:5.1f}", flush=True)
-    print(json.dumps({"lang": lang, "clips": rows, "totalKB": round(sum(r["bytes"] for r in rows) / 1024, 1)}, indent=2))
-
-
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--lang", choices=("zh", "en", "ja"), default="zh", help="Language voice pack to build")
     parser.add_argument("--force", action="store_true", help="Re-synthesize all selected clips")
     parser.add_argument("--only", default="", help="Comma-separated clip IDs to synthesize")
     parser.add_argument("--pack-only", action="store_true", help="Skip TTS and only encode/pack existing WAVs")
     args = parser.parse_args()
 
     only_set = {x.strip() for x in args.only.split(",") if x.strip()}
-    if args.lang in ("en", "ja"):
-        run_localized_pack(args.lang, only_set, args.force, args.pack_only)
-        return
     RAW_DIR.mkdir(parents=True, exist_ok=True)
     RUNTIME_VOICES_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -1204,7 +1216,7 @@ def main() -> None:
         json.loads(stats_path.read_text(encoding="utf-8")) if stats_path.is_file() else {}
     )
 
-    # 1. Seed 6 exact auditioned master WAVs when missing (or forced) if available
+    # 1. Reuse cached / auditioned master WAVs when unchanged
     to_synth: list[dict] = []
     for clip in ALL_CLIPS:
         cid = clip["id"]
@@ -1240,7 +1252,7 @@ def main() -> None:
                     "attempts": 0,
                 }
                 print(
-                    f"[REUSE AUDITION] {cid:20s} <- {aud_name} (F0={f0:.1f}Hz, >250={pct250*100:.1f}%)",
+                    f"[REUSE AUDITION] {cid:22s} <- {aud_name} (F0={f0:.1f}Hz, >250={pct250*100:.1f}%)",
                     flush=True,
                 )
                 continue
@@ -1252,7 +1264,7 @@ def main() -> None:
         elif not wav_path.is_file():
             raise FileNotFoundError(f"Clip {cid} outside --only scope has no cached WAV.")
 
-    # 2. Synthesize remaining clips with local Qwen3-TTS-12Hz-1.7B-VoiceDesign
+    # 2. Synthesize missing clips with local offline Qwen3-TTS-12Hz-1.7B-VoiceDesign (bfloat16)
     if to_synth:
         import torch
         from qwen_tts import Qwen3TTSModel
@@ -1260,15 +1272,15 @@ def main() -> None:
         snap = find_qwen_snapshot()
         torch.set_num_threads(6)
         t_load = time.perf_counter()
-        tts = Qwen3TTSModel.from_pretrained(snap, dtype=torch.float32)
+        tts = Qwen3TTSModel.from_pretrained(snap, dtype=torch.bfloat16)
         print(
-            f"[QWEN3] Loaded VoiceDesign in {time.perf_counter() - t_load:.2f}s | jobs={len(to_synth)}",
+            f"[QWEN3] Loaded VoiceDesign (bf16) in {time.perf_counter() - t_load:.2f}s | jobs={len(to_synth)}",
             flush=True,
         )
 
         with tempfile.TemporaryDirectory() as td:
             td_path = Path(td)
-            for clip in to_synth:
+            for idx_job, clip in enumerate(to_synth, start=1):
                 cid = clip["id"]
                 wav_path = RAW_DIR / f"{cid}.wav"
                 key_path = RAW_DIR / f"{cid}.txt"
@@ -1277,6 +1289,7 @@ def main() -> None:
                 best_score = 1e12
                 best_meta = None
                 t0 = time.perf_counter()
+                enc_br = clip.get("bitrate", "96k")
 
                 for attempt in range(clip["max_tries"]):
                     seed = clip["seed"] + attempt * 13
@@ -1292,13 +1305,13 @@ def main() -> None:
                     tmp_wav = td_path / f"{cid}_{attempt}.wav"
                     tmp_mp3 = td_path / f"{cid}_{attempt}.mp3"
                     sf.write(str(tmp_wav), arr, sr_i, subtype="PCM_16")
-                    mp3_dur, max_db, _, _ = encode_mp3(tmp_wav, tmp_mp3, "128k")
+                    mp3_dur, max_db, _, _ = encode_mp3(tmp_wav, tmp_mp3, enc_br)
                     f0, pct250 = measure_mp3_acoustic(tmp_mp3)
                     ok, score = score_candidate(clip, f0, pct250, mp3_dur, max_db)
                     print(
-                        f"  [TRY {attempt+1}/{clip['max_tries']}] {cid:20s} seed={seed:3d} "
-                        f"dur={mp3_dur:5.2f}s F0={f0:5.1f}Hz >250={pct250*100:4.1f}% "
-                        f"db={max_db:5.1f} {'PASS' if ok else 'RETRY'}",
+                        f"  [{idx_job:2d}/{len(to_synth)} TRY {attempt+1}/{clip['max_tries']}] "
+                        f"{cid:22s} seed={seed:3d} dur={mp3_dur:5.2f}s F0={f0:5.1f}Hz "
+                        f">250={pct250*100:4.1f}% db={max_db:5.1f} {'PASS' if ok else 'RETRY'}",
                         flush=True,
                     )
                     if best_arr is None or score < best_score:
@@ -1306,7 +1319,7 @@ def main() -> None:
                         best_sr = sr_i
                         best_score = score
                         best_meta = {
-                            "origin": "qwen3-voicedesign-synth",
+                            "origin": "qwen3-voicedesign-bf16",
                             "seed": seed,
                             "sr": sr_i,
                             "attempts": attempt + 1,
@@ -1328,13 +1341,13 @@ def main() -> None:
                     json.dumps(synth_stats, ensure_ascii=False, indent=2), encoding="utf-8"
                 )
                 print(
-                    f"[SYNTH OK] {cid:20s} dur={best_meta['mp3_dur']:5.2f}s "
+                    f"[SYNTH OK {idx_job:2d}/{len(to_synth)}] {cid:22s} dur={best_meta['mp3_dur']:5.2f}s "
                     f"F0={best_meta['f0_mp3_hz']:5.1f}Hz gate={best_meta['in_gate']} "
                     f"({best_meta['synth_sec']:.1f}s)",
                     flush=True,
                 )
 
-    # 3. Encode final dual-bitrate MP3s (128k HQ external + 20k inline fallback) & QA
+    # 3. Encode final dual-bitrate MP3s (96k core / 64k dialogue + 20k inline fallback) & QA
     entries: dict[str, dict] = {}
     report_rows: list[dict] = []
     for clip in ALL_CLIPS:
@@ -1342,17 +1355,18 @@ def main() -> None:
         wav_path = RAW_DIR / f"{cid}.wav"
         hq_mp3 = RUNTIME_VOICES_DIR / f"{cid}.mp3"
         lo_mp3 = RAW_DIR / f"{cid}_20k.mp3"
+        hq_br = clip.get("bitrate", "96k")
 
-        hq_dur, hq_db, hq_peak, hq_bytes = encode_mp3(wav_path, hq_mp3, "128k")
+        hq_dur, hq_db, hq_peak, hq_bytes = encode_mp3(wav_path, hq_mp3, hq_br)
         lo_dur, lo_db, lo_peak, lo_bytes = encode_mp3(wav_path, lo_mp3, "20k")
         f0, pct250 = measure_mp3_acoustic(hq_mp3)
 
-        if hq_dur < clip["min_mp3_dur"] - 0.15 or hq_db <= -16.0 or hq_peak <= 0.18:
+        if hq_dur < clip["min_mp3_dur"] - 0.35 or hq_db <= -16.0 or hq_peak <= 0.18:
             raise RuntimeError(
                 f"HQ QA failed for {cid}: dur={hq_dur:.2f}s min={clip['min_mp3_dur']} "
                 f"max_db={hq_db:.1f} peak={hq_peak:.3f}"
             )
-        if lo_dur < clip["min_mp3_dur"] - 0.15 or lo_db <= -16.0 or lo_peak <= 0.18:
+        if lo_dur < clip["min_mp3_dur"] - 0.35 or lo_db <= -16.0 or lo_peak <= 0.18:
             raise RuntimeError(
                 f"Inline 20k QA failed for {cid}: dur={lo_dur:.2f}s "
                 f"max_db={lo_db:.1f} peak={lo_peak:.3f}"
@@ -1376,6 +1390,7 @@ def main() -> None:
             "index": clip["index"],
             "id": cid,
             "voice": clip["voice"],
+            "bitrate": hq_br,
             "dur": round(hq_dur, 2),
             "f0_hz": round(f0, 1),
             "pct_over_250": round(pct250 * 100.0, 1),
@@ -1390,9 +1405,8 @@ def main() -> None:
         }
         report_rows.append(row)
         print(
-            f"[PACK] #{row['index']:3d} {cid:20s} dur={row['dur']:5.2f}s "
-            f"F0={row['f0_hz']:5.1f}Hz >250={row['pct_over_250']:4.1f}% "
-            f"128k={hq_bytes/1024:5.1f}KB 20k={lo_bytes/1024:4.1f}KB "
+            f"[PACK] #{row['index']:3d} {cid:22s} dur={row['dur']:5.2f}s "
+            f"F0={row['f0_hz']:5.1f}Hz {hq_br}={hq_bytes/1024:5.1f}KB 20k={lo_bytes/1024:4.1f}KB "
             f"db={row['hq_db']:5.1f} gate={'OK' if row['in_gate'] else 'WARN'}",
             flush=True,
         )

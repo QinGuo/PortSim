@@ -202,26 +202,18 @@ async function run() {
         `iOS home horizontal overflow: ${overflowHome.sw} > ${overflowHome.iw}`,
       );
 
-      // Tap i18n cycle on mobile home
-      const langSel = "[data-id='cycleLang'], [data-cmd='cycleLang']";
-      await page.waitForSelector(langSel, { timeout: 10000 });
-      const labels = [];
-      for (let i = 0; i < 3; i++) {
-        await page.locator(langSel).first().tap();
-        await page.waitForTimeout(280);
-        labels.push(((await page.locator(langSel).first().textContent()) || "").trim());
-      }
-      assert.ok(labels.some((l) => l.includes("EN")), `Expected EN label in mobile i18n cycle: ${labels}`);
-
-      // Verify MP3 200 + 206 Range + Web Audio availability
+      // Verify pure Chinese Home (zero i18n switcher) & full Chinese voice pack MP3 200 + 206 Range
+      assert.equal(await page.locator("[data-id='cycleLang'], [data-cmd='cycleLang']").count(), 0);
       const audioCheck = await page.evaluate(async () => {
         const r200 = await fetch("voices/welcome_harbor.mp3");
         const r206 = await fetch("voices/welcome_harbor.mp3", { headers: { Range: "bytes=0-1023" } });
+        const rPro = await fetch("voices/pro_w1_tang.mp3");
         const hasAudioCtx = typeof (window.AudioContext || window.webkitAudioContext) === "function";
-        return { s200: r200.status, s206: r206.status, hasAudioCtx };
+        return { s200: r200.status, s206: r206.status, sPro: rPro.status, hasAudioCtx };
       });
       assert.equal(audioCheck.s200, 200);
       assert.equal(audioCheck.s206, 206);
+      assert.equal(audioCheck.sPro, 200);
       assert.equal(audioCheck.hasAudioCtx, true);
 
       // Enter prologue via tap
@@ -244,7 +236,6 @@ async function run() {
         viewport: "393x852@3x",
         overflowHome,
         overflowPro,
-        i18nCycle: labels,
         audioCheck,
       };
       console.log(`[PASS] iOS iPhone 15 Pro (TapTap H5): ${JSON.stringify(report.scenarios.ios_taptap_h5)}`);

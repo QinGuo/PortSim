@@ -1,5 +1,6 @@
 import type { City } from "./society.ts";
 import { avatarImg, type PortraitId } from "./portraits.ts";
+import { CLASH_VOICE_BASE_ID, renderDialogueVoiceButton } from "./voices.ts";
 
 export type ClashId =
   | "night_compute_vs_clinic"
@@ -198,6 +199,13 @@ export function getClashSpec(id?: string | null): ClashSpec | undefined {
   return CLASH_SPECS.find((s) => s.id === id);
 }
 
+export function clashVoiceIds(id?: ClashId | null): [number, number] | null {
+  const idx = CLASH_SPECS.findIndex((s) => s.id === id);
+  if (idx < 0) return null;
+  const base = CLASH_VOICE_BASE_ID + idx * 2;
+  return [base, base + 1];
+}
+
 export function evaluateCivicDelta(c: City): CivicDelta {
   if (isCivicUntouched(c.civic)) return ZERO_DELTA;
   return c.civic!.weekDelta ?? ZERO_DELTA;
@@ -333,18 +341,29 @@ export function resolveClash(
   };
 }
 
-export function renderCivicClashCards(c: City, done: boolean): string {
+export function renderCivicClashCards(
+  c: City,
+  done: boolean,
+  activeVoiceId = -1,
+): string {
   if (c.mode !== 0 || done) return "";
   const activeId = c.civic?.activeClash ?? null;
   const spec = getClashSpec(activeId);
   if (!spec) return "";
+  const vids = clashVoiceIds(spec.id);
+  const voiceA = vids
+    ? `<div class="clash-voice-row">${renderDialogueVoiceButton(vids[0], "cmd", activeVoiceId)}</div>`
+    : "";
+  const voiceB = vids
+    ? `<div class="clash-voice-row">${renderDialogueVoiceButton(vids[1], "cmd", activeVoiceId)}</div>`
+    : "";
   const synthOk = spec.synthCheck(c) && c.cash >= spec.synthCost;
   return (
     `<article class="case clash-case">` +
     `<div class="case-title"><b>⚖ 双人利益对质 · ${spec.title}</b><span>议事会待裁决</span></div>` +
     `<div class="clash-pair">` +
-    `<div class="clash-side"><span class="case-who">${avatarImg(spec.sideA.avatar, "avatar avatar-sm")}<b>${spec.sideA.speaker}</b></span><p>“${spec.sideA.quote}”</p></div>` +
-    `<div class="clash-side"><span class="case-who">${avatarImg(spec.sideB.avatar, "avatar avatar-sm")}<b>${spec.sideB.speaker}</b></span><p>“${spec.sideB.quote}”</p></div>` +
+    `<div class="clash-side"><span class="case-who">${avatarImg(spec.sideA.avatar, "avatar avatar-sm")}<b>${spec.sideA.speaker}</b></span><p>“${spec.sideA.quote}”</p>${voiceA}</div>` +
+    `<div class="clash-side"><span class="case-who">${avatarImg(spec.sideB.avatar, "avatar avatar-sm")}<b>${spec.sideB.speaker}</b></span><p>“${spec.sideB.quote}”</p>${voiceB}</div>` +
     `</div>` +
     `<div class="clash-actions">` +
     `<button type="button" data-cmd="resolveClash0">${spec.sideA.optionLabel}<small>${spec.sideA.effectHint}</small></button>` +

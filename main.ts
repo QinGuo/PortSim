@@ -64,11 +64,11 @@ import {
   spawnBuildToast,
   spawnWeekSailBanner,
 } from "./fx.ts";
-import { cycleLang, initI18nOnBoot, renderLangButton, syncDomI18n } from "./i18n.ts";
 import { renderPrologueStatModal } from "./inspector.ts";
 import { renderBlockIcon, renderResIcon } from "./lot-icons.ts";
 import { renderPrologueEraQuestionCard } from "./sociology.ts";
 import { replay, quotation } from "./replay";
+import { voice as prologueVoice } from "./stories.ts";
 import { harbor } from "./harbor";
 import { createAudio } from "./audio";
 import { paint } from "./map.ts";
@@ -407,7 +407,7 @@ function render() {
       (!isTutorialSkipped("prologue")
         ? '<p class="coach-tip">💡 教学提示：上周若升级了电站，推荐选「智能排泊（+2 箱）」；若建了无人码头，推荐选「节能冷却（省 4 电）」并在住宅旁补建「街区集市」。</p>'
         : "") +
-      (last ? quotation(last) : "") +
+      (last ? quotation(last, sound.activeVoiceId()) : "") +
       techs.map((n, i) => btn("t" + i, n + "<br>" + desc[i])).join("");
   if (menu === "manage") {
     const options = dispatchOptions(s);
@@ -452,8 +452,8 @@ function render() {
       `<a class="home-return" href="${modeHref(null)}">⌂ 返回主菜单</a>` +
       btn("modes", "切换其他模式") +
       btn("music", sound.isMusicMuted() ? "开启海港配乐" : "关闭海港配乐") +
+      btn("autovoice", sound.isAutoVoiceEnabled() ? "关闭自动语音对白" : "开启自动语音对白") +
       btn("cc", sound.isCaptionsEnabled() ? "关闭语音字幕" : "开启语音字幕") +
-      renderLangButton("data-id") +
       btn("sound", mute ? "开启音效" : "关闭音效") +
       btn("saveTransfer", "💾 存档备份与跨端续玩") +
       btn("restart", "重新开始");
@@ -472,7 +472,7 @@ function render() {
       history
         .map(
           (d) =>
-            `<p>第 ${d.day} 周　${names[d.action] || "未建设"}　${read(d).cargo} 箱 / ${read(d).stores} 家</p>${quotation(d)}`,
+            `<p>第 ${d.day} 周　${names[d.action] || "未建设"}　${read(d).cargo} 箱 / ${read(d).stores} 家</p>${quotation(d, sound.activeVoiceId())}`,
         )
         .join("") +
       "<p>本周预计装运 " +
@@ -502,7 +502,7 @@ function render() {
       ${renderWeekSailStrip(last.day, read(last).cargo, "拨款 +40")}
       <div class="number">+${read(last).cargo} 箱　+40 资金</div>
       <p>已运 ${s.total} / ${target} 箱 · ${settled.stores} 家早餐铺营业 · 民意 ${read(last).mood}%</p>
-      ${ticket}${quotation(last)}<p>${message}</p>
+      ${ticket}${quotation(last, sound.activeVoiceId())}<p>${message}</p>
       ${btn("close", "进入第 " + s.day + " 周", "primary")}`;
   }
   if (menu === "result") {
@@ -518,7 +518,7 @@ function render() {
     html = `<small>潮汐　/　临湾港的六周</small>
       <h2>${win ? "委托达成" : "委托未达成"} · ${r.lost ? "无人码头" : "夜班仍在"}</h2>
       <div class="number">${s.total} 箱 · ${r.stores} 家店</div>
-      ${last ? orderTicket(last) + quotation(last) : ""}
+      ${last ? orderTicket(last) + quotation(last, sound.activeVoiceId()) : ""}
       ${tips ? "<p>" + tips + "</p>" : ""}
       ${rival || previous ? "<p>" + (rival || previous) + "</p>" : ""}
       <p>${techs[s.tech]}　·　民意 ${r.mood}%　·　目标 ${target} 箱 / 3 家</p>
@@ -550,12 +550,15 @@ function render() {
   if (html || snapshot) closeBuildAnalysisDialog();
   modal.scrollTop = wasOpen ? prevScroll : 0;
   el("main").dataset.buildFocus = !isHome && sel >= 0 ? "1" : "";
-  syncDomI18n();
   draw();
 }
 function autoPlayWelcome() {
-  if (mute || sound.activeVoiceId() === WELCOME_VOICE_ID) return;
+  if (mute || !sound.isAutoVoiceEnabled() || sound.activeVoiceId() === WELCOME_VOICE_ID) return;
   sound.playVoice(WELCOME_VOICE_ID, WELCOME_VOICE_CLIP.dataUri);
+}
+function autoPlayPrologueBeat(day: State | undefined) {
+  if (!day || mute || !sound.isAutoVoiceEnabled()) return;
+  sound.playVoiceById(prologueVoice(day).voiceId, () => render());
 }
 function playWelcomeNarration() {
   sound.unlock();
@@ -650,13 +653,35 @@ document.onclick = (e) => {
     return;
   }
   if (id === "replay" || id === "morning") {
+    sound.stopVoice();
     modal.close();
-    replay(history, target, (day) => {
-      snapshot = day;
-      view?.recall(day);
-      if (day) draw();
-      else render();
-    }, id === "morning" ? 4 : 0);
+    replay(
+      history,
+      target,
+      (day) => {
+        snapshot = day;
+        view?.recall(day);
+        if (day) draw();
+        else render();
+      },
+      id === "morning" ? 4 : 0,
+      {
+        play: (vid, onEnded) => {
+          sound.unlock();
+          sound.playVoiceById(vid, onEnded);
+        },
+        stop: () => sound.stopVoice(),
+        activeId: () => sound.activeVoiceId(),
+        autoVoice: () => !mute && sound.isAutoVoiceEnabled(),
+      },
+    );
+    return;
+  }
+  if (id.startsWith("playClip")) {
+    const clipIdx = Number(id.slice(8));
+    sound.unlock();
+    sound.playVoiceById(clipIdx, () => render());
+    render();
     return;
   }
   if (id.startsWith("playCast")) {
@@ -728,14 +753,16 @@ document.onclick = (e) => {
     render();
     return;
   }
-  if (id === "cc") {
-    sound.setCaptionsEnabled(!sound.isCaptionsEnabled());
+  if (id === "autovoice") {
+    sound.setAutoVoiceEnabled(!sound.isAutoVoiceEnabled());
     if (!mute) beep("click");
     render();
     return;
   }
-  if (id === "cycleLang") {
-    cycleLang().then(() => render());
+  if (id === "cc") {
+    sound.setCaptionsEnabled(!sound.isCaptionsEnabled());
+    if (!mute) beep("click");
+    render();
     return;
   }
   if (["card", "pause", "manage", "log", "restart", "modes", "worldGuide", "newGame", "intro", "stat0", "stat1", "stat2", "stat3"].includes(id)) {
@@ -869,6 +896,7 @@ document.onclick = (e) => {
       auto();
       menu = s.day === 3 ? "" : "summary";
       beep(s.day > 6 ? success(s, target) ? "win" : "warn" : "day");
+      autoPlayPrologueBeat(history.at(-1));
     }
   }
   render();
@@ -1229,4 +1257,3 @@ window.addEventListener("keyup", (e) => {
 window.addEventListener("blur", () => {
   delete el("main").dataset.inspectPins;
 });
-initI18nOnBoot();

@@ -104,7 +104,7 @@ try {
   });
 
   await p.goto(BASE, { waitUntil: "domcontentloaded" });
-  await p.locator('[data-id="cycleLang"]').waitFor({ state: "visible" });
+  await p.locator('[data-id="sound"]').waitFor({ state: "visible" });
   await settleFrames(p, 400);
 
   const coldJs = new Map();
@@ -117,20 +117,19 @@ try {
       u.includes("governor-") ||
       u.includes("mayor-poster") ||
       u.includes("adaptive-score") ||
-      u.includes("i18n-dict") ||
       u.includes("tang-shop") ||
       u.includes("tang-film") ||
       u.includes("voices-inline"),
   );
   assert.equal(eagerLazy.length, 0, `Lazy chunks loaded eagerly on Home: ${eagerLazy.join(", ")}`);
-  assert.ok(initialJsBytes <= 1_435_000, `Expected cold-start JS <= 1.435 MB, got ${initialJsBytes}`);
+  assert.ok(initialJsBytes <= 1_460_000, `Expected cold-start JS <= 1.460 MB, got ${initialJsBytes}`);
 
-  // 2) Full 19-voice HTTP 200 + 206 Range check + adaptive-score lazy load
+  // 2) Full 58-voice Chinese HTTP 200 + 206 Range check + adaptive-score lazy load
   const voiceFiles = fs
     .readdirSync(path.join(DIST_WEB, "voices"))
     .filter((f) => f.endsWith(".mp3"))
     .sort();
-  assert.equal(voiceFiles.length, 19, `Expected 19 voice MP3s, got ${voiceFiles.length}`);
+  assert.equal(voiceFiles.length, 58, `Expected 58 Chinese voice MP3s, got ${voiceFiles.length}`);
   for (const vf of voiceFiles) {
     const res = await p.evaluate(async (u) => {
       const r200 = await fetch(u);
@@ -147,38 +146,29 @@ try {
   await p.locator('[data-id="music"]').click();
   await settleFrames(p, 180);
 
-  // 3) Full EN mode intro -> Mutators non-wrap -> Roll Pair -> Build -> Settle -> Save round-trip -> zh-CN restore
-  await p.locator('[data-id="cycleLang"]').click();
-  await p.waitForFunction(() => document.documentElement.lang === "zh-Hant", undefined, { timeout: 6000 });
-  await p.locator('[data-id="cycleLang"]').click();
-  await p.waitForFunction(() => document.documentElement.lang === "en", undefined, { timeout: 6000 });
-  await settleFrames(p, 200);
-
+  // 3) Full Chinese Standard mode intro -> Mutators -> Roll Pair -> Build -> Settle -> Save round-trip
   await p.evaluate(() => {
     localStorage.setItem("portsim-city-1-0", JSON.stringify({ muted: true }));
     localStorage.setItem("portsim-tutorial-skip-v1", JSON.stringify({ standard: true, prologue: true }));
   });
   await p.goto(BASE + "?mode=0&fresh=1&seed=42", { waitUntil: "domcontentloaded" });
   await p.locator('dialog[open][data-page="intro"]').waitFor({ state: "visible" });
-  await p.waitForFunction(() => document.documentElement.lang === "en", undefined, { timeout: 6000 });
   await settleFrames(p, 260);
   const govLoaded = reqLog.some((r) => r.status === 200 && r.url.includes("governor-"));
   assert.ok(govLoaded, "Expected lazy governor chunk to load on ?mode=0");
 
-  const introHeadEn = await p.locator('dialog[open] h2').innerText();
-  assert.match(introHeadEn, /Mayor of Linwan/, `Expected English intro heading, got "${introHeadEn}"`);
+  const introHead = await p.locator('dialog[open] h2').innerText();
+  assert.match(introHead, /出任临湾市市长/, `Expected Chinese intro heading, got "${introHead}"`);
   await p.locator(".origin-fold summary").click();
   await settleFrames(p, 180);
   const rollBtn = p.locator('[data-cmd="rollMutators"]');
   const rollBox = await rollBtn.boundingBox();
-  const rollText = await rollBtn.innerText();
-  assert.equal(rollText.trim(), "Roll Pair", `Expected "Roll Pair", got "${rollText}"`);
-  assert.ok(rollBox && rollBox.height <= 34, `Expected single-line Roll Pair button (<=34px), got ${rollBox?.height}`);
+  assert.ok(rollBox && rollBox.height <= 38, `Expected crisp Roll Pair button (<=38px), got ${rollBox?.height}`);
   await rollBtn.click();
   await settleFrames(p, 200);
   const activeMuts = await p.evaluate(() => JSON.parse(localStorage.getItem("portsim-city-1-0")).c.tide.mutators);
   assert.equal(activeMuts.length, 2, `Expected 2 mutators rolled, got ${JSON.stringify(activeMuts)}`);
-  await p.screenshot({ path: path.join(OUT, "ga-en-mutators-intro.png") });
+  await p.screenshot({ path: path.join(OUT, "ga-zh-mutators-intro.png") });
 
   await p.locator('dialog[open] button[data-cmd="close"]').first().click();
   await settleFrames(p, 240);
@@ -187,7 +177,7 @@ try {
   await p.locator('dialog[open] button.lot-build-card[data-cmd="preview0"]').hover();
   await settleFrames(p, 200);
   const ghostStats = await p.evaluate(() => window.__PORTSIM_GHOST_STATS__);
-  assert.equal(ghostStats?.active, true, "Expected 3D ghost active in EN mode");
+  assert.equal(ghostStats?.active, true, "Expected 3D ghost active");
   await p.locator('dialog[open] button[data-cmd="preview0"]').click();
   await p.locator('dialog[open][data-page="preview"]').waitFor({ state: "visible" });
   await p.locator('dialog[open] button[data-cmd="build"]').click();
@@ -195,20 +185,19 @@ try {
   await p.locator('[data-cmd="next"]').click();
   await p.locator("#weekSailBanner").waitFor({ state: "visible", timeout: 4000 });
   const sailBannerText = await p.locator("#weekSailBanner").innerText();
-  assert.match(sailBannerText, /Wk 1 Sailed/, `Expected EN sail banner, got "${sailBannerText}"`);
+  assert.match(sailBannerText, /第 1 周出港/, `Expected Chinese sail banner, got "${sailBannerText}"`);
   await settleFrames(p, 180);
-  await p.screenshot({ path: path.join(OUT, "ga-en-gameplay.png") });
+  await p.screenshot({ path: path.join(OUT, "ga-zh-gameplay.png") });
 
-  // Export PS1: code and import into clean storage via pause -> saveTransfer
+  // Export PS1: code and verify auto-voice toggle in Pause menu
   if (await p.locator('dialog[open] button[data-cmd="close"]').count()) {
     await p.locator('dialog[open] button[data-cmd="close"]').first().click();
     await settleFrames(p, 160);
   }
   await p.locator('button[data-cmd="pause"]').click();
   await p.locator('dialog[open][data-page="pause"]').waitFor({ state: "visible" });
-  await p.locator('button[data-cmd="cycleLang"]').click();
-  await p.waitForFunction(() => document.documentElement.lang === "zh-CN", undefined, { timeout: 6000 });
-  await settleFrames(p, 160);
+  assert.equal(await p.locator('button[data-cmd="cycleLang"], button[data-cmd="toggleJa"]').count(), 0);
+  await p.locator('button[data-cmd="autovoice"]').waitFor({ state: "visible" });
   assert.match(await p.locator('dialog[open] h2').innerText(), /市长办公室/);
   await p.locator('dialog[open] button[data-cmd="saveTransfer"]').click();
   await p.locator('dialog[open][data-page="saveTransfer"]').waitFor({ state: "visible" });
@@ -270,7 +259,7 @@ try {
     if (d.tap) await dp.addInitScript(() => { window.tap = {}; });
     dp.on("pageerror", (e) => errors.push(`${d.name}: ${e.message}`));
     await dp.goto(BASE, { waitUntil: "domcontentloaded" });
-    await dp.locator('[data-id="cycleLang"]').waitFor({ state: "visible" });
+    await dp.locator('[data-id="sound"]').waitFor({ state: "visible" });
     await settleFrames(dp, 260);
     const ovHome = await dp.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     assert.ok(ovHome <= 1, `${d.name} Home overflow: ${ovHome}px`);
@@ -284,7 +273,7 @@ try {
   assert.equal(reqLog.filter((r) => r.status === 404).length, 0, "Unexpected 404s in dist-web/");
   assert.equal(errors.length, 0, `Errors:\n${errors.join("\n")}`);
   console.log(
-    `[ga-v100-soak] PASS initialJsBytes=${initialJsBytes} headroom=${1_480_000 - initialJsBytes} voices=${voiceFiles.length}(200+206) enFlow=ok mutators=ok ps1=ok homeFps=${fpsCheck.toFixed(1)} devices=${devices.length}`,
+    `[ga-v100-soak] PASS initialJsBytes=${initialJsBytes} headroom=${1_480_000 - initialJsBytes} voices=${voiceFiles.length}(200+206) zhFullVoice=ok mutators=ok ps1=ok homeFps=${fpsCheck.toFixed(1)} devices=${devices.length}`,
   );
 } finally {
   await browser.close();

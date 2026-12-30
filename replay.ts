@@ -12,10 +12,19 @@ import { orderLabel, orderTicket } from "./breakfast.ts";
 import { voice } from "./stories.ts";
 import { portraitQuote } from "./portraits.ts";
 import { renderReplayEraComparison } from "./sociology.ts";
+import { renderDialogueVoiceButton } from "./voices.ts";
 
-export function quotation(day: State) {
-  const { who, words } = voice(day);
-  return portraitQuote(who, words);
+export function quotation(
+  day: State,
+  activeVoiceId = -1,
+  attr: "id" | "cmd" = "id",
+) {
+  const { who, words, voiceId } = voice(day);
+  return portraitQuote(
+    who,
+    words,
+    renderDialogueVoiceButton(voiceId, attr, activeVoiceId),
+  );
 }
 
 export function replay(
@@ -23,6 +32,12 @@ export function replay(
   target: number,
   show: (day: State | null) => void,
   firstWeek = 0,
+  voiceHooks?: {
+    play: (voiceId: number, onEnded?: () => void) => void;
+    stop: () => void;
+    activeId: () => number;
+    autoVoice: () => boolean;
+  },
 ) {
   const { route, change, example } = parallel(days);
   const market = marketAlternative(days);
@@ -41,6 +56,7 @@ export function replay(
   };
   function leave() {
     stop();
+    voiceHooks?.stop();
     document.removeEventListener("keydown", keys);
     main.classList.remove("replaying");
     box.remove();
@@ -104,7 +120,7 @@ export function replay(
     <div class="routes">${tab(days, "本局", !other && !compareMarket)}${tab(route, example ? "示例" : "平行", other)}</div>
     ${marketToggle}
     <p class="tang-line">${index >= 4 ? `07:30 · 阿棠早点 · ${orderLabel(d)}` : techs[d.tech] || "科技未解锁"} · 本周 +${r.cargo} 箱</p>
-    ${orderTicket(d)}${quotation(d)}<div class="timeline">${days.map((_, i) => `<button data-day="${i}" aria-label="第 ${i + 1} 周" aria-pressed="${index === i}">${i + 1}</button>`).join("")}<button data-play>${timer ? "暂停" : index === 5 ? "重播" : "播放"}</button></div>
+    ${orderTicket(d)}${quotation(d, voiceHooks?.activeId() ?? -1)}<div class="timeline">${days.map((_, i) => `<button data-day="${i}" aria-label="第 ${i + 1} 周" aria-pressed="${index === i}">${i + 1}</button>`).join("")}<button data-play>${timer ? "暂停" : index === 5 ? "重播" : "播放"}</button></div>
     ${compareMarket ? "<p>仅改变第六周的集市。前五周、夜班和本局存档不变。</p>"
       : `<p>${example ? "示例" : "平行线"} · ${change}</p>${example ? "" : renderReplayEraComparison(days, route, index)}`}`;
     if (selected && "marketCompare" in selected)
@@ -121,6 +137,13 @@ export function replay(
     const b = (e.target as HTMLElement).closest("button");
     if (!b) return;
     const data = b.dataset;
+    if (data.id?.startsWith("playClip")) {
+      e.stopPropagation();
+      const clipId = Number(data.id.slice(8));
+      voiceHooks?.play(clipId, () => refresh());
+      refresh();
+      return;
+    }
     if ("exit" in data) return leave();
     const playing = timer;
     stop();
@@ -133,6 +156,10 @@ export function replay(
     if ("route" in data) other = data.route === "1";
     if ("play" in data && !playing) play();
     refresh();
+    if (voiceHooks?.autoVoice() && ("day" in data || "morningNext" in data || "route" in data || "marketCompare" in data)) {
+      const cur = compareMarket && market ? market : (other ? route : days)[index];
+      voiceHooks.play(voice(cur).voiceId, () => refresh());
+    }
   };
   document.addEventListener("keydown", keys);
   refresh();

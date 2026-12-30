@@ -6,11 +6,17 @@ import {
 } from "./civic-clash.ts";
 import { economy, factions, type City } from "./society.ts";
 import { avatarImg, type PortraitId } from "./portraits.ts";
+import { PETITION_VOICE_BASE_ID, renderDialogueVoiceButton } from "./voices.ts";
 
 const PETITION_AVATARS: readonly PortraitId[] = ["zhou", "tang", "lin"];
 
 const signed = (x: number) => (x > 0 ? "+" + x : String(x));
-export function hearing(c: City, done: boolean, diagnosisHtml = "") {
+export function hearing(
+  c: City,
+  done: boolean,
+  diagnosisHtml = "",
+  activeVoiceId = -1,
+) {
   const current = voices(c),
     r = economy(c);
   const needs = demands(c, r);
@@ -52,7 +58,7 @@ export function hearing(c: City, done: boolean, diagnosisHtml = "") {
           ? "本周截止"
           : "第 " + v.due + " 周截止";
       return `<article class="case"><div class="case-title"><span class="case-who">${avatarImg(PETITION_AVATARS[i] ?? "zhou", "avatar avatar-sm")}<b>${p.name} · ${p.title}</b></span><span>${status}</span></div>
- <p>“${p.request}”</p><p>${p.other}</p>
+ <p>“${p.request}”</p><div class="petition-voice-row">${renderDialogueVoiceButton(PETITION_VOICE_BASE_ID + i, "cmd", activeVoiceId)}</div><p>${p.other}</p>
  ${
    v.strike
      ? `<strong>${p.strike}，下周复工。</strong>`
@@ -67,7 +73,7 @@ export function hearing(c: City, done: boolean, diagnosisHtml = "") {
     .join("");
   const cv = c.civic ?? defaultCivicAssembly();
   const cvVotes = civicTrustVotes(c);
-  const clashHtml = renderCivicClashCards(c, done);
+  const clashHtml = renderCivicClashCards(c, done, activeVoiceId);
   const rows = [
     ...current.slice(0, 3).map((v, i) => {
       const next = done ? v : r.council[i];

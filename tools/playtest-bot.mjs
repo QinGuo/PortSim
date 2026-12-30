@@ -89,7 +89,7 @@ const report = {
   createdAt: new Date().toISOString(),
   renderer: "",
   modes: {},
-  i18nCycle: null,
+  voiceCheck: null,
   memory: [],
   pageErrors: [],
   consoleErrors: [],
@@ -131,21 +131,19 @@ try {
     return info;
   };
 
-  // 1. Home live 3-lang cycle (zh-CN -> zh-Hant -> en -> zh-CN)
+  // 1. Home pure Chinese UI & full Chinese voice preview check
   await page.goto(url, { waitUntil: "domcontentloaded" });
-  await page.waitForSelector("[data-id='cycleLang'], [data-cmd='cycleLang']", { timeout: 15000 });
-  const homeLangBtn = page.locator("[data-id='cycleLang'], [data-cmd='cycleLang']").first();
-  const langLabels = [];
-  for (let i = 0; i < 3; i++) {
-    await homeLangBtn.click();
-    await page.waitForTimeout(320);
-    langLabels.push((await homeLangBtn.textContent())?.trim());
-  }
-  const finalLang = await page.evaluate(() => localStorage.getItem("portsim-lang-v1"));
-  assert.equal(langLabels.length, 3, "Expected 3 live language transitions");
-  assert.equal(finalLang, "zh-CN", `Expected round-trip back to zh-CN, got ${finalLang}`);
-  report.i18nCycle = { labels: langLabels, finalLang };
-  console.log("[Bot] Home i18n cycle OK:", langLabels.join(" -> "));
+  await page.waitForSelector("[data-home-act='guide']", { timeout: 15000 });
+  const langBtnCount = await page.locator("[data-id='cycleLang'], [data-cmd='cycleLang']").count();
+  assert.equal(langBtnCount, 0, "Language switcher should be removed");
+  await page.locator("[data-home-act='guide']").click();
+  await page.waitForSelector("dialog[open] [data-id='playCast0']", { timeout: 10000 });
+  await page.locator("dialog[open] [data-id='playCast0']").click();
+  await page.waitForTimeout(300);
+  const activeVoice = await page.evaluate(() => document.documentElement.dataset.activeVoice || "");
+  await page.locator("dialog[open] [data-id='close']").last().click();
+  report.voiceCheck = { activeVoice };
+  console.log("[Bot] Home Chinese voice check OK:", JSON.stringify(report.voiceCheck));
 
   // 2. Prologue (-1): Boot fresh, build Week 1 compute adjacent to port, advance a week, verify live coach & HUD.
   await page.goto(`${url}?mode=-1&new=1`, { waitUntil: "domcontentloaded" });
@@ -198,7 +196,7 @@ try {
     await govNext.click();
     await page.waitForTimeout(450);
   }
-  report.modes.standard_act4 = { ok: true, act4: act4Info.act4, i18nLabels: langLabels };
+  report.modes.standard_act4 = { ok: true, act4: act4Info.act4 };
   console.log("[Bot] Standard Act IV OK:", JSON.stringify(act4Info.act4));
 
   // 3. Scenarios (1, 2), Four-City Campaign (3), and Sandbox (4).

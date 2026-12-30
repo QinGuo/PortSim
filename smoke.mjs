@@ -146,7 +146,8 @@ try {
     }
     await tap("data-exit");
     assert.equal(await save(), before);
-    assert.equal(await p.locator("dialog").innerText(), result);
+    const normVoice = (t) => t.replace(/⏹ 停止/g, "▶ 听");
+    assert.equal(normVoice(await p.locator("dialog").innerText()), normVoice(result));
     await click("reset");
     await p.setViewportSize({ width: 320, height: 640 });
   }

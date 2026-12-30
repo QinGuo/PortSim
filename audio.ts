@@ -5,7 +5,6 @@ import {
   resolveVoiceUrls,
   voiceSubtitleAt,
 } from "./voices.ts";
-import { syncDomI18n } from "./i18n.ts";
 import type { breakfastStreet } from "./game.ts";
 import type { TangFilmVariant } from "./tang-variants.ts";
 import type { AdaptiveScoreMix, StudioStemRig } from "./adaptive-score.ts";
@@ -13,6 +12,7 @@ export type { AdaptiveScoreMix };
 
 export const MUSIC_STORAGE_KEY = "portsim-music-v1";
 export const CAPTION_STORAGE_KEY = "portsim-cc-v1";
+export const AUTO_VOICE_STORAGE_KEY = "portsim-autovoice-v1";
 
 export type SoundKind =
   | "click"
@@ -147,6 +147,14 @@ function readCaptionsEnabled(): boolean {
   }
 }
 
+function readAutoVoiceEnabled(): boolean {
+  try {
+    return typeof localStorage === "undefined" || localStorage.getItem(AUTO_VOICE_STORAGE_KEY) !== "0";
+  } catch {
+    return true;
+  }
+}
+
 export interface MorningFilmAudio {
   gesture(): void;
   step(prevT: number, nextT: number, playing: boolean): void;
@@ -169,6 +177,7 @@ export function createAudio() {
   let muted = false;
   let musicMuted = readMusicMuted();
   let captionsEnabled = readCaptionsEnabled();
+  let autoVoiceEnabled = readAutoVoiceEnabled();
   let rainTarget = 0;
   let sceneProfile: SceneAudioProfile = {
     zone: "overview",
@@ -242,14 +251,11 @@ export function createAudio() {
       fillEl = el.querySelector<HTMLElement>(".vc-fill");
     }
     const nextSpeaker = sub.speaker + "：";
-    let changed = false;
     if (spkEl && spkEl.textContent !== nextSpeaker) {
       spkEl.textContent = nextSpeaker;
-      changed = true;
     }
     if (txtEl && txtEl.textContent !== sub.text) {
       txtEl.textContent = sub.text;
-      changed = true;
     }
     if (fillEl) {
       fillEl.style.width =
@@ -257,12 +263,10 @@ export function createAudio() {
     }
     if (el.hidden) {
       el.hidden = false;
-      changed = true;
       try {
         el.showPopover?.();
       } catch {}
     }
-    if (changed) syncDomI18n();
   }
 
   function syncCaptionLayer() {
@@ -611,6 +615,26 @@ export function createAudio() {
         }
       } catch {}
       syncCaptionDom();
+    },
+    isAutoVoiceEnabled() {
+      return autoVoiceEnabled;
+    },
+    setAutoVoiceEnabled(enabled: boolean) {
+      autoVoiceEnabled = enabled;
+      try {
+        if (typeof localStorage !== "undefined") {
+          localStorage.setItem(AUTO_VOICE_STORAGE_KEY, enabled ? "1" : "0");
+        }
+      } catch {}
+    },
+    playVoiceById(
+      voiceId: number,
+      onEnded?: () => void,
+      onProgress?: (ratio: number, currentTime: number) => void,
+    ): boolean {
+      const clip = findVoiceClip(voiceId);
+      if (!clip) return false;
+      return api.playVoice(clip.index, clip.dataUri, onEnded, onProgress);
     },
     syncCaptionLayer,
     stopVoice,

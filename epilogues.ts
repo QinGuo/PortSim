@@ -14,6 +14,7 @@ import { householdAvatarPair } from "./portraits.ts";
 import { epilogueBannerImg } from "./banners.ts";
 import { renderPostVoteTrestleNote } from "./shutdown.ts";
 import { renderEpilogueRetrospectiveCard } from "./sociology.ts";
+import { EPILOGUE_VOICE_BASE_ID, renderDialogueVoiceButton } from "./voices.ts";
 
 export type EpilogueId =
   | "costly_freedom"
@@ -22,6 +23,21 @@ export type EpilogueId =
   | "cyber_kowloon"
   | "lotus_in_glass"
   | "digital_vassal";
+
+const EPILOGUE_VOICE_ORDER: readonly EpilogueId[] = [
+  "costly_freedom",
+  "brave_new_zoo",
+  "glass_panopticon",
+  "cyber_kowloon",
+  "lotus_in_glass",
+  "digital_vassal",
+];
+
+export function epilogueVoiceId(id?: EpilogueId | null): number {
+  if (!id) return -1;
+  const idx = EPILOGUE_VOICE_ORDER.indexOf(id);
+  return idx >= 0 ? EPILOGUE_VOICE_BASE_ID + idx : -1;
+}
 
 export interface EpilogueTrace {
   decision: string;
@@ -748,15 +764,23 @@ export function renderResolutionVisitCard(card: ResolutionVisitCard): string {
   );
 }
 
-export function renderEpiloguePreview(ev: EpilogueEvaluation): string {
+export function renderEpiloguePreview(
+  ev: EpilogueEvaluation,
+  activeVoiceId = -1,
+): string {
   if (ev.isLegacySave || !ev.active) return "";
   const multi =
     ev.list.length > 1
       ? `<br><small>本局共有 ${ev.list.length} 处街头留痕，可在尾声页或城市年鉴翻看其他地点。</small>`
       : "";
+  const vid = epilogueVoiceId(ev.active.id);
+  const voiceRow =
+    vid >= 0
+      ? `<div class="epilogue-voice-row">${renderDialogueVoiceButton(vid, "cmd", activeVoiceId)}</div>`
+      : "";
   return line(
     `街头尾声 · 《${ev.active.title}》（${ev.active.locationLabel}）`,
-    `${ev.active.finalAction}${multi}`,
+    `${ev.active.finalAction}${voiceRow}${multi}`,
   );
 }
 
@@ -783,8 +807,12 @@ export function renderEpilogueModal(
   if (ev.active) {
     const ep = ev.active;
     const owner = households[ep.household]?.name ?? "街坊";
+    const vid = epilogueVoiceId(ep.id);
     html += epilogueBannerImg(ep.id);
     html += `<div class="epilogue-lead">${householdAvatarPair(ep.household)}<div><strong>${ep.locationLabel} · 关联家庭：${owner}</strong><span>回访物件：<b>${ep.objectName}</b></span></div></div>`;
+    if (vid >= 0) {
+      html += `<div class="epilogue-voice-row">${renderDialogueVoiceButton(vid, "cmd", activeVoiceId)}</div>`;
+    }
     html += ep.paragraphs.map((p) => `<p>${p}</p>`).join("");
     html +=
       "<h3>可追溯因果链</h3>" +

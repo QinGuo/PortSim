@@ -1,5 +1,13 @@
 # 版本记录（CHANGELOG）
 
+## [2.0.0-alpha.2 / 1.8.0-x1.72] - 2026-12-30
+
+### `v2.0.0-alpha.2` 彻底移除多语言 `i18n` 与全程中文离线语音对白（58 段全覆盖）
+- **移除全部 `i18n` 逻辑与英/日多语资产（删除 `i18n.ts` / `i18n-dict.ts` / `art/runtime/voices/{en,ja}` / `art/source/voices/{en,ja}`）**：移除 `home.ts` / `main.ts` / `governor.ts` / `gov-modals.ts` / `audio.ts` / `voices.ts` / `style.css` / `vite.config.js` 与各打包脚本中的多语字典、DOM 实时翻译观察器、语言切换按钮（`🌐 简/繁/EN/日`）及 `?lang=en|ja` 路由，全项目聚焦纯净简体中文体验（`dist-web/` 缩减至 6 个纯按需懒加载分包）。
+- **58 段全游戏离线中文语音合成（`tools/visual/gen_voices.py` / `art/runtime/voices/*.mp3` / `voices.ts`）**：使用 `Qwen3-TTS-12Hz-1.7B-VoiceDesign`（`bfloat16` + 6 线程）在保留既有 19 段已试听母带基础上新增 **39 段剧情对白**（新增少年小满、陈老板、唐姨 3 条专属声线，共 13 位角色声线），完整覆盖序章全部 19 条分支与六周平行回放（`200..218`）、全部 5 次主线危机与 6 段取证原声（`0..5, 240`）、全部 3 份市民请愿（`220..222`）、全部 4 组双市民冲突听证与地图冲突点位（`230..237`）、第 20 周公投三方交锋（`104, 105, 241`）、全部 6 篇街头尾声（`250..255`）、沿街走访三户自述（`101..103`）及三幕/第四幕/小满归港（`100, 106..112, 242`）；采用 `19×96kbps + 39×64kbps`（24 kHz 单声道）外挂总计 **`4.37 MiB`**，并保留全部 58 段 `20kbps` 离线内联兜底（在线分包 100% 懒加载）。
+- **全程自动语音对白开关与实景字幕接入（`audio.ts` / `portraits.ts` / `stories.ts` / `replay.ts` / `main.ts` / `civic-clash.ts` / `council-view.ts` / `field-ops.ts` / `epilogues.ts` / `gov-modals.ts` / `governor.ts` / `style.css`）**：新增 `portsim-autovoice-v1`（默认开启，暂停菜单可一键关闭/开启「自动语音对白」）与统一 `playVoiceById()` 播放链路；为全游戏所有剧情对白、听证、危机、公投、回放与尾声接入内联播放/停止按钮、自动触发播报及底部实时字幕 `#voiceCaption`。
+- **全套测试、GPU 复验与多轨产物**：`npm test` **`171/171 PASS`**；`npm run verify:balance` **`360` 局 `9,360` 周** **`0` 崩溃 / `0` NaN / `0` 软锁 / `360/360` 账本不可变**；Radeon 780M `forensic-voice-check`、`tutorial-check`、`x59`、`ga-v100-soak`（**`58/58` 语音 `200+206`** / `homeFps=55.6` / `initialJsBytes=1,447,237 < 1.48 MB`）、`v2-apex-leap`、`verify:mobile`、`verify:playtest`（`geometries=111 / textures=23` 零泄漏）、`verify:fast` 与 9 机位 SxS（`size_mismatch: 0.0`）全部 **PASS**；刷新 `dist/index.html`（`5.35 MiB`）、`PortSim-1.8.0.zip`（`7.59 MiB`）、TapTap H5 / Demo / itch.io / 便携桌面端（均 **`7.94 MiB < 10 MiB`**）与 `42.69 MiB` 统一商店物料包，`:18826` 预览服已同步就绪（本地提交待授权推送）。
+
 ## [2.0.0-alpha.1 / 1.8.0-x1.71] - 2026-12-29
 
 ### `v2.0.0-alpha.1` 全量发布（全 9 设施精模与海港微景、Web 序章 Demo 双轨、英/日配音管线、Tauri v2 校验与 `40/40` GPU 全量通过）

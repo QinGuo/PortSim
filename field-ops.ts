@@ -5,8 +5,8 @@ import {
   isFoundryUntouched,
   pendingHullTrial,
 } from "./foundry.ts";
-import { CLASH_SPECS } from "./civic-clash.ts";
-import { renderVoiceButton } from "./voices.ts";
+import { CLASH_SPECS, clashVoiceIds } from "./civic-clash.ts";
+import { renderDialogueVoiceButton, renderVoiceButton } from "./voices.ts";
 import { getStandardAct } from "./narrative.ts";
 
 export type LongTermEvidenceId =
@@ -618,12 +618,17 @@ export function renderFieldHudCard(
       return `<div id="fieldHudCard" class="tile-hud-card field-hud-card" data-spot="clash">${head("街头议事", "当前无待决对质")}<div class="field-hud-body"><p class="tile-hud-meta">街头争执已暂告平息。</p><div class="field-actions"><button type="button" data-cmd="council">前往议事厅 ›</button></div></div></div>`;
     }
     const synthOk = sp.synthCheck(c) && c.cash >= sp.synthCost;
+    const vids = clashVoiceIds(sp.id);
+    const voiceBtns = vids
+      ? `<div class="clash-voice-row">${renderDialogueVoiceButton(vids[0], "cmd", activeVoiceId)}${renderDialogueVoiceButton(vids[1], "cmd", activeVoiceId)}</div>`
+      : "";
     return (
       `<div id="fieldHudCard" class="tile-hud-card field-hud-card" data-spot="clash">` +
       head("双人对质", sp.title) +
       `<div class="field-hud-body">` +
       `<p class="field-quote"><b>${sp.sideA.speaker}</b>：${sp.sideA.quote}</p>` +
       `<p class="field-quote"><b>${sp.sideB.speaker}</b>：${sp.sideB.quote}</p>` +
+      voiceBtns +
       `<div class="field-clash-btns">` +
       `<button type="button" data-cmd="fieldClash0">${sp.sideA.optionLabel}</button>` +
       `<button type="button" data-cmd="fieldClash1">${sp.sideB.optionLabel}</button>` +

@@ -47,8 +47,9 @@ export function householdAvatarPair(
   return `<span class="${cls}" aria-hidden="true">${avatarImg(pair[0], "avatar avatar-lead")}${avatarImg(pair[1], "avatar avatar-kin")}</span>`;
 }
 
-export function portraitQuote(who: string, words: string): string {
+export function portraitQuote(who: string, words: string, voiceHtml = ""): string {
   const id = speakerPortraitId(who) ?? speakerPortraitId(words);
-  if (!id) return `<blockquote><strong>${who}</strong>${words}</blockquote>`;
-  return `<blockquote class="quote-avatar">${avatarImg(id, "avatar")}<div class="quote-body"><strong>${who}</strong>${words}</div></blockquote>`;
+  const vRow = voiceHtml ? `<div class="quote-voice-row">${voiceHtml}</div>` : "";
+  if (!id) return `<blockquote><strong>${who}</strong>${words}${vRow}</blockquote>`;
+  return `<blockquote class="quote-avatar">${avatarImg(id, "avatar")}<div class="quote-body"><strong>${who}</strong>${words}${vRow}</div></blockquote>`;
 }

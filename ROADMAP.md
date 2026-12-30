@@ -117,8 +117,11 @@
   - 1.5 秒周结 24 小时昼夜光影流逝演出与带建筑 SVG 图标/悬停 3D 全息幽灵的蓝图快捷托盘。
   - 四轨实录质感立体声交互式 OST 与 3D 缩放海港声景（`art/runtime/audio/` `789.3 KiB`，相位锁定混音 + 离线合成器无缝回退）。
   - 全城 9 座可建造设施 3D 精度拉齐（`harbor_craft.glb` `465,360 B` / `images: 0`）、重铸算力站地标、7 簇有机海岸松冠、近景哑光泥塑人物材质及海港街头生活微景（`coastalStreetProps()`，`+0.00 MB` 贴图显存）。
-  - 24 项条件涌现《临湾晨报》微事件（`storylets.ts`）、四城战役 4 章专属互动法令（`campaign-voyage.ts`）、结构化 `t(key, vars)` + 第四语言 **日本語（`ja`）**，以及英/日多语言配音管线（`gen_voices.py --lang en|ja` + 三级降级链路）。
-  - 免费 Web 序章 Demo 双轨（`npm run build:demo` -> `PortSim-Prologue-Demo.zip`）与 Tauri v2 `2.0.0-alpha.1` 桌面端校验闭环，全量 **`40/40` Radeon 780M GPU 回归**与 9 机位 SxS 全绿，正式挂出 GitHub Release **`v2.0.0-alpha.1`**。
-- [ ] **Milestone L · `v2.0` 商业化实体配音与跨平台原生二进制发布**：
-  - 离线合成/录制完整英/日外挂配音包（`art/runtime/voices/{en,ja}/*.mp3`）并引入商业级全人声/管弦母带扩展。
+  - 24 项条件涌现《临湾晨报》微事件（`storylets.ts`）、四城战役 4 章专属互动法令（`campaign-voyage.ts`）与免费 Web 序章 Demo 双轨（`npm run build:demo` -> `PortSim-Prologue-Demo.zip`）及 Tauri v2 `2.0.0-alpha.1` 桌面端校验闭环，全量 **`40/40` Radeon 780M GPU 回归**与 9 机位 SxS 全绿，正式挂出 GitHub Release **`v2.0.0-alpha.1`**。
+- [x] **Milestone K.2 · `v2.0.0-alpha.2`（`1.8.0-x1.72`）彻底移除 `i18n` 与全程中文离线语音对白（`58` 段全覆盖）**：
+  - 全面移除 `i18n.ts` / `i18n-dict.ts`、运行时 DOM 翻译观察器、多语切换按钮与英/日配音资产，专注原生简体中文体验。
+  - 经 `Qwen3-TTS-12Hz-1.7B-VoiceDesign`（`bfloat16`）扩展至 **`58` 段离线中文语音（13 位角色声线）**，覆盖序章全 19 条分支与平行回放、5 次主线危机与 6 段取证、3 份请愿、4 组双市民冲突、公投三方交锋、6 篇街头尾声、沿街走访与第四幕/小满归港（`19×96k + 39×64k` 总计 `4.37 MiB` + `20k` 懒加载内联兜底）。
+  - 上线默认开启的 **「自动语音对白」**（`portsim-autovoice-v1`）与全场景内联播放按钮 + 实时字幕 `#voiceCaption`，全套测试（`171/171`）、`360` 局蒙特卡洛、Radeon 780M `58/58` 语音 `200+206` 压测与 9 机位 SxS 全绿，H5/Demo/桌面包体稳定 **`7.94 MiB < 10 MiB`**。
+- [ ] **Milestone L · `v2.0` 全语音听审打磨与跨平台原生桌面发布**：
+  - 针对 39 段新增中文语音开展逐条听审精修（可按需补录 24 项《临湾晨报》微事件语音），并完成稳定版前的全量 GPU 回归封板。
   - 启用 `docs/desktop-release.workflow.yml`（需 GitHub `workflow` scope 或配置本机 Rust/Cargo 工具链）自动构建签名版 macOS `.dmg` / Windows `.msi` / Linux `.AppImage` 与 Steam/TapTap 正式上架。

@@ -7069,15 +7069,15 @@ dialog[data-page="dossier"] blockquote{
 .mutator-btn small{font-size:10.5px;line-height:1.35;color:#4a636b}
 .mutator-btn.dark{background:#175568;color:#fff;border-color:#175568}
 .mutator-btn.dark small{color:#d9eff0}
-.lang-toggle-btn{
-  padding:5px 8px;
-  font-size:11.5px;
-  border-radius:10px;
-  background:#e9f1ee;
-  color:#174550;
-  white-space:nowrap;
-}
 .home-header-actions{display:flex;align-items:center;gap:5px}
+.quote-voice-row,.crisis-voice-row,.epilogue-voice-row,.petition-voice-row,.clash-voice-row{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:6px;
+  margin-top:6px;
+}
+.crisis-voice-row,.epilogue-voice-row{margin:6px 0 8px}
 .goal-mut-tag{
   font-size:10.5px;
   padding:1px 6px;
@@ -7092,13 +7092,6 @@ dialog[data-page="dossier"] blockquote{
   .week-sail-banner{font-size:11px;padding:6px 11px;top:48px}
 }
 .homeBrand{min-width:0;flex:1;overflow:hidden}
-html[lang="en"] main.home header .row{gap:6px}
-html[lang="en"] main.home header .row > svg{width:30px;height:30px;flex-shrink:0}
-html[lang="en"] main.home .homeBrand h1{font-size:14.2px;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-html[lang="en"] main.home .homeBrand small{font-size:9.2px;letter-spacing:0;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-html[lang="en"] .home-header-actions{gap:4px}
-html[lang="en"] .home-header-actions button{padding:5px 6.5px;font-size:10.5px}
-html[lang="en"] .home-tools button{font-size:11px;padding:7px 5px;white-space:nowrap}
 
 /* v2.0 Editorial Print Surfaces, Custom Warm-Ink Scrollbars & Immersion Mode */
 dialog,.sandbox-dock,.panel,aside,.build-lens-bar{

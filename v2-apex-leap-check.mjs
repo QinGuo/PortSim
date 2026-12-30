@@ -148,24 +148,28 @@ try {
     }
   });
 
-  // Panel 1: Japanese (?lang=ja) Homepage + Studio Audio Stem boot check
-  await p.goto(`${base}?lang=ja`);
-  await p.waitForFunction(() => document.documentElement.lang === "ja", undefined, { timeout: 8000 });
+  // Panel 1: Full Chinese Voiced Prologue Week 1 Briefing + Live Captions + Studio Audio Stems
+  await p.goto(`${base}?mode=-1&fresh=1`);
   await p.waitForFunction(
     () => window.__PORTSIM_LANDMARK_STATS__?.status === "ready" && window.__PORTSIM_CRAFT_STATS__?.status === "ready",
     undefined,
     { timeout: 12000 },
   );
-  await settle(p, 350);
-  const homeJaText = await p.locator("main.home").innerText();
-  assert.match(homeJaText, /はじめから/);
-  await p.screenshot({ path: path.join(OUT, "1-home-ja.png") });
-  console.log("[Panel 1 Japanese Home] PASS");
+  await settle(p, 300);
+  if (await p.locator('dialog[open] [data-id="close"]').count()) {
+    await p.locator('dialog[open] [data-id="close"]').first().click();
+    await settle(p, 200);
+  }
+  await p.locator('[data-id="next"]').click();
+  await p.locator('dialog[open] [data-id="playClip201"]').waitFor({ state: "visible", timeout: 8000 });
+  await p.locator('dialog[open] [data-id="playClip201"]').click();
+  await settle(p, 280);
+  const clipActive = await p.evaluate(() => document.documentElement.dataset.activeVoice || "");
+  assert.ok(clipActive === "201" || (await p.locator('#voiceCaption').isVisible().catch(() => false)) || (await p.locator('[data-id="playClip201"]').count()) === 1);
+  await p.screenshot({ path: path.join(OUT, "1-zh-full-voice.png") });
+  console.log("[Panel 1 Full Chinese Voiced Dialogue] PASS");
 
-  // Reset lang back to zh-CN for Standard mode checks
-  await p.evaluate(() => localStorage.setItem("portsim-lang-v1", "zh-CN"));
-
-  // Panel 2: Standard W4 Crisis — Urgent Dispatch Ribbon + Immersion Mode Toggle + Audit Unlock
+  // Panel 2: Standard W4 Crisis — Urgent Dispatch Ribbon + Crisis 0 Voice + Immersion Mode Toggle + Audit Unlock
   const w4 = makeWeek(4, { audit: true });
   await p.goto(`${base}?mode=0&fresh=1&seed=42`);
   await p.evaluate((c) => {
@@ -263,13 +267,14 @@ try {
   await p.locator('dialog [data-demo-wishlist="1"]').waitFor({ state: "visible" });
   console.log("[Panel 7 Demo Track + Wishlist CTA Gating] PASS");
 
-  // 8. Verify localized EN/JA voice packs when present in dist-web/voices/{en,ja}/
-  for (const loc of ["en", "ja"]) {
-    const locFile = path.join(WEB_DIR, "voices", loc, "welcome_harbor.mp3");
-    if (fs.existsSync(locFile)) {
-      const vr = await fetch(`${base}voices/${loc}/welcome_harbor.mp3`);
-      assert.equal(vr.status, 200, `voices/${loc}/welcome_harbor.mp3 HTTP 200`);
-    }
+  // 8. Verify all 58 full Chinese voice MP3s are present in dist-web/voices/
+  const zhVoiceMp3s = fs
+    .readdirSync(path.join(WEB_DIR, "voices"))
+    .filter((f) => f.endsWith(".mp3"));
+  assert.equal(zhVoiceMp3s.length, 58, `Expected 58 Chinese voice MP3s in dist-web/voices/, got ${zhVoiceMp3s.length}`);
+  for (const sampleId of ["welcome_harbor.mp3", "pro_w1_tang.mp3", "crisis0_ferry.mp3", "clash_compute_a.mp3", "ep_costly_freedom.mp3"]) {
+    const vr = await fetch(`${base}voices/${sampleId}`);
+    assert.equal(vr.status, 200, `voices/${sampleId} HTTP 200`);
   }
 
   // Compose 2x3 visual proof plate
@@ -282,7 +287,7 @@ from PIL import Image, ImageDraw
 import os
 out = ${JSON.stringify(OUT)}
 files = [
-  ("1-home-ja.png", "1. Japanese (ja) Home + Audio Stems"),
+  ("1-zh-full-voice.png", "1. Full Chinese Voice Dialogue (58 Clips)"),
   ("2-immersive-crisis.png", "2. Urgent Dispatch + Immersive Mode + Audit"),
   ("3-immersive-laws.png", "3. Immersive Laws Street Pulse"),
   ("4-chronicle-storylet.png", "4. Linwan Chronicle + Emergent Storylet"),

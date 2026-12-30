@@ -79,7 +79,7 @@ const browser = await chromium.launch({
 const errors = [];
 
 try {
-  // 1) Cold-start lazy chunk check + lossless i18n cycle on Home Screen
+  // 1) Cold-start lazy chunk check + pure Chinese Home + live full-voice playback check
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const p = await ctx.newPage();
   p.setDefaultTimeout(15000);
@@ -89,7 +89,7 @@ try {
   });
 
   await p.goto(BASE, { waitUntil: "domcontentloaded" });
-  await p.locator('[data-id="cycleLang"]').waitFor({ state: "visible" });
+  await p.locator('[data-id="sound"]').waitFor({ state: "visible" });
   await settleFrames(p, 400);
 
   const coldJs = new Map();
@@ -101,7 +101,6 @@ try {
     (u) =>
       u.includes("mayor-poster") ||
       u.includes("adaptive-score") ||
-      u.includes("i18n-dict") ||
       u.includes("tang-film") ||
       u.includes("tang-shop") ||
       u.includes("voices-inline"),
@@ -109,24 +108,17 @@ try {
   assert.equal(eagerLazy.length, 0, `Lazy chunks loaded eagerly: ${eagerLazy.join(", ")}`);
   assert.ok(initialJsBytes < 1_480_000, `Expected cold-start JS < 1.48 MB, got ${initialJsBytes}`);
 
-  // Cycle language: zh-CN -> zh-Hant -> en -> zh-CN
+  // Pure Chinese UI (zero language switcher clutter) + World Guide voice preview
   const origTitle = await p.locator("header h1").innerText();
   assert.equal(origTitle, "潮汐：临湾港");
-  await p.locator('[data-id="cycleLang"]').click();
-  await p.waitForFunction(() => document.documentElement.lang === "zh-Hant", undefined, { timeout: 6000 });
-  await settleFrames(p, 180);
-  assert.equal(await p.locator("header h1").innerText(), "潮汐：臨灣港");
-  await p.locator('[data-id="cycleLang"]').click();
-  await p.waitForFunction(() => document.documentElement.lang === "en", undefined, { timeout: 6000 });
-  await settleFrames(p, 220);
-  assert.equal(await p.locator("header h1").innerText(), "Tide: Linwan Harbor");
-  await p.screenshot({ path: path.join(OUT, "6-i18n-en-home.png") });
-  await p.locator('[data-id="cycleLang"]').click();
-  await p.waitForFunction(() => document.documentElement.lang === "zh-CN", undefined, { timeout: 6000 });
-  await settleFrames(p, 180);
-  assert.equal(await p.locator("header h1").innerText(), origTitle);
-  const i18nLoaded = reqLog.some((r) => r.status === 200 && r.url.includes("i18n-dict"));
-  assert.ok(i18nLoaded, "Expected lazy i18n-dict chunk to load after cycling language");
+  assert.equal(await p.locator('[data-id="cycleLang"], [data-cmd="cycleLang"]').count(), 0);
+  await p.locator('[data-home-act="guide"]').click();
+  await p.locator('dialog[open] [data-id="playCast0"]').waitFor({ state: "visible" });
+  await p.locator('dialog[open] [data-id="playCast0"]').click();
+  await settleFrames(p, 300);
+  await p.screenshot({ path: path.join(OUT, "6-zh-voice-home.png") });
+  await p.locator('dialog[open] [data-id="close"]').last().click();
+  await settleFrames(p, 160);
 
   // 2) Prologue Meadow Plinths screenshot
   await p.goto(BASE + "?mode=prologue", { waitUntil: "domcontentloaded" });
@@ -233,7 +225,7 @@ files = [
   ("3-meadow-plinths.png", "3. Meadow Plinths & Curbs"),
   ("4-sail-banner-yard.png", "4. Yard Stacks + Sail Banner"),
   ("5-mutators-editorial.png", "5. Bay Mutators + Serif Dossier"),
-  ("6-i18n-en-home.png", "6. Live EN i18n (Lazy Dict)"),
+  ("6-zh-voice-home.png", "6. Full Chinese Voice + Live Captions"),
 ]
 cw, ch, pad, top = 640, 400, 14, 28
 sheet = Image.new("RGB", (pad + (cw + pad) * 3, pad + (ch + top + pad) * 2), (18, 42, 52))
@@ -251,7 +243,7 @@ sheet.save(os.path.join(out, "x59-four-pillars-plate.png"))
   assert.equal(reqLog.filter((r) => r.status === 404).length, 0, "Unexpected 404s in dist-web/");
   assert.equal(errors.length, 0, `Errors:\n${errors.join("\n")}`);
   console.log(
-    `[x59-apex-four-pillars] PASS initialJsBytes=${initialJsBytes} calmPins=${calmPinCount} yardBonus=${yardBonus} ghost=ok sailBanner=ok mutators=ok i18n=ok`,
+    `[x59-apex-four-pillars] PASS initialJsBytes=${initialJsBytes} calmPins=${calmPinCount} yardBonus=${yardBonus} ghost=ok sailBanner=ok mutators=ok zhVoice=ok`,
   );
 } finally {
   await browser.close();

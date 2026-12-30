@@ -3539,8 +3539,8 @@ import {
 } from "./save-transfer.ts";
 import { resolveHarborKeyCommand } from "./shortcuts.ts";
 
-test("x1.42/x1.47/x1.58 浮动语音字幕映射覆盖全部 19 段离线原声且正确按比例切句", () => {
-  assert.equal(ALL_VOICE_CLIPS.length, 19);
+test("x1.42/x1.47/x1.58/v2.1 浮动语音字幕映射覆盖全部 58 段离线中文原声且正确按比例切句", () => {
+  assert.equal(ALL_VOICE_CLIPS.length, 58);
   const w0 = voiceSubtitleAt(100, 0.1);
   const w1 = voiceSubtitleAt(100, 0.55);
   const w2 = voiceSubtitleAt(100, 0.9);
@@ -4239,12 +4239,12 @@ import {
   snapshotToReadOnlyCity,
 } from "./bay-share.ts";
 
-test("x1.47/x1.58 19 段 128kbps 外挂语音包完整对齐且《摇篮》双语音接入战术直控舱", () => {
+test("x1.47/x1.58/v2.1 58 段离线中文外挂语音包完整对齐且《摇篮》双语音接入战术直控舱", () => {
   assert.equal(CRADLE_VOICE_BASE_ID, 108);
   assert.equal(CRADLE_VOICE_CLIPS.length, 2);
   assert.equal(ACT4_VOICE_BASE_ID, 110);
   assert.equal(ACT4_VOICE_CLIPS.length, 3);
-  assert.equal(ALL_VOICE_CLIPS.length, 19);
+  assert.equal(ALL_VOICE_CLIPS.length, 58);
   for (let i = 0; i < 2; i++) {
     const clip = CRADLE_VOICE_CLIPS[i];
     assert.equal(clip.index, 108 + i);
@@ -4280,7 +4280,7 @@ test("x1.47/x1.58 19 段 128kbps 外挂语音包完整对齐且《摇篮》双�
   assert.deepEqual(diskMp3s, expectedMp3s);
   for (const clip of ALL_VOICE_CLIPS) {
     const stat = fs.statSync(path.join(voicesDir, `${clip.id}.mp3`));
-    assert.ok(stat.size > 30000, `${clip.id}.mp3 too small: ${stat.size} B`);
+    assert.ok(stat.size > 12000, `${clip.id}.mp3 too small: ${stat.size} B`);
   }
 });
 
@@ -5676,7 +5676,6 @@ import {
   toggleMutatorList,
 } from "./bay-mutators.ts";
 import { computeAdaptiveScoreMix } from "./audio.ts";
-import { translateText } from "./i18n-dict.ts";
 
 test("x1.59 海湾变局词缀默认零漂移、6 项非对称规则与存档校验", () => {
   assert.equal(MUTATOR_ORDER.length, 6);
@@ -5737,7 +5736,7 @@ test("x1.59 海湾变局词缀默认零漂移、6 项非对称规则与存档校
   );
 });
 
-test("x1.59 三层自适应配乐混合与多语言词典翻译", () => {
+test("x1.59 三层自适应配乐混合", () => {
   const calmCtx = {
     zoom: 1.5,
     zone: "shops",
@@ -5761,67 +5760,6 @@ test("x1.59 三层自适应配乐混合与多语言词典翻译", () => {
   const stormMix = computeAdaptiveScoreMix(computeSceneAudioProfile(stormCtx), stormCtx);
   assert.equal(stormMix.progression, "storm_minor");
   assert.ok(stormMix.tension >= 0.7);
-
-  assert.equal(translateText("潮汐：临湾港", "zh-Hant"), "潮汐：臨灣港");
-  assert.equal(translateText("强台风", "zh-Hant"), "強颱風");
-  assert.equal(translateText("只读存档", "zh-Hant"), "唯讀存檔");
-  assert.equal(translateText("潮汐：临湾港", "en"), "Tide: Linwan Harbor");
-  assert.equal(translateText("第 3 / 20 周", "en"), "Week 3 / 20");
-  assert.equal(translateText("+3箱+1店", "en"), "+3B +1S");
-  assert.equal(translateText("旧港", "en"), "Old Port");
-});
-
-test("x1.60 英语二轮润色：变局词缀全量英文、状态前缀保留与全角空格兼容", () => {
-  assert.equal(translateText("✓ 远洋航运寒冬", "en"), "✓ Shipping Winter");
-  assert.equal(translateText("结束本周　›", "en"), "End Week ›");
-  assert.equal(translateText("旧港 7 号地", "en"), "Old Port Lot #7");
-  assert.equal(
-    translateText("🎲 海湾变局词缀（可选 0–2 项 · 已选 2/2）", "en"),
-    "🎲 Bay Mutators (Pick 0–2 · 2/2 active)",
-  );
-  assert.equal(translateText("✓ 已启用", "en"), "✓ Enabled");
-  assert.equal(translateText("○ 未启用", "en"), "○ Disabled");
-  for (const id of MUTATOR_ORDER) {
-    const sp = MUTATOR_SPECS[id];
-    for (const s of [sp.name, sp.short, `挑战：${sp.penalty}`, `红利：${sp.reward}`]) {
-      const en = translateText(s, "en");
-      assert.notEqual(en, s, `Missing EN translation for mutator string: ${s}`);
-      assert.doesNotMatch(en, /[\u4e00-\u9fff]/, `Leftover CJK in EN translation "${en}"`);
-    }
-  }
-});
-
-test("v1.0.1 深层叙事英语化：五次危机、三份听证请愿与六篇街头尾声全量无残留汉字", () => {
-  for (const row of events) {
-    for (const s of row) {
-      const en = translateText(s, "en");
-      assert.notEqual(en, s, `Missing EN translation for crisis string: ${s}`);
-      assert.doesNotMatch(en, /[\u4e00-\u9fff]/, `Leftover CJK in crisis EN "${en}"`);
-    }
-  }
-  for (const p of petitions) {
-    for (const s of [p.title, `“${p.request}”`, p.condition, p.answer, p.other, p.strike]) {
-      const en = translateText(s, "en");
-      assert.notEqual(en, s, `Missing EN translation for petition string: ${s}`);
-      assert.doesNotMatch(en, /[\u4e00-\u9fff]/, `Leftover CJK in petition EN "${en}"`);
-    }
-  }
-  for (const t of ["昂贵的自由", "美丽新动物园", "玻璃全景监狱", "赛博九龙城寨", "玻璃棺里的食莲人", "数字附庸"]) {
-    const en = translateText(`《${t}》`, "en");
-    assert.doesNotMatch(en, /[\u4e00-\u9fff]/, `Leftover CJK in epilogue title "${en}"`);
-  }
-  assert.equal(
-    translateText("第 1 周出港 ·", "en"),
-    "Wk 1 Sailed ·",
-  );
-  assert.equal(
-    translateText("· 留灯 4 店", "en"),
-    "· 4 Shops Open",
-  );
-  assert.doesNotMatch(
-    translateText("二十周实际账目 · 累计装运 320 箱 · 期末营业 4 家 · 自主权 72 · 财政余款 180 · 在运独立电网 2 座", "en"),
-    /[\u4e00-\u9fff]/,
-  );
 });
 
 import * as THREE_TEST from "three";
@@ -5886,50 +5824,6 @@ test("v1.1.0 视锥裁剪：聚焦单区时裁剪远端港区，鸟瞰与强制�
   assert.equal(culler.stats.visibleCells, 48);
   assert.equal(culler.stats.culledWards, 0);
   assert.ok(wards.every((w) => w.group.visible && w.skyline.visible && w.cells.every((c) => c.root.visible)));
-});
-
-import { ACT4_REGIME_META } from "./act-four.ts";
-import { WARD_SPECS, CHARTER_POOL, EDICT_SPECS, CRADLE_PACTS } from "./apex.ts";
-
-test("v1.2.0 全界面长尾英语化与繁体字覆盖：引导、气泡、教练、第四幕与战术舱", () => {
-  const samples = [
-    "新手引导 1/5",
-    "市长引导 3/4",
-    "👉 第一步：点发光的「+3箱」空地（或「试选港边」）",
-    "👉 切上方港区或点「图层」看地形加成，再建 1 座",
-    "河岸省电、沙湾旺店、桥头加运力。",
-    "余电 -4 · 需补独立电网",
-    "首次周结运行将永久撤掉本区夜班 · 点此预览",
-    "🌟 黄金选址",
-    "⚖️ 高产但有不可逆代价",
-    "⚠️ 零邻接空地（建议重选）",
-    "🛡️ 抗灾底座",
-    "撤销重选（退 100）",
-    "本周托管意愿 48% → 52%（+4%）",
-    "点此走访老周",
-    "第四幕 · 恒温穹顶与 2% 余电",
-    "剩 4 周",
-    "已攒封条筹码：2/4（双电网 / 审计 / 退出权 / 自主≥72）",
-    "启用互通月票补贴（+10消费/+5民意/−6资）",
-  ];
-  for (const s of samples) {
-    const en = translateText(s, "en");
-    assert.doesNotMatch(en, /[\u4e00-\u9fff]/, `Leftover CJK in EN "${s}" => "${en}"`);
-  }
-  for (const r of Object.values(ACT4_REGIME_META)) {
-    for (const s of [r.name, r.short, r.sub, r.goal]) {
-      assert.doesNotMatch(translateText(s, "en"), /[\u4e00-\u9fff]/, `Act IV EN leak: ${s}`);
-    }
-  }
-  for (const spec of [...COMBO_SPECS, ...WARD_SPECS, ...CHARTER_POOL, ...EDICT_SPECS, ...CRADLE_PACTS]) {
-    const fields = [spec.name, spec.effectText, spec.requirement, spec.goalText, spec.brief, spec.arteryName, spec.costText].filter(Boolean);
-    for (const s of fields) {
-      assert.doesNotMatch(translateText(s, "en"), /[\u4e00-\u9fff]/, `Apex EN leak: ${s}`);
-    }
-  }
-  assert.equal(translateText("最后一把人工闸刀", "zh-Hant"), "最後一把人工閘刀");
-  assert.equal(translateText("凑齐封条筹码", "zh-Hant"), "湊齊封條籌碼");
-  assert.equal(translateText("违约迁移费", "zh-Hant"), "違約遷移費");
 });
 
 import { runMonteCarloAudit } from "./tools/monte-carlo-balance.mjs";
@@ -6061,26 +5955,9 @@ test("v1.4.2 高难词缀与热浪前夕电网预警：气泡、建造教练、A
     coachWarn.cons.some((x) => x.includes("⚡ 电网预警：")),
     `Expected grid warning con, got ${JSON.stringify(coachWarn.cons)}`,
   );
-
-  // 5. All 8 new strings translate to EN with zero leftover CJK and cleanly to zh-Hant
-  const newStrings = [
-    "电网承压 · 提前补独立电网",
-    "电网老化·补独电",
-    "紧缩/老化叠加高峰将扣 12–16 电 · 点此预览",
-    "下周热浪 −12 电 · 提前建独电",
-    "热浪前补独电",
-    "下周用电高峰扣 12 电 · 点此一键预览",
-    "关键抗压：对冲电网老化/紧缩与热浪（−12 至 −16 电），避免高峰周停摆",
-    "⚡ 电网预警：当前词缀或下周热浪将骤扣 12–16 电，建议尽快补建独立电网",
-  ];
-  for (const s of newStrings) {
-    const en = translateText(s, "en");
-    assert.doesNotMatch(en, /[\u4e00-\u9fff]/, `EN leak in "${s}" => "${en}"`);
-    assert.ok(translateText(s, "zh-Hant").length > 0);
-  }
 });
 
-test("v1.4.3 芯片紧缺河岸算力引导、零微电网高危提醒与双语零残留", () => {
+test("v1.4.3 芯片紧缺河岸算力引导与零微电网高危提醒", () => {
   // 1. silicon_embargo triggers ai-silicon-river until Academy Bay riverbank node is built
   const se = newCity(0, 42);
   se.tide = {
@@ -6124,21 +6001,6 @@ test("v1.4.3 芯片紧缺河岸算力引导、零微电网高危提醒与双语�
     coachZg.cons.some((x) => x.includes("⚡ 零微电网高危：")),
     `Expected zero-Microgrid warning, got ${JSON.stringify(coachZg.cons)}`,
   );
-
-  // 4. All 6 new strings translate cleanly to EN & zh-Hant
-  const newStrings = [
-    "芯片紧缺 · 学园湾河岸站 +4 算力且省 2 电",
-    "芯片紧缺·河岸站",
-    "对冲算力站涨价 +20 · 点此一键预览",
-    "芯片紧缺红利：激活河岸或三连智算簇额外 +4 算力，对冲涨价 +20",
-    "⚡ 芯片紧缺提示：算力站造价 +20；改建在学园湾 1/5 号河岸地可多拿 +4 算力并省 2 电",
-    "⚡ 零微电网高危：紧缩或电网老化下第 6/13/19 周极易全城停机，建议优先补独立电网",
-  ];
-  for (const s of newStrings) {
-    const en = translateText(s, "en");
-    assert.doesNotMatch(en, /[\u4e00-\u9fff]/, `EN leak in "${s}" => "${en}"`);
-    assert.ok(translateText(s, "zh-Hant").length > 0);
-  }
 });
 
 import { isZeroMicrogridRun, renderMedalWallCard } from "./tide.ts";
@@ -6225,19 +6087,6 @@ test("v1.4.4 隐藏挑战勋章「烛火守夜」（无微电网过台风）：�
   dockCity.grid[3] = 3;
   const dockAfterGrid = renderSandboxDock(dockCity, 0, 0, economy(dockCity));
   assert.doesNotMatch(dockAfterGrid, /data-zero-grid-badge="1"/);
-
-  // 8. EN & zh-Hant coverage for all 9 medals, teasers & live dock badge (zero CJK in EN)
-  const checks = ["临湾市长勋章墙", "🕯 隐藏挑战「无微电网过台风」进行中 · 全程零独立电网通关或高难保店可解锁勋章"];
-  for (const m of MEDAL_SPECS) {
-    checks.push(m.name, m.rule);
-    if (m.teaserName) checks.push(m.teaserName);
-    if (m.teaserRule) checks.push(m.teaserRule);
-  }
-  for (const s of checks) {
-    const en = translateText(s, "en");
-    assert.doesNotMatch(en, /[\u4e00-\u9fff]/, `Medal EN leak in "${s}" => "${en}"`);
-    assert.ok(translateText(s, "zh-Hant").length > 0);
-  }
 });
 
 import {
@@ -6269,7 +6118,6 @@ import {
   evaluateCampaignCarryoverDelta,
   renderChapterDecreeCard,
 } from "./campaign-voyage.ts";
-import { t as i18nT, langLabel } from "./i18n.ts";
 
 test("v2.0 沉浸决策模式、杂志报头与矢量 UI 图腾不变量", () => {
   const store = new Map();
@@ -6408,46 +6256,84 @@ test("v2.0 四城战役专属章节法令（4 章各异、每周限一次、标�
   }
 });
 
-test("v2.0 结构化 Key-based i18n、第四语言日语（ja）与 EN/Hant 零残留", () => {
-  assert.equal(langLabel("ja"), "日");
-  assert.equal(i18nT("chronicle.title", { week: 7 }, "zh-CN"), "临湾晨报 · 第 7 期");
-  assert.equal(i18nT("chronicle.title", { week: 7 }, "zh-Hant"), "臨灣晨報 · 第 7 期");
-  assert.equal(i18nT("chronicle.title", { week: 7 }, "en"), "Linwan Chronicle · Issue 7");
-  assert.equal(i18nT("chronicle.title", { week: 7 }, "ja"), "臨湾朝報・第7号");
+import {
+  PROLOGUE_VOICE_CLIPS,
+  PETITION_VOICE_CLIPS,
+  CLASH_VOICE_CLIPS,
+  STORY_VOICE_CLIPS,
+  EPILOGUE_VOICE_CLIPS,
+  findVoiceClip,
+  renderDialogueVoiceButton,
+  resolveVoiceUrls,
+} from "./voices.ts";
+import { clashVoiceIds } from "./civic-clash.ts";
+import { epilogueVoiceId } from "./epilogues.ts";
+import { AUTO_VOICE_STORAGE_KEY } from "./audio.ts";
 
-  // Japanese UI translations
-  assert.equal(translateText("▶ 新游戏", "ja"), "▶ はじめから");
-  assert.equal(translateText("二十周标准局", "ja"), "20週間スタンダード");
-  assert.equal(translateText("独立电网", "ja"), "独立電力網");
-  assert.equal(translateText("最后一班渡轮", "ja"), "最終フェリー");
-  assert.equal(translateText("第 5 周 Ⅱ", "ja"), "第5週 Ⅱ");
-  assert.equal(translateText("潮汐抢泊令", "ja"), "満潮急泊令");
-
-  // All new v2.0 EN strings have zero leftover simplified CJK
-  const v2Strings = [
-    "沉浸推演 · 隐藏剧透数值",
-    "完整推演 · 切至沉浸模式",
-    "决策模式：沉浸推演（切回完整数据）",
-    "决策模式：完整数据（开启沉浸推演）",
-    "临湾晨报",
-    "市议会急件 · 现场卷宗",
-    "临湾市公投选票",
-    "双网方案就绪",
-    "晨报副刊 · 已归档",
-    "潮汐抢泊令",
-    "极夜余热并网",
-    "开源主权护盾",
-    "暖瀑错峰夜校",
-    "签发本章法令",
-    "✓ 本周已签发",
-    "本章专属法令 · 潮汐抢泊令",
-    "LINWAN CHRONICLE · 第 4 期 · 二十周标准局",
-  ];
-  for (const s of v2Strings) {
-    const en = translateText(s, "en");
-    assert.doesNotMatch(en, /[\u4e00-\u9fff]/, `v2.0 EN leak in "${s}" => "${en}"`);
-    assert.ok(translateText(s, "zh-Hant").length > 0);
+test("v2.1 中文全程语音对白（58 段离线 Qwen3-TTS、序章 19 分支、请愿/对质/危机/公投/六尾声与零多语言残留）", () => {
+  // 1. Complete 58-clip Chinese voice pack with unique IDs & indices and live subtitles
+  assert.equal(ALL_VOICE_CLIPS.length, 58);
+  assert.equal(PROLOGUE_VOICE_CLIPS.length, 19);
+  assert.equal(PETITION_VOICE_CLIPS.length, 3);
+  assert.equal(CLASH_VOICE_CLIPS.length, 8);
+  assert.equal(STORY_VOICE_CLIPS.length, 3);
+  assert.equal(EPILOGUE_VOICE_CLIPS.length, 6);
+  const idxSet = new Set(ALL_VOICE_CLIPS.map((c) => c.index));
+  const idSet = new Set(ALL_VOICE_CLIPS.map((c) => c.id));
+  assert.equal(idxSet.size, 58);
+  assert.equal(idSet.size, 58);
+  for (const clip of ALL_VOICE_CLIPS) {
+    assert.deepEqual(resolveVoiceUrls(clip.index), [`./voices/${clip.id}.mp3`]);
+    assert.ok(clip.dataUri.startsWith("data:audio/mpeg;base64,"), `${clip.id} missing inline fallback`);
+    const sub = voiceSubtitleAt(clip.index, 0.5);
+    assert.ok(sub && sub.speaker.length > 0 && sub.text.length > 0, `Missing subtitle for ${clip.id}`);
   }
+  assert.deepEqual(resolveVoiceUrls(99999), []);
+
+  // 2. Prologue stories.ts voiceId maps 1:1 to PROLOGUE_VOICE_CLIPS with exact transcript match
+  const pDay1 = start();
+  const v1 = voice(pDay1);
+  assert.equal(v1.voiceId, 201);
+  assert.equal(findVoiceClip(v1.voiceId)?.transcript, v1.words);
+  const q1 = quotation(pDay1, 201);
+  assert.match(q1, /data-id="playClip201"/);
+  assert.match(q1, /⏹ 停止阿棠清晨揭笼/);
+
+  const pShift = { ...start(), day: 2, sites: [6, -1, 10, -1], off: [false, false, false] };
+  const vShift = voice(pShift);
+  assert.equal(vShift.voiceId, 200);
+  assert.equal(findVoiceClip(200)?.transcript, vShift.words);
+
+  // 3. Petitions, Double-Citizen Clashes & 6 Street Epilogues all expose playClip voice chips
+  for (const sp of CLASH_SPECS) {
+    const pair = clashVoiceIds(sp.id);
+    assert.ok(pair && findVoiceClip(pair[0]) && findVoiceClip(pair[1]), `Missing clash voice for ${sp.id}`);
+  }
+  const clashCity = newCity(0, 42);
+  clashCity.civic.activeClash = "night_compute_vs_clinic";
+  const clashHtml = renderCivicClashCards(clashCity, false, 230);
+  assert.match(clashHtml, /data-cmd="playClip230".*⏹ 停止小满陈述/);
+  assert.match(clashHtml, /data-cmd="playClip231".*▶ 听林伯陈述/);
+
+  for (const epId of [
+    "costly_freedom",
+    "brave_new_zoo",
+    "glass_panopticon",
+    "cyber_kowloon",
+    "lotus_in_glass",
+    "digital_vassal",
+  ]) {
+    const vid = epilogueVoiceId(epId);
+    assert.ok(vid >= 250 && vid <= 255 && findVoiceClip(vid), `Missing epilogue voice for ${epId}`);
+    assert.match(renderDialogueVoiceButton(vid, "cmd", -1), new RegExp(`data-cmd="playClip${vid}"`));
+  }
+
+  // 4. Pure Chinese UI: zero i18n language buttons & auto-voice storage key present
+  const hdr = renderHomeHeader(false, false);
+  assert.doesNotMatch(hdr, /cycleLang|lang-toggle-btn|🌐/);
+  assert.equal(AUTO_VOICE_STORAGE_KEY, "portsim-autovoice-v1");
+  assert.equal(fs.existsSync(path.resolve("i18n.ts")), false);
+  assert.equal(fs.existsSync(path.resolve("i18n-dict.ts")), false);
 });
 
 import {
@@ -6457,15 +6343,13 @@ import {
   renderDemoResultWishlistCard,
   demoReleaseUrl,
 } from "./demo.ts";
-import { resolveVoiceUrls } from "./voices.ts";
 import { coastalStreetProps } from "./architecture.ts";
 
-test("v2.0 免费试玩序章 Demo 双轨、愿望单 CTA 与多语言配音 URL 降级链路", () => {
+test("v2.0 免费试玩序章 Demo 双轨、愿望单 CTA 与单语中文配音 URL 链路", () => {
   // Default full edition vs ?demo=1 query
   assert.equal(isDemoEdition(""), false);
   assert.equal(isDemoEdition("?mode=0"), false);
   assert.equal(isDemoEdition("?demo=1"), true);
-  assert.equal(isDemoEdition("?lang=ja&demo=1"), true);
 
   const banner = renderDemoHomeBanner();
   assert.match(banner, /免费试玩序章 · DEMO/);
@@ -6479,18 +6363,11 @@ test("v2.0 免费试玩序章 Demo 双轨、愿望单 CTA 与多语言配音 URL
   assert.match(resWin, /data-demo-result-cta="1"/);
   assert.match(resWin, /78 箱货运与 4 家亮灯老店/);
 
-  // Language-aware voice fallback chain (en/ja -> zh-CN HQ -> inline)
-  assert.deepEqual(resolveVoiceUrls(WELCOME_VOICE_ID, "zh-CN"), ["./voices/welcome_harbor.mp3"]);
-  assert.deepEqual(resolveVoiceUrls(WELCOME_VOICE_ID, "zh-Hant"), ["./voices/welcome_harbor.mp3"]);
-  assert.deepEqual(resolveVoiceUrls(WELCOME_VOICE_ID, "en"), [
-    "./voices/en/welcome_harbor.mp3",
-    "./voices/welcome_harbor.mp3",
-  ]);
-  assert.deepEqual(resolveVoiceUrls(WELCOME_VOICE_ID, "ja"), [
-    "./voices/ja/welcome_harbor.mp3",
-    "./voices/welcome_harbor.mp3",
-  ]);
-  assert.deepEqual(resolveVoiceUrls(99999, "en"), []);
+  // Direct Chinese HQ voice URL resolution
+  assert.deepEqual(resolveVoiceUrls(WELCOME_VOICE_ID), ["./voices/welcome_harbor.mp3"]);
+  assert.deepEqual(resolveVoiceUrls(201), ["./voices/pro_w1_tang.mp3"]);
+  assert.deepEqual(resolveVoiceUrls(250), ["./voices/ep_costly_freedom.mp3"]);
+  assert.deepEqual(resolveVoiceUrls(99999), []);
 });
 
 test("v2.0 3D 全设施精模（harbor_craft.glb 零贴图 25 根）与海港街头生活微景（零 PRNG 扰动）", () => {

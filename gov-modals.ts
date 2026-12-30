@@ -122,8 +122,12 @@ import {
   renderImmersiveCrisisDispatch,
   renderImmersiveLawsBriefing,
 } from "./immersion.ts";
-import { renderJaButton, renderLangButton } from "./i18n.ts";
-import { renderCradleVoiceButton, renderAct4VoiceButton } from "./voices.ts";
+import {
+  renderAct4VoiceButton,
+  renderCastVoiceButton,
+  renderCradleVoiceButton,
+  renderDialogueVoiceButton,
+} from "./voices.ts";
 import { itinerary, type Walk } from "./walks.ts";
 
 const button = (key: string, text: string, cls = "", disabled = false) =>
@@ -181,6 +185,7 @@ export interface GovModalContext {
   voiceProgress: number;
   isMusicMuted: boolean;
   isCaptionsEnabled: boolean;
+  isAutoVoiceEnabled: boolean;
 }
 
 export function renderGovChrome(ctx: GovModalContext) {
@@ -397,7 +402,7 @@ export function renderGovModalBody(ctx: GovModalContext): { html: string; back: 
     treatyFocus, treatyLens, fresh, promo, muted, done, canFollow, saveMsg, saveErr,
     ratchetNotice, lawCoach, cases, protests, groups, families, account, epEval,
     ask, pending, tech, alert, risk, warning, proposal, activeVoiceId, voiceProgress,
-    isMusicMuted, isCaptionsEnabled,
+    isMusicMuted, isCaptionsEnabled, isAutoVoiceEnabled,
   } = ctx;
   const last = c.log.at(-1);
   const location = selected + 12 * area;
@@ -430,7 +435,11 @@ export function renderGovModalBody(ctx: GovModalContext): { html: string; back: 
           : ["老周 · 码头工人", "阿棠 · 早餐铺老板", "林岚 · 电力工程师"][who],
       ) +
       `</div></div>` +
-      portraitQuote(areas[area] + " · " + households[who].name, citizen(c, who)) +
+      portraitQuote(
+        areas[area] + " · " + households[who].name,
+        citizen(c, who),
+        renderCastVoiceButton(who, "cmd", activeVoiceId),
+      ) +
       "<p>" +
       [
         `全城岗位 ${r.jobs} · 转岗 ${r.trained} · 分配收益 ${r.shared}`,
@@ -508,13 +517,12 @@ export function renderGovModalBody(ctx: GovModalContext): { html: string; back: 
       button("intro", mode === 0 ? "📖 重看故事背景" : "查看委托") +
       (mode === 4 ? button("sandbox", "沙盒设置 · 资金与科技", "primary") : "") +
       button("music", isMusicMuted ? "开启海港配乐" : "关闭海港配乐") +
+      button("autovoice", isAutoVoiceEnabled ? "关闭自动语音对白" : "开启自动语音对白") +
       button("cc", isCaptionsEnabled ? "关闭语音字幕" : "开启语音字幕") +
       button(
         "toggleImmersion",
         isImmersionMode() ? "决策模式：沉浸推演（切回完整数据）" : "决策模式：完整数据（开启沉浸推演）",
       ) +
-      renderLangButton("data-cmd") +
-      renderJaButton("data-cmd") +
       button("audio", muted ? "打开声音" : "关闭声音") +
       button("saveTransfer", "💾 存档备份与跨端续玩") +
       button("reset", "重新开局");
@@ -795,7 +803,14 @@ export function renderGovModalBody(ctx: GovModalContext): { html: string; back: 
       button("people", "返回三户人家");
   }
   if (page === "council" && mode === 0)
-    html = title(done ? "听证回顾" : "市民听证会") + hearing(c, done, !done ? renderSocialDiagnosisCard(c, "council") : "");
+    html =
+      title(done ? "听证回顾" : "市民听证会") +
+      hearing(
+        c,
+        done,
+        !done ? renderSocialDiagnosisCard(c, "council") : "",
+        activeVoiceId,
+      );
   if (page === "people")
     html = renderPeopleModal(c, r, t.votes, mode, done, cases, protests, families, citizen, title);
   if (page === "log")
@@ -847,10 +862,11 @@ export function renderGovModalBody(ctx: GovModalContext): { html: string; back: 
       (mode === 0 && !isAct4Issue && !immersed ? renderIssueCustodyBadge(c, r.votes, r.rights, r.care) : "") +
       "<p>" + ask.lines[1] + "</p>" +
       (!isAct4Issue
-        ? immersed
-          ? renderImmersiveCrisisDispatch(c, ask.e)
-          : renderCrisisDilemmaCard(c, ask.e)
-        : renderAct4VoiceButton(1, activeVoiceId)) +
+        ? `<div class="crisis-voice-row">${renderDialogueVoiceButton([240, 0, 2, 3, 4][ask.e] ?? 240, "cmd", activeVoiceId)}</div>` +
+          (immersed
+            ? renderImmersiveCrisisDispatch(c, ask.e)
+            : renderCrisisDilemmaCard(c, ask.e))
+        : `<div class="crisis-voice-row">${c.act4?.regime === 0 ? renderDialogueVoiceButton(242, "cmd", activeVoiceId) : ""}${renderAct4VoiceButton(1, activeVoiceId)}</div>`) +
       (ask.e === 0 && c.decisions[0] === 2 && !ask.available
         ? button("dispatch", "返回调度 · 调整交通算力")
         : "") +
@@ -897,6 +913,7 @@ export function renderGovModalBody(ctx: GovModalContext): { html: string; back: 
       voteBannerImg(t.support >= 50 ? 0 : 1) +
       recap +
       line("摇篮协议", "交出 98% 的能源，换取永久托管与富足的模拟生活。六类市民按历周意愿等权计票。") +
+      `<div class="crisis-voice-row">${renderDialogueVoiceButton(241, "cmd", activeVoiceId)}</div>` +
       renderSocialCompassInline(c) +
       `<h2>${t.support}% 支持托管</h2>` +
       factions.map((n, i) => row(n, "<b>" + t.votes[i] + "%</b>")).join("") +
@@ -940,7 +957,7 @@ export function renderGovModalBody(ctx: GovModalContext): { html: string; back: 
       recap +
       `<p>托管支持率 ${t.support}% · ${c.final < 2 ? ((c.final === 0) === t.support >= 50 ? "尊重多数选择" : "推翻多数选择") : "保留协商"}</p>` +
       (mode !== 4 ? renderFinaleGovernanceAnswerCard(c) : "") +
-      (epEval ? renderEpiloguePreview(epEval) : "") +
+      (epEval ? renderEpiloguePreview(epEval, activeVoiceId) : "") +
       (mode === 0 ? renderResultLegacySection(c) : "") +
       (mode === 3 ? renderCampaignVoyageStrip(c) : "") +
       (mode === 3 && t.score && c.chapter < 3 ? button("chapter", "进入下一城", "primary") : "") +

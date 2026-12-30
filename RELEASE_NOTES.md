@@ -1,9 +1,9 @@
-# 《潮汐：临湾港》（PortSim）`v2.0.0-alpha.1`（`1.8.0-x1.71` · 2026-12-29 公开预览版）发行说明
+# 《潮汐：临湾港》（PortSim）`v2.0.0-alpha.2`（`1.8.0-x1.72` · 2026-12-30 纯简体中文全程语音版）发行说明
 
-> **版本标签**：`v2.0.0-alpha.1`（构建号 `1.8.0-x1.71` · **杂志排印与沉浸决策模式 + 1.5 秒周结昼夜流逝 + 四轨实录质感立体声交互式 OST + 全 9 设施 3D 精模与海港街头微景 + 24 项动态涌现《临湾晨报》微事件 + 四城战役专属法令 + 第四语言日语 `ja` + 免费 Web 序章 Demo 双轨 + 英/日配音降级链路**）  
-> **更新日期**：`2026-12-29`  
+> **版本标签**：`v2.0.0-alpha.2`（构建号 `1.8.0-x1.72` · **彻底移除 `i18n` 多语负担 + 58 段全游戏离线中文语音对白（13 位角色声线 + 默认开启「自动语音对白」与实时字幕）+ 杂志排印与沉浸决策模式 + 1.5 秒周结昼夜流逝 + 四轨立体声交互式 OST + 全 9 设施 3D 精模与海港街头微景 + 24 项《临湾晨报》微事件 + 免费 Web 序章 Demo 双轨**）  
+> **更新日期**：`2026-12-30`  
 > **构建主机**：X1 Lite（`AMD Ryzen 7 255` / `AMD Radeon 780M` / Fedora 45 / Node `24.22.3` / Blender `5.3.0`）  
-> **交付性质**：七轨全备 + 六件套 Release（离线单文件 / 线上 PWA / 独立 Web 序章 Demo / itch.io H5 / TapTap H5 / 便携桌面端 / 三目录商店上架与小红书图集包）
+> **交付性质**：七轨全备 + 本地全套包体校验完成（离线单文件 / 线上 PWA / 独立 Web 序章 Demo / itch.io H5 / TapTap H5 / 便携桌面端 / 三目录商店上架与小红书图集包；待授权后推送至 GitHub Release 与 Pages）
 
 ---
 
@@ -11,15 +11,15 @@
 
 | 产物 | 路径 | 字节数 | Gzip / 包体 | SHA-256 | 说明 |
 | --- | --- | ---: | ---: | --- | --- |
-| 离线单文件构建 | `dist/index.html` | `4,984,567 B` | `~2.22 MiB`（gzip） | `964b55c0a58a161d453f7bce64d5bfd62c88ca08364656efa2b7124d6cc39fce` | 内联全部 JS/CSS、4 件 GLB（含升级版全 9 设施 `harbor_craft.glb`）、22 张 Retina WebP、19 段 `20kbps` 离线 MP3 兜底与内联 SVG 灯塔 favicon |
-| 线上分包流式 PWA 构建 | `dist-web/`（GitHub Pages） | 入口 `4,920 B` | `2.31 kB`（入口） | 随 `npm run deploy:pages` 同步 | 首屏 JS **`1,434.92 kB`**（距 `1.48 MB` 留出 **`45.1 kB`** 裕量）；**7 个纯按需懒加载分包**（零提前 `modulepreload`） |
-| 独立免费序章 Demo 包 | `.local/demo/PortSim-Prologue-Demo.zip`（Release 资产） | `6,640,381 B` | `6.33 MiB` | `bc22fbcd5d6fd307606947ad69330e5bbb15e40782b92ad93ce4d8fe71f5e378` | `PORTSIM_DEMO=1` 独立构建，聚焦六周序章 + 实机短片 + 完整版愿望单/桌面端导流卡 |
-| 高码率外挂语音与多轨原声 | `voices/*.mp3`（19 个）+ `audio/*.mp3`（4 个） | `3,344,256 B` + `808,243 B` | — | — | `128kbps` 语音包 + 4 轨相位锁定立体声 OST/Foley（HTTP `200`/`206` Range，支持 `voices/{en,ja}/` 三级降级与离线合成器兜底） |
-| 独立发行压缩包 | `PortSim-1.8.0.zip`（Release 资产） | `6,268,857 B` | `5.98 MiB` | `b6010bcd0396d59e91660688b1d62fb073a3051d0becb8b2e93040cecd4a26c7` | 含 `index.html` + `voices/`（19 个 MP3）+ `audio/`（4 轨 OST/Foley） |
-| itch.io HTML5 内嵌包 | `.local/itch/PortSim-1.8.0-itch-html5.zip`（Release 资产） | `6,640,253 B` | `6.33 MiB` | `a5b58ab5cc53bcc6abe45474544df1f39cdc797ba07a4f5b51d711f4cc9c5520` | 已通过 `verify:mobile` 沙盒 `<iframe>` `960×640` 实包验收 |
-| TapTap H5 合规提审包 | `.local/taptap-h5/PortSim-1.8.0-taptap-h5.zip`（Release 资产） | `6,640,253 B` | `6.33 MiB` | `b6985abe7f8326c85a950d894305f1b9a7eda0c2692e2b5aded3019f0dfa8c84` | `< 10 MiB`，已通过 6 项合规审计 + `verify:mobile` iOS/Android 触控实包验收 |
-| 跨平台便携桌面端 ZIP | `.local/desktop-portable/PortSim-1.8.0-desktop-portable.zip`（Release 资产） | `6,643,936 B` | `6.34 MiB` | `e5a2d8e9433c005ea088aafb2b6f6b6e7f3391a06e11747428e21fd91501c04c` | Tauri v2 (`2.0.0-alpha.1`) 脚手架审计通过 + 内置 macOS / Linux / Windows 无边框 `1440×900` 启动器（`--smoke-test` 验证网页/语音/多轨 `200`） |
-| 三目录统一商店上架包 | `.local/taptap-xhs-kit/PortSim-TapTap-XHS-Kit.zip`（Release 资产） | `39,717,178 B` | `37.88 MiB` | `9102e1c166415c3758b7ca75089c195843b75e1c5196a8d832acf59f4cc2fc5d` | 含 `01-TapTap上架物料/`、`02-小红书首发图文包/` 与 `03-itch.io上架物料/`（零隐私泄露审计通过） |
+| 离线单文件构建 | `dist/index.html` | `5,605,773 B` | `~2.54 MiB`（gzip） | `3d96480a4c74aa1dccc9f395e5269df4dcb5dd100cf76a846a5bceb5de293465` | 内联全部 JS/CSS、4 件 GLB（含升级版全 9 设施 `harbor_craft.glb`）、22 张 Retina WebP、**58 段 `20kbps` 离线中文语音兜底**与内联 SVG 灯塔 favicon |
+| 线上分包流式 PWA 构建 | `dist-web/`（GitHub Pages） | 入口 `4,918 B` | `2.31 kB`（入口） | `5472f5891e4f223ed0b934962670aa4a62bfa9626e098680f9826385df028e14` | 首屏 JS **`1,447.24 kB`**（距 `1.48 MB` 留出 **`32.8 kB`** 裕量）；**6 个纯按需懒加载分包**（零提前 `modulepreload`，`voices-inline` 100% 懒加载） |
+| 独立免费序章 Demo 包 | `.local/demo/PortSim-Prologue-Demo.zip` | `8,323,112 B` | `7.94 MiB` | `954ec5aac2adc1517db371fed49d641db311147ae640aad6c04c4155e7a20d28` | `PORTSIM_DEMO=1` 独立构建，含全套 58 段中文语音，聚焦六周序章（全 19 分支全程配音）+ 实机短片 + 完整版愿望单/桌面端导流卡 |
+| 高码率外挂中文语音与多轨原声 | `voices/*.mp3`（58 个）+ `audio/*.mp3`（4 个） | `4,581,984 B` + `808,293 B` | `4.37 MiB` + `789 KiB` | — | **19 段核心 `96kbps` + 39 段剧情对白 `64kbps`**（24 kHz 单声道）+ 4 轨相位锁定立体声 OST/Foley（HTTP `200`/`206` Range，离线自动回退内联语音与合成器） |
+| 独立发行压缩包 | `PortSim-1.8.0.zip` | `7,958,215 B` | `7.59 MiB` | `05271d5e08c23869da1b2f421db37c0c641340150de6fddf261698e33c03e95f` | 含 `index.html` + `voices/`（58 个中文 MP3）+ `audio/`（4 轨 OST/Foley） |
+| itch.io HTML5 内嵌包 | `.local/itch/PortSim-1.8.0-itch-html5.zip` | `8,322,989 B` | `7.94 MiB` | `eb8239e78f2d10c10c86c045dc5ca6d1b93e0485bfd871b87c13e31d4b9fa3b1` | 已通过 `verify:mobile` 沙盒 `<iframe>` `960×640` 实包验收 |
+| TapTap H5 合规提审包 | `.local/taptap-h5/PortSim-1.8.0-taptap-h5.zip` | `8,322,989 B` | `7.94 MiB` | `36b62183e410b882cfec546144e4d429a75141e007968370d8ce8d90c9c418a5` | **`7.94 MiB < 10 MiB`**（留出 `2.06 MiB` 裕量），已通过全套合规审计（`voices=58`）+ `verify:mobile` iOS/Android 触控与语音 `200+206` 实包验收 |
+| 跨平台便携桌面端 ZIP | `.local/desktop-portable/PortSim-1.8.0-desktop-portable.zip` | `8,326,976 B` | `7.94 MiB` | `f28f71baad0b226152bb124bb263639778aec5929a05b307bc16c198100b69bf` | Tauri v2 (`2.0.0-alpha.1`) 脚手架审计通过（`voices=58, stems=4`）+ 内置 macOS / Linux / Windows 无边框 `1440×900` 启动器（`--smoke-test` 验证网页/语音/多轨 `200`） |
+| 三目录统一商店上架包 | `.local/taptap-xhs-kit/PortSim-TapTap-XHS-Kit.zip` | `44,765,693 B` | `42.69 MiB` | `de0f1eeb57b6924ef9ab471d87042d89d9f4cb54ad47b5b5fcebb60ba800891b` | 含 `01-TapTap上架物料/`、`02-小红书首发图文包/` 与 `03-itch.io上架物料/`（35 项，零隐私泄露审计通过） |
 
 校验命令（Linux / macOS）：
 
@@ -100,7 +100,7 @@ sha256sum dist/index.html PortSim-1.8.0.zip
 | `ah_tang_shop.glb` | `471,312 B` | 阿棠早餐铺及 4 铺样板（`L0/L1/L2`、卷帘门/雨棚/招牌/蒸汽） |
 | `harbor_characters.glb` | `111,404 B` | 17 骨共用骨架人物（老周/阿棠/住户）及递袋动画 |
 | `harbor_landmarks.glb` | `276,464 B` | 住宅退台、电站、算力站、灯塔、八角滨海亭等地标精模 |
-| `harbor_craft.glb` | `413,780 B` | `x1.49` 全城 25 件零贴图倒角烘焙 AO 精模（9 设施/3 电站/3 信标/4 住宅/船队/风电） |
+| `harbor_craft.glb` | `465,360 B` | 全城 25 件零贴图倒角烘焙 AO 精模（全 9 可建造设施精模拉齐/3 电站/3 信标/4 住宅/船队/风电） |
 
 ### 百炼 Retina 视觉插画（紧凑 WebP data URI，共 22 张）
 
@@ -109,40 +109,29 @@ sha256sum dist/index.html PortSim-1.8.0.zip
 - **街头尾声插画（`banners.ts` `EPILOGUE_BANNERS`，`800×450`，6 张）**：JSON `182,635` 字符（全部 6 篇街头尾声）。
 - **主要人物头像（`portraits.ts` `PORTRAITS`，`256×256`，6 张）**：JSON `71,516` 字符（老周、小满、阿棠、唐姨、林岚、林伯）。
 
-### 本地离线原声（`voices.ts` + `art/runtime/voices/*.mp3`，`qwen3-tts-voicedesign`，24 kHz 单声道，共 19 段）
+### 本地离线中文原声（`voices.ts` + `art/runtime/voices/*.mp3`，`Qwen3-TTS-12Hz-1.7B-VoiceDesign`，24 kHz 单声道，共 58 段 · 13 位角色声线）
 
-| 分组 | 编号 | 文件 ID | 角色声线 | 时长 | F0 中位数 | `128k` 外挂 | `20k` 内联兜底 |
-| --- | :---: | --- | --- | ---: | ---: | ---: | ---: |
-| 取证证词 | `0` | `day8_linlan` | `linlan_vd_v1` | `8.0 s` | `183.6 Hz` | `127,488 B` | `15,936 B` |
-| 取证证词 | `1` | `day11_elder_auth` | `elder_lin_vd_v1` | `13.5 s` | `106.1 Hz` | `216,576 B` | `27,072 B` |
-| 取证证词 | `2` | `day11_bot_withdraw` | `cradle_ai_vd_v1` | `10.5 s` | `188.4 Hz` | `167,808 B` | `20,976 B` |
-| 取证证词 | `3` | `day14_keeper` | `station_keeper_vd_v1` | `10.2 s` | `81.3 Hz` | `163,584 B` | `20,448 B` |
-| 取证证词 | `4` | `day17_apprentice` | `apprentice_vd_v1` | `8.2 s` | `123.6 Hz` | `131,712 B` | `16,464 B` |
-| 取证证词 | `5` | `day18_oldzhou` | `oldzhou_vd_v1` | `10.6 s` | `103.0 Hz` | `169,728 B` | `21,216 B` |
-| 背景口述 | `100` | `welcome_harbor` | `linlan_vd_v1` | `26.2 s` | `203.7 Hz` | `418,944 B` | `52,368 B` |
-| 三户自述 | `101` | `cast_zhou` | `oldzhou_vd_v1` | `11.1 s` | `91.0 Hz` | `177,024 B` | `22,128 B` |
-| 三户自述 | `102` | `cast_tang` | `ahtang_vd_v1` | `7.0 s` | `258.2 Hz` | `112,128 B` | `14,016 B` |
-| 三户自述 | `103` | `cast_lin` | `linlan_vd_v1` | `8.3 s` | `209.7 Hz` | `132,864 B` | `16,608 B` |
-| 公投交锋 | `104` | `vote_oldzhou` | `oldzhou_vd_v1` | `7.5 s` | `81.8 Hz` | `120,192 B` | `15,024 B` |
-| 公投交锋 | `105` | `vote_passenger` | `ferry_passenger_vd_v1` | `3.7 s` | `193.4 Hz` | `58,368 B` | `7,296 B` |
-| 幕间旁白 | `106` | `act2_week7` | `linlan_vd_v1` | `11.2 s` | `175.3 Hz` | `179,328 B` | `22,416 B` |
-| 幕间旁白 | `107` | `act3_week14` | `linlan_vd_v1` | `11.4 s` | `203.7 Hz` | `182,400 B` | `22,800 B` |
-| 《摇篮》契约 | `108` | `cradle_pact_offer` | `cradle_ai_vd_v1` | `12.8 s` | `178.4 Hz` | `204,288 B` | `25,536 B` |
-| 《摇篮》警告 | `109` | `cradle_unplug_warn` | `cradle_ai_vd_v1` | `11.9 s` | `201.4 Hz` | `190,464 B` | `23,808 B` |
-| 第四幕旁白 | `110` | `act4_week21` | `linlan_vd_v1` | `10.4 s` | `200.2 Hz` | `166,272 B` | `20.3 KB` |
-| 第四幕证词 | `111` | `act4_crisis_zhou` | `oldzhou_vd_v1` | `13.4 s` | `96.7 Hz` | `215,040 B` | `26.2 KB` |
-| 小满归港独白 | `112` | `epilogue_xiaoman` | `xiaoman_adult_vd_v1` | `13.1 s` | `222.2 Hz` | `210,048 B` | `25.6 KB` |
+| 分组 | 编号范围 | 段数 | 码率档位 | 覆盖场景 |
+| --- | :---: | ---: | --- | --- |
+| 取证证词 | `0..5` | `6` | `96 kbps` 外挂 + `20k` 内联 | 第 8 / 11 / 14 / 17 / 18 周五次危机现场取证证词（林岚、林伯、《摇篮》、站长、学徒、老周） |
+| 开场口述与三户自述 | `100..103` | `4` | `96 kbps` 外挂 + `20k` 内联 | 开场港湾总述（`welcome_harbor`，三段实测字幕切分 `[0.31, 0.73, 1.01]`）+ 三户沿街走访自述（老周/阿棠/林岚） |
+| 公投交锋与三幕/摇篮/第四幕 | `104..112` | `9` | `96 kbps` 外挂 + `20k` 内联 | 第 20 周公投交锋、第 7/14 周转场旁白、《摇篮》契约与断连警告、第 21 周第四幕旁白、老周渡口证词与小满归港独白 |
+| 序章全分支对白 | `200..218` | `19` | `64 kbps` 外挂 + `20k` 内联 | 100% 覆盖 `stories.ts` 六周序章全部 19 条简报/科技/周报/终局/平行回放分支（含少年小满、唐姨、阿棠、老周、林岚） |
+| 市民听证请愿 | `220..222` | `3` | `64 kbps` 外挂 + `20k` 内联 | 100% 覆盖老周夜班培训、阿棠街坊客流、林岚独立审计三份市民请愿陈述 |
+| 双市民冲突听证与地图冲突点 | `230..237` | `8` | `64 kbps` 外挂 + `20k` 内联 | 100% 覆盖 4 组双市民正反辩论与地图冲突现场（含陈老板等新增角色声线） |
+| 主线剧情补全对白 | `240..242` | `3` | `64 kbps` 外挂 + `20k` 内联 | 第 4 周早班渡轮危机陈情（`crisis0_ferry`）、第 20 周公投《摇篮》发言（`vote_cradle_call`）、第四幕体制 0 穹顶广播（`act4_cradle_dome`） |
+| 街头尾声朗读 | `250..255` | `6` | `64 kbps` 外挂 + `20k` 内联 | 100% 覆盖《昂贵的自由》至《数字附庸》全部 6 篇街头尾声 |
 
-> `welcome_harbor` 三段字幕边界由实测波形静音谷自动标定为 `[0.31, 0.73, 1.01]`。原图与原始 WAV 仅保留在本地 `.gitignore` 忽略目录 `art/source/{textures,portraits,banners,voices}/` 中。
+> 外挂中文语音包总计 **`4,581,984 B`（`4.37 MiB`）**，全 58 段 `20 kbps` 离线兜底合集在 `dist-web/` 中按需懒加载（`0 B` 首屏成本），离线单文件 `dist/index.html` 中直接内联支持无网播放。原始高采样 WAV 保留在本地 `.gitignore` 忽略目录 `art/source/voices/` 中。
 
 ---
 
 ## 5. 自动化测试与画质验收矩阵（Radeon 780M 实机）
 
-- **单元测试（`npm test`，Node `24.22.3`）**：**155/155 PASS**（`839.6 ms`，新增 `x1.58` 第四幕语音/声景/四变体清晨小景与 `PB1-` 只读快照往返及篡改拦截单测）。
-- **双模式构建与 Pages 发布（`npm run build && npm run build:web && npm run deploy:pages`）**：**PASS**（`tsc --strict` 零错误；离线单文件 `dist/index.html` `4,732,692 B` + `PortSim-1.8.0.zip` `5,389,041 B`；线上分包 `dist-web/index.html` `4,918 B` + 首屏 JS `1,460,230 B` + 懒加载 `tang-shop` / `tang-film` / `voices-inline` 零多余 `modulepreload` + 19 个 `128kbps` MP3）。
-- **Radeon 780M GPU 回归与性能（`DISPLAY=:0`）**：`x58-all-improvements-check.mjs`（并入 `tools/verify-gpu.mjs` `full` 档共 **34 套脚本**）**PASS**（`tangNightFps=55.3`、`posterDims=1080×1440`、`pbCodeLen=68`、`mobileOverflow=0`）；`npm run verify:fast` **5/5 PASS**（`191.2 s`）；14 套定向 GPU 回归 **14/14 PASS**（含 `rc3-release-x55-check`、`shop-check`、`forensic-voice-check`、`coach-act-voice-x34-check`、`act4-x52-check`、`bubbles-check`、`placement-check`、`cohesion-x51-check`、`apex-gameplay-x46-check`、`apex-check` `Bloom 0.0003% / 0.0076%`、`节能 25.6 / 均衡 51.2 / 高画质 55.6 / 极致 55.6 FPS`、`tang-film-check`、`third-door-check`、`camera-layout-check`、`CHECK_SHARE=1 smoke.mjs`）；9 机位 SxS `size_mismatch: 0.0`（`早餐街 2.33%` / `斑马线 2.35%` / `全景夜晚 0.36%`）。
-- **盲测与宣发物料**：已刷新无标签 3 张早晨街景盲测图 `.local/playtest/three-mornings-blind-sheet.png`（`2796×812`）并经人工读图复核四店招牌檐口清晰可辨。
+- **单元测试（`npm test`，Node `24.22.3`）**：**`171/171 PASS`**（含 `v2.1` 58 段中文全程语音与零 `i18n` 不变量校验、20 局快速蒙特卡洛冒烟、第四幕语音/声景及 `PB1-` 校验）。
+- **蒙特卡洛平衡性巡检（`npm run verify:balance`）**：**`360` 局 `9,360` 周**（`11.05 s`），**`0` 崩溃 / `0` NaN / `0` 软锁 / `360/360` 第 20 周公投账本不可变**。
+- **全套打包构建（`build` / `build:web` / `build:demo` / `build:itch` / `build:taptap` / `build:desktop-kit` / `build:store-kit`）**：**全部 PASS**（`tsc --strict` 零错误；`dist-web/` 首屏 JS `1,447,237 B < 1.48 MB`，6 个懒加载分包零 `modulepreload`；TapTap H5 / Demo / itch.io / 便携桌面端均 **`7.94 MiB < 10 MiB`**，Linux `--smoke-test` 与 0-PII 商店包审计全过）。
+- **Radeon 780M GPU 实机回归（`DISPLAY=:0`）**：`ga-v100-soak-check`（**`58/58` 中文语音 `HTTP 200+206`**、`homeFps=55.6`、4 移动端视口零溢出）、`v2-apex-leap-check`（6 视图+4 轨 OST `200/206`+58 语音+Demo CTA 实测）、`x59-apex-four-pillars-check`、`forensic-voice-check`、`tutorial-check`、`verify:mobile`（iOS `393×852@3x` / Android / itch `<iframe>` 实包验收）、`verify:playtest`（跨 6 模式 `geometries=111 / textures=23` 零泄漏）、`verify:fast` 及全 9 机位 SxS（`size_mismatch: 0.0`, `luma_diff -0.1..+0.1`）**全部 PASS**。
 
 ---
 
@@ -151,18 +140,20 @@ sha256sum dist/index.html PortSim-1.8.0.zip
 | 键名 | 所属模块 | 是否纳入 `PS1:` / `.json` 备份 | 用途 | 清理/重置说明 |
 | --- | --- | :---: | --- | --- |
 | `portsim-v1` | `main.ts` / `home.ts` | ✅ | 六周序章存档（含旧 `72 箱` 兼容） | 重开或清除浏览器站点数据 |
-| `portsim-city-1-0` … `portsim-city-1-4` | `governor.ts` / `home.ts` | ✅ | 标准局、两项专题、四城战役与自由沙盒独立存档（含 `act4` / `evo` / `fieldOps` / `apex` / `cradleOps` / `civic` 子对象深度校验） | 各模式互不覆盖 |
+| `portsim-city-1-0` … `portsim-city-1-4` | `governor.ts` / `home.ts` | ✅ | 标准局、两项专题、四城战役与自由沙盒独立存档（含 `act4` / `evo` / `fieldOps` / `apex` / `cradleOps` / `civic` / `storylets` 子对象深度校验） | 各模式互不覆盖 |
 | `portsim-last-mode` | `home.ts` | ✅ | 首页「继续旅程」记录 | 随切换航程自动更新 |
 | `portsim-prologue-grad-v1` | `main.ts` / `governor.ts` | ✅ | 序章晋升路线回响记录 | 独立于主线存档数值 |
 | `portsim-legacy-v1` | `legacy.ts` | ✅ | 远期五跨季传承归档 | 空白新档零影响，支持手动清除 |
-| `portsim-medals-v1` | `tide.ts` | ✅ | 8 枚市长勋章墙解锁记录 | `x1.55` 起纳入备份与严格校验 |
-| `portsim-campaign-fleet-v1` | `campaign-voyage.ts` | ✅ | 四城战役跨章舰队与传承特权 | `x1.55` 起纳入备份与严格校验 |
+| `portsim-medals-v1` | `tide.ts` | ✅ | 9 枚市长勋章墙解锁记录（含隐藏勋章 `烛火守夜`） | 纳入备份与严格校验 |
+| `portsim-campaign-fleet-v1` | `campaign-voyage.ts` | ✅ | 四城战役跨章舰队与传承特权 | 纳入备份与严格校验 |
 | `portsim-quality` | `controls.ts` | — | 画质档位偏好（`0` 节能 / `1` 均衡 / `2` 高画质 / `3` 极致） | 本机设备硬件偏好 |
 | `portsim-assets` | `shop.ts` | — | 早餐铺精模 / 回退模型偏好 | 独立于游戏存档 |
 | `portsim-tutorial-v1` | `tutorial.ts` | — | 新手引导完成与跳过偏好 | 独立于游戏存档 |
 | `portsim-build-coach-v1` | `build-coach.ts` | — | 教学期建设/科技/法典分析弹窗开关 | 暂停菜单「重新开启引导」自动恢复 |
-| `portsim-music-v1` | `audio.ts` | — | 程序化海港微旋律开关 | 独立于人声静音 |
-| `portsim-cc-v1` | `audio.ts` | — | 自动口述浮动字幕 `CC` 开关（默认开启，`"0"` 为关闭） | 可在暂停菜单随时切换 |
+| `portsim-music-v1` | `audio.ts` | — | 自适应配乐与海港声景开关 | 独立于人声静音 |
+| `portsim-cc-v1` | `audio.ts` | — | 顶层浮动语音字幕 `CC` 开关（默认开启，`"0"` 为关闭） | 可在暂停菜单随时切换 |
+| `portsim-autovoice-v1` | `audio.ts` | — | **全程自动语音对白**开关（默认开启，`"0"` 为关闭） | 可在序章与标准局暂停菜单一键切换 |
+| `portsim-immersion-v1` | `immersion.ts` | — | 沉浸推演模式开关（隐藏精确公式与一键处方，默认关闭） | 可在危机/法典页头或暂停菜单切换 |
 
 > `PS1:` 存档码与 `.json` 备份仅导出白名单内通过校验的进度槽位（不包含本机画质、音效或字幕偏好）。
 

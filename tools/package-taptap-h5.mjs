@@ -46,7 +46,7 @@ const voiceFiles = fs.existsSync(voicesDir)
   : [];
 
 // Verify no eager modulepreload on lazy chunks
-const lazyNames = ["governor-", "i18n-dict-", "mayor-poster-", "adaptive-score-", "tang-shop-", "tang-film-", "voices-inline-"];
+const lazyNames = ["governor-", "mayor-poster-", "adaptive-score-", "tang-shop-", "tang-film-", "voices-inline-"];
 const eagerLazyPreloads = [];
 for (const m of html.matchAll(/<link[^>]*rel="modulepreload"[^>]*href="([^"]+)"/gi)) {
   if (lazyNames.some((ln) => m[1].includes(ln))) eagerLazyPreloads.push(m[1]);
@@ -70,7 +70,7 @@ const checks = {
   zeroExternalCdn: cdnMatches.length === 0,
   zeroEagerLazyPreloads: eagerLazyPreloads.length === 0,
   voicesCount: voiceFiles.length,
-  voicesComplete: voiceFiles.length >= 19,
+  voicesComplete: voiceFiles.length >= 58,
   zipSizeBytes: zipSize,
   zipSizeMiB: Number((zipSize / 1024 / 1024).toFixed(2)),
   under10MiB: zipSize < MAX_ZIP_BYTES,

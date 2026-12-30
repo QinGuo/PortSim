@@ -68,7 +68,7 @@ const checks = {
   hasCompiledDemoFlag,
   zeroExternalCdn: cdnMatches.length === 0,
   voicesCount: voiceFiles.length,
-  voicesComplete: voiceFiles.length >= 19,
+  voicesComplete: voiceFiles.length >= 58,
   audioStemsCount: audioFiles.length,
   audioStemsComplete: audioFiles.length >= 4,
   zipSizeBytes: zipBuf.length,
