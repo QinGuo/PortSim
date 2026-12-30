@@ -1,4 +1,4 @@
-const CACHE_NAME = "portsim-pwa-6b039cf220";
+const CACHE_NAME = "portsim-pwa-6c0c275a5d";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
@@ -6,12 +6,12 @@ const SHELL_ASSETS = [
   "./icon-192.png",
   "./apple-touch-icon.png",
   "./assets/ah_tang_shop.36cff721.glb",
-  "./assets/governor-DIwtiYqB.js",
+  "./assets/governor-DxX07Z0N.js",
   "./assets/harbor_characters.7ad49f42.glb",
-  "./assets/harbor_craft.6c334ec9.glb",
-  "./assets/harbor_landmarks.ca4bec83.glb",
-  "./assets/index-BHscjDsS.js",
-  "./assets/index-BzD19XA4.css",
+  "./assets/harbor_craft.954db919.glb",
+  "./assets/harbor_landmarks.1ccd9542.glb",
+  "./assets/index-BrsrtSGp.js",
+  "./assets/index-Cwy9DXIr.css",
   "./assets/portrait-21466fc0.webp",
   "./assets/portrait-55c6df16.webp",
   "./assets/portrait-ac1df680.webp",
@@ -21,7 +21,7 @@ const SHELL_ASSETS = [
   "./assets/vendor-three-DcuZpo8m.js"
 ];
 const WARM_ASSETS = [
-  "./assets/adaptive-score-BbsQxOMU.js",
+  "./assets/adaptive-score-DemxQpi9.js",
   "./assets/banner-073aef9a.webp",
   "./assets/banner-1c14641d.webp",
   "./assets/banner-5123c20a.webp",
@@ -38,9 +38,9 @@ const WARM_ASSETS = [
   "./assets/banner-e3138e3b.webp",
   "./assets/banner-ed8fb97c.webp",
   "./assets/banner-ff79157a.webp",
-  "./assets/i18n-dict-CL-6i3AX.js",
+  "./assets/i18n-dict-CPUYttTG.js",
   "./assets/mayor-poster-mJG6SA5l.js",
-  "./assets/tang-film-R-spfyQM.js",
+  "./assets/tang-film-BVtmRyy-.js",
   "./assets/tang-shop-C3PD_Kpd.js",
   "./assets/voices-inline-Cn96s4pe.js"
 ];
