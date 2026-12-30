@@ -1,6 +1,7 @@
 import { renderBayChainsSection } from "./bay-life.ts";
 import { renderActPacingStrip } from "./field-ops.ts";
 import { renderActFourDockSection } from "./act-four.ts";
+import { renderChapterDecreeCard } from "./campaign-voyage.ts";
 import { renderSandboxWorkshopPanel } from "./campaign-voyage.ts";
 import { renderCradleOpsSection } from "./cradle-ai.ts";
 import { home, port, power, shops, tiles } from "./game.ts";
@@ -1350,6 +1351,7 @@ export function renderSandboxDock(
         : `<p class="dock-note">本区暂无自建建筑，点地图 ＋ 施工。</p>`);
   } else if (safeTab === 1) {
     body =
+      renderChapterDecreeCard(c) +
       `<div class="dock-subhead">远洋船期订单</div>` +
       (ac && acSpec
         ? `<div class="dock-card active">` +

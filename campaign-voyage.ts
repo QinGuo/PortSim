@@ -1,5 +1,6 @@
 import type { City } from "./society.ts";
 import { avatarImg, type PortraitId } from "./portraits.ts";
+import { renderUiIcon } from "./lot-icons.ts";
 
 export type ConvoyPerkId =
   | "flagship_freighter"
@@ -7,11 +8,56 @@ export type ConvoyPerkId =
   | "mobius_mesh"
   | "coop_charter";
 
+export interface ChapterDecreeSpec {
+  chapter: number;
+  id: string;
+  name: string;
+  cost: number;
+  effectText: string;
+  flavor: string;
+}
+
+export const CHAPTER_DECREES: readonly ChapterDecreeSpec[] = [
+  {
+    chapter: 0,
+    id: "linwan_tide_berth",
+    name: "潮汐抢泊令",
+    cost: 15,
+    effectText: "本周装运 +4 箱 · 产值 +25",
+    flavor: "借母港高潮窗口双班引航，冲刺首批远洋交付。",
+  },
+  {
+    chapter: 1,
+    id: "beichen_waste_heat",
+    name: "极夜余热并网",
+    cost: 15,
+    effectText: "本周供电 +6 电 · 科研 +5",
+    flavor: "将冷却塔回热导入研究院与诊室，抵御北辰寒潮。",
+  },
+  {
+    chapter: 2,
+    id: "xinghe_open_shield",
+    name: "开源主权护盾",
+    cost: 15,
+    effectText: "本周算力 +6 · 自主权 +8",
+    flavor: "启用星河群岛去中心化镜像节点，反制竞价抽成。",
+  },
+  {
+    chapter: 3,
+    id: "qingsha_night_school",
+    name: "暖瀑错峰夜校",
+    cost: 15,
+    effectText: "本周居民收入 +10 · 消费 +12",
+    flavor: "错开文娱观影奖励时段，把补贴导回实操技工与老街。",
+  },
+];
+
 export interface CampaignCarryover {
   completedChapters: number[];
   totalCargo: number;
   unlockedPerks: ConvoyPerkId[];
   activePerk: ConvoyPerkId | null;
+  decreeWeek?: number;
 }
 
 export interface SandboxLabState {
@@ -299,6 +345,43 @@ export function clearCampaignCarryover(
   } catch {}
 }
 
+export function chapterDecreeFor(c: City): ChapterDecreeSpec | null {
+  if (c.mode !== 3) return null;
+  return CHAPTER_DECREES[c.chapter] ?? CHAPTER_DECREES[0];
+}
+
+export function triggerChapterDecree(c: City): City {
+  const spec = chapterDecreeFor(c);
+  if (!spec || c.cash < spec.cost) return c;
+  if (c.campaign?.decreeWeek === c.day) return c;
+  const prev: CampaignCarryover = c.campaign ?? {
+    completedChapters: [],
+    totalCargo: 0,
+    unlockedPerks: [],
+    activePerk: null,
+  };
+  return {
+    ...c,
+    cash: c.cash - spec.cost,
+    campaign: { ...prev, decreeWeek: c.day },
+  };
+}
+
+export function renderChapterDecreeCard(c: City): string {
+  const spec = chapterDecreeFor(c);
+  if (!spec) return "";
+  const active = c.campaign?.decreeWeek === c.day;
+  const cantAfford = !active && c.cash < spec.cost;
+  return (
+    `<div class="chapter-decree-card${active ? " is-active" : ""}">` +
+    `<div class="cdc-head">${renderUiIcon("decree", "ui-ico")}<b>本章专属法令 · ${spec.name}</b><em>${spec.cost} 资</em></div>` +
+    `<small>${spec.flavor}</small>` +
+    `<div class="cdc-foot"><span>${spec.effectText}</span>` +
+    `<button type="button" data-cmd="chapterDecree" class="${active ? "dark" : "primary"}" ${active || cantAfford ? "disabled" : ""}>${active ? "✓ 本周已签发" : cantAfford ? "资金不足" : "签发本章法令"}</button>` +
+    `</div></div>`
+  );
+}
+
 export function evaluateCampaignCarryoverDelta(c: City): {
   cargo: number;
   output: number;
@@ -309,7 +392,7 @@ export function evaluateCampaignCarryoverDelta(c: City): {
   spending: number;
   wages: number;
 } {
-  const zero = {
+  const res = {
     cargo: 0,
     output: 0,
     watts: 0,
@@ -319,19 +402,41 @@ export function evaluateCampaignCarryoverDelta(c: City): {
     spending: 0,
     wages: 0,
   };
-  if (c.mode !== 3 || !c.campaign?.activePerk) return zero;
-  switch (c.campaign.activePerk) {
+  if (c.mode !== 3) return res;
+  switch (c.campaign?.activePerk) {
     case "flagship_freighter":
-      return { ...zero, cargo: 2, output: 10 };
+      res.cargo += 2;
+      res.output += 10;
+      break;
     case "polar_heat_pump":
-      return { ...zero, watts: 4, science: 2 };
+      res.watts += 4;
+      res.science += 2;
+      break;
     case "mobius_mesh":
-      return { ...zero, capacity: 6, rights: 4 };
+      res.capacity += 6;
+      res.rights += 4;
+      break;
     case "coop_charter":
-      return { ...zero, spending: 8, wages: 5 };
-    default:
-      return zero;
+      res.spending += 8;
+      res.wages += 5;
+      break;
   }
+  if (c.campaign?.decreeWeek === c.day) {
+    if (c.chapter === 0) {
+      res.cargo += 4;
+      res.output += 25;
+    } else if (c.chapter === 1) {
+      res.watts += 6;
+      res.science += 5;
+    } else if (c.chapter === 2) {
+      res.capacity += 6;
+      res.rights += 8;
+    } else if (c.chapter === 3) {
+      res.wages += 10;
+      res.spending += 12;
+    }
+  }
+  return res;
 }
 
 export function renderCampaignVoyageStrip(c: City): string {

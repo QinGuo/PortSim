@@ -7,7 +7,163 @@ export interface AdaptiveScoreMix {
   progression: AdaptiveProgression;
 }
 
-// Four-bar harmonic beds (Hz): root + third/fifth/ninth extensions.
+export interface StudioStemGains {
+  warm: number;
+  cradle: number;
+  storm: number;
+  foley: number;
+  foleyHz: number;
+}
+
+export interface StudioStemRig {
+  update(mix: AdaptiveScoreMix, zoom: number, zone: string, storm: boolean): void;
+  isActive(): boolean;
+}
+
+export const STUDIO_AUDIO_FILES = [
+  "stem_harbor_warm.mp3",
+  "stem_cradle_glass.mp3",
+  "stem_storm_tension.mp3",
+  "foley_harbor_bed.mp3",
+] as const;
+
+export function computeStemGains(
+  mix: AdaptiveScoreMix,
+  zoom: number,
+  zone: string,
+  storm: boolean,
+): StudioStemGains {
+  const z = Math.max(0.4, Math.min(4.8, zoom || 1));
+  const closeShops = zone === "shops" && z >= 1.9;
+  const wideFactor = Math.max(0, Math.min(1, (2.6 - z) / 1.8));
+  const warm = Number(
+    Math.max(0.05, 0.08 + 0.26 * mix.warmth * (1 - 0.38 * mix.tension)).toFixed(3),
+  );
+  const cradle = Number(
+    (mix.order >= 0.14 ? 0.04 + 0.25 * mix.order : 0).toFixed(3),
+  );
+  const stormG = Number(
+    (mix.tension >= 0.16 ? 0.05 + 0.27 * mix.tension : 0).toFixed(3),
+  );
+  const foleyBase = closeShops ? 0.085 : 0.12 + 0.11 * wideFactor;
+  const foley = Number(Math.min(0.32, foleyBase + (storm ? 0.07 : 0)).toFixed(3));
+  const foleyHz = Math.round(
+    closeShops ? 780 : 1200 + 2600 * wideFactor + (storm ? 650 : 0),
+  );
+  return { warm, cradle, storm: stormG, foley, foleyHz };
+}
+
+export function createStudioStemRig(
+  ctx: AudioContext,
+  musicDest: AudioNode,
+  foleyDest: AudioNode,
+  onReady?: () => void,
+): StudioStemRig {
+  let active = false;
+  let warmGain: GainNode | null = null;
+  let cradleGain: GainNode | null = null;
+  let stormGain: GainNode | null = null;
+  let foleyGain: GainNode | null = null;
+  let foleyFilter: BiquadFilterNode | null = null;
+  let latestMix: AdaptiveScoreMix = {
+    warmth: 0.8,
+    order: 0,
+    tension: 0,
+    progression: "dawn_major",
+  };
+  let latestZoom = 1.0;
+  let latestZone = "overview";
+  let latestStorm = false;
+
+  const setTierAttr = (tier: "studio" | "synth") => {
+    if (typeof document !== "undefined") {
+      document.documentElement.dataset.audioStemTier = tier;
+    }
+  };
+
+  const applyGains = () => {
+    if (!active) return;
+    const g = computeStemGains(latestMix, latestZoom, latestZone, latestStorm);
+    const now = ctx.currentTime;
+    warmGain?.gain.setTargetAtTime(g.warm, now, 0.45);
+    cradleGain?.gain.setTargetAtTime(g.cradle, now, 0.45);
+    stormGain?.gain.setTargetAtTime(g.storm, now, 0.45);
+    foleyGain?.gain.setTargetAtTime(g.foley, now, 0.4);
+    foleyFilter?.frequency.setTargetAtTime(g.foleyHz, now, 0.35);
+  };
+
+  const canFetchHttp =
+    typeof fetch === "function" &&
+    typeof location !== "undefined" &&
+    (location.protocol === "http:" || location.protocol === "https:") &&
+    (typeof navigator === "undefined" || navigator.onLine !== false);
+
+  if (canFetchHttp) {
+    Promise.all(
+      STUDIO_AUDIO_FILES.map(async (file) => {
+        const res = await fetch(`./audio/${file}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const ab = await res.arrayBuffer();
+        return ctx.decodeAudioData(ab);
+      }),
+    )
+      .then(([warmBuf, cradleBuf, stormBuf, foleyBuf]) => {
+        if (ctx.state === "closed") return;
+        const startAt = ctx.currentTime + 0.08;
+        const mkLoop = (buf: AudioBuffer, dest: AudioNode, initGain: number, filterHz?: number) => {
+          const src = ctx.createBufferSource();
+          src.buffer = buf;
+          src.loop = true;
+          const gn = ctx.createGain();
+          gn.gain.setValueAtTime(0.0001, startAt);
+          gn.gain.linearRampToValueAtTime(initGain, startAt + 0.9);
+          let flt: BiquadFilterNode | null = null;
+          if (filterHz) {
+            flt = ctx.createBiquadFilter();
+            flt.type = "lowpass";
+            flt.frequency.setValueAtTime(filterHz, startAt);
+            src.connect(flt);
+            flt.connect(gn);
+          } else {
+            src.connect(gn);
+          }
+          gn.connect(dest);
+          src.start(startAt);
+          return { gn, flt };
+        };
+
+        const init = computeStemGains(latestMix, latestZoom, latestZone, latestStorm);
+        warmGain = mkLoop(warmBuf, musicDest, init.warm).gn;
+        cradleGain = mkLoop(cradleBuf, musicDest, init.cradle).gn;
+        stormGain = mkLoop(stormBuf, musicDest, init.storm).gn;
+        const foleyNodes = mkLoop(foleyBuf, foleyDest, init.foley, init.foleyHz);
+        foleyGain = foleyNodes.gn;
+        foleyFilter = foleyNodes.flt;
+        active = true;
+        setTierAttr("studio");
+        applyGains();
+        onReady?.();
+      })
+      .catch(() => {
+        setTierAttr("synth");
+      });
+  } else {
+    setTierAttr("synth");
+  }
+
+  return {
+    update(mix, zoom, zone, storm) {
+      latestMix = mix;
+      latestZoom = zoom;
+      latestZone = zone;
+      latestStorm = storm;
+      applyGains();
+    },
+    isActive: () => active,
+  };
+}
+
+// Four-bar harmonic beds (Hz): fallback offline synthesizer when standalone file:// has no ./audio/ directory.
 const CHORDS: Record<AdaptiveProgression, readonly (readonly number[])[]> = {
   dawn_major: [
     [261.63, 329.63, 392.0, 493.88], // Cmaj7

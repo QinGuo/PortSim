@@ -107,3 +107,17 @@
 - [x] `v1.1.0` (`1.8.0-x1.62`) 完成 48 格满建脏标记摘要（`computeWardStateDigest`）、`24×24` 海岸静态 `InstancedMesh` 空间分块与主镜头/水面反射双视锥 OBB 裁剪（Radeon 780M 实测四港区三角面削减 **`33.2%–63.7%`**，冻结帧像素差 **`0%`**，鸟瞰 `4W/48C` 全显）。
 - [x] `v1.3.0` (`1.8.0-x1.64`) 新增 **`npm run build:taptap`**（`tools/package-taptap-h5.mjs` -> `.local/taptap-h5/PortSim-1.8.0-taptap-h5.zip` `5.54 MiB` + 自动化合规审计 `taptap-audit.json`）、**`npm run build:desktop-kit`**（`tools/package-desktop-kit.mjs` -> `.local/desktop-tauri/` Tauri v2 离线桌面端工程脚手架 + `desktop-audit.json`）及全模式 GPU 自动化试玩机器人 **`npm run verify:playtest`**（`tools/playtest-bot.mjs`，`38` 套 GPU 回归全覆盖，跨模式零 WebGL 泄漏），连同 `build:itch` 与 `docs/DESKTOP_TAURI.md` 闭环多平台发行管线。
 - [x] 同步完成 `1.8.0-x1.59` 四大冲顶支柱：原位 3D 全息幽灵建造抽屉、草甸地台/路沿石精修与动态货场/周结出港、三层自适应和声配乐与纪实衬线排印、6 枚可选「海湾变局词缀」。
+
+---
+
+## 五、`v2.0` 行业顶尖双轨演进路线（Web 免费序章 Demo × Steam/Tauri/iOS 买断完整版）
+
+- [x] **Milestone K · `v2.0.0-alpha.1`（`1.8.0-x1.70`）核心品质六大跃迁**：
+  - 杂志报刊/急件公文/海港选票排印、自定义温润墨色细滚动条、8 枚矢量 UI 图腾与「沉浸决策模式」（`portsim-immersion-v1`，含《独立审计》解锁定性民意初判）。
+  - 1.5 秒周结 24 小时昼夜光影流逝演出与带建筑 SVG 图标/悬停 3D 全息幽灵的蓝图快捷托盘。
+  - 四轨实录质感立体声交互式 OST 与 3D 缩放海港声景（`art/runtime/audio/` `789.3 KiB`，相位锁定混音 + 离线合成器无缝回退）。
+  - 全城 3D 精度拉齐：重铸象牙陶瓷/铜管算力站、松绿竖肋+屋顶疗愈花园医院、7 簇有机海岸松冠与近景哑光泥塑人物材质（`+0.00 MB` 贴图显存）。
+  - 24 项条件涌现《临湾晨报》微事件（`storylets.ts`）、四城战役 4 章专属互动法令（`campaign-voyage.ts`）与结构化 `t(key, vars)` + 第四语言 **日本語（`ja`）**。
+- [ ] **Milestone L · `v2.0` 双轨商业化发行整备**：
+  - **轨一 · Web 病毒式免费序章 Demo**：保留轻量 WebGL 2 秒开优势，将《临湾港的六周》打磨为 10–15 分钟免费体验页并内置 Steam/买断版愿望单导流。
+  - **轨二 · Steam / macOS / iOS 完整买断版**：基于 `.local/desktop-tauri/` Tauri v2 工程解除 4MB/10MB 网页包体限制，引入真人中/英/日配音演员录制、完整商业实录多轨 OST 与全城剩余设施高精度贴图升级。

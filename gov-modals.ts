@@ -114,7 +114,15 @@ import {
 } from "./tutorial.ts";
 import { renderTreatyDetailModal, renderTradeModal, treatyYearbookSummary } from "./treaties.ts";
 import { renderMutatorGoalTags } from "./bay-mutators.ts";
-import { renderLangButton } from "./i18n.ts";
+import {
+  isImmersionMode,
+  renderBallotSealBanner,
+  renderDispatchRibbon,
+  renderImmersionTogglePill,
+  renderImmersiveCrisisDispatch,
+  renderImmersiveLawsBriefing,
+} from "./immersion.ts";
+import { renderJaButton, renderLangButton } from "./i18n.ts";
 import { renderCradleVoiceButton, renderAct4VoiceButton } from "./voices.ts";
 import { itinerary, type Walk } from "./walks.ts";
 
@@ -501,7 +509,12 @@ export function renderGovModalBody(ctx: GovModalContext): { html: string; back: 
       (mode === 4 ? button("sandbox", "沙盒设置 · 资金与科技", "primary") : "") +
       button("music", isMusicMuted ? "开启海港配乐" : "关闭海港配乐") +
       button("cc", isCaptionsEnabled ? "关闭语音字幕" : "开启语音字幕") +
+      button(
+        "toggleImmersion",
+        isImmersionMode() ? "决策模式：沉浸推演（切回完整数据）" : "决策模式：完整数据（开启沉浸推演）",
+      ) +
       renderLangButton("data-cmd") +
+      renderJaButton("data-cmd") +
       button("audio", muted ? "打开声音" : "关闭声音") +
       button("saveTransfer", "💾 存档备份与跨端续玩") +
       button("reset", "重新开局");
@@ -734,19 +747,28 @@ export function renderGovModalBody(ctx: GovModalContext): { html: string; back: 
       title("全城四区设施总览") +
       renderAllWardsFacilityMatrix(c, { offCmdPrefix: "off", resumeCmd: "resumeAll", showJump: true }) +
       button("dispatch", "返回调度");
-  if (page === "laws")
+  if (page === "laws") {
+    const immersed = mode === 0 && isImmersionMode();
     html =
       title("市政法典") +
+      (mode === 0
+        ? `<div class="editorial-toolbar">${renderImmersionTogglePill(immersed)}</div>`
+        : "") +
       `<p>可组合或撤销。预计周收支 ${signed(r.budget)}，收入 ${r.income}，自主权 ${r.rights}。</p>` +
       (families
         ? '<div class="policy-preview">' +
           line("三户本周预计结余", families.map((a, i) => households[i].name + " " + signed(net(a))).join("　")) +
-          (mode === 0 ? renderLawsCustodyPreview(c, r.votes) : "") +
+          (mode === 0 && !immersed ? renderLawsCustodyPreview(c, r.votes) : "") +
           "</div>"
         : "") +
-      (lawCoach ? renderLawAnalysisCard(lawCoach.analysis) : "") +
-      (mode === 0 ? renderSocialDiagnosisCard(c, "laws") + renderSocialCompassCard(c, true) : "") +
+      (lawCoach && !immersed ? renderLawAnalysisCard(lawCoach.analysis) : "") +
+      (mode === 0
+        ? immersed
+          ? renderImmersiveLawsBriefing(c)
+          : renderSocialDiagnosisCard(c, "laws") + renderSocialCompassCard(c, true)
+        : "") +
       renderGroupedLaws(c, policy);
+  }
   if (page === "trade")
     html =
       mode === 0
@@ -810,13 +832,25 @@ export function renderGovModalBody(ctx: GovModalContext): { html: string; back: 
   if (page === "epilogue" && mode === 0 && epEval) html = renderEpilogueModal(c, epEval, activeVoiceId);
   if (page === "issue" && ask) {
     const isAct4Issue = ask.e >= 100;
+    const immersed = !isAct4Issue && isImmersionMode();
     html =
+      renderDispatchRibbon(
+        isAct4Issue ? "第四幕 · 体制急件" : "市议会急件 · 现场卷宗",
+        `NO.${String(c.day).padStart(2, "0")}-${String(ask.e + 1).padStart(2, "0")}`,
+      ) +
       title(ask.lines[0]) +
+      (!isAct4Issue
+        ? `<div class="editorial-toolbar">${renderImmersionTogglePill(immersed)}</div>`
+        : "") +
       (mode === 0 && !isAct4Issue ? renderCrisisActHeader(c, ask.e) : "") +
       (isAct4Issue && c.act4 ? voteBannerImg(c.act4.regime) : eventBannerImg(ask.e)) +
-      (mode === 0 && !isAct4Issue ? renderIssueCustodyBadge(c, r.votes, r.rights, r.care) : "") +
+      (mode === 0 && !isAct4Issue && !immersed ? renderIssueCustodyBadge(c, r.votes, r.rights, r.care) : "") +
       "<p>" + ask.lines[1] + "</p>" +
-      (!isAct4Issue ? renderCrisisDilemmaCard(c, ask.e) : renderAct4VoiceButton(1, activeVoiceId)) +
+      (!isAct4Issue
+        ? immersed
+          ? renderImmersiveCrisisDispatch(c, ask.e)
+          : renderCrisisDilemmaCard(c, ask.e)
+        : renderAct4VoiceButton(1, activeVoiceId)) +
       (ask.e === 0 && c.decisions[0] === 2 && !ask.available
         ? button("dispatch", "返回调度 · 调整交通算力")
         : "") +
@@ -858,6 +892,7 @@ export function renderGovModalBody(ctx: GovModalContext): { html: string; back: 
   if (page === "vote") {
     back = false;
     html =
+      renderBallotSealBanner(Boolean(t.split)) +
       title("最后一次公投") +
       voteBannerImg(t.support >= 50 ? 0 : 1) +
       recap +

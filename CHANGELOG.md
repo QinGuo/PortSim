@@ -1,5 +1,15 @@
 # 版本记录（CHANGELOG）
 
+## [2.0.0-alpha.1 / 1.8.0-x1.70] - 2026-12-29
+
+### `v2.0.0-alpha.1` 行业顶尖六大跃迁（杂志排印/沉浸决策、周结昼夜流逝、四轨实录 OST、3D 精度拉齐、24 项涌现微事件、四城法令与日语 `ja`）
+- **杂志排印与「沉浸决策模式」（`immersion.ts` / `lot-icons.ts` / `gov-modals.ts` / `theatre.ts` / `style.css`）**：统一自定义温润墨色细滚动条，上线《临湾晨报》报头、`市议会急件 · 现场卷宗` 红色公文头、`临湾市公投选票` 印章横幅与 8 枚零 `<text>` 矢量 UI 图腾；新增可切换「沉浸推演模式」（`portsim-immersion-v1`）隐藏精确公式剧透与一键处方，并在颁布《独立审计》后解锁「审计初判」定性风向。
+- **1.5 秒周结昼夜流逝演出与矢量快捷蓝图托盘（`harbor.ts` / `placement.ts` / `governor.ts`）**：周结算触发非阻塞 1.5 秒 24 小时昼夜光影扫掠（遵循 `reducedMotion`）；试放条升级建筑 SVG 图标并支持悬停合规空地实时投射 3D 全息幽灵模型。
+- **四轨实录质感交互式 OST 与 3D 缩放声景（`tools/audio/build_stems.py` / `adaptive-score.ts` / `audio.ts` / `vite.config.js`）**：生成并接入 4 首无缝循环立体声 MP3（`stem_harbor_warm` / `stem_cradle_glass` / `stem_storm_tension` / `foley_harbor_bed`，总计 `789.3 KiB`），在线/桌面版按局势实时相位锁定混音与缩放距离低通衰减，单文件离线无外挂目录时无缝回退 Web Audio 合成器（首屏 JS `+0 B`）。
+- **全城 3D 美术精度拉齐（`art/source/build_landmarks.py` / `art/source/build_craft.py` / `models.ts` / `tang-actors.ts`）**：重铸 `Landmark_Compute`（象牙陶瓷外立面 + 铜质液冷管 + 克制青光缝，`290,428 B`）与 `Craft_Hospital`（松绿竖肋 + 屋顶木花架疗愈花园，`417,780 B <= 420 KB`），`softPine()` 升级为 7 簇有机海岸松冠，`tang-actors.ts` 调优近景泥塑哑光质感（`+0.00 MB` 贴图显存）。
+- **24 项条件涌现《临湾晨报》微事件、四城战役专属法令与结构化 `t()` + 日语 `ja`（`storylets.ts` / `campaign-voyage.ts` / `society.ts` / `apex.ts` / `save-transfer.ts` / `i18n.ts` / `i18n-dict.ts`）**：标准局非危机周在晨报副刊动态涌现状态响应街坊微抉择（零默认漂移，已纳入 `PS1:` 校验）；四城战役 4 章各增专属互动章节法令；新增 Key-based `t(key, vars)` 接口与第四语言 **日本語（`ja`）**（`?lang=ja` 与暂停菜单切换，兼容既有 3 语循环测试）。
+- **验证**：`npm test` **`172/172 PASS`**、`360` 局蒙特卡洛 **`0` 崩溃 / `0` 软锁 / `360/360` 账本不可变**，Radeon 780M 新增第 **40** 套 GPU 脚本 `v2-apex-leap-check.mjs` 及 13 套核心/专项回归全绿（`ga-v100-soak` `58.1 FPS`，`verify:playtest` 零显存泄漏），9 机位 SxS 全部 `size_mismatch: 0.0`。
+
 ## [1.4.4 / 1.8.0-x1.69] - 2026-12-29
 
 ### `v1.4.4` 隐藏挑战勋章 `🕯 烛火守夜`（「无微电网过台风」）、战术舱实时追踪与第四幕勋章墙

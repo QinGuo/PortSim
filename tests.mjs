@@ -6240,5 +6240,216 @@ test("v1.4.4 隐藏挑战勋章「烛火守夜」（无微电网过台风）：�
   }
 });
 
+import {
+  isImmersionMode,
+  setImmersionMode,
+  toggleImmersionMode,
+  renderImmersionTogglePill,
+  renderImmersiveCrisisDispatch,
+  renderImmersiveLawsBriefing,
+  renderChronicleMasthead,
+  renderBallotSealBanner,
+} from "./immersion.ts";
+import { renderUiIcon } from "./lot-icons.ts";
+import {
+  STUDIO_AUDIO_FILES,
+  computeStemGains,
+} from "./adaptive-score.ts";
+import {
+  STORYLETS,
+  activeStoryletForWeek,
+  resolveStorylet,
+  evaluateStoryletDelta,
+  renderWeeklyStoryletCard,
+} from "./storylets.ts";
+import {
+  CHAPTER_DECREES,
+  chapterDecreeFor,
+  triggerChapterDecree,
+  evaluateCampaignCarryoverDelta,
+  renderChapterDecreeCard,
+} from "./campaign-voyage.ts";
+import { t as i18nT, langLabel } from "./i18n.ts";
+
+test("v2.0 沉浸决策模式、杂志报头与矢量 UI 图腾不变量", () => {
+  const store = new Map();
+  const mockStorage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+    removeItem: (k) => store.delete(k),
+  };
+  assert.equal(isImmersionMode(mockStorage), false);
+  assert.equal(toggleImmersionMode(mockStorage), true);
+  assert.equal(isImmersionMode(mockStorage), true);
+  setImmersionMode(false, mockStorage);
+  assert.equal(isImmersionMode(mockStorage), false);
+
+  const c = newCity(0, 42);
+  c.day = 4;
+  // Without Independent Audit: no raw percentage spoiler or ballot forecast
+  const rawDispatch = renderImmersiveCrisisDispatch(c, 0);
+  assert.match(rawDispatch, /具体民意与票面变动将于周结后显现/);
+  assert.doesNotMatch(rawDispatch, /53%→54%/);
+  assert.match(renderImmersiveLawsBriefing(c), /未颁布《独立审计》前/);
+
+  // With Independent Audit enacted: unlocks qualitative polling trend
+  c.laws[7] = true;
+  const auditedDispatch = renderImmersiveCrisisDispatch(c, 0);
+  assert.match(auditedDispatch, /《独立审计》已就位/);
+  assert.match(auditedDispatch, /审计初判：/);
+  assert.match(renderImmersiveLawsBriefing(c), /独立审计已生效/);
+
+  // Editorial mastheads, ballot seal & zero-<text> vector UI icons
+  assert.match(renderChronicleMasthead(5, "二十周标准局"), /临湾晨报/);
+  assert.match(renderBallotSealBanner(true), /双网方案就绪/);
+  assert.match(renderImmersionTogglePill(true), /aria-pressed="true"/);
+  for (const icon of ["seal", "scales", "chronicle", "dispatch", "ballot", "compass", "lantern", "decree"]) {
+    const svg = renderUiIcon(icon);
+    assert.match(svg, /<svg /);
+    assert.doesNotMatch(svg, /<text/i);
+  }
+});
+
+test("v2.0 实录多轨交互式 OST 资产与 3D 缩放海港声景增益计算", () => {
+  for (const fname of STUDIO_AUDIO_FILES) {
+    const p = path.join(process.cwd(), "art", "runtime", "audio", fname);
+    assert.ok(fs.existsSync(p), `Missing studio audio asset: ${fname}`);
+    const sz = fs.statSync(p).size;
+    assert.ok(sz > 120_000 && sz < 400_000, `Unexpected size for ${fname}: ${sz}`);
+  }
+  const warmOverview = computeStemGains(
+    { warmth: 0.9, order: 0, tension: 0, progression: "dawn_major" },
+    1.0,
+    "overview",
+    false,
+  );
+  const cradleStormClose = computeStemGains(
+    { warmth: 0.2, order: 0.85, tension: 0.8, progression: "storm_minor" },
+    3.2,
+    "shops",
+    true,
+  );
+  assert.ok(warmOverview.warm > cradleStormClose.warm);
+  assert.equal(warmOverview.cradle, 0);
+  assert.ok(cradleStormClose.cradle > 0.2);
+  assert.ok(cradleStormClose.storm > 0.2);
+  // Zoomed into breakfast street attenuates ocean wind frequency vs wide coastal panorama
+  assert.ok(cradleStormClose.foleyHz < warmOverview.foleyHz);
+});
+
+test("v2.0 24 项条件涌现《临湾晨报》微事件：零默认漂移、状态响应、防重与存档校验", () => {
+  assert.equal(STORYLETS.length, 24);
+  const ids = new Set(STORYLETS.map((s) => s.id));
+  assert.equal(ids.size, 24, "Storylet IDs must be unique");
+
+  const c0 = newCity(0, 42);
+  assert.deepEqual(evaluateStoryletDelta(c0), { mood: 0, rights: 0 });
+  // Week 1 & crisis Week 4 should not compete with intro or major crises
+  assert.equal(activeStoryletForWeek(c0), null);
+  c0.day = 4;
+  assert.equal(activeStoryletForWeek(c0), null);
+
+  // Non-crisis Week 5 triggers a deterministic storylet (typhoon sandbag chain)
+  c0.day = 5;
+  const st = activeStoryletForWeek(c0);
+  assert.ok(st && st.id === "typhoon_sandbag_chain", `Expected typhoon_sandbag_chain on W5, got ${st?.id}`);
+  assert.match(renderWeeklyStoryletCard(c0), /台风前夜的接力沙袋/);
+
+  // Resolving updates cash, moodBonus, rightsBonus & marks storylet resolved without repeating
+  const ecoBefore = economy(c0);
+  const { city: c1, outcome } = resolveStorylet(c0, st.id, 0);
+  assert.ok(outcome.length > 0);
+  assert.equal(c1.cash, c0.cash - 10);
+  assert.equal(c1.storylets.resolved[st.id], 0);
+  assert.ok(economy(c1).mood >= ecoBefore.mood);
+  // Same week shows archived summary card instead of spawning a second storylet
+  assert.equal(activeStoryletForWeek(c1), null);
+  assert.match(renderWeeklyStoryletCard(c1), /晨报副刊 · 已归档/);
+  // Next non-crisis week spawns a fresh unresolved storylet (never repeating resolved ID)
+  const cNext = { ...c1, day: 18 };
+  assert.notEqual(activeStoryletForWeek(cNext)?.id, st.id);
+
+  // Strict PS1 save slot validation accepts valid storylets and rejects malformed ones
+  assert.equal(
+    validateSaveSlot("portsim-city-1-0", { c: c1, area: 0, muted: false, undo: null }),
+    true,
+  );
+  const bad = structuredClone(c1);
+  bad.storylets = { resolved: "corrupt", moodBonus: NaN, rightsBonus: 0, lastSummary: "" };
+  assert.equal(
+    validateSaveSlot("portsim-city-1-0", { c: bad, area: 0, muted: false, undo: null }),
+    false,
+  );
+});
+
+test("v2.0 四城战役专属章节法令（4 章各异、每周限一次、标准局零干扰）", () => {
+  assert.equal(CHAPTER_DECREES.length, 4);
+  const std = newCity(0, 42);
+  assert.equal(chapterDecreeFor(std), null);
+  assert.equal(renderChapterDecreeCard(std), "");
+
+  for (let ch = 0; ch < 4; ch++) {
+    const camp = newCity(3, 42, ch);
+    const spec = chapterDecreeFor(camp);
+    assert.ok(spec && spec.chapter === ch);
+    assert.match(renderChapterDecreeCard(camp), new RegExp(spec.name));
+    const after = triggerChapterDecree(camp);
+    assert.equal(after.cash, camp.cash - spec.cost);
+    // Double trigger same week is a no-op
+    assert.equal(triggerChapterDecree(after).cash, after.cash);
+    const d = evaluateCampaignCarryoverDelta(after);
+    if (ch === 0) assert.equal(d.cargo, 4);
+    if (ch === 1) assert.equal(d.watts, 6);
+    if (ch === 2) assert.equal(d.rights, 8);
+    if (ch === 3) assert.equal(d.wages, 10);
+    // Next week automatically expires
+    after.day += 1;
+    assert.equal(evaluateCampaignCarryoverDelta(after).cargo, 0);
+  }
+});
+
+test("v2.0 结构化 Key-based i18n、第四语言日语（ja）与 EN/Hant 零残留", () => {
+  assert.equal(langLabel("ja"), "日");
+  assert.equal(i18nT("chronicle.title", { week: 7 }, "zh-CN"), "临湾晨报 · 第 7 期");
+  assert.equal(i18nT("chronicle.title", { week: 7 }, "zh-Hant"), "臨灣晨報 · 第 7 期");
+  assert.equal(i18nT("chronicle.title", { week: 7 }, "en"), "Linwan Chronicle · Issue 7");
+  assert.equal(i18nT("chronicle.title", { week: 7 }, "ja"), "臨湾朝報・第7号");
+
+  // Japanese UI translations
+  assert.equal(translateText("▶ 新游戏", "ja"), "▶ はじめから");
+  assert.equal(translateText("二十周标准局", "ja"), "20週間スタンダード");
+  assert.equal(translateText("独立电网", "ja"), "独立電力網");
+  assert.equal(translateText("最后一班渡轮", "ja"), "最終フェリー");
+  assert.equal(translateText("第 5 周 Ⅱ", "ja"), "第5週 Ⅱ");
+  assert.equal(translateText("潮汐抢泊令", "ja"), "満潮急泊令");
+
+  // All new v2.0 EN strings have zero leftover simplified CJK
+  const v2Strings = [
+    "沉浸推演 · 隐藏剧透数值",
+    "完整推演 · 切至沉浸模式",
+    "决策模式：沉浸推演（切回完整数据）",
+    "决策模式：完整数据（开启沉浸推演）",
+    "临湾晨报",
+    "市议会急件 · 现场卷宗",
+    "临湾市公投选票",
+    "双网方案就绪",
+    "晨报副刊 · 已归档",
+    "潮汐抢泊令",
+    "极夜余热并网",
+    "开源主权护盾",
+    "暖瀑错峰夜校",
+    "签发本章法令",
+    "✓ 本周已签发",
+    "本章专属法令 · 潮汐抢泊令",
+    "LINWAN CHRONICLE · 第 4 期 · 二十周标准局",
+  ];
+  for (const s of v2Strings) {
+    const en = translateText(s, "en");
+    assert.doesNotMatch(en, /[\u4e00-\u9fff]/, `v2.0 EN leak in "${s}" => "${en}"`);
+    assert.ok(translateText(s, "zh-Hant").length > 0);
+  }
+});
+
+
 
 

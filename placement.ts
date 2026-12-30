@@ -1,4 +1,5 @@
 import { detectNewCombosAtPlacement } from "./apex.ts";
+import { renderBlockIcon } from "./lot-icons.ts";
 import {
   home,
   near,
@@ -420,7 +421,7 @@ export function evaluateStandardPlacement(
 export function renderBuildLensBar(buildLens: number): string {
   const chips = STANDARD_LENS_OPTIONS.map(([id, label]) => {
     const active = buildLens === id;
-    return `<button type="button" data-cmd="${active ? "lensOff" : "lens" + id}" class="lens-chip${active ? " lens-on" : ""}" aria-pressed="${active}">${label}</button>`;
+    return `<button type="button" data-cmd="${active ? "lensOff" : "lens" + id}" class="lens-chip${active ? " lens-on" : ""}" aria-pressed="${active}">${renderBlockIcon(id, "b-ico b-ico-lens")}${label}</button>`;
   }).join("");
   const clearBtn =
     buildLens >= 0

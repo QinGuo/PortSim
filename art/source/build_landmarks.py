@@ -554,63 +554,74 @@ def build_compute(mats):
     glass = VCMesh("Compute_Skybridge_Glass")
     glow = VCMesh("Compute_Status_Glow")
 
-    # Stepped beveled concrete foundation plinth + shadow reveal + entry steps
-    body.box((0.0, 0.0, 0.28), (13.4, 12.9, 0.56), IVORY, bevel=0.06)
+    # Stepped beveled coastal stone & ivory foundation plinth + entry steps
+    body.box((0.0, 0.0, 0.28), (13.4, 12.9, 0.56), STONE, bevel=0.06)
     body.box((0.0, 0.0, 0.68), (12.8, 12.3, 0.26), SLATE)
     for st in range(2):
         body.box((-4.3 + st * 0.55, -6.55, 0.18 + st * 0.22), (2.05, 0.95 - st * 0.35, 0.28), IVORY, bevel=0.03)
 
-    # Twin asymmetric modular server wings with recessed acoustic wind ducts & vertical louvers
+    # Twin asymmetric near-future ivory ceramic server halls with recessed slate cooling bays
     wings = [
         (-3.87, 0.22, 4.30, 10.6, 9.6),
         ( 3.87, -0.54, 4.30, 9.3, 7.3),
     ]
     for wx, wy, ww, wd, wh in wings:
-        body.box((wx, wy, 0.82 + wh * 0.5), (ww, wd, wh), SLATE, bevel=0.05)
-        # Anodized ivory beveled cornice crown & steel base skirt
-        body.box((wx, wy, 0.82 + wh + 0.34), (ww + 0.52, wd + 0.52, 0.68), IVORY, bevel=0.06)
-        body.box((wx, wy, 1.16), (ww + 0.30, wd + 0.30, 0.52), STEEL, bevel=0.03)
-        # Acoustic wind-duct intake recess on front (-Y) face
-        body.box((wx, wy - wd * 0.5 - 0.08, 0.82 + wh * 0.52), (1.75, 0.22, wh * 0.68), STEEL_LT, bevel=0.02)
-        # Vertical cooling louver fins along outer flank
-        out_x = wx - (ww * 0.5 + 0.12) if wx < 0 else wx + (ww * 0.5 + 0.12)
+        # Warm ivory architectural outer monolith + deep slate recessed mechanical core
+        body.box((wx, wy, 0.82 + wh * 0.5), (ww, wd, wh), IVORY, bevel=0.06)
+        body.box((wx, wy, 0.82 + wh * 0.52), (ww - 0.52, wd + 0.08, wh - 1.55), SLATE)
+        # Pine-green architectural roof coping cornice & steel base skirt
+        body.box((wx, wy, 0.82 + wh + 0.34), (ww + 0.50, wd + 0.50, 0.64), IVORY, bevel=0.06)
+        body.box((wx, wy, 0.82 + wh + 0.04), (ww + 0.36, wd + 0.36, 0.16), PINE)
+        body.box((wx, wy, 1.16), (ww + 0.28, wd + 0.28, 0.50), STEEL, bevel=0.03)
+        # Sculpted horizontal heat-sink baffle ribs on front (-Y) and rear (+Y) facades
+        n_ribs = int(wh // 1.45)
+        for a in range(n_ribs):
+            rz = 2.05 + a * 1.42
+            det.box((wx, wy - wd * 0.5 - 0.06, rz), (ww - 0.85, 0.24, 0.18), STEEL_LT)
+            det.box((wx, wy + wd * 0.5 + 0.06, rz), (ww - 0.85, 0.24, 0.18), STEEL_LT)
+        # Vertical anodized radiator louvers & copper liquid-cooling risers along outer flank
+        out_x = wx - (ww * 0.5 + 0.10) if wx < 0 else wx + (ww * 0.5 + 0.10)
         for q in (-2, -1, 0, 1, 2):
-            det.box((out_x, wy + q * (wd * 0.16), 0.82 + wh * 0.52), (0.22, 0.26, wh - 1.4), IVORY)
-        # Glowing horizontal compute status bars
-        n_bars = int(wh // 1.9)
-        for a in range(n_bars):
-            glow.box((wx, wy, 1.95 + a * 1.68), (ww + 0.18, wd + 0.18, 0.22), CYAN_GLOW)
+            det.box((out_x, wy + q * (wd * 0.16), 0.82 + wh * 0.52), (0.20, 0.28, wh - 1.35), IVORY)
+        for py_off in (-wd * 0.26, wd * 0.26):
+            det.cyl((out_x * 0.99, wy + py_off, 0.82 + wh * 0.48), 0.14, 0.14, wh - 1.1, BRASS, segs=8)
+        # Restrained architectural mint-cyan telemetry slit bars (front & top crown accent only)
+        glow.box((wx, wy - wd * 0.5 - 0.12, 0.82 + wh - 0.58), (ww - 1.15, 0.10, 0.14), CYAN_GLOW)
+        glow.box((wx, wy - wd * 0.5 - 0.12, 2.25), (ww - 1.55, 0.10, 0.10), CYAN_GLOW)
+        glow.box((out_x + (-0.06 if wx < 0 else 0.06), wy, 0.82 + wh - 0.58), (0.08, wd - 2.4, 0.12), CYAN_GLOW)
 
-    # Translucent glass skybridge gallery joining twin wings
+    # Translucent glass skybridge gallery joining twin wings with timber-tone deck soffit
     glass.box((0.0, -0.18, 5.20), (4.10, 3.85, 2.25), 0xaad6df)
     body.box((0.0, -0.18, 6.45), (4.25, 4.10, 0.36), IVORY, bevel=0.05)
-    body.box((0.0, -0.18, 3.95), (4.25, 4.10, 0.36), IVORY, bevel=0.05)
+    body.box((0.0, -0.18, 3.95), (4.25, 4.10, 0.36), STONE, bevel=0.05)
     for bx in (-1.05, 0.0, 1.05):
-        det.box((bx, -2.14, 5.20), (0.16, 0.16, 2.15), IVORY)
+        det.box((bx, -2.14, 5.20), (0.16, 0.16, 2.15), PINE)
 
-    # Rooftop eco-planter on lower East wing
-    det.box((3.87, -3.75, 8.85), (3.30, 1.85, 0.42), LEAF_LT)
+    # Lush rooftop terrace planter on lower East wing
+    body.box((3.87, -3.75, 8.75), (3.45, 1.95, 0.42), STONE, bevel=0.03)
+    det.box((3.87, -3.75, 8.98), (3.18, 1.68, 0.16), LEAF_DK)
     for t in range(4):
-        det.box((2.8 + t * 0.72, -3.75, 9.25), (0.62, 0.58, 0.56), LEAF_DK if t % 2 else LEAF_LT, smooth=True)
+        det.sphere((2.78 + t * 0.72, -3.75 + (0.14 if t % 2 else -0.14), 9.35), (0.46, 0.42, 0.38), LEAF_DK if t % 2 else LEAF_LT, segs=7, rings=4)
 
-    # 3 cylindrical adiabatic rooftop chillers with recessed wells & intake fans
+    # 3 cylindrical adiabatic rooftop chillers with copper trim rings & turbine blades
     for cx, cy, cz in [(-3.87, 2.52, 10.95), (-3.87, -1.98, 10.95), (3.87, 1.44, 8.65)]:
-        body.cyl((cx, cy, cz + 0.60), 1.52, 1.52, 1.15, IVORY, segs=10)
-        body.cyl((cx, cy, cz + 1.22), 1.22, 1.22, 0.22, SLATE, segs=10)
-        det.cyl((cx, cy, cz + 1.32), 0.35, 0.35, 0.24, CORAL, segs=6)
+        body.cyl((cx, cy, cz + 0.58), 1.52, 1.46, 1.12, IVORY, segs=12)
+        det.cyl((cx, cy, cz + 1.06), 1.54, 1.54, 0.14, PINE, segs=12)
+        body.cyl((cx, cy, cz + 1.22), 1.20, 1.20, 0.22, SLATE, segs=12)
+        det.cyl((cx, cy, cz + 1.32), 0.34, 0.34, 0.24, CORAL, segs=8)
         for b in range(3):
-            det.box((cx, cy, cz + 1.30), (2.05, 0.32, 0.09), STEEL_LT, rot=(0, 0, b * math.pi / 3.0))
+            det.box((cx, cy, cz + 1.30), (2.02, 0.30, 0.08), STEEL_LT, rot=(0, 0, b * math.pi / 3.0))
 
-    # Overhead mint/copper coolant pipe manifold bridging the wings
+    # Overhead copper & mint coolant pipe manifold bridging the wings
     for py in (0.99, -1.08):
-        det.cyl((0.0, py, 7.65), 0.22, 0.22, 7.8, MINT, segs=8, rot=(0, math.pi * 0.5, 0))
-        det.cyl((0.0, py, 7.65), 0.28, 0.28, 0.16, BRASS, segs=8, rot=(0, math.pi * 0.5, 0))
+        det.cyl((0.0, py, 7.65), 0.21, 0.21, 7.8, COPPER, segs=8, rot=(0, math.pi * 0.5, 0))
+        det.cyl((0.0, py, 7.65), 0.28, 0.28, 0.20, BRASS, segs=8, rot=(0, math.pi * 0.5, 0))
         for px in (-1.85, 1.85):
             det.cyl((px, py, 6.95), 0.14, 0.14, 1.40, SLATE, segs=6)
 
     # Corner telemetry mast + status beacon tip
     det.cyl((-5.65, 4.25, 13.0), 0.12, 0.10, 4.8, SLATE, segs=6)
-    glow.box((-5.65, 4.25, 15.65), (0.52, 0.52, 0.52), CYAN_GLOW, smooth=True)
+    glow.box((-5.65, 4.25, 15.65), (0.44, 0.44, 0.44), CYAN_GLOW, smooth=True)
 
     body.finalize(root, mats["solid"])
     det.finalize(root, mats["solid"])
@@ -865,7 +876,8 @@ def main():
         build_compute(mats),
         build_pavilion(mats),
     ]
-    render_sheet(roots)
+    if os.environ.get("SKIP_RENDERS") != "1":
+        render_sheet(roots)
     bpy.ops.wm.save_as_mainfile(filepath=BLEND_PATH)
     export_glb(roots)
 

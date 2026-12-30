@@ -1,12 +1,23 @@
 # 《潮汐：临湾港》（PortSim）当前进度
 
 > 最后更新于 `2026-12-29`
-> 当前已封板 **`v1.4.4`（`1.8.0-x1.69` · 隐藏挑战勋章 `🕯 烛火守夜` / 「无微电网过台风」+ 战术舱实时追踪 + 第四幕勋章墙展示）**：新增第 9 枚市长勋章 `blackout_survivor`（未解锁以 `？？？ · 无微电网过台风` 隐秘呈现，含历史 `log` 防拆建作弊校验）；在战术舱第 1 页签展示实时挑战徽标；在第四幕终章页持久化并展示勋章墙；补齐全部 9 枚勋章、预告与徽标的 `EN_EXACT` 英文翻译（零残留汉字）；`360` 局蒙特卡洛证实 `adversarial_grid_stress` **`100%`（`60/60`）解锁**、常规四流派 `0%` 零误触；`npm test` **`167/167 PASS`**，全套 GPU 回归全绿，发布 GitHub Release **`v1.4.4`**（五件套 ZIP）。
+> 当前已完成 **`v2.0.0-alpha.1`（`1.8.0-x1.70` · 行业顶尖六大跃迁：杂志排印与沉浸决策模式、1.5 秒周结昼夜流逝与矢量蓝图托盘、四轨实录质感交互式 OST 与 3D 缩放声景、三维医院/算力站/有机松树/近景角色材质重铸、24 项动态涌现《临湾晨报》微事件、四城战役专属章节法令与结构化 `t()` + 日语 `ja` 第四语言）**：`npm test` **`172/172 PASS`**、`360` 局 `9,360` 周蒙特卡洛 **`0` 崩溃 / `0` NaN / `0` 软锁 / `360/360` 账本不可变**，Radeon 780M 新增第 **40** 套 GPU 回归 `v2-apex-leap-check.mjs` + `13/13` 核心与专项回归全绿（`ga-v100-soak` 首页稳态 **`58.1 FPS`**、`geometries=111 / textures=23` 零泄漏）、全 9 机位 SxS `size_mismatch: 0.0`，全 6 套发行产物与 `:18826` 预览服（含 `/audio/` 流式多轨）就绪。
 > 工作主机：X1 Lite（`AMD Ryzen 7 255` / `AMD Radeon 780M` / Fedora 45 / Node `24.22.3` / Blender `5.3.0`）
 
 ---
 
-## 当前 · `v1.4.4`（`1.8.0-x1.69`）隐藏挑战勋章 `🕯 烛火守夜`（「无微电网过台风」）与第四幕勋章墙
+## 当前 · `v2.0.0-alpha.1`（`1.8.0-x1.70`）行业顶尖六大核心跃迁
+
+- [x] **杂志排印、自定义温润墨色滚动条与「沉浸决策模式」（`immersion.ts` / `lot-icons.ts` / `gov-modals.ts` / `theatre.ts` / `governor.ts` / `style.css`）**：消灭原生灰色滚动条并上线《临湾晨报》报头、`市议会急件 · 现场卷宗` 红色公文头、`临湾市公投选票` 印章横幅与 8 枚零 `<text>` 矢量 UI 图腾（`renderUiIcon`）；新增可切换「沉浸推演模式」（`portsim-immersion-v1`，危机/法典页头与暂停菜单一键切换），开启后隐藏精确公式剧透与一键处方，并在颁布《独立审计》后有机解锁「审计初判」定性风向（默认关闭保持全部既有回归 100% 兼容）。
+- [x] **1.5 秒周结昼夜流逝演出与矢量快捷蓝图托盘（`harbor.ts` / `placement.ts` / `governor.ts` / `style.css`）**：在 `harbor.ts` 联动 `s.sailSurge` 实现非阻塞 1.5 秒 24 小时昼夜光影扫掠（经黄昏→亮灯入夜→破晓回归，遵循 `reducedMotion` 且零修改 `panel.state.hour`）；为 `.build-lens-bar` 升级建筑 SVG 矢量图标（窄屏 `<=350px` 自动收敛防溢出）并支持悬停合规空地直接投射 3D 全息幽灵预览。
+- [x] **四轨实录质感交互式 OST 与 3D 缩放海港声景（`tools/audio/build_stems.py` / `adaptive-score.ts` / `audio.ts` / `vite.config.js` / `package.json`）**：以物理建模尼龙吉他 + 毛毡立式钢琴 + 揉弦大提琴、玻璃钢片琴与低音大提琴/圆号/定音鼓加循环 FFT 港湾混响，产出 4 首无缝立体声 MP3（`art/runtime/audio/` 总计 **`789.3 KiB`**）；在懒加载 `adaptive-score` 分包内实现三轨相位锁定实时交叉混音与相机缩放距离低通衰减 Foley（`+0 B` 首屏 JS、`+0 B` 单文件 HTML 负担，离线 `file://` 无缝回退合成器）。
+- [x] **全城 3D 精度拉齐（`art/source/build_landmarks.py` / `art/source/build_craft.py` / `models.ts` / `tang-actors.ts`）**：重铸 `Landmark_Compute`（象牙陶瓷外立面 + 深青散热百叶 + 铜质液冷管 + 克制青光指示缝，`harbor_landmarks.glb` `290,428 B` / `images: 0`）、重铸 `Craft_Hospital`（松绿竖向遮阳肋 + 屋顶光伏 + 门诊露台木花架与疗愈绿植，`harbor_craft.glb` **`417,780 B <= 420 KB`** / `images: 0`）、将 `softPine()` 升级为 7 簇有机层级海岸松冠、调优 `tang-actors.ts` 近景泥塑哑光粗糙度与暖肤次表面柔光（零贴图显存增量）。
+- [x] **24 项条件涌现《临湾晨报》微事件、四城战役专属法令与结构化 `t()` + 日语 `ja`（`storylets.ts` / `campaign-voyage.ts` / `society.ts` / `apex.ts` / `save-transfer.ts` / `i18n.ts` / `i18n-dict.ts`）**：新增 24 项状态响应街坊见闻（含台风前夜沙袋、小满绩效作业、橘猫停机、无镜长椅等，每非危机周至多 1 项且零默认漂移，已纳入 `PS1:` 存档校验）；为四城战役（`mode=3`）4 章各配专属互动章节法令（`潮汐抢泊令 / 极夜余热并网 / 开源主权护盾 / 暖瀑错峰夜校`）；在 `i18n.ts` 建立 Key-based `t(key, vars)` 底座并新增第四语言 **日本語（`ja`）**（`?lang=ja` 与暂停菜单一键切换，保留既有 3 键 `cycleLang` 顺序零破坏，懒加载 `0 B` 首屏成本）。
+- [x] **全套验证与六件套构建**：`npm test` **`172/172 PASS`**；`npm run verify:balance` **`360` 局 `9,360` 周** **`0` 崩溃 / `0` NaN / `0` 软锁 / `360/360` 账本不可变**；Radeon 780M 新增第 **40** 套 GPU 脚本 `v2-apex-leap-check.mjs`（6 屏 + 4 轨音频 `200/206`）**PASS**，`verify:fast`（`5/5`）、`craft-x49`、`placement`、`social-compass-x36`、`crisis-prologue-theme-x37`、`x59`、`ga-v100-soak`（**`58.1 FPS`**、`initialJsBytes=1,428,517 < 1.48 MB`）、`verify:mobile`、`verify:playtest`（`geometries=111 / textures=23` 零泄漏）全部 **PASS**；9 机位 SxS 全部 `size_mismatch: 0.0`（`luma_diff -0.1..0.0`）；产物校验：`dist/index.html` **`4,912,945 B`**（SHA-256 `f94dc81d...`）、`PortSim-1.8.0.zip` **`6,249,877 B`**、TapTap H5 **`6.32 MiB`**（`< 10 MiB`）、itch.io **`6.32 MiB`**、便携桌面端 **`6.32 MiB`**、统一商店物料包 **`37.84 MiB`**（零隐私泄露）。
+
+---
+
+## 上一轮 · `v1.4.4`（`1.8.0-x1.69`）隐藏挑战勋章 `🕯 烛火守夜`（「无微电网过台风」）与第四幕勋章墙
 
 - [x] **第 9 枚隐藏挑战勋章 `blackout_survivor`（`tide.ts` / `apex.ts` / `governor.ts` / `gov-modals.ts` / `i18n-dict.ts`）**：扩展 `MedalSpec` 支持 `hidden` / `teaserName` / `teaserRule`，未解锁时展示 `？？？ · 无微电网过台风`；新增无环纯函数 `isZeroMicrogridRun(c)`（同时校验当前 48 格与全历史 `log.action` 防拆建作弊）与 `didPassActFourFinale(c)`（与 `act-four.ts` 四体制 100% 同源）；在战术舱（`apex.ts` Tab 0）展示实时 `data-zero-grid-badge="1"` 追踪提示；`governor.ts` 与 `gov-modals.ts` 在 `act4Result` 同步持久化并渲染勋章墙；补齐全部 9 枚勋章、预告与徽标的 `EN_EXACT` 英文翻译（零残留汉字、`0 B` 首屏成本）。
 - [x] **验证、蒙特卡洛与五件套 Release 交付**：`npm test` **`167/167 PASS`**；`npm run verify:balance` **`360` 局 `9,360` 周**新增 `Vigil Medal%` 指标（`adversarial_grid_stress` **`100%`**、四常规流派 **`0%`**、`heuristic_new_player` **`1.7%`**，`0` 崩溃 / `0` NaN / `0` 软锁 / `360/360` 账本不可变）；Radeon 780M `apex-gameplay-x46-check` **`PASS`**、`act4-x52-check` **`PASS`**、`verify:mobile` **`PASS`**、`verify:fast` **`5/5 PASS`**、`verify:playtest` **`PASS`**；刷新 `dist/index.html`（`4,843,180 B`）及全部 5 个 Release ZIP（含 `35.51 MiB` 零隐私泄露统一商店包）。

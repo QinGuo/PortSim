@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "test": "node --experimental-strip-types --test tests.mjs",
-    "build": "tsc --noEmit --target es2022 --moduleResolution bundler --module esnext --strict --skipLibCheck --allowImportingTsExtensions main.ts && vite build && cd dist && rm -f ../PortSim-1.8.0.zip && zip -qr ../PortSim-1.8.0.zip index.html voices",
+    "build": "tsc --noEmit --target es2022 --moduleResolution bundler --module esnext --strict --skipLibCheck --allowImportingTsExtensions main.ts && vite build && cd dist && rm -f ../PortSim-1.8.0.zip && zip -qr ../PortSim-1.8.0.zip index.html voices audio",
     "build:web": "PORTSIM_WEB_SPLIT=1 vite build",
     "build:itch": "npm run build:web && node tools/package-itch.mjs",
     "build:taptap": "npm run build:web && node tools/package-taptap-h5.mjs",

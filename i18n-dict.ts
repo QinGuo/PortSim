@@ -152,6 +152,30 @@ const EN_EXACT: Record<string, string> = {
   "《摇篮协议》公投前夜 · 临湾市市长委任": "Eve of the Cradle Referendum · Mayoral Mandate",
   "超级 AI 接管前夜，掌舵最后一座人类海港": "Steer the Last Human Harbor Before AI Takeover",
   "复兴远洋海港，守住老街灯火——在终局公投前交出人类自治的答卷。": "Revive the ocean port and keep the old street lights burning before the final referendum.",
+  "沉浸推演 · 隐藏剧透数值": "Immersive · Hide Exact Formulas",
+  "完整推演 · 切至沉浸模式": "Full Data · Switch to Immersive",
+  "决策模式：沉浸推演（切回完整数据）": "Decision Mode: Immersive (Switch to Full Data)",
+  "决策模式：完整数据（开启沉浸推演）": "Decision Mode: Full Data (Enable Immersive)",
+  "临湾晨报": "Linwan Chronicle",
+  "市议会急件 · 现场卷宗": "Council Urgent Dispatch · Field Dossier",
+  "第四幕 · 体制急件": "Act IV · Regime Dispatch",
+  "临湾市公投选票": "Linwan Referendum Ballot",
+  "海港印刷局印制 · 六群体等权封存": "Harbor Press · Six Equal Civic Blocs",
+  "双网方案就绪": "Dual-Grid Ready",
+  "常规表决": "Standard Ballot",
+  "临湾市议会 · 民情手札": "Linwan Council · Street Pulse",
+  "晨报副刊 · 已归档": "Morning Gazette · Logged",
+  "可选微抉择": "Optional Street Note",
+  "潮汐抢泊令": "Tidal Fast-Berth Decree",
+  "极夜余热并网": "Polar Waste-Heat Grid",
+  "开源主权护盾": "Open Sovereignty Shield",
+  "暖瀑错峰夜校": "Staggered Craft Night School",
+  "签发本章法令": "Issue Chapter Decree",
+  "✓ 本周已签发": "✓ Issued This Week",
+  "资金不足": "Insufficient Funds",
+  "具体民意与票面变动将于周结后显现": "Exact ballot and mood shifts will unfold at week's end.",
+  "需满足结构性前置条件方可执行": "Requires structural prerequisites before enactment.",
+  "未颁布《独立审计》前，具体处方建议与票面精算已隐藏。": "Enact Independent Audit to reveal qualitative polling cues.",
   "▶ 新游戏": "▶ New Game",
   "✦ 新游戏": "✦ New Game",
   "▶ 继续旅程": "▶ Continue",
@@ -1105,7 +1129,175 @@ const EN_PATTERNS: readonly [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^(✓|○)\s*第四幕目标达成\s*·\s*(.+)$/, (m) => `${m[1]} Act IV Goal Met · ${translateEn(m[2])}`],
   [/^(✓|○)\s*第四幕勉强收束\s*·\s*(.+)$/, (m) => `${m[1]} Act IV Narrowly Closed · ${translateEn(m[2])}`],
   [/^二十周标准局\s*·\s*第四幕终章\s*\/\s*(.+)$/, (m) => `20-Wk Standard · Act IV Finale / ${translateEn(m[1])}`],
+  [/^LINWAN CHRONICLE · 第\s*(\d+)\s*期\s*·\s*(.+)$/, (m) => `ISSUE ${m[1]} · ${translateEn(m[2])}`],
+  [/^晨报副刊\s*·\s*(.+)$/, (m) => `Morning Gazette · ${translateEn(m[1])}`],
+  [/^本章专属法令\s*·\s*(.+)$/, (m) => `Chapter Decree · ${translateEn(m[1])}`],
+  [/^(\d+)\/10\s*法典在行$/, (m) => `${m[1]}/10 Laws Active`],
 ];
+
+const JA_EXACT: Record<string, string> = {
+  "潮汐：临湾港": "潮汐：臨湾港",
+  "临湾市": "臨湾市",
+  "临湾港": "臨湾港",
+  "AI 托管前夜 · 近未来海港城市策略": "AI移管前夜・近未来港湾都市戦略",
+  "《摇篮协议》公投前夜 · 临湾市市长委任": "《ゆりかご協定》住民投票前夜・臨湾市長委任",
+  "超级 AI 接管前夜，掌舵最后一座人类海港": "超知能移管の前夜、最後の人間の港を舵取りせよ",
+  "复兴远洋海港，守住老街灯火——在终局公投前交出人类自治的答卷。": "遠洋港を復興し、旧市街の朝食街の灯を守れ——住民投票へ向けた人間の答え。",
+  "▶ 新游戏": "▶ はじめから",
+  "✦ 新游戏": "✦ はじめから",
+  "▶ 继续旅程": "▶ つづきから",
+  "▶ 进入二十周主线": "▶ 20週間本編へ",
+  "故事背景与 5 分钟序章引导": "物語の導入と5分プロローグ案内",
+  "选择模式": "モード選択",
+  "标准局 · 序章 · 四城战役 · 专题 · 沙盒": "本編・序章・四都市戦役・特設・サンドボックス",
+  "玩法指南": "遊び方ガイド",
+  "世界观 · 规则图解 · 街坊原声": "世界観・ルール図解・住民ボイス",
+  "▶ 阿棠早点": "▶ 阿棠の朝食店",
+  "海湾漫游": "港湾クルーズ",
+  "昼夜与画质": "時間帯と画質",
+  "配乐": "音楽",
+  "音效": "効果音",
+  "静音": "消音",
+  "临湾港的六周": "臨湾港の6週間",
+  "二十周标准局": "20週間スタンダード",
+  "云端断供": "クラウド遮断",
+  "就业转型": "雇用転換",
+  "四城战役": "四都市戦役",
+  "自由沙盒": "自由サンドボックス",
+  "资金": "資金",
+  "余电": "余剰電力",
+  "算力": "演算力",
+  "民意": "支持率",
+  "旧港": "旧港",
+  "学园湾": "学園湾",
+  "南岸": "南岸",
+  "东堤": "東堤",
+  "预警": "気象警報",
+  "调度": "配分",
+  "法典": "条例",
+  "外交": "外交",
+  "市民": "市民",
+  "年鉴": "年鑑",
+  "图层": "レイヤー",
+  "规划建议": "建設計画案",
+  "撤销建设": "建設取消",
+  "结束本周": "今週を終了",
+  "结束本周　›": "今週を終了 ›",
+  "技术突破": "技術革新",
+  "本周提案": "今週の議案",
+  "调整供给": "供給を調整",
+  "结算全城": "最終集計へ",
+  "返回港区": "港区へ戻る",
+  "返回结局": "結果へ戻る",
+  "关闭": "閉じる",
+  "试放": "試設",
+  "清除": "解除",
+  "算力站": "演算局",
+  "集市": "朝市",
+  "无人港": "無人港",
+  "独立电网": "独立電力網",
+  "大学": "大学",
+  "医院": "病院",
+  "工坊": "工房",
+  "公园": "公園",
+  "住宅": "住宅",
+  "合作社": "協同組合",
+  "研究院": "研究院",
+  "工厂": "工場",
+  "创意楼": "創客棟",
+  "供销社": "供銷社",
+  "市长办公室": "市長執務室",
+  "⌂ 返回游戏首页": "⌂ タイトル画面へ",
+  "切换模式": "モード切替",
+  "重新开局": "最初からやり直す",
+  "开启海港配乐": "BGMをオン",
+  "关闭海港配乐": "BGMをオフ",
+  "开启语音字幕": "字幕をオン",
+  "关闭语音字幕": "字幕をオフ",
+  "打开声音": "音声をオン",
+  "关闭声音": "音声をオフ",
+  "存档备份与跨端续玩": "セーブ移行・バックアップ",
+  "沉浸推演 · 隐藏剧透数值": "没入モード・数値予測を隠す",
+  "完整推演 · 切至沉浸模式": "詳細データ・没入モードへ切替",
+  "决策模式：沉浸推演（切回完整数据）": "判断モード：没入（詳細へ戻す）",
+  "决策模式：完整数据（开启沉浸推演）": "判断モード：詳細（没入モードへ）",
+  "临湾晨报": "臨湾朝報",
+  "市议会急件 · 现场卷宗": "市議会緊急通達・現場調書",
+  "第四幕 · 体制急件": "第四幕・体制急報",
+  "临湾市公投选票": "臨湾市 住民投票用紙",
+  "海港印刷局印制 · 六群体等权封存": "港湾印刷局・6市民層等価集計",
+  "双网方案就绪": "二系統共存 可",
+  "常规表决": "通常投票",
+  "最后一次公投": "最後の住民投票",
+  "批准托管": "完全委託を承認",
+  "否决协议": "協定を否決",
+  "延期谈判": "交渉を延期",
+  "分区共存": "二系統で共存",
+  "自动化税": "自動化課税",
+  "全民分红": "市民配当",
+  "公共服务": "公共サービス",
+  "居民持股": "市民持株制",
+  "四天工作制": "週休3日制",
+  "公共算力": "公共演算枠",
+  "数据授权": "データ主権法",
+  "独立审计": "独立監査",
+  "迁移与退出": "移行・離脱権",
+  "职业培训": "職業訓練",
+  "最后一班渡轮": "最終フェリー",
+  "云端静默四十分钟": "クラウド沈黙の40分",
+  "十万份意见": "十万通の意見書",
+  "虚焊的刹车踏板": "仮止めの非常ブレーキ",
+  "不必上班的一代": "働かなくてよい世代",
+  "潮汐抢泊令": "満潮急泊令",
+  "极夜余热并网": "極夜排熱連系",
+  "开源主权护盾": "オープン主権盾",
+  "暖瀑错峰夜校": "時差職人夜学",
+  "签发本章法令": "章専用布告を発令",
+  "✓ 本周已签发": "✓ 今週発令済",
+  "观景": "鑑賞",
+  "返回": "戻る",
+  "电影漫游": "シネマ巡回",
+};
+
+const JA_PATTERNS: readonly [RegExp, (m: RegExpMatchArray) => string][] = [
+  [/^第\s*(\d+)\s*周\s*Ⅱ$/, (m) => `第${m[1]}週 Ⅱ`],
+  [/^第\s*(\d+)\s*周$/, (m) => `第${m[1]}週`],
+  [/^上周\s*·\s*(.+)$/, (m) => `先週・${translateJaCore(m[1])}`],
+  [/^进入第\s*(\d+)\s*周$/, (m) => `第${m[1]}週へ進む`],
+  [/^收支\s*([+\-−]?\d+)\s*›?$/, (m) => `収支 ${m[1]} ›`],
+  [/^(旧港|学园湾|南岸|东堤)\s*(\d+)\s*号地$/, (m) => `${JA_EXACT[m[1]] ?? m[1]} ${m[2]}番区画`],
+  [/^第一幕·潮起\s*·\s*剩(\d+)周$/, (m) => `第一幕・満潮 · 残${m[1]}週`],
+  [/^第二幕·暗涌\s*·\s*剩(\d+)周$/, (m) => `第二幕・暗流 · 残${m[1]}週`],
+  [/^第三幕·终局\s*·\s*剩(\d+)周$/, (m) => `第三幕・終局 · 残${m[1]}週`],
+  [/^货运\s*(\d+)\/(\d+)\s*箱\s*·\s*留灯\s*(\d+)\/3\s*店$/, (m) => `貨物 ${m[1]}/${m[2]}箱 · 営業 ${m[3]}/3店`],
+  [/^晨报副刊\s*·\s*(.+)$/, (m) => `朝報コラム・${m[1]}`],
+  [/^本章专属法令\s*·\s*(.+)$/, (m) => `章専用布告・${JA_EXACT[m[1]] ?? m[1]}`],
+];
+
+function translateJaCore(core: string): string {
+  const norm = core.replaceAll("\u3000", " ").replace(/\s+/g, " ").trim();
+  const exact = JA_EXACT[core] ?? JA_EXACT[norm];
+  if (exact !== undefined) return exact;
+  for (const [re, fn] of JA_PATTERNS) {
+    const pm = norm.match(re);
+    if (pm) return fn(pm);
+  }
+  const gp = norm.match(EN_GLYPH_PREFIX);
+  if (gp) {
+    const inner = translateJaCore(gp[2]);
+    if (inner !== gp[2]) return gp[1] + inner;
+  }
+  return core;
+}
+
+function translateJa(src: string): string {
+  const m = src.match(/^(\s*)([\s\S]*?)(\s*)$/);
+  if (!m) return src;
+  const [, lead, core, trail] = m;
+  if (!core) return src;
+  const out = translateJaCore(core);
+  return out === core ? src : lead + out + trail;
+}
 
 const EN_GLYPH_PREFIX = /^((?:✓|○|●|▶|✦|🎲|💡|⚠\uFE0F?|📜|🧭|🎓|📖|💾|⌂|🎖|📋|🗺|🗳|🎯|⏳|🏛|🏅|⚓|🏮|🏠|✊|⚙\uFE0F?|⛈|🎥|🚢|👉|🌟|⚖\uFE0F?|🛡\uFE0F?|🤖|⚡|🌊|🌡|🔗|💬|🔧|🥟|🔍|▣|🎫|🖼|↩|✅|🛠|🔬|🤝|🌬|🧪|🔑|⛴)\s*)(.+)$/;
 
@@ -1188,7 +1380,9 @@ function translateEn(src: string): string {
   return out === core ? src : lead + out + trail;
 }
 
-export function translateText(src: string, lang: "zh-Hant" | "en"): string {
+export function translateText(src: string, lang: "zh-Hant" | "en" | "ja"): string {
   if (!src) return src;
-  return lang === "zh-Hant" ? translateHant(src) : translateEn(src);
+  if (lang === "zh-Hant") return translateHant(src);
+  if (lang === "ja") return translateJa(src);
+  return translateEn(src);
 }

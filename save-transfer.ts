@@ -140,6 +140,15 @@ export function validateSaveSlot(key: string, val: unknown): boolean {
     if (c.fieldOps !== undefined) {
       if (!isObj(c.fieldOps) || !isObj(c.fieldOps.remedies)) return false;
     }
+    if (c.storylets !== undefined) {
+      if (
+        !isObj(c.storylets) ||
+        !isObj(c.storylets.resolved) ||
+        !isFiniteNum(c.storylets.moodBonus) ||
+        !isFiniteNum(c.storylets.rightsBonus)
+      )
+        return false;
+    }
     if (c.apex !== undefined) {
       if (
         !isObj(c.apex) ||

@@ -57,6 +57,7 @@ const TIERS = {
     "cull-48lot-x62-check.mjs",
     "tools/playtest-bot.mjs",
     "tools/mobile-store-check.mjs",
+    "v2-apex-leap-check.mjs",
     "lighting.mjs",
   ],
 };

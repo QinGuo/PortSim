@@ -583,27 +583,44 @@ def build_hospital(mats):
     b = make_bundle("Craft_Hospital", mats, "Hosp", "warm")
     body, det, glass, win, glow, acc = b["body"], b["det"], b["glass"], b["win"], b["glow"], b["accent"]
 
-    # Clean podium base
-    body.box((0, 0, 0.25), (11.6, 11.2, 0.50), CONCRETE, bevel=0.06)
+    # Stepped warm stone & concrete podium base with entrance ramp curb
+    body.box((0, 0, 0.25), (11.6, 11.2, 0.50), STONE)
+    body.box((-1.4, 1.4, 0.58), (8.2, 5.2, 0.16), CREAM_DK)
 
-    # 5-story white ceramic ward tower
-    body.box((-1.4, 1.4, 4.4), (7.6, 4.6, 7.8), IVORY, bevel=0.09)
+    # 5-story ivory ceramic coastal ward tower with vertical pine louvers & deep sun-eyebrows
+    body.box((-1.4, 1.4, 4.4), (7.6, 4.6, 7.8), IVORY, bevel=0.08)
     for fl in range(5):
         z = 1.4 + fl * 1.48
-        body.box((-1.4, 1.4, z + 0.62), (7.92, 4.92, 0.18), CREAM_DK, bevel=0.02)
-        win.win_strip((-1.4, -0.92, z), (6.5, 0.08, 0.78), WIN_WARM)
-        win.win_strip((-1.4, 3.72, z), (6.5, 0.08, 0.78), WIN_WARM)
-        win.win_strip((2.42, 1.4, z), (0.08, 3.5, 0.78), WIN_WARM)
-    # 2-story curved diagnostic wing
-    body.box((2.8, -1.6, 1.9), (4.4, 4.8, 2.8), IVORY, bevel=0.07)
-    win.win_strip((2.8, -4.02, 1.9), (3.4, 0.08, 1.65), WIN_WARM)
-    acc.box((2.8, -1.6, 3.40), (4.65, 5.05, 0.22), MINT, bevel=0.03)
+        body.box((-1.4, 1.4, z + 0.62), (7.96, 4.98, 0.17), CREAM_DK)
+        win.win_strip((-1.4, -0.92, z), (6.45, 0.08, 0.74), WIN_WARM)
+        win.win_strip((-1.4, 3.72, z), (6.45, 0.08, 0.74), WIN_WARM)
+        win.win_strip((2.42, 1.4, z), (0.08, 3.45, 0.74), WIN_WARM)
+    # Crisp vertical pine-green architectural mullions breaking the boxy facade
+    for mx in (-4.2, -1.4, 1.4):
+        det.box((mx, -0.96, 4.45), (0.18, 0.18, 7.55), PINE)
+    # Rooftop parapet rim & solar-thermal water heaters behind helipad
+    body.box((-1.4, 1.4, 8.38), (7.86, 4.86, 0.22), PINE)
+    det.box((-4.0, 2.75, 8.80), (1.65, 1.25, 0.10), SOLAR, rot=(0.38, 0.0, 0.0))
 
-    # Cantilevered curved glass ambulance canopy facing south (-Y)
+    # 2-story warm outpatient wing with rooftop healing garden terrace & timber pergola
+    body.box((2.8, -1.6, 1.9), (4.4, 4.8, 2.8), IVORY)
+    win.win_strip((2.8, -4.02, 1.9), (3.4, 0.08, 1.62), WIN_WARM)
+    acc.box((2.8, -1.6, 3.40), (4.68, 5.08, 0.22), MINT)
+    # Healing garden planters + timber pergola beams on outpatient roof
+    det.box((2.8, -0.45, 3.68), (3.6, 1.15, 0.34), STONE_DK)
+    det.box((2.8, -0.45, 3.92), (3.25, 0.86, 0.18), LEAF)
+    for px in (1.35, 2.8, 4.25):
+        det.box((px, -2.55, 4.35), (0.14, 2.55, 0.12), TIMBER)
+    for py in (-3.6, -1.5):
+        det.box((1.35, py, 3.92), (0.14, 0.14, 0.84), TIMBER)
+        det.box((4.25, py, 3.92), (0.14, 0.14, 0.84), TIMBER)
+
+    # Cantilevered curved glass ambulance canopy facing south (-Y) + ground lobby glazing
     glass.barrel_vault((-2.1, -2.9, 1.55), 3.4, 2.15, 0.35, GLASS_TINT, segs=8, axis="Y")
     for px in (-3.9, -0.3):
         det.cyl((px, -4.2, 1.05), 0.13, 0.13, 1.12, STEEL, segs=6)
-    body.box((-2.1, -2.9, 0.56), (4.2, 3.6, 0.12), STEEL_LT, bevel=0.02)
+    body.box((-2.1, -2.9, 0.56), (4.2, 3.6, 0.12), STEEL_LT)
+    det.box((-2.1, -4.58, 0.63), (3.6, 0.22, 0.04), AMBER)
 
     # Sculpted coral-red medical cross (emissive accent sign)
     glow.win_strip((-1.4, -0.98, 6.95), (1.35, 0.14, 0.42), RED_CROSS)
@@ -612,15 +629,15 @@ def build_hospital(mats):
     body.box((2.8, -4.06, 3.55), (0.28, 0.16, 0.95), RED_CROSS)
 
     # Rooftop H emergency helipad + perimeter beacons
-    body.box((-1.4, 1.4, 8.48), (4.2, 3.8, 0.36), SLATE, bevel=0.04)
-    det.cyl((-1.4, 1.4, 8.69), 1.62, 1.62, 0.06, AMBER, segs=12)
-    det.cyl((-1.4, 1.4, 8.71), 1.38, 1.38, 0.06, SLATE_DK, segs=12)
+    body.box((-1.4, 1.4, 8.58), (4.1, 3.7, 0.32), SLATE)
+    det.cyl((-1.4, 1.4, 8.77), 1.58, 1.58, 0.06, AMBER, segs=12)
+    det.cyl((-1.4, 1.4, 8.79), 1.34, 1.34, 0.06, SLATE_DK, segs=12)
     for hx in (-0.36, 0.36):
-        det.box((-1.4 + hx, 1.4, 8.75), (0.18, 1.15, 0.04), IVORY)
-    det.box((-1.4, 1.4, 8.75), (0.82, 0.18, 0.04), IVORY)
-    for bx in (-3.2, 0.4):
-        for by in (-0.2, 3.0):
-            glow.sphere((bx, by, 8.74), (0.14, 0.14, 0.12), GOLD, segs=5, rings=3)
+        det.box((-1.4 + hx, 1.4, 8.83), (0.18, 1.12, 0.04), IVORY)
+    det.box((-1.4, 1.4, 8.83), (0.80, 0.18, 0.04), IVORY)
+    for bx in (-3.15, 0.35):
+        for by in (-0.15, 2.95):
+            glow.sphere((bx, by, 8.82), (0.13, 0.13, 0.11), GOLD, segs=5, rings=3)
 
     # Oxygen tank manifold & courtyard tree
     for k in range(2):

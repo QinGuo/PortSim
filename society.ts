@@ -89,6 +89,10 @@ import {
   evaluateLegacyDelta,
   type InheritedLegacy,
 } from "./legacy.ts";
+import {
+  evaluateStoryletDelta,
+  type StoryletState,
+} from "./storylets.ts";
 import { review, voices, trustVote, type Voice } from "./council.ts";
 import { projectFamilies, type Account } from "./families.ts";
 import { forecast, upcoming } from "./hazards.ts";
@@ -295,6 +299,7 @@ export function newCity(mode = 0, seed = 1, chapter = 0) {
     act4: undefined as ActFourState | undefined,
     campaign: undefined as CampaignCarryover | undefined,
     sandboxLab: (mode === 4 ? defaultSandboxLab() : undefined) as SandboxLabState | undefined,
+    storylets: undefined as StoryletState | undefined,
   };
 }
 export type City = ReturnType<typeof newCity>;
@@ -405,6 +410,7 @@ export function economy(c: City) {
   const crOpsD = evaluateCradleOpsDelta(c);
   const civD = evaluateCivicDelta(c);
   const fieldD = evaluateFieldOpsDelta(c);
+  const storyD = evaluateStoryletDelta(c);
   const act4D = evaluateActFourDelta(c);
   const campCarryD = evaluateCampaignCarryoverDelta(c);
   const campD = evaluateCampaignRuleDelta(c);
@@ -705,7 +711,8 @@ export function economy(c: City) {
       campCarryD.rights +
       campD.rights +
       origD.rights +
-      mutD.rights,
+      mutD.rights +
+      storyD.rights,
   );
   const mood = clamp(
     45 +
@@ -726,7 +733,8 @@ export function economy(c: City) {
       fieldD.mood +
       act4D.mood +
       origD.mood +
-      mutD.mood,
+      mutD.mood +
+      storyD.mood,
   );
   const fees = sum(
     c.contracts.map((n, i) => (n ? [6, 6, 4][i] + (n === 2 ? 6 : 0) : 0)),

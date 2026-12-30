@@ -14,11 +14,13 @@ import { viteSingleFile } from "vite-plugin-singlefile";
 const ROOT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const RUNTIME_DIR = path.join(ROOT_DIR, "art", "runtime");
 const RUNTIME_VOICES_DIR = path.join(RUNTIME_DIR, "voices");
+const RUNTIME_AUDIO_DIR = path.join(RUNTIME_DIR, "audio");
 const RUNTIME_WEB_DIR = path.join(RUNTIME_DIR, "web");
 const isWebSplit = process.env.PORTSIM_WEB_SPLIT === "1";
 const outDirName = isWebSplit ? "dist-web" : "dist";
 const OUT_DIR = path.join(ROOT_DIR, outDirName);
 const OUT_VOICES_DIR = path.join(OUT_DIR, "voices");
+const OUT_AUDIO_DIR = path.join(OUT_DIR, "audio");
 const OUT_ASSETS_DIR = path.join(OUT_DIR, "assets");
 const WEB_ICON_FILES = [
   "icon-192.png",
@@ -205,7 +207,9 @@ export default {
       configureServer(server) {
         server.middlewares.use((req, res, next) => {
           const reqPath = (req.url || "").split("?")[0];
-          if (!reqPath.startsWith("/voices/") || !reqPath.endsWith(".mp3")) {
+          const isVoice = reqPath.startsWith("/voices/") && reqPath.endsWith(".mp3");
+          const isAudio = reqPath.startsWith("/audio/") && reqPath.endsWith(".mp3");
+          if (!isVoice && !isAudio) {
             next();
             return;
           }
@@ -215,7 +219,7 @@ export default {
             res.end("Forbidden");
             return;
           }
-          const target = path.join(RUNTIME_VOICES_DIR, name);
+          const target = path.join(isVoice ? RUNTIME_VOICES_DIR : RUNTIME_AUDIO_DIR, name);
           if (!existsSync(target)) {
             res.statusCode = 404;
             res.end("Not Found");
@@ -236,6 +240,17 @@ export default {
               copyFileSync(
                 path.join(RUNTIME_VOICES_DIR, f),
                 path.join(OUT_VOICES_DIR, f),
+              );
+            }
+          }
+        }
+        if (existsSync(RUNTIME_AUDIO_DIR)) {
+          mkdirSync(OUT_AUDIO_DIR, { recursive: true });
+          for (const f of readdirSync(RUNTIME_AUDIO_DIR)) {
+            if (f.endsWith(".mp3")) {
+              copyFileSync(
+                path.join(RUNTIME_AUDIO_DIR, f),
+                path.join(OUT_AUDIO_DIR, f),
               );
             }
           }

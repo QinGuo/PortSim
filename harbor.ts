@@ -839,9 +839,11 @@ export function harbor(
     }
   };
   canvas.onpointerup = canvas.onpointercancel = endPointer;
-  function light() {
-    const skyAt = daylight(panel.state.hour);
-    setSky(panel.state.hour);
+  let sweepActive = false;
+  function light(hourOverride?: number) {
+    const hr = hourOverride ?? panel.state.hour;
+    const skyAt = daylight(hr);
+    setSky(hr);
     const { dir, night, gold, lit } = skyAt;
     renderer.toneMappingExposure = 1.26 + 0.08 * gold - 0.09 * night;
     sky.color.copy(skyAt.sky);
@@ -892,7 +894,7 @@ export function harbor(
     weather.gold.value = gold;
     weather.occupancy.value = lit;
     illumination.value = Math.min(1, night * 1.32 + gold * 0.29);
-    syncAhTangShop(panel.state.hour, night, gold, lit, zoom, panel.state.level);
+    syncAhTangShop(hr, night, gold, lit, zoom, panel.state.level);
     syncLandmarks(night, gold, lit, zoom, panel.state.level);
     syncCraft(night, gold, lit, zoom, panel.state.level);
   }
@@ -1460,18 +1462,34 @@ export function harbor(
     } else if (rise >= 1 && erectedNow < 0) {
       lastLandingTile = -1;
     }
+    const effGhostTile =
+      (s.ghostTile ?? -1) >= 0
+        ? s.ghostTile!
+        : hoverTile >= 0 && (s.ghostKind ?? -1) >= 0 && s.pinHints?.[hoverTile]
+          ? hoverTile
+          : -1;
     const ghostOn =
       !parent.closest(".photo") &&
       !restoreWalk &&
-      (s.ghostTile ?? -1) >= 0 &&
+      effGhostTile >= 0 &&
       (s.ghostKind ?? -1) >= 0;
     ghostRig.syncGhost(
       skylineArea,
-      ghostOn ? (s.ghostTile ?? -1) : -1,
+      ghostOn ? effGhostTile : -1,
       ghostOn ? (s.ghostKind ?? -1) : -1,
       t,
     );
     ghostRig.update(t);
+    const surge = s.sailSurge ?? 0;
+    if (surge > 0.01 && !restoreWalk && !parent.closest(".photo")) {
+      const sp = 1 - surge;
+      const su = sp * sp * (3 - 2 * sp);
+      light((panel.state.hour + su * 24) % 24);
+      sweepActive = true;
+    } else if (sweepActive) {
+      sweepActive = false;
+      light();
+    }
     for (let i = 0; i < lots.length; i++) {
       const sy =
         rise < 1 &&

@@ -2,7 +2,7 @@
 import { findVoiceClip, loadVoiceInlineFallback, voiceSubtitleAt } from "./voices.ts";
 import type { breakfastStreet } from "./game.ts";
 import type { TangFilmVariant } from "./tang-variants.ts";
-import type { AdaptiveScoreMix } from "./adaptive-score.ts";
+import type { AdaptiveScoreMix, StudioStemRig } from "./adaptive-score.ts";
 export type { AdaptiveScoreMix };
 
 export const MUSIC_STORAGE_KEY = "portsim-music-v1";
@@ -177,6 +177,9 @@ export function createAudio() {
   let melodyIdx = 2;
   let scoreStep = 0;
   let scoreEngine: ((c: AudioContext, d: AudioNode, m: AdaptiveScoreMix, s: number) => void) | null = null;
+  let stemRig: StudioStemRig | null = null;
+  let latestZoom = 1.0;
+  let latestStorm = false;
   let scoreMix: AdaptiveScoreMix = {
     warmth: 0.8,
     order: 0,
@@ -404,10 +407,19 @@ export function createAudio() {
       };
       scheduleGull();
 
-      // Lazy-load 3-layer adaptive harmonic progression sequencer.
+      // Lazy-load studio multi-stem OST & Foley player with offline procedural fallback.
       import("./adaptive-score.ts")
         .then((mod) => {
           scoreEngine = mod.stepAdaptiveScore;
+          if (ctx && musicGain && master) {
+            stemRig = mod.createStudioStemRig(ctx, musicGain, master, () => {
+              // Soften synthetic white-noise surf bed once studio ocean foley takes over.
+              if (surfGain && ctx) {
+                surfGain.gain.setTargetAtTime(0.008, ctx.currentTime, 0.5);
+              }
+            });
+            stemRig.update(scoreMix, latestZoom, sceneProfile.zone, latestStorm);
+          }
         })
         .catch(() => {});
       const scheduleMusic = () => {
@@ -418,7 +430,8 @@ export function createAudio() {
               !muted &&
               !musicMuted &&
               currentVoice < 0 &&
-              !document.hidden
+              !document.hidden &&
+              !stemRig?.isActive()
             ) {
               if (scoreEngine && musicGain) {
                 scoreEngine(ctx, musicGain, scoreMix, scoreStep++);
@@ -765,8 +778,11 @@ export function createAudio() {
     },
     setSceneContext(next: SceneAudioContext) {
       const previous = sceneProfile;
+      latestZoom = next.zoom;
+      latestStorm = next.storm;
       sceneProfile = computeSceneAudioProfile(next);
       scoreMix = computeAdaptiveScoreMix(sceneProfile, next);
+      stemRig?.update(scoreMix, latestZoom, sceneProfile.zone, latestStorm);
       const wasOpen = lastCounterOpen;
       lastCounterOpen = next.zone === "shops" && next.crowd !== undefined
         ? next.crowd !== "quiet" && next.stores >= 3

@@ -79,34 +79,47 @@ function softCrown() {
   return merged;
 }
 
-// 3-tier scalloped coastal pine canopy with upward-flared normals & skirt-shadow aShade.
+// Organic 4-tier sculpted coastal cypress/pine silhouette (Clustered boughs + sunlit dome normals + AO).
 function softPine() {
-  const tiers: [number, number, number, number][] = [
-    [-0.18, 0.54, 0.16, 0.44],
-    [ 0.10, 0.42, 0.11, 0.42],
-    [ 0.34, 0.28, 0.03, 0.36],
+  const lobes: [number, number, number, number, number, number][] = [
+    // Lower skirt ring (3 offset drooping bough clusters)
+    [ 0.17, -0.22,  0.12, 0.38, 0.24, 0.34],
+    [-0.19, -0.20,  0.11, 0.36, 0.24, 0.35],
+    [ 0.01, -0.23, -0.20, 0.37, 0.24, 0.34],
+    // Mid-lower fuller tier
+    [-0.08,  0.00,  0.09, 0.36, 0.25, 0.34],
+    [ 0.11,  0.02, -0.08, 0.34, 0.24, 0.33],
+    // Mid-upper tapered tier
+    [ 0.02,  0.22,  0.02, 0.30, 0.25, 0.29],
+    // Soft wind-tipped crown tuft
+    [-0.01,  0.42, -0.01, 0.19, 0.22, 0.19],
   ];
   const parts: T.BufferGeometry[] = [];
   const v = new T.Vector3();
-  for (let t = 0; t < tiers.length; t++) {
-    const [cy, rBot, rTop, hh] = tiers[t];
-    const g = new T.CylinderGeometry(rTop, rBot, hh, 10, 1);
+  const nLocal = new T.Vector3();
+  const nDome = new T.Vector3();
+  for (let lIdx = 0; lIdx < lobes.length; lIdx++) {
+    const [ox, oy, oz, sx, sy, sz] = lobes[lIdx];
+    const g = new T.SphereGeometry(1, 7, 5);
     g.deleteAttribute("uv");
     const pos = g.attributes.position;
     const nrm = g.attributes.normal;
     const shades = new Float32Array(pos.count);
     for (let i = 0; i < pos.count; i++) {
       v.fromBufferAttribute(pos, i);
+      nLocal.copy(v).normalize();
       const a = Math.atan2(v.z, v.x);
-      const hFrac = (v.y + hh * 0.5) / hh;
-      const scallop = 1 + (1 - hFrac) * 0.12 * Math.sin(a * 7 + t * 2.1);
-      v.x *= scallop;
-      v.z *= scallop;
-      v.y += cy - (1 - hFrac) * 0.03 * Math.cos(a * 7 + t * 2.1);
+      const flare = v.y < 0 ? 1 + (-v.y) * 0.22 : 1 - v.y * 0.18;
+      const ruffle = 1 + 0.09 * Math.sin(a * 5 + lIdx * 1.7) + 0.05 * Math.cos(v.y * 6);
+      v.set(v.x * sx * flare * ruffle + ox, v.y * sy * ruffle + oy, v.z * sz * flare * ruffle + oz);
       pos.setXYZ(i, v.x, v.y, v.z);
-      const n = new T.Vector3(v.x * 0.92, 0.52, v.z * 0.92).normalize();
-      nrm.setXYZ(i, n.x, n.y, n.z);
-      shades[i] = -0.22 * (1 - hFrac) + 0.08 * hFrac - (t === 0 ? 0.04 : 0);
+      nDome.set(v.x * 0.85, v.y + 0.28, v.z * 0.85).normalize();
+      const nOut = nLocal.clone().lerp(nDome, 0.65);
+      nOut.y += 0.28;
+      nOut.normalize();
+      nrm.setXYZ(i, nOut.x, nOut.y, nOut.z);
+      const hFrac = T.MathUtils.clamp((v.y + 0.42) / 0.98, 0, 1);
+      shades[i] = -0.26 * (1 - hFrac) + 0.10 * hFrac;
     }
     g.setAttribute("aShade", new T.BufferAttribute(shades, 1));
     parts.push(g);

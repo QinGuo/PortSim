@@ -15,8 +15,13 @@ const V = T.Vector3,
   { sin, cos, sqrt } = Math;
 const mix = T.MathUtils.lerp;
 const ease = (a: number, b: number, t: number) => T.MathUtils.smootherstep(t, a, b);
-const paint = (color: number, roughness = 0.73, metalness = 0) =>
-  new T.MeshStandardMaterial({ color, roughness, metalness });
+const paint = (color: number, roughness = 0.84, metalness = 0) =>
+  new T.MeshStandardMaterial({
+    color,
+    roughness,
+    metalness,
+    envMapIntensity: metalness > 0.2 ? 0.85 : 0.42,
+  });
 function group(parent: Parent, x = 0, y = 0, z = 0) {
   const g = new T.Group();
   parent.add(g);
@@ -133,6 +138,10 @@ function face(parent: Parent, kind: ActorKind, skin: Paint) {
   const faceMat = skin.clone();
   faceMat.vertexColors = true;
   faceMat.color.setHex(0xffffff);
+  faceMat.roughness = 0.86;
+  faceMat.envMapIntensity = 0.34;
+  faceMat.emissive.setHex(zhou ? 0x26140d : 0x2e150e);
+  faceMat.emissiveIntensity = 0.14;
   const geo = new T.SphereGeometry(1, 56, 40),
     pos = geo.getAttribute("position");
   const colors: number[] = [],

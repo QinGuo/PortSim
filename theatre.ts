@@ -20,6 +20,8 @@ import {
   type City,
 } from "./society.ts";
 import { renderSocialCompassInline } from "./sociology.ts";
+import { renderChronicleMasthead } from "./immersion.ts";
+import { renderWeeklyStoryletCard } from "./storylets.ts";
 import { isRenewalWindow } from "./treaties.ts";
 import { renderVoteVoiceButton } from "./voices.ts";
 
@@ -403,6 +405,7 @@ export function renderCompactDailyReport(p: CompactReportParams): string {
   const lastVal = last.cargo * 10;
 
   return (
+    renderChronicleMasthead(last.day, modes[c.mode] ?? "临湾市") +
     `<small>${actEyebrow}</small>` +
     frontispiece +
     `<h2>上周 · ${last.action}</h2>` +
@@ -420,6 +423,7 @@ export function renderCompactDailyReport(p: CompactReportParams): string {
     (c.mode === 0 ? renderSocialCompassInline(c) : "") +
     `</div>` +
     spotlightHtml +
+    renderWeeklyStoryletCard(c) +
     extraStrips.join("") +
     famStrip +
     `<div class="report-tomorrow">${tomorrowParts.join(" · ")}</div>` +

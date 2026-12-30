@@ -199,6 +199,52 @@ export function renderBlockIcon(blockId: number, cls = "b-ico"): string {
   return `<span class="${cls} b-ico-${safeId}" aria-hidden="true">${SVG_OPEN_24}${BLOCK_SVG_BODY[safeId]}${SVG_END}</span>`;
 }
 
+export type UiIconKind =
+  | "seal"
+  | "scales"
+  | "chronicle"
+  | "dispatch"
+  | "ballot"
+  | "compass"
+  | "lantern"
+  | "decree";
+
+const UI_SVG_BODY: Record<UiIconKind, string> = {
+  seal:
+    '<circle cx="8" cy="8" r="5.6" fill="#fbe8d6" stroke="#a63c24" stroke-width="1.3"/>' +
+    '<circle cx="8" cy="8" r="3.4" stroke="#c95732" stroke-width="1" stroke-dasharray="1.6 1.2"/>' +
+    '<path d="M6.2 8.1l1.2 1.3 2.5-2.7" stroke="#a63c24" stroke-width="1.3"/>',
+  scales:
+    '<path d="M8 2.4v10.6M4.8 13h6.4M3.2 5.2h9.6" stroke="#175568" stroke-width="1.3"/>' +
+    '<path d="M3.2 5.2l-1.5 3.6h3l-1.5-3.6zM12.8 5.2l-1.5 3.6h3l-1.5-3.6z" fill="#f5d59c" stroke="#175568" stroke-width="1.1"/>',
+  chronicle:
+    '<rect x="2.2" y="2.6" width="11.6" height="10.8" rx="1.4" fill="#fff6e4" stroke="#175568" stroke-width="1.25"/>' +
+    '<path d="M4.3 5.2h7.4M4.3 7.8h4.2M4.3 10.2h4.2" stroke="#175568" stroke-width="1.15"/>' +
+    '<rect x="9.6" y="7.2" width="2.3" height="3.6" rx="0.4" fill="#c95732"/>',
+  dispatch:
+    '<path d="M2.4 4.2h11.2v8.4H2.4z" fill="#fff4ea" stroke="#a63c24" stroke-width="1.25"/>' +
+    '<path d="M2.4 4.4l5.6 4.2 5.6-4.2" stroke="#c95732" stroke-width="1.25"/>',
+  ballot:
+    '<rect x="2.8" y="6.8" width="10.4" height="6.8" rx="1.2" fill="#e6f1f3" stroke="#175568" stroke-width="1.3"/>' +
+    '<path d="M5.2 6.8l2.2-4.2 3.8 1.9-1.2 2.3" fill="#fff6e4" stroke="#c95732" stroke-width="1.2"/>' +
+    '<path d="M5 9.2h6" stroke="#175568" stroke-width="1.3"/>',
+  compass:
+    '<circle cx="8" cy="8" r="5.8" fill="#eef6f5" stroke="#175568" stroke-width="1.25"/>' +
+    '<path d="M10.4 5.6L8.9 9.1 5.6 10.4 7.1 6.9z" fill="#c95732" stroke="#175568" stroke-width="0.9"/>',
+  lantern:
+    '<path d="M8 1.8v1.6M5.2 4.6h5.6v6.2H5.2zM6.2 12.6h3.6" fill="#ffda83" stroke="#9e4d17" stroke-width="1.25"/>' +
+    '<path d="M8 4.6v6.2" stroke="#c95732" stroke-width="1"/>',
+  decree:
+    '<path d="M4.2 2.4h7.6v11.2H4.2z" fill="#fff8e8" stroke="#175568" stroke-width="1.25"/>' +
+    '<path d="M6 5.2h4M6 7.8h4M6 10.4h2.6" stroke="#175568" stroke-width="1.15"/>' +
+    '<circle cx="11" cy="11.2" r="1.9" fill="#c95732"/>',
+};
+
+export function renderUiIcon(kind: UiIconKind, cls = "ui-ico"): string {
+  const body = UI_SVG_BODY[kind] ?? UI_SVG_BODY.seal;
+  return `<i class="${cls} ui-ico-${kind}" aria-hidden="true">${SVG_OPEN_16}${body}${SVG_END}</i>`;
+}
+
 export function renderResIcon(kind: ResIconKind, cls = "r-ico"): string {
   const body = RES_SVG_BODY[kind] ?? RES_SVG_BODY.cash;
   return `<span class="${cls} r-ico-${kind}" aria-hidden="true">${SVG_OPEN_16}${body}${SVG_END}</span>`;

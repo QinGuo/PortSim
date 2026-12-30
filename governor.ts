@@ -34,9 +34,11 @@ import {
   applySandboxPreset,
   defaultSandboxLab,
   recordCampaignChapterWin,
+  triggerChapterDecree,
   type ConvoyPerkId,
   type SandboxLabState,
 } from "./campaign-voyage.ts";
+import { resolveStorylet } from "./storylets.ts";
 import {
   acceptCharter,
   acceptCradlePact,
@@ -78,7 +80,8 @@ import {
   runBayShareAction,
 } from "./bay-share.ts";
 import { rollRandomMutators, toggleMutatorList, type MutatorId } from "./bay-mutators.ts";
-import { cycleLang, syncDomI18n } from "./i18n.ts";
+import { cycleLang, getLang, setLang, syncDomI18n } from "./i18n.ts";
+import { toggleImmersionMode } from "./immersion.ts";
 import { resolveTangFilmVariant, type TangFilmVariant } from "./tang-variants.ts";
 import { attachGovShortcuts } from "./shortcuts.ts";
 import {
@@ -579,6 +582,7 @@ export function governor(
     } else if (!trail && surfaceView.city) {
       if (buildLens >= 0 && c.used === -1 && layer === 0 && !done && !visiting) {
         const overlay = evaluateStandardPlacement(c, area, buildLens);
+        surfaceView.ghostKind = buildLens;
         if (Object.keys(overlay.hints).length) surfaceView.pinHints = overlay.hints;
         if (Object.keys(overlay.hoverLinks).length) surfaceView.hoverLinks = overlay.hoverLinks;
       }
@@ -1219,6 +1223,19 @@ export function governor(
       audio.setMusicMuted(!audio.isMusicMuted());
     } else if (cmd === "cc") {
       audio.setCaptionsEnabled(!audio.isCaptionsEnabled());
+    } else if (cmd === "toggleImmersion") {
+      toggleImmersionMode();
+      audio.play("toggle");
+    } else if (cmd === "toggleJa") {
+      setLang(getLang() === "ja" ? "zh-CN" : "ja").then(() => render());
+      audio.play("toggle");
+      return;
+    } else if (cmd === "storylet" && mode === 0 && arg) {
+      c = resolveStorylet(c, arg, id === 1 ? 1 : 0).city;
+      audio.play("stamp");
+    } else if (cmd === "chapterDecree" && mode === 3) {
+      c = triggerChapterDecree(c);
+      audio.play("stamp");
     } else if (cmd === "saveTransfer") {
       saveMsg = "";
       saveErr = false;
