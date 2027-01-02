@@ -1,17 +1,18 @@
 # 《潮汐：临湾港》（PortSim）Infinity 自治待办
 
-> 本文件供 `/home/x1-lite/infinity/runner.py` 机读调度。自治会话仅在 `/home/x1-lite/infinity/worktrees/portsim`（`auto/infinity-*` 分支）中执行，绝不直接改主工作区，也绝不 `git push`。
+> **阶段北极星**：将画面表现力与核心玩法体验打造成 **3A 游戏水准**。自治会话仅在 `/home/x1-lite/infinity/worktrees/portsim`（`auto/infinity-*` 分支）中执行，绝不直接改主工作区，也绝不 `git push`。
 
 ## Auto-Eligible Queue (自治绿灯任务)
 
 - [x] `[P1][auto][qa]` **全量回归与平衡性蒙特卡洛自检补齐** — 运行 `npm test` 与 `npm run verify:balance`，定位任何边界波动、Flaky 断言或数值失衡项，在隔离分支修复并补充确定性回归用例（`verify: npm test`） _(Infinity 2027-01-02 02:53: commit ca94b40)_
-- [ ] `[P1][auto][qa]` **移动端与 Web 分包构建体积及首屏体检** — 执行 `npm run verify:mobile` 与 TypeScript 严格检查，排查未清理的冗余导出或大体积静态资源，沉淀体积优化与报告更新（`verify: npm test`）
-- [ ] `[P2][auto][code]` **自动试玩 Bot 覆盖关键结局与危机分支** — 检查 `tools/playtest-bot.mjs` 覆盖率，补充六天挑战与二十天标准局核心危机/公投路径的自动化断言，确保零控制台报错（`verify: npm test`）
-- [ ] `[P2][auto]` 在蒙特卡洛或 playtest-bot 中补齐 8 周专题（mode=1/2）与四城战役（mode=3）第 1-4 章全流程自动通关及章节法令回归断言
+- [ ] `[P1][auto][visual]` **3A 级 Three.js 港湾昼夜光影、海面质感与事件电影运镜跃升** — 围绕 `harbor.ts`、`daylight.ts`、`apex.ts`、`theatre.ts` 深化晨昏/暴雨体积光氛、水岸反射波纹与建筑微动态生活感，强化关键危机与施工瞬间的镜头推拉与视觉反馈，确保零 WebGL 回归与高帧率（`verify: npm test && npm run build`）
+- [ ] `[P1][auto][gameplay]` **3A 级策略博弈张力、地块邻接协同与危机连锁反馈深化** — 围绕 `placement.ts`、`society.ts`、`hazards.ts`、`act-four.ts` 强化建筑组合协同爆发、市民/街坊即时微演出与多阶段危机博弈代价反馈，补齐确定性单测与平衡性验证（`verify: npm test`）
+- [ ] `[P2][auto][gameplay]` **8 周专题与四城战役第 1-4 章玩法闭环与章节法令体验打磨** — 在 `tests.mjs` 与 `tools/monte-carlo-balance.mjs` / `tools/playtest-bot.mjs` 中深化 `mode=1/2/3` 策略差异化与自动通关回归，修复薄弱章节的节奏断层（`verify: npm test`）
+- [ ] `[P2][auto][qa]` **移动端与 Web 分包构建体积及首屏体检** — 执行 `npm run verify:mobile` 与 TypeScript 严格检查，优化大体积静态资源加载与首屏质感（`verify: npm test`）
 
 ## Needs Human Taste (需人类拍板)
 
-- [ ] `[P1][human]` **`v2.0.0-alpha.2` 全中文配音与精简后的外发节奏** — 确认何时把本地 `ahead 1` 提交推送至 GitHub，以及 itch.io / TapTap H5 哪一渠道先开放公开试玩
-- [ ] `[P2][human]` **四城战役远期剧本与美术方向优先级** — 在《潮汐：临湾港》后续版本中，优先推进新战役章节还是继续拔高现有港湾 3D 资产精度
+- [ ] `[P1][human]` **3A 画面基准与镜头美学定调** — 在 Mac mini 试玩最新 `http://192.168.18.70:18826/` 后，拍板港湾微缩色调（写实电影暖金 vs 赛博海雾冷峻）与昼夜光影对比度上限
+- [ ] `[P2][human]` **四城战役远期剧本与外发节奏** — 确认何时面向 itch.io / TapTap H5 开放公开试玩，以及新战役章节与 3D 资产精修的投入比例
 
 ## Completed / Blocked Log
