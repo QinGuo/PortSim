@@ -92,12 +92,14 @@ export function renderCustodyReportBar(c: City): string {
             ? `较上周 ${signed(p.delta)}% · ${p.topFaction}更愿留守（${p.topFactionDelta}%）`
             : `较上周 ${signed(p.delta)}%`;
   const gridOk = p.independentGrids >= 2;
+  const meterTone = p.cumulative >= 55 ? " high" : p.cumulative >= 45 ? " mid" : "";
   return (
     `<div class="custody-pulse">` +
     `<div class="custody-pulse-top">` +
     `<span>🗳 公投托管风向 <b>${p.cumulative}%</b></span>` +
     `<small>${trendText}</small>` +
     `</div>` +
+    `<div class="custody-meter${meterTone}" aria-hidden="true"><i style="width:${Math.max(4, Math.min(100, p.cumulative))}%"></i></div>` +
     `<div class="custody-pulse-chips">` +
     `<span class="${gridOk ? "ok" : ""}">独立电网 ${p.independentGrids}/2</span>` +
     `<span class="${p.hasExitLaw ? "ok" : ""}">退出法典 ${p.hasExitLaw ? "✓" : "○"}</span>` +
@@ -372,8 +374,15 @@ export function renderCompactDailyReport(p: CompactReportParams): string {
   else if (c.day === 3) tomorrowParts.push("下周用电高峰（−12 电）");
   else tomorrowParts.push(`预计本周财政 ${signed(p.budget)}`);
 
+  const spotMood = spot?.isWeather
+    ? " is-weather"
+    : spot?.badge.includes("集体行动")
+      ? " is-strike"
+      : spot?.badge.includes("搬迁")
+        ? " is-move"
+        : "";
   const spotlightHtml = spot
-    ? `<div class="report-spotlight">` +
+    ? `<div class="report-spotlight${spotMood}">` +
       `<div class="spotlight-top">` +
       (spot.avatarSrc
         ? `<img class="spotlight-avatar" src="${spot.avatarSrc}" alt="${spot.avatarAlt ?? ""}" decoding="async">`

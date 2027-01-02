@@ -4,38 +4,38 @@ import { cycle } from "./motion.ts";
 // Clock hours, upper sky, diffuse power, key colour and power, water,
 // window occupancy, golden glare, twilight, sea haze, sky radiance.
 const keys = [
-  [0, 0x668bd6, 0.51, 0x8fbfff, 0.77, 0x425582, 0.58, 0, 1, 0.08, 0.085],
-  [2, 0x5878bc, 0.43, 0x87b7ff, 0.68, 0x384c77, 0.23, 0, 1, 0.14, 0.075],
-  [4.75, 0x697bc2, 0.54, 0x7999dd, 0.37, 0x495c8a, 0.29, 0, 1, 0.31, 0.08],
-  [5.5, 0x9b9ef4, 0.86, 0xffab8f, 0.72, 0x867ba8, 0.62, 0.24, 0.62, 0.62, 0.16],
-  [6.25, 0xf2c2ba, 1.02, 0xff9a52, 3.12, 0xf2b898, 0.26, 0.82, 0.14, 0.78, 0.29],
+  [0, 0x567bd0, 0.49, 0x8ab8ff, 0.75, 0x364978, 0.58, 0, 1, 0.11, 0.085],
+  [2, 0x4b6db4, 0.42, 0x7eaeff, 0.66, 0x2e416c, 0.23, 0, 1, 0.16, 0.075],
+  [4.75, 0x5f73be, 0.52, 0x7898e0, 0.36, 0x3f5282, 0.29, 0, 1, 0.35, 0.08],
+  [5.5, 0x9390ee, 0.84, 0xff9f7a, 0.78, 0x8272a4, 0.62, 0.28, 0.62, 0.72, 0.165],
+  [6.25, 0xf2b5aa, 0.99, 0xff8d44, 3.32, 0xf2ae8a, 0.26, 0.88, 0.14, 0.84, 0.295],
   [
-    7.5, 0xaed5ff, 1.18, 0xffd58f, 3.88, 0xfff0d0, 0.045, 0.26, 0.02, 0.28,
-    0.37,
+    7.5, 0xa2ccff, 1.14, 0xffcc7a, 4.04, 0xfff0cc, 0.045, 0.32, 0.02, 0.32,
+    0.375,
   ],
-  [10, 0xc5e4ff, 1.42, 0xffedcf, 3.12, 0xedfffe, 0, 0.04, 0, 0.16, 0.43],
-  [13, 0xc3e4ff, 1.58, 0xfff6e2, 3.29, 0xd5fcff, 0, 0, 0, 0.09, 0.48],
-  [16.5, 0xffebdf, 1.29, 0xffc27d, 3.45, 0xffd8b3, 0.04, 0.43, 0, 0.19, 0.32],
+  [10, 0xbee0ff, 1.40, 0xffecd0, 3.16, 0xe8fffe, 0, 0.04, 0, 0.16, 0.435],
+  [13, 0xbedeff, 1.56, 0xfff6e2, 3.32, 0xd0fbff, 0, 0, 0, 0.09, 0.48],
+  [16.5, 0xffdfc8, 1.26, 0xffb868, 3.58, 0xffcfa4, 0.04, 0.48, 0, 0.22, 0.32],
   [
     18 + 1 / 3,
-    0xd9c3ff,
-    1.02,
-    0xff9643,
-    4.62,
-    0xe89389,
+    0xc8b2f8,
+    0.96,
+    0xff8a34,
+    4.86,
+    0xf08c74,
     0.52,
     1,
     0.13,
-    0.45,
-    0.19,
+    0.52,
+    0.195,
   ],
   [
-    18.75, 0xa4a3f4, 0.94, 0xff937b, 1.7, 0xa284aa, 0.83, 0.46, 0.45, 0.57,
+    18.75, 0x9390ee, 0.90, 0xff8468, 1.76, 0x9c7ca4, 0.83, 0.52, 0.45, 0.62,
     0.16,
   ],
-  [19, 0x6f97f5, 0.90, 0xffab8a, 0.82, 0x526cb0, 0.98, 0.22, 0.72, 0.38, 0.15],
-  [19.75, 0x6c92e9, 0.71, 0x9ecaff, 0.83, 0x475f96, 1, 0, 0.94, 0.24, 0.105],
-  [22, 0x688ce1, 0.57, 0x85baff, 1.01, 0x405985, 0.87, 0, 1, 0.13, 0.09],
+  [19, 0x628cf2, 0.86, 0xffa07a, 0.84, 0x4560a8, 0.98, 0.25, 0.72, 0.42, 0.148],
+  [19.75, 0x5c84e2, 0.68, 0x92c4ff, 0.80, 0x3a528c, 1, 0, 0.94, 0.26, 0.105],
+  [22, 0x587cda, 0.55, 0x7ab2ff, 0.96, 0x344c7c, 0.87, 0, 1, 0.15, 0.09],
 ] as const;
 export const quality = [
   {
@@ -183,6 +183,10 @@ function makeSkyEnv(
   sky.dispose();
   return rt;
 }
+export const stormAtmosphereMix = (rain: number, closed = false): number => {
+  const r = Number.isFinite(rain) ? Math.max(0, Math.min(1, rain)) : 0;
+  return Math.max(r * 0.68, closed ? 1 : 0);
+};
 export function studioSky(renderer: T.WebGLRenderer, scene: T.Scene) {
   if (!renderer.extensions.has("EXT_color_buffer_float")) {
     const noop = (_hour: number) => {};
@@ -191,10 +195,10 @@ export function studioSky(renderer: T.WebGLRenderer, scene: T.Scene) {
   const buildTargets = () => {
     const pmrem = new T.PMREMGenerator(renderer);
     const created = {
-      dawn: makeSkyEnv(pmrem, 0x7b96de, 0xffbfa6, 0x4c4252, 0xffc690, 1.1, 0.28, 3.8),
-      noon: makeSkyEnv(pmrem, 0x78b6f2, 0xffebd1, 0x5c625e, 0xfff4df, 2.8, 0.72, 4.0),
-      sunset: makeSkyEnv(pmrem, 0x6f74be, 0xff9b5a, 0x423542, 0xff9e44, 4.4, 0.24, 5.2),
-      night: makeSkyEnv(pmrem, 0x162b5a, 0x2f4d7a, 0x181c29, 0x9ec6ff, 0.6, 0.55, 2.2),
+      dawn: makeSkyEnv(pmrem, 0x6f8be0, 0xffb392, 0x453b4e, 0xffbc78, 1.1, 0.26, 4.4),
+      noon: makeSkyEnv(pmrem, 0x6aaef2, 0xffebd1, 0x565e5b, 0xfff5e2, 2.8, 0.72, 4.3),
+      sunset: makeSkyEnv(pmrem, 0x5a62b8, 0xff8d48, 0x3b2c3d, 0xff9236, 4.4, 0.22, 5.8),
+      night: makeSkyEnv(pmrem, 0x10224e, 0x264474, 0x141826, 0x90beff, 0.6, 0.55, 2.5),
     };
     pmrem.dispose();
     return created;

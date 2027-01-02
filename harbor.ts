@@ -3,7 +3,7 @@ import { CAMPAIGN_CHAPTER_META } from "./campaign-voyage.ts";
 import { type MorningFilmAudio, type SceneAudioContext } from "./audio.ts";
 import {followControls} from "./follow";
 import { computePinchZoom } from "./gestures.ts";
-import { clockLabel, daylight, quality, studioSky } from "./daylight";
+import { clockLabel, daylight, quality, stormAtmosphereMix, studioSky } from "./daylight";
 import { bake } from "./bounce";
 import { weather } from "./finishes";
 import { lightingPanel } from "./controls";
@@ -31,6 +31,7 @@ import { createHarborPropsRig } from "./harbor-props.ts";
 import { createHarborCityRig } from "./harbor-city.ts";
 import { createHarborBubbleRig } from "./harbor-bubbles.ts";
 import { createHarborGhostRig } from "./harbor-ghost.ts";
+import { createHarborCinemaRig, type CinemaBeatKind } from "./harbor-cinema.ts";
 import { computeWardStateDigest, createHarborWardCuller } from "./harbor-cull.ts";
 import { digestBubbles, digestCityView, digestPinHints } from "./state-digest.ts";
 import * as T from "three";
@@ -270,7 +271,8 @@ export function harbor(
     level = -1,
     elapsed = 0;
   let rainMix = 0,
-    heatMix = 0;
+    heatMix = 0,
+    stormMix = 0;
   let lastState:State|undefined
   let contextLost = false;
   let disposed = false;
@@ -386,6 +388,9 @@ export function harbor(
   panel.guardStats.maxSamples = film.maxSafeSamples;
   panel.guardStats.compressedTrimFormat = film.trimFormat;
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  const cinemaRig = createHarborCinemaRig(reducedMotion);
+  let cinemaSnap = cinemaRig.sample(0, 0);
+  const effFocus = new T.Vector3();
   const forceSlowGuard = new URLSearchParams(location.search).get("autoguard") === "slow";
   if (
     !panel.state.locked &&
@@ -519,45 +524,22 @@ export function harbor(
   let birdseyeBtn: HTMLButtonElement | null = null;
   let tacticalBtn: HTMLButtonElement | null = null;
   const minZoom = () => (skylineArea >= 0 ? 0.22 : 1);
-  let flyState: {
-    active: boolean;
-    t: number;
-    dur: number;
-    fromFocus: T.Vector3;
-    toFocus: T.Vector3;
-    fromZoom: number;
-    toZoom: number;
-    fromYaw: number;
-    toYaw: number;
-  } | null = null;
   function flyTo(
     tx: number,
     ty: number,
     tz: number,
     tzoom: number,
     tyaw: number,
-    dur = 0.26,
+    dur = 0.34,
   ) {
-    if (reducedMotion.matches || dur <= 0) {
-      flyState = null;
-      focus.set(tx, ty, tz);
-      zoom = T.MathUtils.clamp(tzoom, minZoom(), 4.8);
-      yaw = tyaw;
+    const res = cinemaRig.startFly(focus, zoom, yaw, tx, ty, tz, tzoom, tyaw, dur, minZoom());
+    if (res.immediate && res.focus) {
+      focus.copy(res.focus);
+      zoom = res.zoom!;
+      yaw = res.yaw!;
       light();
       project();
-      return;
     }
-    flyState = {
-      active: true,
-      t: 0,
-      dur,
-      fromFocus: focus.clone(),
-      toFocus: new T.Vector3(tx, ty, tz),
-      fromZoom: zoom,
-      toZoom: T.MathUtils.clamp(tzoom, minZoom(), 4.8),
-      fromYaw: yaw,
-      toYaw: yaw + Math.atan2(Math.sin(tyaw - yaw), Math.cos(tyaw - yaw)),
-    };
   }
   function syncWardPills() {
     const cityState = lastState?.city;
@@ -626,20 +608,22 @@ export function harbor(
     });
   }
   function project() {
-    const span = Math.max(21.6, (16.8 * width) / height) / zoom;
+    const effZoom = zoom * cinemaSnap.zoomMul;
+    effFocus.set(focus.x + cinemaSnap.offsetX, focus.y + cinemaSnap.offsetY, focus.z + cinemaSnap.offsetZ);
+    const span = Math.max(21.6, (16.8 * width) / height) / effZoom;
     camera.left = -span / 2;
     camera.right = span / 2;
     camera.top = (span * height) / width / 2;
     camera.bottom = -camera.top;
     const isUnified = skylineArea >= 0;
     camera.far = isUnified ? 240 : 140;
-    const camBack = isUnified && zoom < 1 ? (1 / zoom - 1) * 18 : 0;
+    const camBack = isUnified && effZoom < 1 ? (1 / effZoom - 1) * 18 : 0;
     const camScale = 1 + camBack / 50.6;
     camera.position
       .set(Math.sin(yaw) * 40 * camScale, (31 + laneView * 17) * camScale, Math.cos(yaw) * 40 * camScale)
-      .add(focus);
-    camera.lookAt(focus);
-    film.focusDepth.value = camera.position.distanceTo(focus);
+      .add(effFocus);
+    camera.lookAt(effFocus);
+    film.focusDepth.value = camera.position.distanceTo(effFocus);
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
     const disableCull = Boolean((window as Window & { __PORTSIM_DISABLE_CULL__?: boolean }).__PORTSIM_DISABLE_CULL__);
@@ -807,7 +791,7 @@ export function harbor(
       (Math.hypot(e.offsetX - startX, e.offsetY - startY) < 5 && !dragged)
     )
       return;
-    flyState = null;
+    cinemaRig.cancelFly();
     dragged = true;
     focus.add(anchor.clone().sub(world(e.offsetX, e.offsetY)));
     const limX = skylineArea >= 0 ? 42 : 8;
@@ -845,15 +829,15 @@ export function harbor(
     const skyAt = daylight(hr);
     setSky(hr);
     const { dir, night, gold, lit } = skyAt;
-    renderer.toneMappingExposure = 1.26 + 0.08 * gold - 0.09 * night;
-    sky.color.copy(skyAt.sky);
-    sky.groundColor.set(0xe3b487).lerp(new T.Color(0x394773), night);
-    sky.intensity = skyAt.strength * (0.74 + 0.12 * night);
-    scene.environmentIntensity = skyAt.ibl * 0.66;
-    rim.color.set(0xffdda2).lerp(new T.Color(0x689fff), night);
-    rim.intensity = (1 - night) * 0.24 + gold * 0.29 + 0.1;
+    renderer.toneMappingExposure = 1.26 + 0.08 * gold - 0.09 * night - 0.04 * stormMix;
+    sky.color.copy(skyAt.sky).lerp(new T.Color(0x4b6282), stormMix * 0.34);
+    sky.groundColor.set(0xe3b487).lerp(new T.Color(0x394773), Math.min(1, night + stormMix * 0.32));
+    sky.intensity = skyAt.strength * (0.74 + 0.12 * night) * (1 - stormMix * 0.16);
+    scene.environmentIntensity = skyAt.ibl * 0.66 * (1 - stormMix * 0.14);
+    rim.color.set(0xffdda2).lerp(new T.Color(0x689fff), Math.min(1, night + stormMix * 0.25));
+    rim.intensity = (1 - night) * 0.24 + gold * 0.31 + 0.1 + stormMix * 0.10;
     sun.color.copy(skyAt.key);
-    sun.intensity = skyAt.power * (1.04 - 0.16 * night);
+    sun.intensity = skyAt.power * (1.04 - 0.16 * night) * (1 - stormMix * 0.28);
     if (activeLookCity >= 0) {
       sun.target.position.copy(focus);
       sun.position.copy(dir).multiplyScalar(24).add(focus);
@@ -888,12 +872,13 @@ export function harbor(
     }
     film.night.value = night;
     film.gold.value = gold;
+    film.storm.value = stormMix;
     film.mist.value = skyAt.mist;
     weather.sunVector.value.copy(dir);
     weather.dusk.value = night;
     weather.gold.value = gold;
     weather.occupancy.value = lit;
-    illumination.value = Math.min(1, night * 1.32 + gold * 0.29);
+    illumination.value = Math.min(1, night * 1.32 + gold * 0.34 + stormMix * 0.24);
     syncAhTangShop(hr, night, gold, lit, zoom, panel.state.level);
     syncLandmarks(night, gold, lit, zoom, panel.state.level);
     syncCraft(night, gold, lit, zoom, panel.state.level);
@@ -923,15 +908,15 @@ export function harbor(
       if (i === 5) return; // handled by governor document.onclick via data-cmd="toggleDeck"
       if (i !== 6) panel.stop();
       if (i < 2) {
-        flyState = null;
+        cinemaRig.cancelFly();
         zoom = T.MathUtils.clamp(zoom * (i === 0 ? 1.35 : 1 / 1.35), minZoom(), 4.8);
       }
       if (i === 2) {
-        flyState = null;
+        cinemaRig.cancelFly();
         yaw += Math.PI / 2;
       }
       if (i === 3) {
-        flyState = null;
+        cinemaRig.cancelFly();
         zoom = 1;
         yaw = wardDefaultYaw();
         focus.set(wardPose().x, 0.48, wardPose().z);
@@ -944,7 +929,7 @@ export function harbor(
         const mode = parent.closest("main")!.classList.toggle("photo");
         b.textContent = mode ? "返回" : "观景";
         if (!mode) {
-          flyState = null;
+          cinemaRig.cancelFly();
           zoom = 1;
           yaw = wardDefaultYaw();
           focus.set(wardPose().x, 0.48, wardPose().z);
@@ -974,7 +959,7 @@ export function harbor(
     button.textContent = label;
     button.onclick = () => {
       panel.stop();
-      flyState = null;
+      cinemaRig.cancelFly();
       const wp = wardPose();
       const [wx, wz] = skylineArea >= 0 ? wardToWorld(skylineArea, x, z) : [x, z];
       focus.set(wx, y, wz);
@@ -995,7 +980,7 @@ export function harbor(
       [12.68, 1.14, 2, 0.47, 1.76],
     ][Math.max(0, skylineArea)];
     panel.stop();
-    flyState = null;
+    cinemaRig.cancelFly();
     const wp = wardPose();
     const [wx, wz] = skylineArea >= 0 ? wardToWorld(skylineArea, x, z) : [x, z];
     focus.set(wx, y, wz);
@@ -1029,7 +1014,7 @@ export function harbor(
   canvas.onwheel = (e) => {
     if(restoreWalk)return
     panel.stop();
-    flyState = null;
+    cinemaRig.cancelFly();
     e.preventDefault();
     zoom = T.MathUtils.clamp(zoom * Math.exp(-e.deltaY * 0.002), minZoom(), 4.8);
     light();
@@ -1097,24 +1082,26 @@ export function harbor(
     panel.tick(dt);
     travel(dt);
     let flyChanged = false;
-    if (flyState?.active) {
-      flyState.t += dt > 0 ? dt : flyState.dur;
-      const u = Math.min(1, flyState.t / flyState.dur);
-      const e = 1 - (1 - u) ** 3;
-      focus.lerpVectors(flyState.fromFocus, flyState.toFocus, e);
-      zoom = T.MathUtils.lerp(flyState.fromZoom, flyState.toZoom, e);
-      yaw = T.MathUtils.lerp(flyState.fromYaw, flyState.toYaw, e);
+    const flyStep = cinemaRig.stepFly(dt, focus);
+    if (flyStep.changed) {
+      zoom = flyStep.zoom!;
+      yaw = flyStep.yaw!;
       flyChanged = true;
-      if (u >= 1) flyState = null;
-      project();
     }
+    const surge = s.sailSurge ?? 0;
+    cinemaSnap = cinemaRig.sample(dt, restoreWalk || parent.closest(".photo") ? 0 : surge);
+    film.cinemaPulse.value.set(cinemaSnap.pulseGold, cinemaSnap.pulseCrisis, cinemaSnap.pulseImpact);
+    const beatActive = cinemaRig.isBeatActive() || surge > 0.01;
+    if (flyChanged || beatActive) project();
     weather.breeze.value = t;
     weather.cool.value = read(s).lost ? 0.64 : 0;
     const rainTarget = panel.state.rain || s.city?.rain ? 1 : 0;
     const heatTarget = (s.day === 4 || s.city?.hot) && !rainTarget ? 1 : 0;
+    const stormTarget = stormAtmosphereMix(rainTarget, Boolean(s.city?.closed));
     const blend = dt > 0 ? Math.min(1, dt * 3.5) : 1;
     rainMix += (rainTarget - rainMix) * blend;
     heatMix += (heatTarget - heatMix) * blend;
+    stormMix += (stormTarget - stormMix) * blend;
     weather.rain.value = rainMix;
     weather.heat.value = heatMix;
     activeCampaignChapter = s.city?.campaignChapter ?? 0;
@@ -1226,7 +1213,7 @@ export function harbor(
         if (areaChanged) {
           if (!cityCamInit) {
             cityCamInit = true;
-            flyState = null;
+            cinemaRig.cancelFly();
             focus.set(wp.x, 0.48, wp.z);
             zoom = 1;
             yaw = wardDefaultYaw(skylineArea);
@@ -1459,6 +1446,7 @@ export function harbor(
     if (rise < 0.85 && erectedNow >= 0 && erectedNow !== lastLandingTile) {
       lastLandingTile = erectedNow;
       ghostRig.triggerLanding(skylineArea, erectedNow, t);
+      cinemaRig.triggerBeat("build");
     } else if (rise >= 1 && erectedNow < 0) {
       lastLandingTile = -1;
     }
@@ -1480,7 +1468,6 @@ export function harbor(
       t,
     );
     ghostRig.update(t);
-    const surge = s.sailSurge ?? 0;
     if (surge > 0.01 && !restoreWalk && !parent.closest(".photo")) {
       const sp = 1 - surge;
       const su = sp * sp * (3 - 2 * sp);
@@ -1503,7 +1490,10 @@ export function harbor(
       }
     }
     const useHdCraft = getShopAssetMode() === "hd" && isCraftReady();
-    ambientRig.animate(t, useHdCraft);
+    const powerUpg = s.city ? Boolean(s.city.fullPowerUpg?.[skylineArea]) : s.sites[3] >= 0;
+    ambientRig.animate(t, useHdCraft, !s.city || skylineArea === 3, powerUpg, skylineArea);
+    ambientRig.getBeaconVector(film.beaconOrigin.value);
+    ambientRig.getBoatPositions(film.boatPos.value);
     film.time.value = t;
     const sm = shipMotion(t);
     if (s.city) {
@@ -1561,7 +1551,7 @@ export function harbor(
         dc.group.visible = true;
       } else {
         if (distantCities) distantCities.group.visible = false;
-        flyState = null;
+        cinemaRig.cancelFly();
         focus.set(wardPose().x, 0.48, wardPose().z);
         yaw = wardDefaultYaw();
         zoom = 1;
@@ -1592,7 +1582,7 @@ export function harbor(
       wardCuller.syncCulling(camera, cityRig.cityWards, skylineArea, zoom < 0.52 || activeLookCity >= 0 || !cityStage.visible || disableCullNow);
     }
     if (!contextLost) {
-      film.draw(changed || skylineChanged || flyChanged || rise < 1 || cullChanged || (!!shot && !dt));
+      film.draw(changed || skylineChanged || flyChanged || beatActive || rise < 1 || cullChanged || (!!shot && !dt));
     }
     (window as Window & { __PORTSIM_CULL_STATS__?: object }).__PORTSIM_CULL_STATS__ = {
       ...wardCuller.stats,
@@ -1627,7 +1617,7 @@ export function harbor(
     if(day){
       prior ??= {hour:panel.state.hour,speed:panel.state.speed,zoom,yaw,focus:focus.clone()};
       panel.state.speed=0;
-      flyState = null;
+      cinemaRig.cancelFly();
       panel.state.hour=[7.5,18.33,19,13,7.5,7.5][day.day-1];
       if(day.day===2){
         focus.set(1.64,.91,5.9); yaw=.83; zoom=2.84;
@@ -1650,7 +1640,7 @@ export function harbor(
   function zoomBy(factor: number) {
     if (disposed || restoreWalk) return;
     panel.stop();
-    flyState = null;
+    cinemaRig.cancelFly();
     zoom = T.MathUtils.clamp(zoom * factor, minZoom(), 4.8);
     light();
     project();
@@ -1659,7 +1649,7 @@ export function harbor(
   function rotateQuarter() {
     if (disposed || restoreWalk) return;
     panel.stop();
-    flyState = null;
+    cinemaRig.cancelFly();
     yaw += Math.PI / 2;
     project();
     if (!contextLost) film.draw(true);
@@ -1667,7 +1657,7 @@ export function harbor(
   function resetCamera() {
     if (disposed || restoreWalk) return;
     panel.stop();
-    flyState = null;
+    cinemaRig.cancelFly();
     zoom = 1;
     yaw = wardDefaultYaw();
     focus.set(wardPose().x, 0.48, wardPose().z);
@@ -1791,6 +1781,9 @@ export function harbor(
     focusLocal,
     togglePhoto,
     playMorning,
+    triggerCinema: (kind: CinemaBeatKind) => {
+      if (!disposed) cinemaRig.triggerBeat(kind);
+    },
     cameraState: () => ({
       zoom,
       yaw,

@@ -3049,16 +3049,51 @@ dialog:has(.world-guide) {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  border: 2.5px solid #0d7e81;
+  border: 2.5px solid #2ed0ca;
+  box-shadow: 0 0 14px #45e6df88, inset 0 0 8px #ffffff66;
   transform: translate(-50%, -50%) scale(0.4);
-  opacity: 0.9;
+  opacity: 0.92;
   animation: fxRipple 0.62s ease-out forwards;
 }
 .fx-ripple.tone-warm {
-  border-color: #d9821f;
+  border-color: #f0a43b;
+  box-shadow: 0 0 16px #ffc45c99, inset 0 0 8px #fff2cc66;
 }
 .fx-ripple.tone-warn {
-  border-color: #c23f2a;
+  border-color: #de533a;
+  box-shadow: 0 0 16px #ff6e4d99, inset 0 0 8px #ffd0c466;
+}
+.custody-meter {
+  height: 5px;
+  border-radius: 999px;
+  background: #2235421f;
+  overflow: hidden;
+  margin: 5px 0 6px;
+}
+.custody-meter > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #1b8c8f, #49d2ca);
+  transition: width 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.custody-meter.mid > i {
+  background: linear-gradient(90deg, #cc8a29, #f2b755);
+}
+.custody-meter.high > i {
+  background: linear-gradient(90deg, #b8422f, #e86c52);
+}
+.report-spotlight.is-weather {
+  border-color: #4f7fa3aa;
+  box-shadow: inset 3px 0 0 #3f84b8, 0 4px 14px #213c5822;
+}
+.report-spotlight.is-strike {
+  border-color: #c75a3aaa;
+  box-shadow: inset 3px 0 0 #c94e32, 0 4px 14px #5a221622;
+}
+.report-spotlight.is-move {
+  border-color: #d6963aaa;
+  box-shadow: inset 3px 0 0 #d98c28, 0 4px 14px #5a381222;
 }
 .fx-toast {
   position: absolute;

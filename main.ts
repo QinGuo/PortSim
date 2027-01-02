@@ -891,6 +891,7 @@ document.onclick = (e) => {
       const sailedStores = read(s).stores;
       s = advance(s);
       sailStart = performance.now();
+      view?.triggerCinema?.("sail");
       spawnWeekSailBanner(sailedWeek, sailedCargo, sailedStores);
       if (s.day > 6) recordPrologueGraduation(s, target);
       auto();
@@ -1175,6 +1176,7 @@ if (isGovMode) {
           erectedTile = builtTile;
         } else if (builtTile === -2) {
           sailStart = performance.now();
+          view?.triggerCinema?.("sail");
         }
         s = next;
         sel = pick;
@@ -1197,6 +1199,7 @@ if (isGovMode) {
           return canvas;
         },
         playMorning: (fromGesture, variant) => view?.playMorning(fromGesture, variant),
+        triggerCinema: (kind) => view?.triggerCinema?.(kind),
       },
     );
     cityPick = realPick;
