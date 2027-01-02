@@ -338,7 +338,7 @@ export function getActiveHazardCalendar(c: City): readonly DynamicHazardEntry[] 
   const windows: [number, number][] = [
     [5, 7],
     [8, 10],
-    [11, 13],
+    [11, 12],
     [15, 17],
     [18, 19],
   ];

@@ -1082,8 +1082,9 @@ export function plan(c: City) {
       c.day >= 2 &&
       r.watts <= 10);
   const weeksLeft = Math.max(0, 20 - c.day + 1);
+  const goalCargo = mandateGoals(c).cargo;
   const cargoBehind =
-    c.mode === 0 && c.day <= 18 && tally(c).cargo + r.cargo * weeksLeft < 325;
+    c.mode === 0 && c.day <= 18 && tally(c).cargo + r.cargo * weeksLeft < goalCargo + 5;
   const priority =
     r.watts < 6 || needPreemptiveGrid
       ? [3]

@@ -43,7 +43,7 @@ export function forecast(c: City, day = c.day) {
     if (storm) {
       const gap = Math.max(
         0,
-        (day === 6 ? 2 : 3) - live.filter((k) => k === 3).length,
+        (day <= 10 ? 2 : 3) - live.filter((k) => k === 3).length,
       );
       grid = 4 * gap;
       port = gap;
