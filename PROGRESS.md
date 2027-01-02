@@ -1,7 +1,7 @@
 # 《潮汐：临湾港》（PortSim）当前进度
 
 > 最后更新于 `2027-01-02`
-> 当前本地最新已完成 **`v2.0.0-alpha.2+visual`（3A 级 Three.js 港湾昼夜光影、海面质感与事件电影运镜跃升）**、**`v2.0.0-alpha.2+qa`** 与 **`v2.0.0-alpha.2`**：`npm test` **`176/176 PASS`**，`tsc --strict` 零错误，Radeon 780M `1280×720` 均衡档稳态 **`57.0 FPS`**（基线 `55.7 FPS`、`textures=23` 零显存增量、`0` WebGL 错误）；5 机位前后实机截图对比已核验通过。
+> 当前本地最新已完成 **`v2.0.0-alpha.2+visual`（3A 级 Three.js 港湾昼夜光影、海面质感与事件电影运镜跃升）**、**`v2.0.0-alpha.2+qa`** 与 **`v2.0.0-alpha.2`**：`npm test` **`176/176 PASS`**，`tsc --strict` 零错误，Radeon 780M `1280×720` 均衡档稳态 **`57.0 FPS`**（基线 `55.7 FPS`、`textures=23` 零显存增量、`0` WebGL 错误）、**`verify:fast` `5/5 PASS`**（修复跨区弧线飞行中途打断导致的缩放滞留），5 机位前后实机截图对比已核验通过。
 > 工作主机：X1 Lite（`AMD Ryzen 7 255` / `AMD Radeon 780M` / Fedora 45 / Node `24.22.3` / Blender `5.3.0`）
 
 ---

@@ -103,8 +103,8 @@ export function createHarborCinemaRig(reducedMotion: MediaQueryList) {
     const smooth = u * u * u * (u * (u * 6 - 15) + 10);
     const blend = flyState.arcLift > 0 ? smooth : e;
     outFocus.lerpVectors(flyState.fromFocus, flyState.toFocus, blend);
-    const zoomArc = flyState.arcLift > 0 ? 1 - flyState.arcLift * Math.sin(u * Math.PI) : 1;
-    const z = T.MathUtils.lerp(flyState.fromZoom, flyState.toZoom, blend) * zoomArc;
+    // Keep base zoom clean (never strand a player mid-dip if they hit R/+/- or drag mid-flight!)
+    const z = T.MathUtils.lerp(flyState.fromZoom, flyState.toZoom, blend);
     const y = T.MathUtils.lerp(flyState.fromYaw, flyState.toYaw, blend);
     if (u >= 1) flyState = null;
     return { changed: true, zoom: z, yaw: y };
@@ -133,6 +133,10 @@ export function createHarborCinemaRig(reducedMotion: MediaQueryList) {
     let pulseImpact = 0;
 
     if (!reducedMotion.matches) {
+      if (flyState?.active && flyState.arcLift > 0) {
+        const fu = Math.min(1, flyState.t / flyState.dur);
+        zoomMul *= 1 - flyState.arcLift * Math.sin(fu * Math.PI);
+      }
       if (activeBeat) {
         beatAge += Math.max(0, Math.min(0.08, dt));
         const u = Math.min(1, beatAge / beatDur);
