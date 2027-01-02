@@ -176,32 +176,70 @@ export function createHarborGhostRig(parent: T.Object3D) {
   root.add(silhouette, brackets);
   parent.add(root);
 
-  // Reusable landing shockwave ring + 8 rising dust puffs.
+  // Reusable two-stage golden landing shockwave rings + vertical light pillar + 12 rising dust/spark puffs.
   const fxRoot = new T.Group();
   fxRoot.visible = false;
-  const ringGeo = new T.RingGeometry(0.45, 0.64, 28);
+  const ringGeo = new T.RingGeometry(0.45, 0.66, 32);
   const ringMat = new T.MeshBasicMaterial({
+    color: 0xffde88,
+    transparent: true,
+    opacity: 0,
+    side: T.DoubleSide,
+    depthWrite: false,
+    blending: T.AdditiveBlending,
+  });
+  const ring = new T.Mesh(ringGeo, ringMat);
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.13;
+  ring.renderOrder = 5;
+  fxRoot.add(ring);
+
+  const ring2Geo = new T.RingGeometry(0.32, 0.44, 32);
+  const ring2Mat = new T.MeshBasicMaterial({
+    color: 0x7ef2ec,
+    transparent: true,
+    opacity: 0,
+    side: T.DoubleSide,
+    depthWrite: false,
+    blending: T.AdditiveBlending,
+  });
+  const ring2 = new T.Mesh(ring2Geo, ring2Mat);
+  ring2.rotation.x = -Math.PI / 2;
+  ring2.position.y = 0.16;
+  ring2.renderOrder = 5;
+  fxRoot.add(ring2);
+
+  const pillarGeo = new T.CylinderGeometry(1.18, 1.48, 2.8, 20, 1, true);
+  const pillarMat = new T.MeshBasicMaterial({
     color: 0xffe49c,
     transparent: true,
     opacity: 0,
     side: T.DoubleSide,
     depthWrite: false,
+    blending: T.AdditiveBlending,
   });
-  const ring = new T.Mesh(ringGeo, ringMat);
-  ring.rotation.x = -Math.PI / 2;
-  ring.position.y = 0.12;
-  ring.renderOrder = 5;
-  fxRoot.add(ring);
+  const pillar = new T.Mesh(pillarGeo, pillarMat);
+  pillar.position.y = 1.42;
+  pillar.renderOrder = 5;
+  fxRoot.add(pillar);
 
-  const puffGeo = new T.IcosahedronGeometry(0.22, 0);
+  const puffGeo = new T.IcosahedronGeometry(0.2, 0);
   const puffMat = new T.MeshBasicMaterial({
-    color: 0xf4ead4,
+    color: 0xf6ecd6,
     transparent: true,
     opacity: 0,
     depthWrite: false,
   });
-  const puffs = Array.from({ length: 8 }, () => {
-    const m = new T.Mesh(puffGeo, puffMat);
+  const sparkGeo = new T.OctahedronGeometry(0.085, 0);
+  const sparkMat = new T.MeshBasicMaterial({
+    color: 0xffd56e,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    blending: T.AdditiveBlending,
+  });
+  const puffs = Array.from({ length: 12 }, (_, i) => {
+    const m = new T.Mesh(i < 8 ? puffGeo : sparkGeo, i < 8 ? puffMat : sparkMat);
     m.renderOrder = 5;
     fxRoot.add(m);
     return m;
@@ -284,28 +322,54 @@ export function createHarborGhostRig(parent: T.Object3D) {
 
   function update(t: number) {
     if (!fxRoot.visible) return;
-    const u = (t - landingStart) / 0.65;
+    const u = (t - landingStart) / 0.68;
     if (u < 0 || u >= 1) {
       fxRoot.visible = false;
       ringMat.opacity = 0;
+      ring2Mat.opacity = 0;
+      pillarMat.opacity = 0;
       puffMat.opacity = 0;
+      sparkMat.opacity = 0;
       return;
     }
     const ease = 1 - (1 - u) ** 3;
-    const rScale = 1 + ease * 3.1;
+    const rScale = 1 + ease * 3.35;
     ring.scale.set(rScale, rScale, 1);
-    ringMat.opacity = (1 - u) * 0.78;
-    puffMat.opacity = (1 - u) * 0.62;
+    ringMat.opacity = (1 - u) * 0.68;
+
+    const u2 = Math.max(0, Math.min(1, (u - 0.14) / 0.86));
+    const ease2 = 1 - (1 - u2) ** 2.6;
+    const r2Scale = 0.9 + ease2 * 3.6;
+    ring2.scale.set(r2Scale, r2Scale, 1);
+    ring2Mat.opacity = u2 > 0 ? (1 - u2) * 0.42 : 0;
+
+    pillar.scale.set(1 + ease * 0.32, 0.45 + ease * 0.85, 1 + ease * 0.32);
+    pillarMat.opacity = Math.max(0, (1 - u * 1.6) * 0.24);
+
+    puffMat.opacity = (1 - u) * 0.64;
+    sparkMat.opacity = Math.max(0, (1 - u * 1.15) * 0.88);
     puffs.forEach((m, i) => {
-      const a = (i / 8) * Math.PI * 2 + 0.35;
-      const dist = 0.85 + ease * 1.45;
-      m.position.set(
-        Math.cos(a) * dist,
-        0.16 + Math.sin(u * Math.PI) * 0.58 + (i % 2) * 0.12,
-        Math.sin(a) * dist,
-      );
-      const s = 0.7 + ease * 0.9;
-      m.scale.setScalar(s);
+      if (i < 8) {
+        const a = (i / 8) * Math.PI * 2 + 0.35 + u * 0.42;
+        const dist = 0.88 + ease * 1.55;
+        m.position.set(
+          Math.cos(a) * dist,
+          0.16 + Math.sin(u * Math.PI) * 0.62 + (i % 2) * 0.14,
+          Math.sin(a) * dist,
+        );
+        m.scale.setScalar(0.68 + ease * 0.92);
+      } else {
+        const si = i - 8;
+        const a = (si / 4) * Math.PI * 2 + u * 2.8;
+        const dist = 0.72 + ease * 1.2;
+        m.position.set(
+          Math.cos(a) * dist,
+          0.32 + ease * (1.85 + (si % 2) * 0.45),
+          Math.sin(a) * dist,
+        );
+        m.scale.setScalar((1 - u) * 1.15 + 0.2);
+        m.rotation.set(t * 4.5 + si, t * 3.2, 0);
+      }
     });
   }
 
@@ -313,11 +377,17 @@ export function createHarborGhostRig(parent: T.Object3D) {
     disposeGroupGeos(silhouette);
     armGeo.dispose();
     ringGeo.dispose();
+    ring2Geo.dispose();
+    pillarGeo.dispose();
     puffGeo.dispose();
+    sparkGeo.dispose();
     ghostMat.dispose();
     bracketMat.dispose();
     ringMat.dispose();
+    ring2Mat.dispose();
+    pillarMat.dispose();
     puffMat.dispose();
+    sparkMat.dispose();
     root.removeFromParent();
     fxRoot.removeFromParent();
   }

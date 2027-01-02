@@ -1222,6 +1222,15 @@ export function charterGoalTag(c: City): string {
   return `🚢${spec.shortName} ${ac.progress}/${spec.target}·剩${left}周`;
 }
 
+export function resolveApexCinemaBeat(
+  action: "combo" | "charter" | "edict" | "pact" | "unplug_clean" | "unplug_pain" | "ratchet_block" | "crisis",
+  edictId = -1,
+): "build" | "crisis" | "triumph" | "sail" {
+  if (action === "combo" || action === "charter" || action === "unplug_clean") return "triumph";
+  if (action === "edict") return edictId === 3 ? "crisis" : "triumph";
+  return "crisis";
+}
+
 export function renderSandboxDock(
   c: City,
   area: number,

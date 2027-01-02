@@ -1,5 +1,12 @@
 # 版本记录（CHANGELOG）
 
+## [2.0.0-alpha.2+visual] - 2027-01-02
+
+### 3A 级 Three.js 港湾昼夜光影、海面质感与事件电影运镜跃升
+- **昼夜暴雨体积光氛与海面质感（`daylight.ts` / `optics.ts` / `waterfront.ts`）**：强化晨昏冷暖对比与 PMREM 天空柔光箱，新增 `stormAtmosphereMix(rain, closed)` 驱动暴雨动态风浪/白帽、有机双频雨滴涟漪、礁浪域扭曲、帆船/小艇环波、暖灯波纹反光带、灯塔扫海光斑与三层视差雨幕/云影/远空弱电闪，深化多层丁达尔光束（`textures=23` 零贴图显存增量）。
+- **港湾微动态与双级建造特效（`harbor-ambient.ts` / `harbor-ghost.ts`）**：重做灯塔体积光束与灯室星芒，新增双冷却塔蒸汽羽流、柔化浮标波纹、对齐龙门吊顶 `(1.32, 2.88, 4.20)` 与风机/灯塔红琥珀脉动航标灯（按城区自动显隐）、72 粒晴雨自适应浮尘/飞沫粒子；建造落地升级为双环扩散冲击波 + 瞬时金光柱 + 12 团旋升烟尘金星。
+- **事件电影运镜与界面氛围反馈（`harbor-cinema.ts` / `harbor.ts` / `apex.ts` / `theatre.ts` / `governor.ts` / `main.ts` / `style.css`）**：抽出独立模块 `harbor-cinema.ts`（`harbor.ts` 降至 `1,795` 行），实装跨区抛物线拉高平移、施工落位微推微震、危机冷绯张力脉冲、阵型/专精暖金庆典脉冲与周结出港呼吸拉远弧（适配 `prefers-reduced-motion`）；新增 `resolveApexCinemaBeat` 及日报 `.custody-meter` 与灾情/罢工/搬迁情绪边框；单测增至 **`176/176 PASS`**，Radeon 780M 稳态 **`57.0 FPS`**（`0` WebGL 错误）。
+
 ## [2.0.0-alpha.2+qa] - 2027-01-02
 
 ### 全量回归与平衡性蒙特卡洛自检补齐

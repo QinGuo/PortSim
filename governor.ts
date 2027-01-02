@@ -49,6 +49,7 @@ import {
   forceUnplugCradle,
   reconcileApexAfterUndo,
   renderSandboxDock,
+  resolveApexCinemaBeat,
   triggerEdict,
   type PactId,
 } from "./apex.ts";
@@ -179,6 +180,7 @@ export interface CameraControl {
   focusLocal?(lx: number, lz: number, targetZoom?: number): void;
   captureCanvas?(): HTMLCanvasElement;
   playMorning?(fromGesture?: boolean, variant?: TangFilmVariant): void;
+  triggerCinema?(kind: "build" | "crisis" | "triumph" | "sail"): void;
 }
 export function governor(
   mode: number,
@@ -993,6 +995,7 @@ export function governor(
       if (res.claimed) {
         c = res.city;
         audio.play("win");
+        cameraControl?.triggerCinema?.(resolveApexCinemaBeat("combo"));
         if (selected >= 0) {
           spawnBuildToast(selected, {
             title: "阵型授牌",
@@ -1008,6 +1011,7 @@ export function governor(
       if (res.ok) {
         c = res.city;
         audio.play("win");
+        cameraControl?.triggerCinema?.(resolveApexCinemaBeat("charter"));
         if (id >= 0 && id <= 3) cameraControl?.focusArea?.(id);
       }
       render();
@@ -1017,6 +1021,7 @@ export function governor(
       if (res.ok) {
         c = res.city;
         audio.play("stamp");
+        cameraControl?.triggerCinema?.(resolveApexCinemaBeat("charter"));
       }
       render();
       return;
@@ -1029,6 +1034,7 @@ export function governor(
           page = "";
         }
         audio.play("tech");
+        cameraControl?.triggerCinema?.(resolveApexCinemaBeat("edict", id));
       } else {
         audio.play("warn");
       }
@@ -1040,6 +1046,7 @@ export function governor(
         c = res.city;
         ratchetNotice = "已签署《摇篮》接管契约（可在第三页签或调度页拔除）。";
         audio.play("stamp");
+        cameraControl?.triggerCinema?.(resolveApexCinemaBeat("pact"));
         const offerClip = CRADLE_VOICE_CLIPS[0];
         if (offerClip && !muted) {
           audio.playVoice(offerClip.index, offerClip.dataUri, () => render());
@@ -1052,6 +1059,10 @@ export function governor(
       if (res.ok) c = res.city;
       ratchetNotice = res.notice;
       audio.play(res.ok ? "toggle" : "warn");
+      if (res.ok) {
+        const clean = res.notice.includes("合法接管");
+        cameraControl?.triggerCinema?.(resolveApexCinemaBeat(clean ? "unplug_clean" : "unplug_pain"));
+      }
       if (res.ok && !muted) {
         const warnClip = CRADLE_VOICE_CLIPS[1];
         if (warnClip) {
@@ -1575,6 +1586,7 @@ export function governor(
       c = res.city;
       ratchetNotice = res.notice;
       audio.play(res.blocked ? "warn" : "toggle");
+      if (res.blocked) cameraControl?.triggerCinema?.(resolveApexCinemaBeat("ratchet_block"));
       if (res.blocked && !muted) {
         const warnClip = CRADLE_VOICE_CLIPS[1];
         if (warnClip) {
@@ -1680,6 +1692,7 @@ export function governor(
       if (breakthrough(c)) page = "tech";
       else if (isIssuePending(c, q)) {
         page = "issue";
+        cameraControl?.triggerCinema?.(resolveApexCinemaBeat("crisis"));
         autoPlayCrisisVoice(q);
       } else if (blocker(c))
         page = c.cash + economy(c).budget < 0 ? "laws" : "dispatch";

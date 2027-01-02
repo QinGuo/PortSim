@@ -421,9 +421,10 @@ export function waterfront(scene: T.Object3D) {
       speed: { value: 0 },
       dusk: weather.dusk,
       gold: weather.gold,
+      rain: weather.rain,
     },
     vertexShader: `varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader: `varying vec2 v;uniform float clock,speed,dusk,gold;
+    fragmentShader: `varying vec2 v;uniform float clock,speed,dusk,gold,rain;
  float h(vec2 p){vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
  float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
  void main(){
@@ -445,7 +446,7 @@ export function waterfront(scene: T.Object3D) {
  float env=1.-smoothstep(.52,1.,u);
  float bowMask=smoothstep(.01,.05,u);
  float armVal=(outerArm*.88+innerRipple*.34)*env*bowMask+bowCrest*.72;
- float alpha=clamp((armVal+sternWash*.84)*smoothstep(.16,.84,tex+.08)*pow(speed,.75)*1.22,0.,.70);
+ float alpha=clamp((armVal+sternWash*.84)*smoothstep(.16,.84,tex+.08)*pow(speed,.75)*(1.22+.24*rain),0.,.76);
  vec3 dayCol=vec3(.90,.98,1.);
  vec3 sunsetCol=vec3(1.,.86,.72);
  vec3 nightCol=vec3(.46,.66,.86);

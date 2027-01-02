@@ -6630,6 +6630,63 @@ test("v2.1.1 四组双人对质折中、家庭合租往返与出身目标感知�
   assert.equal(matrix.dynamicCalendarChecks, 10);
 });
 
+import { stormAtmosphereMix } from "./daylight.ts";
+import { resolveApexCinemaBeat } from "./apex.ts";
+
+test("昼夜暴雨氛围混合曲线、Apex 电影镜头节拍映射与日报氛围条稳定生效", () => {
+  // 1. Storm atmosphere mix clamps safely and prioritizes typhoon closure
+  assert.equal(stormAtmosphereMix(0, false), 0);
+  assert.equal(stormAtmosphereMix(-1, false), 0);
+  assert.ok(stormAtmosphereMix(1, false) > 0.6 && stormAtmosphereMix(1, false) < 0.8);
+  assert.equal(stormAtmosphereMix(0, true), 1);
+  assert.equal(stormAtmosphereMix(Number.NaN, false), 0);
+
+  // 2. Apex cinema beats map cleanly without mutating city state
+  assert.equal(resolveApexCinemaBeat("combo"), "triumph");
+  assert.equal(resolveApexCinemaBeat("charter"), "triumph");
+  assert.equal(resolveApexCinemaBeat("unplug_clean"), "triumph");
+  assert.equal(resolveApexCinemaBeat("unplug_pain"), "crisis");
+  assert.equal(resolveApexCinemaBeat("edict", 0), "triumph");
+  assert.equal(resolveApexCinemaBeat("edict", 3), "crisis");
+  assert.equal(resolveApexCinemaBeat("pact"), "crisis");
+  assert.equal(resolveApexCinemaBeat("ratchet_block"), "crisis");
+  assert.equal(resolveApexCinemaBeat("crisis"), "crisis");
+
+  // 3. Theatre compact report renders custody meter & weather/strike spotlight mood classes
+  let tc = newCity(0, 42);
+  tc.grid[6] = 0;
+  tc = settle(tc);
+  const wCity = structuredClone(tc);
+  wCity.log[wCity.log.length - 1].weather = "台风封桥 · 供电 −4";
+  const htmlWeather = renderCompactDailyReport({
+    c: wCity,
+    canFollow: true,
+    activeProtests: [false, false, false],
+    news: "",
+    cases: 0,
+    protestCount: 0,
+    budget: 18,
+    heat: false,
+    hasTech: false,
+    activeVoiceId: -1,
+  });
+  assert.match(htmlWeather, /class="custody-meter/);
+  assert.match(htmlWeather, /class="report-spotlight is-weather"/);
+  const htmlStrike = renderCompactDailyReport({
+    c: wCity,
+    canFollow: true,
+    activeProtests: [true, false, false],
+    news: "",
+    cases: 0,
+    protestCount: 1,
+    budget: 18,
+    heat: false,
+    hasTech: false,
+    activeVoiceId: -1,
+  });
+  assert.match(htmlStrike, /class="report-spotlight is-strike"/);
+});
+
 
 
 

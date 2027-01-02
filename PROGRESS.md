@@ -1,12 +1,20 @@
 # 《潮汐：临湾港》（PortSim）当前进度
 
 > 最后更新于 `2027-01-02`
-> 当前本地最新已完成 **`v2.0.0-alpha.2+qa`（全量回归与平衡性蒙特卡洛自检补齐）** 及 **`v2.0.0-alpha.2`（`1.8.0-x1.72` · 彻底移除多语言 `i18n` + 全程中文离线语音对白 `58` 段全覆盖）**：`npm test` **`175/175 PASS`**、`360` 局 `9,360` 周蒙特卡洛 + **`30` 局五出身×动静态潮汐矩阵** **`0` 崩溃 / `0` NaN / `0` 软锁 / `390/390` 账本不可变**，Radeon 780M 核心 GPU 全套复验（`ga-v100-soak` **全部 `58/58` 中文语音 `HTTP 200+206`** / 首页稳态 **`55.6 FPS`** / `initialJsBytes=1,447,237 < 1.48 MB`、`v2-apex-leap`、`x59`、`forensic-voice`、`tutorial`、`verify:mobile`、`verify:playtest` `geometries=111 / textures=23` 零显存泄漏、`verify:fast`）及全 9 机位 SxS `size_mismatch: 0.0`（`luma_diff -0.1..+0.1`）全部通过；全 8 项本地构建包（含 TapTap H5 / Demo / itch / 便携桌面端 **`7.94 MiB < 10 MiB`** 与 `42.69 MiB` 零隐私泄露统一商店包）及 `:18826` 预览服已同步刷新（本地提交，待用户授权后推送 GitHub）。
+> 当前本地最新已完成 **`v2.0.0-alpha.2+visual`（3A 级 Three.js 港湾昼夜光影、海面质感与事件电影运镜跃升）**、**`v2.0.0-alpha.2+qa`** 与 **`v2.0.0-alpha.2`**：`npm test` **`176/176 PASS`**，`tsc --strict` 零错误，Radeon 780M `1280×720` 均衡档稳态 **`57.0 FPS`**（基线 `55.7 FPS`、`textures=23` 零显存增量、`0` WebGL 错误）；5 机位前后实机截图对比已核验通过。
 > 工作主机：X1 Lite（`AMD Ryzen 7 255` / `AMD Radeon 780M` / Fedora 45 / Node `24.22.3` / Blender `5.3.0`）
 
 ---
 
-## 当前 · `v2.0.0-alpha.2+qa` 全量回归与平衡性蒙特卡洛自检补齐（`auto/infinity-20270101`）
+## 当前 · `v2.0.0-alpha.2+visual` 3A 级 Three.js 港湾昼夜光影、海面质感与事件电影运镜跃升（`auto/infinity-20270101`）
+
+- [x] **昼夜暴雨体积光氛与海面反射质感跃升（`daylight.ts` / `optics.ts` / `waterfront.ts`）**：深化晨昏暖金与蓝调/夜幕靛蓝冷暖对比并强化 `studioSky` PMREM 柔光箱边缘分离；新增 `stormAtmosphereMix(rain, closed)` 驱动暴雨压暗、动态风浪起伏、碎浪白帽、域扭曲礁浪、帆船/小艇环波、双频段有机雨滴涟漪、灯塔扫海光斑、暖灯波纹反光带与三层视差斜雨幕/云影/远空弱电闪；增强晨昏多层丁达尔体积光束与微对比度分级（零额外贴图 VRAM，`textures=23` 恒定）。
+- [x] **港湾微动态生活感与双级建造冲击 VFX（`harbor-ambient.ts` / `harbor-ghost.ts`）**：消除灯塔光束锥底硬边并加入散射尘雾与灯室星芒、精准对齐龙门吊顶 `(1.32, 2.88, 4.20)` 与风机/灯塔红琥珀脉动航标灯（按城区自动显隐防悬空）、新增双冷却塔蒸汽羽流、柔化浮标扩散波纹与 72 粒随晴雨切换的空气浮尘/贴海飞沫粒子（全部单 Draw Call）；升级建造落地为双色扩散冲击波 + 瞬时金光柱 + 12 团旋升烟尘与金星。
+- [x] **事件电影运镜与日报/战术舱视觉反馈（`harbor-cinema.ts` / `harbor.ts` / `apex.ts` / `theatre.ts` / `governor.ts` / `main.ts` / `style.css`）**：抽出独立模块 `harbor-cinema.ts`（`harbor.ts` 瘦身至 `1,795 < 1,800` 行），实现跨区抛物线拉高平移镜头、施工落位微推微震、危机急件冷绯边缘张力脉冲、阵型/专精/合法解耦暖金庆典脉冲及周结出港呼吸拉远弧（严格尊重 `prefers-reduced-motion`）；在 `apex.ts` 新增 `resolveApexCinemaBeat` 并在 `theatre.ts` / `style.css` 补齐 `.custody-meter` 实时托管风向条与灾情/罢工/搬迁侧边情绪色标；`tests.mjs` 新增确定性回归单测（`176/176 PASS`）。
+
+---
+
+## 上一轮 · `v2.0.0-alpha.2+qa` 全量回归与平衡性蒙特卡洛自检补齐（`auto/infinity-20270101`）
 
 - [x] **边界波动与数值闭环修复（`tide.ts` / `hazards.ts` / `storylets.ts` / `society.ts`）**：修复动态潮汐日历窗口 `[11, 13]` 与第 13 周热浪撞车导致 34.8% 种子双倍叠加灾害的问题（收敛至 `[11, 12]`，严格保持 `cal[i].day > cal[i - 1].day`），并修正 `forecast()` 对第 10 周及以前早期台风的独立电网封顶判定（`day <= 10 ? 2 : 3`）；修复《临湾晨报》微事件 `flood_flour_coop` 原绑定第 11 周与主线危机冲突而永不触发的问题（调整为第 10 周洪水周及动态灾后第 12–13 周可触发）；升级 `plan(c)` 按 `mandateGoals(c).cargo + 5` 追赶货运（默认标准局 `325` 零漂移，`syndicate`/`austerity` 按各自高目标决策）。
 - [x] **蒙特卡洛巡检修复与全子系统矩阵扩展（`tools/monte-carlo-balance.mjs` / `tests.mjs`）**：修复 `i % 6 === 5` 下变局词缀固定只抽中 `silver_ferry` 的轮转缺陷（改用 `Math.floor(i / 6) % 6` 并错开 `heuristic_new_player` 双词缀配对）、修正 `dual_grid_coexistence` 乱开高耗资分红导致现金跌破 `80` 的策略偏差（`Split Unlock%` `41.7% → 100%`、委任达成 `53.3% → 100%`），在模拟循环中接入连携/航运船期/微事件/双人对质，并新增 `runSubsystemMatrixAudit()` 覆盖 5 大出身 × 动/静态潮汐；在 `tests.mjs` 新增 4 组确定性回归用例（动态潮汐避热浪与早台风、全 6 变局词缀全链路闭环、全 24 微事件可达性与钳位、全 4 对质折中/家庭合租往返/出身矩阵），`npm test` 升至 **`175/175 PASS`**、`npm run verify:balance` **`360 + 30` 局全绿**。
