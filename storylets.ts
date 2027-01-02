@@ -78,7 +78,11 @@ export const STORYLETS: readonly StoryletSpec[] = [
     tag: "灾后互助",
     title: "南岸的干爽面粉车",
     body: "洪水退去后的清晨，南岸粮站有两车面粉受潮。供销社与早市商户提议拼车去旧港调货，只需市政免除一次跨区过桥费。",
-    condition: (c) => c.day === 11,
+    condition: (c) =>
+      c.day === 10 ||
+      (c.day >= 12 &&
+        c.day <= 13 &&
+        c.log.some((row) => Boolean(row.weather?.includes("洪水")))),
     options: [
       { label: "免除过桥费并给运力补助（-8 资）", hint: "稳住老街晨灶，民意 +2", cashDelta: -8, moodBonus: 2, rightsBonus: 1, outcome: "第一笼热包子准点在七点半掀开，南岸码头也留住了老主顾。" },
       { label: "按市场价自行调度", hint: "保持收支纪律，商铺利润承压", cashDelta: 5, moodBonus: -1, rightsBonus: 0, outcome: "几家早点铺轮流歇业半天消化成本，街口冷清了些。" },

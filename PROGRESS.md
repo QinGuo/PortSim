@@ -1,12 +1,19 @@
 # 《潮汐：临湾港》（PortSim）当前进度
 
-> 最后更新于 `2026-12-30`
-> 当前本地最新已完成 **`v2.0.0-alpha.2`（`1.8.0-x1.72` · 彻底移除多语言 `i18n` + 全程中文离线语音对白 `58` 段全覆盖）**：`npm test` **`171/171 PASS`**、`360` 局 `9,360` 周蒙特卡洛 **`0` 崩溃 / `0` NaN / `0` 软锁 / `360/360` 账本不可变**，Radeon 780M 核心 GPU 全套复验（`ga-v100-soak` **全部 `58/58` 中文语音 `HTTP 200+206`** / 首页稳态 **`55.6 FPS`** / `initialJsBytes=1,447,237 < 1.48 MB`、`v2-apex-leap`、`x59`、`forensic-voice`、`tutorial`、`verify:mobile`、`verify:playtest` `geometries=111 / textures=23` 零显存泄漏、`verify:fast`）及全 9 机位 SxS `size_mismatch: 0.0`（`luma_diff -0.1..+0.1`）全部通过；全 8 项本地构建包（含 TapTap H5 / Demo / itch / 便携桌面端 **`7.94 MiB < 10 MiB`** 与 `42.69 MiB` 零隐私泄露统一商店包）及 `:18826` 预览服已同步刷新（本地提交，待用户授权后推送 GitHub）。
+> 最后更新于 `2027-01-02`
+> 当前本地最新已完成 **`v2.0.0-alpha.2+qa`（全量回归与平衡性蒙特卡洛自检补齐）** 及 **`v2.0.0-alpha.2`（`1.8.0-x1.72` · 彻底移除多语言 `i18n` + 全程中文离线语音对白 `58` 段全覆盖）**：`npm test` **`175/175 PASS`**、`360` 局 `9,360` 周蒙特卡洛 + **`30` 局五出身×动静态潮汐矩阵** **`0` 崩溃 / `0` NaN / `0` 软锁 / `390/390` 账本不可变**，Radeon 780M 核心 GPU 全套复验（`ga-v100-soak` **全部 `58/58` 中文语音 `HTTP 200+206`** / 首页稳态 **`55.6 FPS`** / `initialJsBytes=1,447,237 < 1.48 MB`、`v2-apex-leap`、`x59`、`forensic-voice`、`tutorial`、`verify:mobile`、`verify:playtest` `geometries=111 / textures=23` 零显存泄漏、`verify:fast`）及全 9 机位 SxS `size_mismatch: 0.0`（`luma_diff -0.1..+0.1`）全部通过；全 8 项本地构建包（含 TapTap H5 / Demo / itch / 便携桌面端 **`7.94 MiB < 10 MiB`** 与 `42.69 MiB` 零隐私泄露统一商店包）及 `:18826` 预览服已同步刷新（本地提交，待用户授权后推送 GitHub）。
 > 工作主机：X1 Lite（`AMD Ryzen 7 255` / `AMD Radeon 780M` / Fedora 45 / Node `24.22.3` / Blender `5.3.0`）
 
 ---
 
-## 当前 · `v2.0.0-alpha.2`（`1.8.0-x1.72`）彻底移除 `i18n` 与全程中文离线语音对白（58 段）
+## 当前 · `v2.0.0-alpha.2+qa` 全量回归与平衡性蒙特卡洛自检补齐（`auto/infinity-20270101`）
+
+- [x] **边界波动与数值闭环修复（`tide.ts` / `hazards.ts` / `storylets.ts` / `society.ts`）**：修复动态潮汐日历窗口 `[11, 13]` 与第 13 周热浪撞车导致 34.8% 种子双倍叠加灾害的问题（收敛至 `[11, 12]`，严格保持 `cal[i].day > cal[i - 1].day`），并修正 `forecast()` 对第 10 周及以前早期台风的独立电网封顶判定（`day <= 10 ? 2 : 3`）；修复《临湾晨报》微事件 `flood_flour_coop` 原绑定第 11 周与主线危机冲突而永不触发的问题（调整为第 10 周洪水周及动态灾后第 12–13 周可触发）；升级 `plan(c)` 按 `mandateGoals(c).cargo + 5` 追赶货运（默认标准局 `325` 零漂移，`syndicate`/`austerity` 按各自高目标决策）。
+- [x] **蒙特卡洛巡检修复与全子系统矩阵扩展（`tools/monte-carlo-balance.mjs` / `tests.mjs`）**：修复 `i % 6 === 5` 下变局词缀固定只抽中 `silver_ferry` 的轮转缺陷（改用 `Math.floor(i / 6) % 6` 并错开 `heuristic_new_player` 双词缀配对）、修正 `dual_grid_coexistence` 乱开高耗资分红导致现金跌破 `80` 的策略偏差（`Split Unlock%` `41.7% → 100%`、委任达成 `53.3% → 100%`），在模拟循环中接入连携/航运船期/微事件/双人对质，并新增 `runSubsystemMatrixAudit()` 覆盖 5 大出身 × 动/静态潮汐；在 `tests.mjs` 新增 4 组确定性回归用例（动态潮汐避热浪与早台风、全 6 变局词缀全链路闭环、全 24 微事件可达性与钳位、全 4 对质折中/家庭合租往返/出身矩阵），`npm test` 升至 **`175/175 PASS`**、`npm run verify:balance` **`360 + 30` 局全绿**。
+
+---
+
+## 上一轮 · `v2.0.0-alpha.2`（`1.8.0-x1.72`）彻底移除 `i18n` 与全程中文离线语音对白（58 段）
 
 - [x] **彻底剥离多语言 `i18n` 与英/日配音管线（`i18n.ts` / `i18n-dict.ts` 已删除；`home.ts` / `main.ts` / `governor.ts` / `gov-modals.ts` / `audio.ts` / `voices.ts` / `style.css` / `vite.config.js` / `tools/package-*.mjs`）**：删除运行时 DOM 翻译观察器、多语字典分包、`🌐 简/繁/EN/日` 切换按钮与 `?lang=en|ja` 参数，移除 `art/runtime/voices/{en,ja}/` 与 `art/source/voices/{en,ja}/`，全项目回归纯净简体中文界面（`dist-web/` 懒加载分包收敛为 `6` 个纯按需分包）。
 - [x] **离线合成 `58` 段全游戏中文语音对白包（`tools/visual/gen_voices.py` / `art/runtime/voices/*.mp3` / `voices.ts`）**：基于 `Qwen3-TTS-12Hz-1.7B-VoiceDesign`（`bfloat16` + 6 线程 + `agy-heavy-run` 内存隔离），完整保留既有 19 段已试听母带并新增 **39 段全新剧情对白**（新增少年小满、陈老板、唐姨 3 条专属声线，全剧共 **13 位角色声线**），总计 **`58` 段**覆盖：① 序章全部 19 条分支对白（`200..218`）与六周平行回放、② 全部 5 次主线危机（`240, 0, 2, 3, 4`）与 6 段取证原声（`0..5`）、③ 全部 3 份市民请愿（`220..222`）、④ 全部 4 组双市民冲突听证与地图冲突点位（`230..237`）、⑤ 第 20 周公投三方交锋（`104, 105, 241`）、⑥ 全部 6 篇街头尾声（`250..255`）、⑦ 沿街走访三户自述（`101..103`）、⑧ 三幕旁白与第四幕《潮汐之后》/小满归港（`100, 106..112, 242`）。采用 `19×96kbps + 39×64kbps`（24 kHz 单声道 LAME）外挂包总计 **`4.37 MiB`**（`4,581,984 B`），并配齐 58 段 `20kbps` 离线内联兜底（`voices-inline` 在 `dist-web/` 中 100% 懒加载）。

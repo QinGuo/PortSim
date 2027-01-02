@@ -5826,7 +5826,7 @@ test("v1.1.0 视锥裁剪：聚焦单区时裁剪远端港区，鸟瞰与强制�
   assert.ok(wards.every((w) => w.group.visible && w.skyline.visible && w.cells.every((c) => c.root.visible)));
 });
 
-import { runMonteCarloAudit } from "./tools/monte-carlo-balance.mjs";
+import { runMonteCarloAudit, runSubsystemMatrixAudit } from "./tools/monte-carlo-balance.mjs";
 
 test("v1.4.0 蒙特卡洛 26 周四路线平衡性与公投账本不可变巡检", () => {
   const s = runMonteCarloAudit({ seedsPerArchetype: 4, quiet: true });
@@ -5836,7 +5836,14 @@ test("v1.4.0 蒙特卡洛 26 周四路线平衡性与公投账本不可变巡检
   assert.equal(s.tallyImmutableChecks, 24);
   for (let v = 0; v < 4; v++) {
     assert.ok(s.voteCounts[v] > 0, `Ending ${v} should be reachable in 24-run smoke`);
+    assert.ok(s.act4Wins[v] > 0, `Act IV regime ${v} should be winnable in 24-run smoke`);
   }
+  assert.equal(s.archetypes.dual_grid_coexistence.splitUnlockPct, 100);
+  assert.equal(s.archetypes.adversarial_grid_stress.blackoutSurvivorPct, 100);
+  assert.ok(
+    Object.values(s.mutators).filter((m) => m.runs > 0).length >= 5,
+    "24-run smoke should cover at least 5 of 6 mutators",
+  );
 });
 
 test("v1.4.1 极端供电软锁防护：全城耗电设施停机后第四幕恒温托管叠加台风与电网老化零软锁", () => {
@@ -6397,6 +6404,230 @@ test("v2.0 3D 全设施精模（harbor_craft.glb 零贴图 25 根）与海港街
     return JSON.stringify(parts);
   });
   assert.equal(new Set(sigs).size, 4, "4 districts must have distinct street-prop palettes");
+});
+
+import { incident as societyIncident } from "./society.ts";
+
+test("v2.1.1 动态潮汐避让第 4/13 周热浪与早期台风双网封顶不变量", () => {
+  for (let seed = 1; seed <= 200; seed++) {
+    const dyn = applyOrigin(newCity(0, seed), "standard", true);
+    const cal = getActiveHazardCalendar(dyn);
+    assert.equal(cal.length, 5);
+    for (let i = 0; i < cal.length; i++) {
+      assert.notEqual(cal[i].day, 4, `seed ${seed} overlapped W4 heatwave`);
+      assert.notEqual(cal[i].day, 13, `seed ${seed} overlapped W13 heatwave`);
+      if (i > 0) assert.ok(cal[i].day > cal[i - 1].day);
+    }
+  }
+  // Early dynamic storm (day <= 10) caps microgrid offset at 2 (8W/2cargo), late storm (> 10) caps at 3 (12W/3cargo)
+  const early = newCity(0, 42);
+  early.tide = { origin: "standard", dynamic: true };
+  const earlyStormDay = getActiveHazardCalendar(early).find((e) => e.kind === "storm" && e.day <= 10);
+  if (earlyStormDay) {
+    assert.equal(forecast(early, earlyStormDay.day).grid, 8);
+  }
+  // Synthetic early storm test on day 5 vs classic day 6 vs late day 19
+  let seedEarlyStorm = -1;
+  for (let s = 1; s <= 100; s++) {
+    const c = applyOrigin(newCity(0, s), "standard", true);
+    if (getActiveHazardCalendar(c).some((e) => e.kind === "storm" && e.day <= 10 && e.day !== 6)) {
+      seedEarlyStorm = s;
+      break;
+    }
+  }
+  assert.ok(seedEarlyStorm > 0, "Expected at least one dynamic seed with early non-day-6 storm");
+  const esCity = applyOrigin(newCity(0, seedEarlyStorm), "standard", true);
+  const esEntry = getActiveHazardCalendar(esCity).find((e) => e.kind === "storm" && e.day <= 10);
+  assert.ok(esEntry);
+  assert.equal(forecast(esCity, esEntry.day).grid, 8);
+  assert.equal(forecast(newCity(0, 1), 6).grid, 8);
+  assert.equal(forecast(newCity(0, 1), 19).grid, 12);
+});
+
+test("v2.1.1 六项海湾变局词缀全量数值闭环（含北辰/创客/航运寒冬完单/+4 算力/银发撤班）", () => {
+  const base = newCity(0, 42);
+  const baseEco = economy(base);
+
+  // 1. beichen_triage: contract fee +6 vs hospital adjacent compute (+8 budget, +4 rights per hospital)
+  const bc = newCity(0, 42);
+  bc.tide = { origin: "standard", dynamic: false, mutators: ["beichen_triage"] };
+  bc.contracts[0] = 1;
+  assert.equal(economy(bc).budget, baseEco.budget - 6 - 6);
+  bc.grid[6] = 0;
+  bc.grid[7] = 5; // hospital adjacent to compute
+  const bcNoMut = structuredClone(bc);
+  bcNoMut.tide = { origin: "standard", dynamic: false, mutators: [] };
+  assert.equal(economy(bc).budget, economy(bcNoMut).budget - 6 + 8);
+  assert.equal(economy(bc).rights, economy(bcNoMut).rights + 4);
+
+  // 2. maker_wave: >=2 active makers add +14 output & +8 wages; day >= 8 without law[5] adds +6 youth/tech vote bias
+  const mw = newCity(0, 42);
+  mw.day = 8;
+  mw.grid[6] = 4; // university
+  mw.grid[7] = 6; // workshop
+  const mwBase = structuredClone(mw);
+  mw.tide = { origin: "standard", dynamic: false, mutators: ["maker_wave"] };
+  assert.equal(economy(mw).output, economy(mwBase).output + 14);
+  assert.equal(economy(mw).wages, economy(mwBase).wages + 8);
+  assert.equal(economy(mw).votes[2], Math.min(100, economy(mwBase).votes[2] + 6));
+  assert.equal(economy(mw).votes[3], Math.min(100, economy(mwBase).votes[3] + 6));
+
+  // 3. shipping_winter: active charter adds +15 output & completion adds +45 cash
+  const sw = newCity(0, 42);
+  sw.tide = { origin: "standard", dynamic: false, mutators: ["shipping_winter"] };
+  sw.grid[6] = 0;
+  sw.grid[10] = 2;
+  sw.levels[0] = 8;
+  const swCh = acceptCharter(sw, "coastal_fast").city;
+  const swNoCh = structuredClone(sw);
+  assert.equal(economy(swCh).output, economy(swNoCh).output + 15);
+  swCh.apex.activeCharter.progress = 1;
+  const swDone = settle(swCh);
+  assert.equal(swDone.apex?.completedCharters.includes("coastal_fast"), true);
+  // coastal_fast reward 55 + shipping_winter bonus 45 = 100
+  assert.equal(swDone.cash, swCh.cash + economy(swCh).budget + 100);
+
+  // 4. silicon_embargo: riverbank compute node grants +4 capacity
+  const si = newCity(0, 42);
+  si.grid[12] = 0; // Academy Bay lot 0 (riverbank)
+  const siBase = structuredClone(si);
+  si.tide = { origin: "standard", dynamic: false, mutators: ["silicon_embargo"] };
+  assert.equal(economy(si).capacity, economy(siBase).capacity + 4);
+
+  // 5. silver_ferry: retired ward incurs -5 mood & +5 elder vote bias
+  const sf = newCity(0, 42);
+  sf.lost = [true, false, false, false];
+  const sfBase = structuredClone(sf);
+  sf.tide = { origin: "standard", dynamic: false, mutators: ["silver_ferry"] };
+  assert.equal(economy(sf).mood, Math.max(0, economy(sfBase).mood - 5));
+  assert.equal(economy(sf).votes[4], Math.min(100, economy(sfBase).votes[4] + 5));
+});
+
+test("v2.1.1 24 项晨报副刊微事件全可达性（含第 10 周洪水调粮）与累计加成钳位", () => {
+  // flood_flour_coop must trigger cleanly on non-crisis Week 10
+  const w10 = newCity(0, 42);
+  w10.day = 10;
+  assert.equal(societyIncident(w10), -1);
+  assert.equal(activeStoryletForWeek(w10)?.id, "flood_flour_coop");
+
+  // Every single one of the 24 storylets must have at least one reachable non-crisis day 2..19
+  for (const spec of STORYLETS) {
+    const rich = newCity(0, 42);
+    rich.grid = Array(48).fill(-1);
+    rich.grid[0] = 0;
+    rich.grid[1] = 0;
+    rich.grid[6] = 2;
+    rich.grid[7] = 3;
+    rich.grid[8] = 5;
+    rich.grid[9] = 7;
+    rich.grid[16] = 4;
+    rich.grid[36] = 1;
+    rich.ai = 3;
+    rich.laws = Array(10).fill(true);
+    rich.contracts = [1, 0, 0];
+    rich.lost = [spec.id === "xiaoman_code_class", false, false, false];
+    rich.log = [
+      {
+        day: 1,
+        cargo: 12,
+        income: 60,
+        output: 120,
+        stores: 3,
+        rights: 65,
+        mood: 60,
+        science: 0,
+        votes: [50, 50, 50, 50, 50, 50],
+        route: [0, 0, 0, 0, 0, 0],
+        story: "",
+        action: "",
+        decision: "",
+      },
+    ];
+    let ok = false;
+    for (let d = 2; d <= 19; d++) {
+      rich.day = d;
+      if (societyIncident(rich) < 0 && spec.condition(rich)) {
+        ok = true;
+        break;
+      }
+    }
+    assert.ok(ok, `Storylet ${spec.id} must be reachable on at least one non-crisis week`);
+  }
+
+  // Clamp check: moodBonus / rightsBonus strictly clamped to [-8, 12]
+  const clamped = newCity(0, 42);
+  clamped.storylets = { resolved: {}, moodBonus: 30, rightsBonus: -25, lastSummary: "", lastResolvedDay: 0 };
+  assert.deepEqual(evaluateStoryletDelta(clamped), { mood: 12, rights: -8 });
+});
+
+test("v2.1.1 四组双人对质折中、家庭合租往返与出身目标感知矩阵巡检", () => {
+  // 1. All 4 double-citizen clashes support synthesis option 2 when preconditions are met
+  for (const sp of CLASH_SPECS) {
+    const c = newCity(0, 42);
+    c.cash = 100;
+    c.grid[6] = 5; // hospital
+    c.grid[7] = 6; // workshop
+    c.grid[8] = 7; // park
+    c.laws[6] = true;
+    c.laws[7] = true;
+    c.civic.activeClash = sp.id;
+    const res = resolveClash(c, 2);
+    assert.equal(res.ok, true, `Synthesis failed for clash ${sp.id}`);
+    assert.equal(res.city.cash, 85);
+    assert.equal(res.city.civic.youthTrust, 60 + (sp.id === "berth_expansion_vs_mentor" ? 5 : 6));
+  }
+
+  // 2. Family relocation to temporary shared housing when balance < 0, and return when >= 12 with homes
+  let fc = newCity(0, 42);
+  fc.grid[6] = 0;
+  fc.grid[10] = 2;
+  fc.levels[0] = 8;
+  fc = settle(fc); // Old Zhou loses night shift -> 待业, wage=0, initial=24 -> balance = 24 - 7 - 4 = 13
+  assert.equal(fc.log[0].families[0].address, "旧港 · 灯塔巷");
+  // Drain balance below 0 over 2 more weeks (handle Week 3 breakthrough & Week 4 incident)
+  fc = settle(fc); // W2: 13 - 11 = 2
+  if (breakthrough(fc)) fc = { ...fc, tech: [...fc.tech, offers(fc)[0]] };
+  fc = settle(fc); // W3: 2 - 11 = -9 -> moves to 渡口合租房!
+  assert.equal(fc.log[2].families[0].address, temporary);
+  // Now provide housing + dividend + training so balance climbs back >= 12 -> moves back home
+  fc.grid[12] = 8; // new home
+  fc.laws[1] = true; // dividend +6
+  fc.laws[9] = true; // training -> 15 wage
+  while (fc.day <= 8 && fc.log.at(-1).families[0].address === temporary) {
+    if (breakthrough(fc)) fc = { ...fc, tech: [...fc.tech, offers(fc)[0]] };
+    const q = issue(fc);
+    if (q && fc.decisions[q.e] < 0) fc = decide(fc, q.available ? 2 : 1);
+    fc = settle(fc);
+  }
+  assert.equal(fc.log.at(-1).families[0].address, "旧港 · 灯塔巷");
+
+  // 3. plan(c) uses mandateGoals(c).cargo for syndicate (380) / austerity (360)
+  const synPlanCity = applyOrigin(newCity(0, 42), "syndicate");
+  synPlanCity.day = 18;
+  synPlanCity.log = Array.from({ length: 17 }, (_, i) => ({
+    day: i + 1,
+    cargo: 19,
+    income: 75,
+    output: 190,
+    stores: 4,
+    rights: 65,
+    mood: 65,
+    science: 4,
+    votes: [50, 50, 50, 50, 50, 50],
+    route: [10, 10, 10, 10, 10, 10],
+    story: "",
+    action: "",
+    decision: "",
+  }));
+  // 17*19 = 323 (< 380 syndicate goal!). 323 + 10*3 = 353 < 385 => plan() builds cargo, not university/institute
+  const synNext = plan(synPlanCity);
+  assert.ok(synNext && synNext.used >= 0);
+  assert.notEqual(synNext.grid[synNext.used], 10);
+
+  // 4. Deterministic 20-run Origin x Dynamic Tide subsystem matrix audit (0 crashes/NaN/deadlocks)
+  const matrix = runSubsystemMatrixAudit({ seedsPerOrigin: 2 });
+  assert.equal(matrix.runs, 20);
+  assert.equal(matrix.dynamicCalendarChecks, 10);
 });
 
 

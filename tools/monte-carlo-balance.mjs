@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
  * 26-Week Monte Carlo Balance & Invariant Simulator for PortSim.
- * Runs 5 distinct Mayor AI archetypes across deterministic seeds (default 60 each = 300 runs,
- * 7,800 simulated weeks), rotating Bay Mutators, verifying zero NaN/deadlocks, strict Week 20
+ * Runs 6 distinct Mayor AI archetypes across deterministic seeds (default 60 each = 360 runs,
+ * 9,360 simulated weeks), rotating Bay Mutators, verifying zero NaN/deadlocks, strict Week 20
  * referendum tally immutability across Act IV, and reachability of all 4 endings & regimes.
  *
- * Exports runMonteCarloAudit() for fast unit tests in tests.mjs.
+ * Exports runMonteCarloAudit() and runSubsystemMatrixAudit() for fast unit tests in tests.mjs.
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -17,9 +17,24 @@ import {
   enterActFour,
   evaluateActFourOutcome,
 } from "../act-four.ts";
+import {
+  acceptCharter,
+  availableCharters,
+  charterWard,
+  claimCombo,
+  detectLiveCombos,
+  wardSpecialtyProgress,
+} from "../apex.ts";
 import { MUTATOR_ORDER } from "../bay-mutators.ts";
+import { detectTriggeredClash, resolveClash } from "../civic-clash.ts";
 import { home, port, power, shops, tiles } from "../game.ts";
-import { evaluateRunMedals } from "../tide.ts";
+import { activeStoryletForWeek, resolveStorylet } from "../storylets.ts";
+import {
+  ORIGIN_ORDER,
+  applyOrigin,
+  evaluateRunMedals,
+  getActiveHazardCalendar,
+} from "../tide.ts";
 import {
   blocker,
   breakthrough,
@@ -86,8 +101,8 @@ const ARCHETYPES = [
     targetVote: 3,
     ai: 1,
     techPref: [8, 5, 2, 11, 6, 4, 7, 1, 3, 9, 0, 10],
-    lawTargets: [8, 7, 1],
-    buildOrder: [3, 0, 1, 5, 7, 9, 6, 4, 13],
+    lawTargets: [8, 7],
+    buildOrder: [3, 0, 2, 1, 6, 5, 7, 9, 4, 13],
   },
   {
     id: "heuristic_new_player",
@@ -132,9 +147,14 @@ function tryPickBuild(c, arch, rng) {
   }
 
   const countKind = (kind) => c.grid.filter((k) => k === kind).length;
+  const ecoNow = economy(c);
   const wantPowerNow =
     (arch.id === "dual_grid_coexistence" || arch.id === "deferred_negotiator") &&
     countKind(3) < 2;
+  const cargoBehindNow =
+    c.mode === 0 &&
+    c.day <= 18 &&
+    tally(c).cargo + ecoNow.cargo * Math.max(0, 20 - c.day + 1) < 330;
 
   const candidates = [];
   for (let loc = 0; loc < 48; loc++) {
@@ -147,7 +167,7 @@ function tryPickBuild(c, arch, rng) {
       const price = buildPrice(c, loc, k);
       if (price > c.cash) continue;
       // Keep cash reserve on dual_grid_coexistence before Week 20 so split vote (cash >= 80) stays open.
-      if (arch.id === "dual_grid_coexistence" && c.day >= 17 && c.cash - price < 85 && k !== 3) continue;
+      if (arch.id === "dual_grid_coexistence" && c.day >= 17 && c.cash - price < 85 && !(k === 3 && countKind(3) < 2)) continue;
       // Avoid retiring Old Port night shift in self_rule_foundry
       if (arch.id === "self_rule_foundry" && k === 2 && area === 0) continue;
       const next = construct(c, loc, k);
@@ -157,10 +177,11 @@ function tryPickBuild(c, arch, rng) {
       let score = arch.buildOrder.indexOf(k);
       score = score < 0 ? 1 : 20 - score * 2;
       if (wantPowerNow && k === 3) score += 30;
+      if (cargoBehindNow && (k === 2 || (k === 0 && tiles[local].neighbors.includes(port)))) score += 10;
       if (k === 0 && tiles[local].neighbors.includes(port)) score += 9;
       if (k === 1 && tiles[local].neighbors.includes(home)) score += 8;
       if (k === 5 && tiles[local].neighbors.some((n) => c.grid[area * 12 + n] === 0)) score += 7;
-      if (k === 3 && economy(c).watts < 6) score += 14;
+      if (k === 3 && ecoNow.watts < 6) score += 14;
       if (k === 2 && arch.id === "industrial_custody" && area === 0) score += 16;
       if (k === 2 && arch.id === "self_rule_foundry" && area !== 0 && c.day >= 8) score += 4;
       if (k === 1 && rNext.stores < 4) score += 12;
@@ -237,8 +258,11 @@ function resolveBlockerSafely(c) {
       continue;
     }
     if (reason.includes("算力")) {
+      const eco = economy(cur);
       const levels = [...cur.levels];
-      const idx = levels.findIndex((v) => v > 0);
+      const idx = levels.findIndex(
+        (v, i) => v > 0 && !eco.managed.includes(i) && !(cur.laws[5] && i === 3),
+      );
       if (idx >= 0) {
         levels[idx] = Math.max(0, levels[idx] - 4);
         cur = { ...cur, levels };
@@ -324,6 +348,32 @@ function simulateRun(arch, seedIdx, mutators) {
       }
     }
     c = tryPickBuild(c, arch, rng);
+    if (!arch.forbidMicrogrid) {
+      for (const cb of detectLiveCombos(c)) {
+        if (cb.ready) c = claimCombo(c, cb.spec.id).city;
+      }
+      for (const wd of wardSpecialtyProgress(c)) {
+        if (wd.ready) c = charterWard(c, wd.spec.ward).city;
+      }
+      if (!c.apex?.activeCharter) {
+        const ecoC = economy(c);
+        const ch = availableCharters(c).find(
+          (sp) =>
+            (sp.id === "coastal_fast" && ecoC.cargo >= 14) ||
+            (sp.id === "northern_coldchain" && ecoC.cargo >= 18 && ecoC.care >= 60),
+        );
+        if (ch) c = acceptCharter(c, ch.id).city;
+      }
+      const st = activeStoryletForWeek(c);
+      if (st) {
+        const opt = st.options[0].cashDelta < 0 && c.cash < -st.options[0].cashDelta + 80 ? 1 : 0;
+        c = resolveStorylet(c, st.id, opt).city;
+      }
+      const cl = c.civic?.activeClash ?? detectTriggeredClash(c);
+      if (cl && w <= 18) {
+        c = resolveClash(c, rng() < 0.5 ? 0 : 1).city;
+      }
+    }
     const ask = issue(c);
     if (ask && c.decisions[ask.e] < 0) {
       const opt = ask.available
@@ -422,9 +472,10 @@ export function runMonteCarloAudit({ seedsPerArchetype = 60, quiet = false } = {
         muts = i % 2 === 0 ? [...arch.forceMutators, second] : [...arch.forceMutators];
       } else if (arch.id === "heuristic_new_player") {
         const m1 = MUTATOR_ORDER[i % MUTATOR_ORDER.length];
-        muts = i % 3 === 0 ? [m1, MUTATOR_ORDER[(i + 2) % MUTATOR_ORDER.length]] : [m1];
+        const m2 = MUTATOR_ORDER[(i + 1 + Math.floor(i / MUTATOR_ORDER.length)) % MUTATOR_ORDER.length];
+        muts = i % 3 === 0 ? [m1, m2 === m1 ? MUTATOR_ORDER[(i + 2) % MUTATOR_ORDER.length] : m2] : [m1];
       } else if (i % 6 === 5) {
-        muts = [MUTATOR_ORDER[i % MUTATOR_ORDER.length]];
+        muts = [MUTATOR_ORDER[Math.floor(i / 6) % MUTATOR_ORDER.length]];
       }
       const res = simulateRun(arch, i, muts);
       runs.push(res);
@@ -507,6 +558,88 @@ export function runMonteCarloAudit({ seedsPerArchetype = 60, quiet = false } = {
   return summary;
 }
 
+/**
+ * Deterministic Origin x Dynamic-Tide x Subsystem Matrix Audit.
+ * Verifies all 5 Origins (standard/union/academy/syndicate/austerity) x static/dynamic
+ * hazard calendars across 20+6 weeks, ensuring dynamic hazards never collide with Heatwave
+ * weeks 4 or 13 and zero NaN/deadlocks occur across origins & subsystems.
+ */
+export function runSubsystemMatrixAudit({ seedsPerOrigin = 2 } = {}) {
+  let runs = 0;
+  let dynamicCalendarChecks = 0;
+  const originStats = {};
+  for (const origin of ORIGIN_ORDER) {
+    originStats[origin] = { runs: 0, mandateWins: 0, act4Wins: 0 };
+    for (const dynamic of [false, true]) {
+      for (let i = 0; i < seedsPerOrigin; i++) {
+        const seed = i + 1 + (dynamic ? 10 : 0);
+        const rng = mulberry32(seed * 7919 + origin.length * 173);
+        const arch = ARCHETYPES[i % 4];
+        let c = applyOrigin(newCity(0, seed), origin, dynamic);
+        if (dynamic) {
+          const cal = getActiveHazardCalendar(c);
+          assert.equal(cal.length, 5);
+          for (let j = 0; j < cal.length; j++) {
+            assert.notEqual(cal[j].day, 4, `Dynamic hazard collided with Week 4 heatwave (seed=${seed})`);
+            assert.notEqual(cal[j].day, 13, `Dynamic hazard collided with Week 13 heatwave (seed=${seed})`);
+            if (j > 0) assert.ok(cal[j].day > cal[j - 1].day);
+          }
+          dynamicCalendarChecks++;
+        }
+        for (let w = 1; w <= 20; w++) {
+          c = applyLawsAndAi(c, arch);
+          if (breakthrough(c)) {
+            const list = offers(c).filter((x) => x !== undefined);
+            if (list.length) c = { ...c, tech: [...c.tech, arch.techPref.find((t) => list.includes(t)) ?? list[0]] };
+          }
+          const planned = plan(c);
+          c = planned && economy(planned).watts >= 0 && economy(planned).remaining >= 0 && planned.cash + economy(planned).budget >= 0
+            ? planned
+            : tryPickBuild(c, arch, rng);
+          const st = activeStoryletForWeek(c);
+          if (st) c = resolveStorylet(c, st.id, w % 2 === 0 ? 0 : 1).city;
+          const cl = c.civic?.activeClash ?? detectTriggeredClash(c);
+          if (cl && w <= 18) c = resolveClash(c, w % 2 === 0 ? 0 : 1).city;
+          const ask = issue(c);
+          if (ask && c.decisions[ask.e] < 0) {
+            c = decide(c, ask.available ? 2 : c.cash >= ask.cost ? 0 : 1);
+          }
+          c = resolveBlockerSafely(c);
+          assertFiniteEco(economy(c), `matrix:${origin}:${dynamic}#${seed} w=${w}`);
+          c = settle(c);
+          assert.ok(Number.isFinite(c.cash));
+        }
+        const t20 = tally(c);
+        const vote = t20.split ? 3 : arch.targetVote === 3 ? 2 : arch.targetVote;
+        c = ratify(c, vote);
+        c = enterActFour(c);
+        for (let w = 21; w <= 26; w++) {
+          c = tryPickBuild(c, arch, rng);
+          const q4 = actFourIssue(c);
+          if (q4 && q4.chosen < 0) {
+            const r4 = economy(c);
+            c = decideActFour(c, q4.available && r4.remaining >= 0 && r4.watts >= 0 ? 2 : c.cash >= q4.cost ? 0 : 1);
+          }
+          c = resolveBlockerSafely(c);
+          assertFiniteEco(economy(c), `matrix:${origin}:${dynamic}#${seed} w=${w}`);
+          c = settle(c);
+        }
+        const t26 = tally(c);
+        assert.deepEqual(
+          { votes: t26.votes, support: t26.support, cargo: t26.cargo, science: t26.science, score: t26.score, path: t26.path },
+          { votes: t20.votes, support: t20.support, cargo: t20.cargo, science: t20.science, score: t20.score, path: t20.path },
+        );
+        const out4 = evaluateActFourOutcome(c);
+        runs++;
+        originStats[origin].runs++;
+        if (t20.score) originStats[origin].mandateWins++;
+        if (out4.passed) originStats[origin].act4Wins++;
+      }
+    }
+  }
+  return { runs, dynamicCalendarChecks, originStats };
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1] || "").href) {
   const t0 = Date.now();
   const s = runMonteCarloAudit({ seedsPerArchetype: 60, quiet: false });
@@ -515,5 +648,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] || "").href) {
     assert.ok(s.voteCounts[v] > 0, `Referendum ending ${v} unreachable!`);
     assert.ok(s.act4Wins[v] > 0, `Act IV regime ${v} has zero wins!`);
   }
-  console.log(`\nPASS: Monte Carlo ${s.totalRuns} runs (${s.totalSimulatedWeeks.toLocaleString()} weeks) in ${Date.now() - t0} ms -> ${JSON_REPORT}`);
+  const m = runSubsystemMatrixAudit({ seedsPerOrigin: 3 });
+  assert.equal(m.runs, ORIGIN_ORDER.length * 2 * 3);
+  console.log(`\nPASS: Monte Carlo ${s.totalRuns} runs (${s.totalSimulatedWeeks.toLocaleString()} weeks) + ${m.runs} Origin/Dynamic matrix runs in ${Date.now() - t0} ms -> ${JSON_REPORT}`);
 }
